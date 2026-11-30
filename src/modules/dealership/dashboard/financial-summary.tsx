@@ -90,7 +90,7 @@ export function FinancialSummary({
           <LayoutGrid aria-hidden className="size-4 text-[var(--dash-primary)]" />
           {t('summary.title')}
         </h2>
-        <MonthFilter title={t('summary.title')} filter={filter} tone="panel" />
+        <MonthFilter title={t('summary.title')} filter={filter} tone="panel" withFiscalYear />
       </header>
 
       <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,185px)]">

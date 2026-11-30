@@ -137,6 +137,9 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                       <th scope="col" className="px-4 py-3 text-right font-medium">
                         {t('salesQuantity')}
                       </th>
+                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                        {t('collectionAmount')}
+                      </th>
                       {showCommission ? (
                         <th scope="col" className="px-4 py-3 text-right font-medium">
                           {t('commissionAmount')}
@@ -180,6 +183,9 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">
                           {format.quantity(row.salesQuantity)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Money value={row.collectionAmount} />
                         </td>
                         {showCommission ? (
                           <td className="px-4 py-3 text-right">
@@ -252,6 +258,10 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                       <span>
                         <span className="text-fg-muted">{t('salesQuantity')}: </span>
                         {format.quantity(row.salesQuantity)}
+                      </span>
+                      <span>
+                        <span className="text-fg-muted">{t('collectionAmount')}: </span>
+                        <Money value={row.collectionAmount} />
                       </span>
                       {showCommission && row.commissionAmount !== undefined ? (
                         <span>

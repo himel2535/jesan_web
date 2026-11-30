@@ -11,6 +11,7 @@ import type {
   DuesReportResponse,
   ExpensesReportFilters,
   ExpensesReportResponse,
+  FiscalYearReportResponse,
   SalesReportFilters,
   SalesReportResponse,
   StockMovementsFilters,
@@ -147,6 +148,18 @@ export function useDailySummary(slug: string, businessId: string) {
     queryKey: dealershipKeys.list(businessId, 'dailySummary', {}),
     queryFn: ({ signal }) =>
       apiFetch<DailySummaryResponse>(`${base(slug)}/reports/daily-summary`, { signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+/** The yearly update, July to June (`report.view`): always twelve rows, so no pagination. */
+export function useFiscalYearReport(slug: string, businessId: string, fiscalYear: number) {
+  const query = { fiscalYear };
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'reportsFiscalYear', query),
+    queryFn: ({ signal }) =>
+      apiFetch<FiscalYearReportResponse>(`${base(slug)}/reports/fiscal-year`, { query, signal }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

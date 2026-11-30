@@ -16,6 +16,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ slug: 
     { path: 'stock', label: t('nav.stock') },
     { path: 'stock-movements', label: t('nav.stockMovements') },
     { path: 'expenses', label: t('nav.expenses') },
+    { path: 'fiscal-year', label: t('nav.fiscalYear') },
   ] as const;
 
   return (

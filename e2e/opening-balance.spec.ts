@@ -30,6 +30,8 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   await expect(page.getByRole('cell', { name: 'July 2024' })).toBeVisible();
   // The owner sees the customer-due figure too (docs/API.md §১৪-খ).
   await expect(page.getByRole('cell', { name: '৳22,000.00' })).toBeVisible();
+  // ... and the cash collected that month, which counts as money in on Accounts and Cashbook.
+  await expect(page.getByRole('cell', { name: '৳1,18,000.00' })).toBeVisible();
 
   // Switching the fiscal year refreshes the list (seeded data is only in FY 2024).
   await page.getByLabel('Fiscal year').selectOption('FY 2023 (Jul 2023 – Jun 2024)');

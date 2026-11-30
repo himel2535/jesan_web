@@ -132,4 +132,16 @@ describe('monthYearPeriods (month and year dropdowns)', () => {
   it('has no comparison for all time', () => {
     expect(monthYearPeriods('2026-11-26', { kind: 'lifetime' }).previous).toBeNull();
   });
+
+  it('shows the fiscal year from 1 July to today, with no comparison', () => {
+    expect(monthYearPeriods('2026-11-26', { kind: 'fiscal' })).toEqual({
+      current: { from: '2026-07-01', to: '2026-11-26' },
+      previous: null,
+    });
+    // January to June are in the fiscal year that began the July before.
+    expect(monthYearPeriods('2027-02-10', { kind: 'fiscal' }).current).toEqual({
+      from: '2026-07-01',
+      to: '2027-02-10',
+    });
+  });
 });

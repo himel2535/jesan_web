@@ -43,6 +43,7 @@ describe('Columns by permission', () => {
     expect(screen.getByText('৳1,25,000.00')).toBeInTheDocument(); // purchase amount
     expect(screen.getByText('৳3,500.00')).toBeInTheDocument(); // commission amount
     expect(screen.getByText('৳22,000.00')).toBeInTheDocument(); // customer due
+    expect(screen.getByText('৳1,18,000.00')).toBeInTheDocument(); // collection
     await expectNoA11yViolations(container);
   });
 
@@ -54,7 +55,14 @@ describe('Columns by permission', () => {
     expect(screen.queryByText('৳22,000.00')).not.toBeInTheDocument();
     expect(screen.queryByText('Purchase amount')).not.toBeInTheDocument();
     expect(screen.queryByText('Commission amount')).not.toBeInTheDocument();
-    expect(screen.queryByText('Customer due')).not.toBeInTheDocument();
+    expect(screen.queryByText('Customer due at month end')).not.toBeInTheDocument();
+  });
+
+  it('shows the collection to everyone: it is not a gated figure', async () => {
+    render(NO_COST_NO_COMMISSION, PAGE_RESTRICTED);
+    await screen.findByText('July 2024');
+    expect(screen.getByText('Collection amount')).toBeInTheDocument();
+    expect(screen.getByText('৳1,18,000.00')).toBeInTheDocument();
   });
 });
 
@@ -104,6 +112,53 @@ describe('Create entry', () => {
       await screen.findByText('A row for this fiscal year and month already exists.'),
     ).toBeInTheDocument();
     void routes;
+  });
+});
+
+describe('Collection amount', () => {
+  it('is sent when creating a month, and only what was typed', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`POST ${B}/opening-balances`]: () => json(201, FULL_ROW),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByText('New entry'));
+    fireEvent.change(screen.getByLabelText('Collection amount'), {
+      target: { value: '118000.00' },
+    });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
+    expect(body.collectionAmount).toBe('118000.00');
+    expect(body.salesAmount).toBeUndefined();
+  });
+
+  it('refreshes the collections report and the yearly update after a save', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`PATCH ${B}/opening-balances/${FULL_ROW.id}`]: () => json(200, FULL_ROW),
+    });
+    const { invalidate: spy } = renderInBusiness(
+      <OpeningBalancesSection slug="example-cement" businessId={BID} />,
+      { me: meWith(VIEW_AND_MANAGE) },
+    );
+    await screen.findByText('July 2024');
+    spy.mockClear();
+    fireEvent.click(screen.getByLabelText('Edit'));
+    fireEvent.change(screen.getByLabelText('Collection amount'), { target: { value: '120000' } });
+    fireEvent.change(screen.getByLabelText('Reason for the change'), {
+      target: { value: 'matched against the old ledger' },
+    });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    const refreshed = spy.mock.calls.map(
+      (call) => (call[0]?.queryKey as unknown[] | undefined)?.[2],
+    );
+    expect(refreshed).toEqual(expect.arrayContaining(['reportsCollections', 'reportsFiscalYear']));
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarYearOfMonth,
+  currentFiscalYearRange,
   fiscalMonths,
   fiscalYearLabel,
   fiscalYearOf,
@@ -73,5 +74,18 @@ describe('fiscalYearOptions', () => {
 
   it('defaults to 5 earlier years', () => {
     expect(fiscalYearOptions('2025-08-15')).toHaveLength(6);
+  });
+});
+
+describe('currentFiscalYearRange', () => {
+  it('runs from the 1st of July to today, whatever month of the year it is', () => {
+    expect(currentFiscalYearRange('2026-11-30')).toEqual({ from: '2026-07-01', to: '2026-11-30' });
+    // January to June belong to the fiscal year that started the July before.
+    expect(currentFiscalYearRange('2027-03-05')).toEqual({ from: '2026-07-01', to: '2027-03-05' });
+    expect(currentFiscalYearRange('2027-06-30')).toEqual({ from: '2026-07-01', to: '2027-06-30' });
+  });
+
+  it('starts a new window on 1 July itself', () => {
+    expect(currentFiscalYearRange('2027-07-01')).toEqual({ from: '2027-07-01', to: '2027-07-01' });
   });
 });

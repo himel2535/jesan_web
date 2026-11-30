@@ -4,6 +4,8 @@ import type {
   DailySummaryResponse,
   DuesReportResponse,
   ExpensesReportResponse,
+  FiscalYearMonth,
+  FiscalYearReportResponse,
   SalesReportResponse,
   StockMovementsResponse,
   StockReportResponse,
@@ -161,3 +163,96 @@ export const dailySummaryResponse = (
   cash: { openingBalance: '12000.00', closingBalance: '18500.00', net: '6500.00' },
   ...overrides,
 });
+
+const fiscalMonth = (month: number, overrides: Partial<FiscalYearMonth> = {}): FiscalYearMonth => ({
+  period: (month >= 7 ? 2026 : 2027) * 100 + month,
+  fiscalYear: 2026,
+  month,
+  source: 'missing',
+  purchaseAmount: '0.00',
+  purchaseQuantity: '0',
+  salesAmount: '0.00',
+  salesQuantity: '0',
+  collectionAmount: '0.00',
+  expenseAmount: '0.00',
+  commissionAmount: '0.00',
+  dueAtEnd: null,
+  dueCheck: null,
+  ...overrides,
+});
+
+/** FY 2026: July and August typed (August's due does not add up), September onwards the software's. */
+export const fiscalYearResponse = (
+  overrides: Partial<FiscalYearReportResponse> = {},
+): FiscalYearReportResponse => ({
+  fiscalYear: 2026,
+  from: '2026-07-01',
+  to: '2027-06-30',
+  months: [
+    fiscalMonth(7, {
+      source: 'opening',
+      purchaseAmount: '125000.00',
+      purchaseQuantity: '500',
+      salesAmount: '140000.00',
+      salesQuantity: '480',
+      collectionAmount: '118000.00',
+      expenseAmount: '9000.00',
+      commissionAmount: '3500.00',
+      dueAtEnd: '22000.00',
+    }),
+    fiscalMonth(8, {
+      source: 'opening',
+      salesAmount: '40000.00',
+      collectionAmount: '30000.00',
+      dueAtEnd: '35000.00',
+      dueCheck: '3000.00',
+    }),
+    fiscalMonth(9, { source: 'live', dueAtEnd: '35000.00', dueCheck: '0.00' }),
+    ...[10, 11, 12, 1, 2, 3, 4, 5, 6].map((m) => fiscalMonth(m, { source: 'future' })),
+  ],
+  totals: {
+    purchaseAmount: '125000.00',
+    purchaseQuantity: '500',
+    salesAmount: '180000.00',
+    salesQuantity: '480',
+    collectionAmount: '148000.00',
+    expenseAmount: '9000.00',
+    commissionAmount: '3500.00',
+    dueAtEnd: '35000.00',
+  },
+  goLiveCheck: {
+    fiscalYear: 2026,
+    month: 8,
+    typedDue: '35000.00',
+    softwareDue: '34000.00',
+    difference: '1000.00',
+  },
+  ...overrides,
+});
+
+/** What a viewer without cost, bags, commission and due access receives: those keys are absent. */
+export const fiscalYearRestricted = (): FiscalYearReportResponse => {
+  const full = fiscalYearResponse();
+  return {
+    ...full,
+    months: full.months.map((m) => {
+      const {
+        purchaseAmount: _a,
+        purchaseQuantity: _b,
+        commissionAmount: _c,
+        dueAtEnd: _d,
+        dueCheck: _e,
+        ...rest
+      } = m;
+      return rest;
+    }),
+    totals: (({
+      purchaseAmount: _a,
+      purchaseQuantity: _b,
+      commissionAmount: _c,
+      dueAtEnd: _d,
+      ...rest
+    }) => rest)(full.totals),
+    goLiveCheck: undefined,
+  };
+};

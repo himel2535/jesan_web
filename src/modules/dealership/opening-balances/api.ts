@@ -47,10 +47,12 @@ export const OPENING_BALANCE_REFRESH = [
   'dashboardCommission',
   'dashboardFinance',
   'reportsSales',
+  'reportsCollections',
   'reportsDues',
   'reportsExpenses',
   'purchasesSummary',
   'commissionSummary',
+  'reportsFiscalYear',
 ] as const;
 
 function useInvalidate(businessId: string) {
@@ -77,7 +79,7 @@ export function useCreateOpeningBalance(slug: string, businessId: string) {
   });
 }
 
-/** `opening.balance.manage` + mandatory `reason`; only the seven amount/quantity fields may change. */
+/** `opening.balance.manage` + mandatory `reason`; only the eight amount/quantity fields may change. */
 export function useUpdateOpeningBalance(slug: string, businessId: string) {
   const refresh = useInvalidate(businessId);
   return useMutation({
