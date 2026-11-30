@@ -1293,7 +1293,7 @@
     "openingBalances": {
       "tab": "Opening Balance",
       "title": "Opening Balance",
-      "description": "Months the business traded before joining the platform. Nothing here is calculated: you enter each month's figures, and no report uses them yet.",
+      "description": "Months the business traded before joining the platform. Nothing here is calculated: you enter each month's figures, and they join the totals on Accounts, Cashbook, Dashboard and reports for any date range that reaches back into them.",
       "fiscalYear": "Fiscal year",
       "selectFiscalYear": "Fiscal year",
       "month": "Month",
@@ -1304,6 +1304,7 @@
       "salesQuantity": "Sales quantity",
       "commissionAmount": "Commission amount",
       "expenseAmount": "Expense amount",
+      "dueAmount": "Customer due",
       "newEntry": "New entry",
       "editEntry": "Edit",
       "created": "The entry was saved.",

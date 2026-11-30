@@ -25,6 +25,7 @@ const AMOUNT_FIELDS = [
   { key: 'salesQuantity', kind: 'quantity' as const },
   { key: 'commissionAmount', kind: 'money' as const, permission: 'commission.view' },
   { key: 'expenseAmount', kind: 'money' as const },
+  { key: 'dueAmount', kind: 'money' as const, permission: 'customer.due.view' },
 ] as const;
 
 type FieldKey = (typeof AMOUNT_FIELDS)[number]['key'];
@@ -59,6 +60,7 @@ export function EntryDialog({
   const errorMessage = useErrorMessage();
   const canSeeCost = useCan('product.cost.view');
   const canSeeCommission = useCan('commission.view');
+  const canSeeDue = useCan('customer.due.view');
   const create = useCreateOpeningBalance(slug, businessId);
   const update = useUpdateOpeningBalance(slug, businessId);
   const inFlight = useRef(false);
@@ -72,17 +74,19 @@ export function EntryDialog({
     salesQuantity: entry?.salesQuantity ?? '',
     commissionAmount: entry?.commissionAmount ?? '',
     expenseAmount: entry?.expenseAmount ?? '',
+    dueAmount: entry?.dueAmount ?? '',
   });
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
+  const permissionGranted: Record<string, boolean> = {
+    'product.cost.view': canSeeCost,
+    'commission.view': canSeeCommission,
+    'customer.due.view': canSeeDue,
+  };
   const visibleFields = AMOUNT_FIELDS.filter((f) =>
-    !('permission' in f) || f.permission === undefined
-      ? true
-      : f.permission === 'product.cost.view'
-        ? canSeeCost
-        : canSeeCommission,
+    !('permission' in f) || f.permission === undefined ? true : permissionGranted[f.permission],
   );
 
   const setValue = (key: FieldKey, raw: string, kind: 'money' | 'quantity') => {

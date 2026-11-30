@@ -32,12 +32,35 @@ export function useOpeningBalances(
   });
 }
 
+/**
+ * These months join the totals of each listed page/report for any date range
+ * that reaches back into them (docs/API.md §১৪-খ), so a save here must refresh
+ * all of them too, not just this module's own list.
+ */
+export const OPENING_BALANCE_REFRESH = [
+  'openingBalances',
+  'accountsSummary',
+  'cashBook',
+  'dashboardCashbook',
+  'dashboardKpis',
+  'dashboardMonthly',
+  'dashboardCommission',
+  'dashboardFinance',
+  'reportsSales',
+  'reportsDues',
+  'reportsExpenses',
+  'purchasesSummary',
+  'commissionSummary',
+] as const;
+
 function useInvalidate(businessId: string) {
   const queryClient = useQueryClient();
   return () =>
-    queryClient.invalidateQueries({
-      queryKey: dealershipKeys.entity(businessId, 'openingBalances'),
-    });
+    Promise.all(
+      OPENING_BALANCE_REFRESH.map((entity) =>
+        queryClient.invalidateQueries({ queryKey: dealershipKeys.entity(businessId, entity) }),
+      ),
+    );
 }
 
 /** A 404 means the list on screen is stale (the row was removed elsewhere): refresh it too. */
@@ -54,7 +77,7 @@ export function useCreateOpeningBalance(slug: string, businessId: string) {
   });
 }
 
-/** `opening.balance.manage` + mandatory `reason`; only the six amount/quantity fields may change. */
+/** `opening.balance.manage` + mandatory `reason`; only the seven amount/quantity fields may change. */
 export function useUpdateOpeningBalance(slug: string, businessId: string) {
   const refresh = useInvalidate(businessId);
   return useMutation({

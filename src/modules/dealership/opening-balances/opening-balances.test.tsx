@@ -33,25 +33,28 @@ const meWith = (permissions: string[]): Me => ({
 const VIEW_AND_MANAGE = [...OWNER_PERMISSIONS];
 const VIEW_ONLY = OWNER_PERMISSIONS.filter((p) => p !== 'opening.balance.manage');
 const NO_COST_NO_COMMISSION = OWNER_PERMISSIONS.filter(
-  (p) => p !== 'product.cost.view' && p !== 'commission.view',
+  (p) => p !== 'product.cost.view' && p !== 'commission.view' && p !== 'customer.due.view',
 );
 
 describe('Columns by permission', () => {
-  it('shows every column, including purchase amount and commission, for the owner', async () => {
+  it('shows every column, including purchase amount, commission and due, for the owner', async () => {
     const { container } = render(VIEW_AND_MANAGE, PAGE_FULL);
     expect(await screen.findByText('July 2024')).toBeInTheDocument();
     expect(screen.getByText('৳1,25,000.00')).toBeInTheDocument(); // purchase amount
     expect(screen.getByText('৳3,500.00')).toBeInTheDocument(); // commission amount
+    expect(screen.getByText('৳22,000.00')).toBeInTheDocument(); // customer due
     await expectNoA11yViolations(container);
   });
 
-  it('hides the purchase amount and commission columns without those permissions', async () => {
+  it('hides the purchase amount, commission and due columns without those permissions', async () => {
     render(NO_COST_NO_COMMISSION, PAGE_RESTRICTED);
     await screen.findByText('July 2024');
     expect(screen.queryByText('৳1,25,000.00')).not.toBeInTheDocument();
     expect(screen.queryByText('৳3,500.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('৳22,000.00')).not.toBeInTheDocument();
     expect(screen.queryByText('Purchase amount')).not.toBeInTheDocument();
     expect(screen.queryByText('Commission amount')).not.toBeInTheDocument();
+    expect(screen.queryByText('Customer due')).not.toBeInTheDocument();
   });
 });
 
