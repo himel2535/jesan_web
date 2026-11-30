@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { businessToday } from '@/core/i18n/format';
 import type { Me } from '@/core/auth/types';
 import { MANAGER_PERMISSIONS, business, managerMe, ownerMe } from '../../../../test/fixtures/me';
@@ -8,6 +8,12 @@ import { json, mockApi, renderInBusiness } from '../../../../test/settings-utils
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { BID } from '../reports/fixtures';
 import { DashboardView } from './dashboard-view';
+
+// Fixed mid-month so "this month" and "today" are always different windows below
+// (both based on the real current date otherwise, flaking on the month's 1st day).
+vi.useFakeTimers({ shouldAdvanceTime: true });
+vi.setSystemTime(new Date('2026-06-15T06:00:00.000Z'));
+afterAll(() => vi.useRealTimers());
 
 const B = '/b/example-cement';
 const TODAY = businessToday();
