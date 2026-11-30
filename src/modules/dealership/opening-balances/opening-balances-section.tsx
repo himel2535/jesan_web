@@ -55,6 +55,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
   const canManage = useCan('opening.balance.manage');
   const canSeeCost = useCan('product.cost.view');
   const canSeeCommission = useCan('commission.view');
+  const canSeeDue = useCan('customer.due.view');
   const { fiscalYear, setFiscalYear, options } = useFiscalYearParam();
   const page = parsePageParam(useSearchParams().get('page'));
   const query = useOpeningBalances(slug, businessId, { fiscalYear, page });
@@ -64,6 +65,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
   const items = query.data?.items ?? [];
   const showCost = canSeeCost && items.some((row) => 'purchaseAmount' in row);
   const showCommission = canSeeCommission && items.some((row) => 'commissionAmount' in row);
+  const showDue = canSeeDue && items.some((row) => 'dueAmount' in row);
 
   const onSaved = (message: string) => {
     setDialog(null);
@@ -143,6 +145,11 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                       <th scope="col" className="px-4 py-3 text-right font-medium">
                         {t('expenseAmount')}
                       </th>
+                      {showDue ? (
+                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                          {t('dueAmount')}
+                        </th>
+                      ) : null}
                       {canManage ? (
                         <th scope="col" className="px-4 py-3 text-right font-medium">
                           {t('editEntry')}
@@ -186,6 +193,11 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                         <td className="px-4 py-3 text-right">
                           <Money value={row.expenseAmount} />
                         </td>
+                        {showDue ? (
+                          <td className="px-4 py-3 text-right">
+                            {row.dueAmount !== undefined ? <Money value={row.dueAmount} /> : '—'}
+                          </td>
+                        ) : null}
                         {canManage ? (
                           <td className="px-4 py-2 text-right">
                             <Button
@@ -251,6 +263,12 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                         <span className="text-fg-muted">{t('expenseAmount')}: </span>
                         <Money value={row.expenseAmount} />
                       </span>
+                      {showDue && row.dueAmount !== undefined ? (
+                        <span>
+                          <span className="text-fg-muted">{t('dueAmount')}: </span>
+                          <Money value={row.dueAmount} />
+                        </span>
+                      ) : null}
                     </div>
                   </li>
                 ))}

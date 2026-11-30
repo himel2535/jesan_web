@@ -296,6 +296,7 @@ const openingBalances = [
     salesQuantity: '480',
     commissionAmount: '3500.00',
     expenseAmount: '9000.00',
+    dueAmount: '22000.00',
     version: 1,
     createdAt: '2026-01-05T10:00:00Z',
     updatedAt: '2026-01-05T10:00:00Z',
@@ -3378,7 +3379,8 @@ http
         );
         const shown = items.map((o) => hide(perms, o, ['purchaseAmount'], 'product.cost.view'));
         const shown2 = shown.map((o) => hide(perms, o, ['commissionAmount'], 'commission.view'));
-        return send(res, 200, pageOf(shown2, page));
+        const shown3 = shown2.map((o) => hide(perms, o, ['dueAmount'], 'customer.due.view'));
+        return send(res, 200, pageOf(shown3, page));
       }
       if (rest === 'opening-balances' && req.method === 'POST') {
         if (!need('opening.balance.manage')) return;
@@ -3399,6 +3401,7 @@ http
           salesQuantity: body.salesQuantity || '0',
           commissionAmount: body.commissionAmount || '0.00',
           expenseAmount: body.expenseAmount || '0.00',
+          dueAmount: body.dueAmount || '0.00',
           version: 1,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -3422,6 +3425,7 @@ http
           'salesQuantity',
           'commissionAmount',
           'expenseAmount',
+          'dueAmount',
         ];
         let changed = false;
         for (const f of fields) {

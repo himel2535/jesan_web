@@ -12,6 +12,8 @@ export interface OpeningBalance {
   /** Absent without `commission.view` (owner-only). */
   commissionAmount?: string;
   expenseAmount: string;
+  /** Absent without `customer.due.view`. */
+  dueAmount?: string;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -22,7 +24,7 @@ export interface OpeningBalanceFilters {
   page?: number;
 }
 
-/** POST body: fiscalYear and month are required; the six amount/quantity fields are optional. */
+/** POST body: fiscalYear and month are required; the seven amount/quantity fields are optional. */
 export interface OpeningBalanceInput {
   fiscalYear: number;
   month: number;
@@ -32,9 +34,10 @@ export interface OpeningBalanceInput {
   salesQuantity?: string;
   commissionAmount?: string;
   expenseAmount?: string;
+  dueAmount?: string;
 }
 
-/** PATCH body: only the six fields can change, fiscalYear/month never can; reason is mandatory. */
+/** PATCH body: only the seven fields can change, fiscalYear/month never can; reason is mandatory. */
 export interface OpeningBalancePatch {
   purchaseAmount?: string;
   purchaseQuantity?: string;
@@ -42,5 +45,6 @@ export interface OpeningBalancePatch {
   salesQuantity?: string;
   commissionAmount?: string;
   expenseAmount?: string;
+  dueAmount?: string;
   reason: string;
 }

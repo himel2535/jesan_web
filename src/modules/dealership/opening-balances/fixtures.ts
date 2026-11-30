@@ -11,13 +11,17 @@ export const FULL_ROW: OpeningBalance = {
   salesQuantity: '480',
   commissionAmount: '3500.00',
   expenseAmount: '9000.00',
+  dueAmount: '22000.00',
   version: 1,
   createdAt: '2026-11-30T10:00:00.000Z',
   updatedAt: '2026-11-30T10:00:00.000Z',
 };
 
-/** Without `product.cost.view` / `commission.view`: those two fields are absent, not null. */
-export const RESTRICTED_ROW: Omit<OpeningBalance, 'purchaseAmount' | 'commissionAmount'> = {
+/** Without `product.cost.view` / `commission.view` / `customer.due.view`: those fields are absent, not null. */
+export const RESTRICTED_ROW: Omit<
+  OpeningBalance,
+  'purchaseAmount' | 'commissionAmount' | 'dueAmount'
+> = {
   id: 'ob-1',
   fiscalYear: 2024,
   month: 7,
