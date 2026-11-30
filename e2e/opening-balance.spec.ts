@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
+const ACCOUNTS = {
+  owner: ['owner@example.com', 'e2e-owner-pass'],
+} as const;
+
+async function signIn(page: Page, who: keyof typeof ACCOUNTS, next = '/') {
+  const [email, password] = ACCOUNTS[who];
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Email or phone').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((url) => url.pathname === next.split('?')[0]);
+}
+
+test.beforeEach(async ({ context }) => {
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+});
+
+test('owner sees the tab, switches fiscal year, creates and corrects an entry', async ({
+  page,
+}) => {
+  await signIn(page, 'owner', '/b/example-cement/settings/users');
+  await page.getByRole('link', { name: 'Opening Balance' }).click();
+  await page.waitForURL((url) => url.pathname === '/b/example-cement/settings/opening-balance');
+
+  // Seeded data is in FY 2024; the dropdown defaults to the current fiscal year.
+  await page.getByLabel('Fiscal year').selectOption('FY 2024 (Jul 2024 – Jun 2025)');
+  await expect(page.getByRole('cell', { name: 'July 2024' })).toBeVisible();
+
+  // Switching the fiscal year refreshes the list (seeded data is only in FY 2024).
+  await page.getByLabel('Fiscal year').selectOption('FY 2023 (Jul 2023 – Jun 2024)');
+  await expect(page.getByText('No entries for this fiscal year yet.')).toBeVisible();
+  await page.getByLabel('Fiscal year').selectOption('FY 2024 (Jul 2024 – Jun 2025)');
+  await expect(page.getByRole('cell', { name: 'July 2024' })).toBeVisible();
+
+  // Duplicate month → 409 shown without a field.
+  await page.getByRole('button', { name: 'New entry' }).click();
+  await page.getByLabel('Sales amount').fill('10000.00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(
+    page.getByText('A row for this fiscal year and month already exists.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Correct the existing month, with a mandatory reason.
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(
+    page.getByText('Write why this is being changed (at least 3 characters).'),
+  ).toBeVisible();
+  await page.getByLabel('Sales amount').fill('150000.00');
+  await page.getByLabel('Reason for the change').fill('matched against the old ledger');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('The entry was updated.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: '৳1,50,000.00' })).toBeVisible();
+});

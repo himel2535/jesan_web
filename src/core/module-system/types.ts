@@ -47,6 +47,23 @@ export interface ModuleManifest {
    * the server can hand it to client components.
    */
   changeEntities?: Readonly<Record<string, ChangeEntityConfig>>;
+  /**
+   * Module-owned tabs inside Settings (next to core's Users / Roles), e.g. Opening Balance.
+   * Settings itself lives in core, which never imports a module, so a module advertises its own
+   * settings sections here and core only reads this generic shape.
+   */
+  settingsSections?: readonly ModuleSettingsSection[];
+}
+
+export interface ModuleSettingsSection {
+  /** Stable key for this tab (not shown; `path` and `labelKey` are). */
+  key: string;
+  /** Path inside Settings, e.g. 'opening-balance' for /b/[slug]/settings/opening-balance. */
+  path: string;
+  /** Hide the tab unless the user has this permission (UI hint only; the API enforces it). */
+  permission?: PermissionRule;
+  /** Full messages key for the tab label, e.g. 'dealership.openingBalances.tab'. */
+  labelKey: string;
 }
 
 export interface ChangeEntityConfig {

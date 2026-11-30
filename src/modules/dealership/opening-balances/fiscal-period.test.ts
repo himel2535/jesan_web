@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calendarYearOfMonth,
+  fiscalMonths,
+  fiscalYearLabel,
+  fiscalYearOf,
+  fiscalYearOptions,
+  monthLabel,
+} from './fiscal-period';
+
+describe('fiscalYearOf', () => {
+  it('30 June belongs to the fiscal year that started the previous July', () => {
+    expect(fiscalYearOf('2025-06-30')).toBe(2024);
+  });
+
+  it('1 July starts the next fiscal year', () => {
+    expect(fiscalYearOf('2025-07-01')).toBe(2025);
+  });
+
+  it('December is still the fiscal year itself', () => {
+    expect(fiscalYearOf('2024-12-31')).toBe(2024);
+  });
+
+  it('January belongs to the fiscal year that started the previous July', () => {
+    expect(fiscalYearOf('2025-01-15')).toBe(2024);
+  });
+});
+
+describe('calendarYearOfMonth', () => {
+  it('July through December are the fiscal year itself', () => {
+    expect(calendarYearOfMonth(2024, 7)).toBe(2024);
+    expect(calendarYearOfMonth(2024, 12)).toBe(2024);
+  });
+
+  it('January through June are the following calendar year', () => {
+    expect(calendarYearOfMonth(2024, 1)).toBe(2025);
+    expect(calendarYearOfMonth(2024, 6)).toBe(2025);
+  });
+});
+
+describe('fiscalMonths', () => {
+  it('runs July through December, then January through June', () => {
+    expect(fiscalMonths()).toEqual([7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('fiscalYearLabel', () => {
+  it('shows the fiscal year and its July-June range in English', () => {
+    expect(fiscalYearLabel(2024, 'en')).toBe('FY 2024 (Jul 2024 – Jun 2025)');
+  });
+
+  it('shows the fiscal year number in Bangla digits, in Bangla', () => {
+    expect(fiscalYearLabel(2024, 'bn')).toContain('২০২৪');
+  });
+});
+
+describe('monthLabel', () => {
+  it('shows the calendar month and year in English', () => {
+    expect(monthLabel(2024, 7, 'en')).toBe('July 2024');
+    expect(monthLabel(2024, 1, 'en')).toBe('January 2025');
+  });
+
+  it('shows the Bangla month name in Bangla', () => {
+    expect(monthLabel(2024, 7, 'bn')).toContain('জুলাই');
+    expect(monthLabel(2024, 7, 'bn')).toContain('২০২৪');
+  });
+});
+
+describe('fiscalYearOptions', () => {
+  it('lists the current fiscal year first, then the requested number of earlier years', () => {
+    expect(fiscalYearOptions('2025-08-15', 3)).toEqual([2025, 2024, 2023, 2022]);
+  });
+
+  it('defaults to 5 earlier years', () => {
+    expect(fiscalYearOptions('2025-08-15')).toHaveLength(6);
+  });
+});

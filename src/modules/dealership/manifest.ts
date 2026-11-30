@@ -101,7 +101,23 @@ export const dealershipManifest = {
     { key: 'accounts', path: 'accounts', icon: 'wallet', permission: 'ledger.view' },
     { key: 'commission', path: 'commission', icon: 'percent', permission: 'commission.view' },
     { key: 'reports', path: 'reports', icon: 'chart', permission: 'reports.finance.view' },
-    { key: 'settings', path: 'settings', icon: 'settings', permission: 'settings.view' },
+    {
+      key: 'settings',
+      path: 'settings',
+      icon: 'settings',
+      permission: {
+        anyOf: ['settings.view', 'opening.balance.view', 'opening.balance.manage'],
+      },
+    },
+  ],
+  // Opening Balance is a dealership tab inside core's Settings (core never imports a module).
+  settingsSections: [
+    {
+      key: 'openingBalance',
+      path: 'opening-balance',
+      permission: { anyOf: ['opening.balance.view', 'opening.balance.manage'] },
+      labelKey: 'dealership.openingBalances.tab',
+    },
   ],
   // Change requests (core approvals inbox): record page + what an approval refreshes.
   changeEntities: {

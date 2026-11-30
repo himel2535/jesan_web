@@ -31,6 +31,8 @@ export const OWNER_PERMISSIONS = [
   'expense.void',
   'ledger.entry.create',
   'ledger.view',
+  'opening.balance.manage',
+  'opening.balance.view',
   'payment.create',
   'product.cost.view',
   'product.deactivate',

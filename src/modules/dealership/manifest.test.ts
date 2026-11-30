@@ -9,6 +9,8 @@ import {
   business,
 } from '../../../test/fixtures/me';
 import { buildBusinessNav, findNavEntry } from '@/core/module-system/business-nav';
+import en from '../../../messages/en.json';
+import bn from '../../../messages/bn.json';
 
 const keys = (permissions: string[]) =>
   buildBusinessNav(dealershipManifest, business({ permissions }), (key) => key).map((i) => i.key);
@@ -94,5 +96,24 @@ describe('dealership sidebar by permission', () => {
   it('the registry maps business types to modules', () => {
     expect(getModuleManifest('dealership')).toBe(dealershipManifest);
     expect(getModuleManifest('manufacturing')).toBeUndefined();
+  });
+
+  it('shows Settings with only an opening-balance permission (no settings.view)', () => {
+    expect(keys(['opening.balance.view'])).toContain('settings');
+    expect(keys(['opening.balance.manage'])).toContain('settings');
+    expect(keys([])).not.toContain('settings');
+  });
+});
+
+describe('module settings tabs', () => {
+  it('every settingsSections entry has a labelKey translated in both languages', () => {
+    const read = (messages: unknown, path: string) =>
+      path
+        .split('.')
+        .reduce<unknown>((acc, key) => (acc as Record<string, unknown>)?.[key], messages);
+    for (const section of dealershipManifest.settingsSections ?? []) {
+      expect(read(en, section.labelKey)).toBeTypeOf('string');
+      expect(read(bn, section.labelKey)).toBeTypeOf('string');
+    }
   });
 });
