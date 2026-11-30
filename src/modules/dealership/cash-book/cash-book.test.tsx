@@ -55,4 +55,17 @@ describe('<CashBookView>', () => {
       scroll: false,
     });
   });
+
+  it('"This fiscal year" asks for 1 July to today', async () => {
+    mockApi({ [`GET ${B}/cash-book`]: () => json(200, cashBook()) });
+    renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByText('৳12,000.00');
+    await userEvent.click(screen.getByRole('button', { name: 'This fiscal year' }));
+    const target = String(nav.replace.mock.calls.at(-1)?.[0]);
+    const search = new URLSearchParams(target.split('?')[1]);
+    expect(search.get('from')).toMatch(/^\d{4}-07-01$/);
+    expect(search.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
 });

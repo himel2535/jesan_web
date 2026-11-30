@@ -297,6 +297,7 @@ const openingBalances = [
     commissionAmount: '3500.00',
     expenseAmount: '9000.00',
     dueAmount: '22000.00',
+    collectionAmount: '118000.00',
     version: 1,
     createdAt: '2026-01-05T10:00:00Z',
     updatedAt: '2026-01-05T10:00:00Z',
@@ -3402,6 +3403,7 @@ http
           commissionAmount: body.commissionAmount || '0.00',
           expenseAmount: body.expenseAmount || '0.00',
           dueAmount: body.dueAmount || '0.00',
+          collectionAmount: body.collectionAmount || '0.00',
           version: 1,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -3426,6 +3428,7 @@ http
           'commissionAmount',
           'expenseAmount',
           'dueAmount',
+          'collectionAmount',
         ];
         let changed = false;
         for (const f of fields) {
@@ -3438,6 +3441,72 @@ http
         row.version += 1;
         row.updatedAt = new Date().toISOString();
         return send(res, 200, row);
+      }
+
+      // ---- Yearly update, July to June (docs/API.md §১৪-খ, GET reports/fiscal-year) ----
+      if (rest === 'reports/fiscal-year' && req.method === 'GET') {
+        if (!need('report.view')) return;
+        const fiscalYear = Number(url.searchParams.get('fiscalYear')) || 2024;
+        const months = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].map((month) => {
+          const row = openingBalances.find((o) => o.fiscalYear === fiscalYear && o.month === month);
+          const calendarYear = month >= 7 ? fiscalYear : fiscalYear + 1;
+          return {
+            period: calendarYear * 100 + month,
+            fiscalYear,
+            month,
+            source: row ? 'opening' : 'missing',
+            purchaseAmount: row?.purchaseAmount ?? '0.00',
+            purchaseQuantity: row?.purchaseQuantity ?? '0',
+            salesAmount: row?.salesAmount ?? '0.00',
+            salesQuantity: row?.salesQuantity ?? '0',
+            collectionAmount: row?.collectionAmount ?? '0.00',
+            expenseAmount: row?.expenseAmount ?? '0.00',
+            commissionAmount: row?.commissionAmount ?? '0.00',
+            dueAtEnd: row ? row.dueAmount : null,
+            // 0 + 140000 - 118000 - 22000: the seeded month adds up.
+            dueCheck: null,
+          };
+        });
+        const shown = months.map((m) => {
+          let v = hide(perms, m, ['purchaseAmount'], 'product.cost.view');
+          v = hide(perms, v, ['purchaseQuantity'], 'purchase.view');
+          v = hide(perms, v, ['commissionAmount'], 'commission.view');
+          return hide(perms, v, ['dueAtEnd', 'dueCheck'], 'customer.due.view');
+        });
+        const sum = (key) => months.reduce((t, m) => t + Number(m[key]), 0);
+        const money = (n) => n.toFixed(2);
+        const typed = months.filter((m) => m.dueAtEnd !== null);
+        let totals = {
+          purchaseAmount: money(sum('purchaseAmount')),
+          purchaseQuantity: String(sum('purchaseQuantity')),
+          salesAmount: money(sum('salesAmount')),
+          salesQuantity: String(sum('salesQuantity')),
+          collectionAmount: money(sum('collectionAmount')),
+          expenseAmount: money(sum('expenseAmount')),
+          commissionAmount: money(sum('commissionAmount')),
+          dueAtEnd: typed.length ? typed[typed.length - 1].dueAtEnd : null,
+        };
+        totals = hide(perms, totals, ['purchaseAmount'], 'product.cost.view');
+        totals = hide(perms, totals, ['purchaseQuantity'], 'purchase.view');
+        totals = hide(perms, totals, ['commissionAmount'], 'commission.view');
+        totals = hide(perms, totals, ['dueAtEnd'], 'customer.due.view');
+        const body = {
+          fiscalYear,
+          from: `${fiscalYear}-07-01`,
+          to: `${fiscalYear + 1}-06-30`,
+          months: shown,
+          totals,
+        };
+        if (typed.length && perms.includes('customer.due.view')) {
+          body.goLiveCheck = {
+            fiscalYear,
+            month: 7,
+            typedDue: '22000.00',
+            softwareDue: '20500.00',
+            difference: '1500.00',
+          };
+        }
+        return send(res, 200, body);
       }
 
       return err(res, 404, 'Not Found', 'ROUTE_NOT_FOUND');

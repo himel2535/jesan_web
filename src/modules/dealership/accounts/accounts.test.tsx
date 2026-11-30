@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '@/core/auth/types';
 import { OWNER_PERMISSIONS, business, managerMe } from '../../../../test/fixtures/me';
@@ -88,5 +88,21 @@ describe('Ledger table', () => {
     expect(await screen.findByText('Misc income')).toBeInTheDocument();
     const voidRow = screen.getByText('Misc income').closest('tr')!;
     expect(voidRow.className).toMatch(/line-through/);
+  });
+});
+
+describe('Fiscal-year window', () => {
+  it('"This fiscal year" asks for 1 July to today', async () => {
+    setupRoutes();
+    renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByText('৳2,50,000.00');
+    fireEvent.click(screen.getByRole('button', { name: 'This fiscal year' }));
+    expect(nav.replace).toHaveBeenCalledTimes(1);
+    const target = String(nav.replace.mock.calls[0]?.[0]);
+    const search = new URLSearchParams(target.split('?')[1]);
+    expect(search.get('from')).toMatch(/^\d{4}-07-01$/);
+    expect(search.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

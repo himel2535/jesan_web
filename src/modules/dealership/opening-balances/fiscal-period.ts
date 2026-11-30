@@ -53,3 +53,16 @@ export function fiscalYearOptions(today: string = businessToday(), back = 5): nu
   const current = fiscalYearOf(today);
   return Array.from({ length: back + 1 }, (_, i) => current - i);
 }
+
+/**
+ * The current fiscal year as a date window: its 1st of July up to `today` (the year is never
+ * longer than that, so `to` is always today). Used by the "This fiscal year" buttons and filter
+ * options; the API counts a typed Opening Balance month only when the window holds its 1st, so a
+ * window that starts on 1 July picks up the whole year's typed months (docs/API.md §১৪-খ).
+ */
+export function currentFiscalYearRange(today: string = businessToday()): {
+  from: string;
+  to: string;
+} {
+  return { from: `${fiscalYearOf(today)}-07-01`, to: today };
+}

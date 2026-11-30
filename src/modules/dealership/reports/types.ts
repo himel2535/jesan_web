@@ -169,3 +169,57 @@ export interface DailySummaryResponse {
   expenses: DailySummaryStat;
   cash?: DailySummaryCash;
 }
+
+/** One month of `GET reports/fiscal-year` (docs/API.md §১৪-খ). Gated keys are absent, never null. */
+export interface FiscalYearMonth {
+  period: number;
+  fiscalYear: number;
+  /** Calendar month 1-12; 7-12 are of the fiscal year, 1-6 of the year after. */
+  month: number;
+  /** `opening` (typed), `live` (software), `missing` (gap in the typed months), `future`. */
+  source: 'opening' | 'live' | 'missing' | 'future';
+  /** Absent without `product.cost.view`. */
+  purchaseAmount?: string;
+  /** Absent without `purchase.view`. */
+  purchaseQuantity?: string;
+  salesAmount: string;
+  salesQuantity: string;
+  collectionAmount: string;
+  expenseAmount: string;
+  /** Absent without `commission.view` (owner-only). */
+  commissionAmount?: string;
+  /** Absent without `customer.due.view`; `null` for a month with no known due. A snapshot. */
+  dueAtEnd?: string | null;
+  /** Absent without `customer.due.view`; `"0.00"` when the books add up, else the gap. */
+  dueCheck?: string | null;
+}
+
+export interface FiscalYearTotals {
+  purchaseAmount?: string;
+  purchaseQuantity?: string;
+  salesAmount: string;
+  salesQuantity: string;
+  collectionAmount: string;
+  expenseAmount: string;
+  commissionAmount?: string;
+  dueAtEnd?: string | null;
+}
+
+/** The hand-over check: the last typed month's due against the software's customer balances. */
+export interface FiscalYearGoLive {
+  fiscalYear: number;
+  month: number;
+  typedDue: string;
+  softwareDue: string;
+  difference: string;
+}
+
+export interface FiscalYearReportResponse {
+  fiscalYear: number;
+  from: string;
+  to: string;
+  months: FiscalYearMonth[];
+  totals: FiscalYearTotals;
+  /** Absent without `customer.due.view`; `null` when nothing was typed. */
+  goLiveCheck?: FiscalYearGoLive | null;
+}

@@ -1036,7 +1036,8 @@
       "filters": {
         "from": "From",
         "to": "To",
-        "lifetime": "All time"
+        "lifetime": "All time",
+        "fiscalYear": "This fiscal year"
       }
     },
     "accounts": {
@@ -1045,7 +1046,8 @@
         "description": "The accounts ledger of {business}.",
         "dateFrom": "From",
         "dateTo": "To",
-        "lifetime": "All time"
+        "lifetime": "All time",
+        "fiscalYear": "This fiscal year"
       },
       "summary": {
         "totalIn": "Total income",
@@ -1105,7 +1107,8 @@
         "dues": "Dues",
         "stock": "Stock",
         "stockMovements": "Stock movements",
-        "expenses": "Expenses"
+        "expenses": "Expenses",
+        "fiscalYear": "Yearly update"
       },
       "common": {
         "from": "From",
@@ -1207,6 +1210,41 @@
           "closingBalance": "Closing balance",
           "net": "Net"
         }
+      },
+      "fiscalYear": {
+        "title": "Yearly update (July–June)",
+        "description": "Month by month for a fiscal year: what was bought, sold, collected and spent, and what customers owed at each month's end, so you can set it beside the paper books. Months you typed in Opening Balance and months traded in the software sit side by side.",
+        "selectFiscalYear": "Fiscal year",
+        "total": "Year total",
+        "checkOk": "Matches",
+        "footnote": "Customer due is a month-end snapshot, never a sum. \"Check\" = previous month's due + sales − collection − this month's due; anything other than \"Matches\" is the amount that does not add up.",
+        "source": {
+          "opening": "Typed",
+          "live": "Software",
+          "missing": "Not entered",
+          "future": "Upcoming"
+        },
+        "columns": {
+          "month": "Month",
+          "source": "Source",
+          "purchaseAmount": "Purchase",
+          "purchaseQuantity": "Bags bought",
+          "salesAmount": "Sales",
+          "salesQuantity": "Bags sold",
+          "collectionAmount": "Collection",
+          "expenseAmount": "Expense",
+          "commissionAmount": "Commission",
+          "dueAtEnd": "Due at month end",
+          "dueCheck": "Check"
+        },
+        "goLive": {
+          "okTitle": "Hand-over matches",
+          "gapTitle": "Hand-over does not match",
+          "body": "What customers owed at the end of {month}, the last month you typed, against what the software's customer balances say.",
+          "typedDue": "Typed due",
+          "softwareDue": "Software due",
+          "difference": "Difference"
+        }
       }
     },
     "dashboard": {
@@ -1230,6 +1268,7 @@
       "period": {
         "thisMonth": "This Month",
         "lastMonth": "Last Month",
+        "fiscalYear": "This FY",
         "allTime": "All Time",
         "today": "Today",
         "yesterday": "Yesterday"
@@ -1293,7 +1332,7 @@
     "openingBalances": {
       "tab": "Opening Balance",
       "title": "Opening Balance",
-      "description": "Months the business traded before joining the platform. Nothing here is calculated: you enter each month's figures, and they join the totals on Accounts, Cashbook, Dashboard and reports for any date range that reaches back into them.",
+      "description": "Months the business traded before joining the platform. Nothing here is calculated: you enter each month's figures. Collection and commission count as money in, purchase and expense as money out; sales do not. The customer due is what customers owed at the end of that month, a snapshot that is never added up. A month counts in a date range only when the range includes the 1st of that month.",
       "fiscalYear": "Fiscal year",
       "selectFiscalYear": "Fiscal year",
       "month": "Month",
@@ -1302,9 +1341,10 @@
       "purchaseQuantity": "Purchase quantity",
       "salesAmount": "Sales amount",
       "salesQuantity": "Sales quantity",
+      "collectionAmount": "Collection amount",
       "commissionAmount": "Commission amount",
       "expenseAmount": "Expense amount",
-      "dueAmount": "Customer due",
+      "dueAmount": "Customer due at month end",
       "newEntry": "New entry",
       "editEntry": "Edit",
       "created": "The entry was saved.",

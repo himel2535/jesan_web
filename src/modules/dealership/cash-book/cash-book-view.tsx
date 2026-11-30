@@ -22,6 +22,7 @@ import {
   useSetFilters,
 } from '../expenses/shared';
 import { ListSkeleton } from '../expenses/skeletons';
+import { currentFiscalYearRange } from '../opening-balances/fiscal-period';
 
 /**
  * The daily cash book (`cashbook.view`): opening/closing balance, totals by method, and one row
@@ -106,6 +107,13 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
             className={inputClass}
           />
         </div>
+        <button
+          type="button"
+          onClick={() => setFilters(currentFiscalYearRange())}
+          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
+        >
+          {t('filters.fiscalYear')}
+        </button>
         <button
           type="button"
           onClick={() => setFilters({ from: LIFETIME_FROM, to: businessToday() })}

@@ -12,8 +12,10 @@ export interface OpeningBalance {
   /** Absent without `commission.view` (owner-only). */
   commissionAmount?: string;
   expenseAmount: string;
-  /** Absent without `customer.due.view`. */
+  /** Absent without `customer.due.view`. Month-end total owed by customers: a snapshot, never summed. */
   dueAmount?: string;
+  /** Cash collected from customers in the month. */
+  collectionAmount: string;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -24,7 +26,7 @@ export interface OpeningBalanceFilters {
   page?: number;
 }
 
-/** POST body: fiscalYear and month are required; the seven amount/quantity fields are optional. */
+/** POST body: fiscalYear and month are required; the eight amount/quantity fields are optional. */
 export interface OpeningBalanceInput {
   fiscalYear: number;
   month: number;
@@ -35,9 +37,10 @@ export interface OpeningBalanceInput {
   commissionAmount?: string;
   expenseAmount?: string;
   dueAmount?: string;
+  collectionAmount?: string;
 }
 
-/** PATCH body: only the seven fields can change, fiscalYear/month never can; reason is mandatory. */
+/** PATCH body: only the eight fields can change, fiscalYear/month never can; reason is mandatory. */
 export interface OpeningBalancePatch {
   purchaseAmount?: string;
   purchaseQuantity?: string;
@@ -46,5 +49,6 @@ export interface OpeningBalancePatch {
   commissionAmount?: string;
   expenseAmount?: string;
   dueAmount?: string;
+  collectionAmount?: string;
   reason: string;
 }
