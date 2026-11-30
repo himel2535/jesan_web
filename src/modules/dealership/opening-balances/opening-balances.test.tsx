@@ -1,0 +1,156 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Me } from '@/core/auth/types';
+import { OWNER_PERMISSIONS, business, managerMe } from '../../../../test/fixtures/me';
+import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
+import { expectNoA11yViolations } from '../../../../test/utils';
+import { OpeningBalancesSection } from './opening-balances-section';
+import { FULL_ROW, PAGE_FULL, PAGE_RESTRICTED } from './fixtures';
+
+const B = '/b/example-cement';
+const BID = 'b1';
+
+const nav = vi.hoisted(() => ({
+  search: '',
+  replace: vi.fn(),
+}));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/b/example-cement/settings/opening-balance',
+  useSearchParams: () => new URLSearchParams(nav.search),
+  useRouter: () => ({ replace: nav.replace }),
+}));
+beforeEach(() => {
+  nav.search = 'fiscalYear=2024';
+  nav.replace.mockReset();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const meWith = (permissions: string[]): Me => ({
+  ...managerMe,
+  businesses: [business({ permissions })],
+});
+
+const VIEW_AND_MANAGE = [...OWNER_PERMISSIONS];
+const VIEW_ONLY = OWNER_PERMISSIONS.filter((p) => p !== 'opening.balance.manage');
+const NO_COST_NO_COMMISSION = OWNER_PERMISSIONS.filter(
+  (p) => p !== 'product.cost.view' && p !== 'commission.view',
+);
+
+describe('Columns by permission', () => {
+  it('shows every column, including purchase amount and commission, for the owner', async () => {
+    const { container } = render(VIEW_AND_MANAGE, PAGE_FULL);
+    expect(await screen.findByText('July 2024')).toBeInTheDocument();
+    expect(screen.getByText('৳1,25,000.00')).toBeInTheDocument(); // purchase amount
+    expect(screen.getByText('৳3,500.00')).toBeInTheDocument(); // commission amount
+    await expectNoA11yViolations(container);
+  });
+
+  it('hides the purchase amount and commission columns without those permissions', async () => {
+    render(NO_COST_NO_COMMISSION, PAGE_RESTRICTED);
+    await screen.findByText('July 2024');
+    expect(screen.queryByText('৳1,25,000.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('৳3,500.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('Purchase amount')).not.toBeInTheDocument();
+    expect(screen.queryByText('Commission amount')).not.toBeInTheDocument();
+  });
+});
+
+describe('Fiscal year dropdown', () => {
+  it('requests the newly chosen fiscal year', async () => {
+    const { calls } = render(VIEW_AND_MANAGE, PAGE_FULL);
+    await screen.findByText('July 2024');
+    fireEvent.change(screen.getByLabelText('Fiscal year'), { target: { value: '2023' } });
+    expect(nav.replace).toHaveBeenCalledWith(
+      expect.stringContaining('fiscalYear=2023'),
+      expect.anything(),
+    );
+    void calls;
+  });
+});
+
+describe('Manage permission', () => {
+  it('shows "New entry" and edit buttons only with opening.balance.manage', async () => {
+    render(VIEW_AND_MANAGE, PAGE_FULL);
+    await screen.findByText('July 2024');
+    expect(screen.getByText('New entry')).toBeInTheDocument();
+    expect(screen.getByLabelText('Edit')).toBeInTheDocument();
+  });
+
+  it('hides them, and shows the read-only notice, with view only', async () => {
+    render(VIEW_ONLY, PAGE_FULL);
+    await screen.findByText('July 2024');
+    expect(screen.queryByText('New entry')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
+    expect(screen.getByText(/View only/)).toBeInTheDocument();
+  });
+});
+
+describe('Create entry', () => {
+  it('shows the duplicate error without a field', async () => {
+    const routes = mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`POST ${B}/opening-balances`]: () => apiError(409, 'OPENING_BALANCE_DUPLICATE'),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByText('New entry'));
+    fireEvent.click(screen.getByText('Save'));
+    expect(
+      await screen.findByText('A row for this fiscal year and month already exists.'),
+    ).toBeInTheDocument();
+    void routes;
+  });
+});
+
+describe('Edit entry', () => {
+  it('blocks submit without a reason', async () => {
+    mockApi({ [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL) });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByLabelText('Edit'));
+    fireEvent.click(screen.getByText('Save'));
+    expect(
+      await screen.findByText('Write why this is being changed (at least 3 characters).'),
+    ).toBeInTheDocument();
+  });
+
+  it('PATCHes only the changed field, with the reason', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`PATCH ${B}/opening-balances/${FULL_ROW.id}`]: () => json(200, FULL_ROW),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByLabelText('Edit'));
+    const salesAmount = screen.getByLabelText('Sales amount');
+    fireEvent.change(salesAmount, { target: { value: '150000.00' } });
+    fireEvent.change(screen.getByLabelText('Reason for the change'), {
+      target: { value: 'matched against the old ledger' },
+    });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    const patchCall = calls.find((c) => c.method === 'PATCH')!;
+    const patchBody = patchCall.body as Record<string, unknown>;
+    expect(patchBody.salesAmount).toBe('150000.00');
+    expect(patchBody.reason).toBe('matched against the old ledger');
+    expect(patchBody.purchaseQuantity).toBeUndefined();
+    expect(await screen.findByText('The entry was updated.')).toBeInTheDocument();
+  });
+});
+
+function render(permissions: string[], page: typeof PAGE_FULL | typeof PAGE_RESTRICTED) {
+  const routes = mockApi({ [`GET ${B}/opening-balances`]: () => json(200, page) });
+  const result = renderInBusiness(
+    <OpeningBalancesSection slug="example-cement" businessId={BID} />,
+    {
+      me: meWith(permissions),
+    },
+  );
+  return { ...result, ...routes };
+}

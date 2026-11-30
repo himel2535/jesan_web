@@ -137,6 +137,9 @@ export const ERROR_CODES = [
   'PAYMENT_DATE_INVALID',
   'PAYMENT_DATE_IN_FUTURE',
   'PAYMENT_DATE_TOO_OLD',
+  // Opening balances (§১৪-খ)
+  'OPENING_BALANCE_NOT_FOUND',
+  'OPENING_BALANCE_DUPLICATE',
   // Field-structure codes with a message of their own (examples in §14)
   'NAME_EN_REQUIRED',
   'NAME_BN_REQUIRED',

@@ -181,7 +181,9 @@
       "ENTRY_DATE_TOO_OLD": "Date cannot be older than 7 days.",
       "PAYMENT_DATE_INVALID": "Date is invalid.",
       "PAYMENT_DATE_IN_FUTURE": "Future date is not allowed.",
-      "PAYMENT_DATE_TOO_OLD": "Date cannot be older than 7 days."
+      "PAYMENT_DATE_TOO_OLD": "Date cannot be older than 7 days.",
+      "OPENING_BALANCE_NOT_FOUND": "This month's opening balance was not found; the list has been refreshed.",
+      "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -1287,6 +1289,29 @@
         "sales": "Sales",
         "purchase": "Purchase"
       }
+    },
+    "openingBalances": {
+      "tab": "Opening Balance",
+      "title": "Opening Balance",
+      "description": "Months the business traded before joining the platform. Nothing here is calculated: you enter each month's figures, and no report uses them yet.",
+      "fiscalYear": "Fiscal year",
+      "selectFiscalYear": "Fiscal year",
+      "month": "Month",
+      "monthColumn": "Month",
+      "purchaseAmount": "Purchase amount",
+      "purchaseQuantity": "Purchase quantity",
+      "salesAmount": "Sales amount",
+      "salesQuantity": "Sales quantity",
+      "commissionAmount": "Commission amount",
+      "expenseAmount": "Expense amount",
+      "newEntry": "New entry",
+      "editEntry": "Edit",
+      "created": "The entry was saved.",
+      "updated": "The entry was updated.",
+      "empty": "No entries for this fiscal year yet.",
+      "readOnly": "View only: only the owner can add or change entries here.",
+      "amountInvalid": "Enter an amount like 125000 or 125000.00.",
+      "quantityInvalid": "Enter a quantity like 500 or 500.250."
     }
   },
   "settings": {
@@ -1472,7 +1497,8 @@
       "commission": "Commission",
       "profit": "Profit",
       "change": "Correction requests",
-      "delivery": "Deliveries"
+      "delivery": "Deliveries",
+      "opening": "Opening balance"
     },
     "items": {
       "settings_view": "View settings",
@@ -1530,7 +1556,9 @@
       "change_request": "Send correction requests",
       "change_view_own": "See and withdraw own requests",
       "change_view_all": "See all requests (inbox badge)",
-      "change_approve": "Approve or reject requests"
+      "change_approve": "Approve or reject requests",
+      "opening_balance_view": "View the months before the platform",
+      "opening_balance_manage": "Write and correct those months (with a reason)"
     }
   },
   "approvals": {

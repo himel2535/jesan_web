@@ -72,6 +72,8 @@ const OWNER = [
   'payment.create',
   'change.view.all',
   'change.approve',
+  'opening.balance.view',
+  'opening.balance.manage',
 ];
 
 const role = (key, nameEn, nameBn) => ({ id: `r-${key}`, key, nameEn, nameBn });
@@ -282,6 +284,23 @@ const invalid = (res, list) =>
  * direct permission applies them. Values hidden from a viewer are left out of every answer.
  */
 const changeRequests = [];
+/** Opening balances: the months before go-live (docs/API.md §১৪-খ), seeded with one row. */
+const openingBalances = [
+  {
+    id: 'ob-seed-1',
+    fiscalYear: 2024,
+    month: 7,
+    purchaseAmount: '125000.00',
+    purchaseQuantity: '500',
+    salesAmount: '140000.00',
+    salesQuantity: '480',
+    commissionAmount: '3500.00',
+    expenseAmount: '9000.00',
+    version: 1,
+    createdAt: '2026-01-05T10:00:00Z',
+    updatedAt: '2026-01-05T10:00:00Z',
+  },
+];
 const COST_FIELDS = ['lastPurchasePrice', 'lastPurchasedAt'];
 const idempotency = new Map();
 const CHANGE_FIELDS = {
@@ -3345,6 +3364,76 @@ http
           createdBy: { id: 'u1', name: 'Admin' },
           createdAt: new Date().toISOString(),
         });
+      }
+
+      // ---- Opening balances: the months before the platform (docs/API.md §১৪-খ) ----
+      if (rest === 'opening-balances' && req.method === 'GET') {
+        if (!perms.includes('opening.balance.view') && !perms.includes('opening.balance.manage'))
+          return err(res, 403, 'Access denied');
+        const fy = url.searchParams.get('fiscalYear');
+        let items = openingBalances;
+        if (fy) items = items.filter((o) => o.fiscalYear === Number(fy));
+        items = [...items].sort(
+          (a, b) => b.fiscalYear * 100 + b.month - (a.fiscalYear * 100 + a.month),
+        );
+        const shown = items.map((o) => hide(perms, o, ['purchaseAmount'], 'product.cost.view'));
+        const shown2 = shown.map((o) => hide(perms, o, ['commissionAmount'], 'commission.view'));
+        return send(res, 200, pageOf(shown2, page));
+      }
+      if (rest === 'opening-balances' && req.method === 'POST') {
+        if (!need('opening.balance.manage')) return;
+        if (openingBalances.some((o) => o.fiscalYear === body.fiscalYear && o.month === body.month))
+          return err(
+            res,
+            409,
+            'A row for this fiscal year and month already exists.',
+            'OPENING_BALANCE_DUPLICATE',
+          );
+        const row = {
+          id: 'ob-' + Date.now(),
+          fiscalYear: body.fiscalYear,
+          month: body.month,
+          purchaseAmount: body.purchaseAmount || '0.00',
+          purchaseQuantity: body.purchaseQuantity || '0',
+          salesAmount: body.salesAmount || '0.00',
+          salesQuantity: body.salesQuantity || '0',
+          commissionAmount: body.commissionAmount || '0.00',
+          expenseAmount: body.expenseAmount || '0.00',
+          version: 1,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        openingBalances.push(row);
+        return send(res, 201, row);
+      }
+      r = rest.match(/^opening-balances\/([^/]+)$/);
+      if (r && req.method === 'PATCH') {
+        if (!need('opening.balance.manage')) return;
+        const row = openingBalances.find((o) => o.id === r[1]);
+        if (!row) return err(res, 404, 'Not found', 'OPENING_BALANCE_NOT_FOUND');
+        if (!body.reason || String(body.reason).trim().length < 3)
+          return invalid(res, [
+            { field: 'reason', code: 'REASON_REQUIRED', message: 'Reason required' },
+          ]);
+        const fields = [
+          'purchaseAmount',
+          'purchaseQuantity',
+          'salesAmount',
+          'salesQuantity',
+          'commissionAmount',
+          'expenseAmount',
+        ];
+        let changed = false;
+        for (const f of fields) {
+          if (body[f] !== undefined && body[f] !== row[f]) {
+            row[f] = body[f];
+            changed = true;
+          }
+        }
+        if (!changed) return err(res, 400, 'Nothing to change', 'NOTHING_TO_CHANGE');
+        row.version += 1;
+        row.updatedAt = new Date().toISOString();
+        return send(res, 200, row);
       }
 
       return err(res, 404, 'Not Found', 'ROUTE_NOT_FOUND');
