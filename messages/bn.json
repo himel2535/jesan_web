@@ -39,6 +39,14 @@
     "page": "পাতা {page}",
     "summary": "{total}টির মধ্যে {from}–{to} দেখানো হচ্ছে"
   },
+  "detail": {
+    "breadcrumb": "পথনির্দেশ",
+    "home": "হোম",
+    "more": "আরও",
+    "createdOn": "তৈরি: {date}",
+    "updatedOn": "সর্বশেষ বদল: {date}",
+    "createdBy": "তৈরি করেছেন: {name}"
+  },
   "print": {
     "print": "প্রিন্ট",
     "numberLabel": "নং:",
@@ -241,7 +249,21 @@
     "row": "সারি {n}",
     "openModal": "Modal খুলুন",
     "modalTitle": "উদাহরণ modal",
-    "modalBody": "বন্ধ করতে Esc বা বন্ধ বাটন চাপুন।"
+    "modalBody": "বন্ধ করতে Esc বা বন্ধ বাটন চাপুন।",
+    "detailPage": "বিস্তারিত পাতা",
+    "sampleList": "গ্রাহক",
+    "sampleName": "নমুনা স্টোর",
+    "sampleCode": "কোড: C-0001",
+    "sampleDue": "বর্তমান বাকি",
+    "sampleDelivered": "ডেলিভারি",
+    "sampleCollected": "আদায়",
+    "sampleSection": "তথ্য",
+    "samplePhone": "ফোন",
+    "sampleArea": "এলাকা",
+    "sampleAreaValue": "নমুনা বাজার",
+    "sampleEdit": "সম্পাদনা",
+    "sampleDeactivate": "নিষ্ক্রিয় করুন",
+    "sampleCreated": "তৈরি: ৮ ডিসে ২০২৬"
   },
   "status": {
     "backendUp": "Backend: চলছে",
@@ -391,7 +413,18 @@
       },
       "detailsFor": "{name}-এর বিস্তারিত",
       "actions": "কাজ",
-      "actionsFor": "{name}-এর কাজ"
+      "actionsFor": "{name}-এর কাজ",
+      "sections": {
+        "customerInfo": "গ্রাহকের তথ্য",
+        "account": "হিসাব ও অবস্থা",
+        "info": "বিস্তারিত তথ্য",
+        "productInfo": "পণ্যের তথ্য",
+        "stockPrice": "স্টক ও দাম",
+        "supplierInfo": "সরবরাহকারীর তথ্য",
+        "items": "পণ্যের তালিকা",
+        "request": "অনুরোধ",
+        "amounts": "পরিমাণ ও টাকা"
+      }
     },
     "products": {
       "title": "পণ্য",

@@ -43,18 +43,27 @@ export function ListSkeleton({ rows = 10 }: { rows?: number }) {
   );
 }
 
+/**
+ * A detail page (core/ui/detail-page.tsx): breadcrumb, hero, three key figures and two sections
+ * of `lines` rows each.
+ */
 export function DetailSkeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div aria-busy="true" className="space-y-5">
-      <Skeleton className="h-9 w-64" />
-      <div className="grid gap-3 rounded-card border border-border p-4 sm:grid-cols-2">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-6 w-full" />
+    <div aria-busy="true" className="space-y-4">
+      <Skeleton className="h-5 w-48" />
+      <Skeleton className="h-20 w-full rounded-card" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-[4.5rem] w-full rounded-card" />
         ))}
       </div>
-      <div className="space-y-2 rounded-card border border-border p-2">
-        {Array.from({ length: lines }, (_, i) => (
-          <Skeleton key={i} className="h-11 w-full" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {Array.from({ length: 2 }, (_, s) => (
+          <div key={s} className="space-y-3 rounded-card border border-border p-4">
+            {Array.from({ length: lines }, (_, i) => (
+              <Skeleton key={i} className="h-5 w-full" />
+            ))}
+          </div>
         ))}
       </div>
     </div>

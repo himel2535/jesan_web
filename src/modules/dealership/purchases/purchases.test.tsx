@@ -11,7 +11,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { expectNoA11yViolations } from '../../../../test/utils';
+import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { PurchaseDetail } from './purchase-detail';
 import { PurchaseForm } from './purchase-form';
 import { PurchasesList } from './purchases-list';
@@ -456,7 +456,7 @@ describe('void and correct (direct or by request)', () => {
           : json(200, purchase({ status: 'void' })),
     });
     const { invalidate } = render(ownerP);
-    await userEvent.click(await screen.findByRole('button', { name: 'Void purchase' }));
+    await clickMoreItem('Void purchase');
     const dialog = screen.getByRole('dialog', { name: 'Void PUR-0001?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Void' }));
     expect(calls.some((c) => c.path.endsWith('/void'))).toBe(false);
@@ -487,6 +487,7 @@ describe('void and correct (direct or by request)', () => {
     });
     render(ownerP);
     await screen.findByRole('heading', { name: 'Purchase PUR-0001' });
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Request a correction' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Correct' }));
     const dialog = screen.getByRole('dialog', { name: 'Correct PUR-0001' });
@@ -531,6 +532,7 @@ describe('void and correct (direct or by request)', () => {
     });
     render(managerP);
     await screen.findByRole('heading', { name: 'Purchase PUR-0001' });
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Void purchase' })).not.toBeInTheDocument();
     // Direct: only the note and paper number (purchase.create).
     await userEvent.click(screen.getByRole('button', { name: 'Correct' }));
@@ -543,7 +545,7 @@ describe('void and correct (direct or by request)', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ note: 'Truck 13' });
 
     // Request: void.
-    await userEvent.click(screen.getByRole('button', { name: 'Request a correction' }));
+    await clickMoreItem('Request a correction');
     dialog = screen.getByRole('dialog', { name: 'Request a correction: PUR-0001' });
     expect(within(dialog).getByLabelText(/Change Quantity · P-0001/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByLabelText('Void this record'));
@@ -570,7 +572,7 @@ describe('void and correct (direct or by request)', () => {
       [`POST ${B}/change-requests`]: () => json(201, { id: 'cr1' }),
     });
     render(managerP);
-    await userEvent.click(await screen.findByRole('button', { name: 'Request a correction' }));
+    await clickMoreItem('Request a correction');
     const dialog = screen.getByRole('dialog');
     await userEvent.click(within(dialog).getByLabelText(/Change Quantity · P-0001/));
     const input = within(dialog).getByLabelText(/New Quantity · P-0001/);
@@ -595,11 +597,13 @@ describe('void and correct (direct or by request)', () => {
     mockApi(detail(purchase({}, false)));
     const { unmount } = render(salesmanP);
     await screen.findByRole('heading', { name: 'Purchase PUR-0001' });
+    expect(await openMore()).toBe(false);
     expect(screen.queryByRole('button', { name: /Void|Correct|Request/ })).not.toBeInTheDocument();
     unmount();
     mockApi(detail(purchase({ status: 'void' })));
     render(ownerP);
     await screen.findByText('This purchase is void');
+    expect(await openMore()).toBe(false);
     expect(screen.queryByRole('button', { name: /Void purchase|Correct/ })).not.toBeInTheDocument();
   });
 });

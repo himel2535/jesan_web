@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
 const ACCOUNTS = {
@@ -48,7 +49,7 @@ test('purchase raises stock; manager asks to void; owner approves; stock goes ba
   await manager.goto('/b/example-cement/purchases');
   await manager.getByRole('link', { name: `Details of ${code}` }).click();
   await expect(manager.getByRole('button', { name: 'Void purchase' })).toHaveCount(0);
-  await manager.getByRole('button', { name: 'Request a correction' }).click();
+  await clickMore(manager, 'Request a correction');
   const dialog = manager.getByRole('dialog', { name: `Request a correction: ${code}` });
   await dialog.getByLabel('Void this record').check();
   await dialog.getByLabel('Reason for the request').fill('e2e: entered by mistake');
@@ -60,7 +61,9 @@ test('purchase raises stock; manager asks to void; owner approves; stock goes ba
   ).toBeVisible();
 
   const owner = await as(browser, 'owner', '/b/example-cement');
-  const nav = owner.getByRole('link', { name: /Approvals/ });
+  const nav = owner
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: /Approvals/ });
   await expect(nav).toContainText('pending requests');
   await owner.goto('/b/example-cement/approvals/all?entityType=purchase&status=pending');
   await owner.getByRole('link', { name: `Details of the request for ${code}` }).click();

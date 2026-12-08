@@ -11,7 +11,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { expectNoA11yViolations } from '../../../../test/utils';
+import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { salesReportResponse } from '../reports/fixtures';
 import {
   B,
@@ -463,7 +463,7 @@ describe('<OrderDetail>', () => {
       me: ownerP,
       locale: 'bn',
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'বাতিল' }));
+    await clickMoreItem('বাতিল');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/অগ্রিম হিসেবে জমা থাকে/)).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText('বদলের কারণ'), 'ভুল অর্ডার');
@@ -485,7 +485,7 @@ describe('<OrderDetail>', () => {
       <OrderDetail slug="example-cement" businessId={BID} id="o1" />,
       { me: ownerP },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Correct' }));
+    await clickMoreItem('Correct');
     const dialog = screen.getByRole('dialog');
     const qty = within(dialog).getByLabelText('Quantity (Bag)');
     await userEvent.clear(qty);
@@ -519,7 +519,9 @@ describe('<OrderDetail>', () => {
     renderInBusiness(<OrderDetail slug="example-cement" businessId={BID} id="o1" />, {
       me: managerP,
     });
-    expect(await screen.findByRole('button', { name: 'Request a correction' })).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'More' });
+    await openMore();
+    expect(screen.getByRole('button', { name: 'Request a correction' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Void' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Correct' })).not.toBeInTheDocument();
   });
@@ -540,6 +542,7 @@ describe('<OrderDetail>', () => {
     });
     expect(await screen.findByText('This record is void')).toBeInTheDocument();
     expect(screen.getByText(/Shop cancelled/)).toBeInTheDocument();
+    expect(await openMore()).toBe(false);
     expect(screen.queryByRole('button', { name: 'Void' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Deliver' })).not.toBeInTheDocument();
   });

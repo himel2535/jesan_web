@@ -10,7 +10,7 @@ import {
   managerMe,
 } from '../../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
-import { expectNoA11yViolations } from '../../../../../test/utils';
+import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../../test/utils';
 import { CategoriesPanel } from '../categories/categories-panel';
 import { CategoryDetail } from '../categories/category-detail';
 import type { Category, Product } from '../types';
@@ -347,6 +347,7 @@ describe('<ProductDetail>', () => {
     await screen.findByRole('heading', { name: 'Sample OPC 50kg' });
     expect(container).not.toHaveTextContent('Last purchase price');
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
   });
 
@@ -360,7 +361,7 @@ describe('<ProductDetail>', () => {
       <ProductDetail slug="example-cement" businessId={BID} id="p1" />,
       { me: ownerMe },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Deactivate' }));
+    await clickMoreItem('Deactivate');
     const dialog = screen.getByRole('dialog', { name: 'Deactivate Sample OPC 50kg?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
     expect(within(dialog).getByLabelText('Reason for the change')).toHaveAccessibleDescription(
@@ -660,7 +661,7 @@ describe('API error codes in the product form (docs/API.md §11)', () => {
     renderInBusiness(<ProductDetail slug="example-cement" businessId={BID} id="p1" />, {
       me: ownerMe,
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Deactivate' }));
+    await clickMoreItem('Deactivate');
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Reason for the change'), 'abc');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
@@ -678,7 +679,7 @@ describe('"Request a correction" (docs/API.md §10)', () => {
     renderInBusiness(<ProductDetail slug="example-cement" businessId={BID} id="p1" />, {
       me: staff,
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Request a correction' }));
+    await clickMoreItem('Request a correction');
     const dialog = screen.getByRole('dialog', { name: 'Request a correction: Sample OPC 50kg' });
     // Prices are not requestable any more (they come from purchases).
     expect(within(dialog).queryByText(/price/i)).not.toBeInTheDocument();
@@ -692,12 +693,14 @@ describe('"Request a correction" (docs/API.md §10)', () => {
       { me: ownerMe },
     );
     await screen.findByRole('heading', { name: 'Sample OPC 50kg' });
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Request a correction' })).not.toBeInTheDocument();
     unmount();
     renderInBusiness(<ProductDetail slug="example-cement" businessId={BID} id="p1" />, {
       me: managerMe,
     });
     await screen.findByRole('heading', { name: 'Sample OPC 50kg' });
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Request a correction' })).not.toBeInTheDocument();
   });
 
@@ -706,7 +709,7 @@ describe('"Request a correction" (docs/API.md §10)', () => {
     renderInBusiness(<ProductDetail slug="example-cement" businessId={BID} id="p1" />, {
       me: meWith([...SALESMAN_PERMISSIONS, 'change.request']),
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Request a correction' }));
+    await clickMoreItem('Request a correction');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByText(/price/i)).not.toBeInTheDocument();
     expect(within(dialog).getByText('Ask to deactivate')).toBeInTheDocument();

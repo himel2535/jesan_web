@@ -1,22 +1,49 @@
 'use client';
 
-import { Pencil } from 'lucide-react';
-import Link from 'next/link';
+import {
+  CircleCheck,
+  CreditCard,
+  History,
+  Languages,
+  MapPin,
+  Package,
+  Pencil,
+  Phone,
+  Power,
+  Store,
+  Truck,
+  User,
+  Wallet,
+  Map as MapIcon,
+} from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useRequestChange } from '@/core/approvals/request-dialog';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
-import { Button } from '@/core/ui/button';
+import {
+  Breadcrumbs,
+  DetailHero,
+  DetailMeta,
+  DetailPage,
+  DetailSection,
+  DetailSections,
+  DetailStat,
+  DetailStats,
+  ItemButton,
+  presentItems,
+  type DetailField,
+} from '@/core/ui/detail-page';
 import { Modal } from '@/core/ui/modal';
 import { PageHeader } from '@/core/ui/page-header';
 import { CollectionForm } from '../../sales/collections/collection-form';
 import { useCustomer, useSaveCustomer } from '../api';
-import { CorrectionSection, useCustomerRequestTarget } from '../shared/correction';
+import { useCustomerRequestTarget } from '../shared/correction';
 import { DeactivateDialog } from '../shared/deactivate-dialog';
-import { DetailList, type DetailRow } from '../shared/detail-list';
-import { Balance, Money, StatusBadge, useNameOf } from '../shared/display';
+import { ActivePill, Balance, Money, useNameOf, useRecordDates } from '../shared/display';
 import { DetailSkeleton, FormSkeleton, LoadError, Notice } from '../shared/states';
+import type { Customer } from '../types';
 import { CreditLimit, hasDueFields } from './customers-list';
 import { CustomerForm } from './customer-form';
 
@@ -24,44 +51,72 @@ export function CustomerDetail({
   slug,
   businessId,
   id,
+  tabs,
 }: {
   slug: string;
   businessId: string;
   id: string;
+  /** The Details | Ledger | Activity tabs (a server component), shown under the hero. */
+  tabs?: ReactNode;
+}) {
+  const query = useCustomer(slug, businessId, id);
+  if (query.isPending) return <DetailSkeleton lines={5} />;
+  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  return <CustomerView slug={slug} businessId={businessId} customer={query.data} tabs={tabs} />;
+}
+
+function CustomerView({
+  slug,
+  businessId,
+  customer: c,
+  tabs,
+}: {
+  slug: string;
+  businessId: string;
+  customer: Customer;
+  tabs?: ReactNode;
 }) {
   const t = useTranslations('dealership');
   const format = useFormat();
   const nameOf = useNameOf();
+  const recordDates = useRecordDates();
   const saved = useSearchParams().get('saved');
   const canManage = useCan('customer.manage');
   const canDeactivate = useCan('customer.deactivate');
   const canCollect = useCan('collection.create');
   const canSeeLedger = useCan('customer.due.view');
-  const query = useCustomer(slug, businessId, id);
+  const canSeeDeliveries = useCan('delivery.view');
+  const canSeeCollections = useCan('collection.view');
   const save = useSaveCustomer(slug, businessId);
-  const requestTarget = useCustomerRequestTarget(query.data);
+  const requestTarget = useCustomerRequestTarget(c);
   const [confirming, setConfirming] = useState(false);
   const [showCollection, setShowCollection] = useState(false);
   const [notice, setNotice] = useState<string | null>(
     saved === 'created' ? t('common.created') : saved === 'updated' ? t('common.saved') : null,
   );
-  const base = `/b/${encodeURIComponent(slug)}/customers`;
+  const request = useRequestChange(slug, requestTarget, setNotice);
+  const home = `/b/${encodeURIComponent(slug)}`;
+  const base = `${home}/customers`;
+  const filterBy = `customerId=${encodeURIComponent(c.id)}`;
 
-  if (query.isPending) return <DetailSkeleton lines={6} />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
-  const c = query.data;
+  const info: DetailField[] = [
+    { icon: <User />, label: t('common.nameEn'), value: c.nameEn },
+    { icon: <Languages />, label: t('common.nameBn'), value: c.nameBn ?? '—' },
+    {
+      icon: <Phone />,
+      label: t('common.phone'),
+      value: <span className="tabular-nums">{c.phone}</span>,
+    },
+    { icon: <MapPin />, label: t('common.address'), value: c.address ?? '—' },
+    { icon: <MapIcon />, label: t('common.area'), value: c.area ?? '—' },
+  ];
 
-  const rows: DetailRow[] = [
-    { label: t('common.code'), value: <span className="font-mono">{c.code}</span> },
-    { label: t('common.nameEn'), value: c.nameEn },
-    { label: t('common.nameBn'), value: c.nameBn ?? '—' },
-    { label: t('common.phone'), value: <span className="tabular-nums">{c.phone}</span> },
-    { label: t('common.address'), value: c.address ?? '—' },
-    { label: t('common.area'), value: c.area ?? '—' },
-    // Only when the API sent them (customer.due.view); otherwise these rows do not exist.
+  // Only what the API sent (customer.due.view); otherwise these rows do not exist.
+  const account: DetailField[] = [
     ...(c.pendingDeliveryQuantity !== undefined
       ? [
           {
+            icon: <Package />,
             label: t('sales.ledger.pendingDeliveryQuantity'),
             value: (
               <span className="tabular-nums">{format.quantity(c.pendingDeliveryQuantity)}</span>
@@ -69,99 +124,118 @@ export function CustomerDetail({
           },
         ]
       : []),
-    ...(hasDueFields(c)
+    ...(hasDueFields(c) && c.openingBalance !== undefined
       ? [
           {
-            label: t('customers.currentBalance'),
-            value: <Balance value={c.currentBalance} className="font-semibold" />,
+            icon: <History />,
+            label: t('customers.openingBalance'),
+            value: <Balance value={c.openingBalance} />,
           },
-          ...(c.openingBalance !== undefined
-            ? [
-                {
-                  label: t('customers.openingBalance'),
-                  value: <Balance value={c.openingBalance} />,
-                },
-              ]
-            : []),
-          { label: t('customers.creditLimit'), value: <CreditLimit value={c.creditLimit} /> },
-          ...(c.deliveredAmount !== undefined && c.collectedAmount !== undefined
-            ? [
-                {
-                  label: t('sales.ledger.deliveredAmount'),
-                  value: <Money value={c.deliveredAmount} />,
-                },
-                {
-                  label: t('sales.ledger.collectedAmount'),
-                  value: <Money value={c.collectedAmount} className="font-semibold" />,
-                },
-              ]
-            : []),
         ]
       : []),
-    { label: t('common.status'), value: <StatusBadge active={c.isActive} /> },
-    { label: t('common.createdAt'), value: format.date(c.createdAt) },
-    {
-      label: t('common.updatedAt'),
-      value: format.date(c.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }),
-    },
+    ...(hasDueFields(c) && c.creditLimit !== undefined
+      ? [
+          {
+            icon: <CreditCard />,
+            label: t('customers.creditLimit'),
+            value: <CreditLimit value={c.creditLimit} />,
+          },
+        ]
+      : []),
   ];
 
+  const more = presentItems([
+    canCollect && {
+      key: 'collect',
+      label: t('sales.collections.new'),
+      icon: <Wallet aria-hidden className="size-4" />,
+      onSelect: () => (setNotice(null), setShowCollection(true)),
+    },
+    request.item,
+    canDeactivate && {
+      key: 'status',
+      label: c.isActive ? t('common.deactivate') : t('common.activate'),
+      icon: <Power aria-hidden className="size-4" />,
+      tone: c.isActive ? ('danger' as const) : undefined,
+      onSelect: () => (setNotice(null), setConfirming(true)),
+    },
+  ]);
+
   return (
-    <>
-      <PageHeader
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={home}
+        items={[{ label: t('nav.customers'), href: base }, { label: nameOf(c) }]}
+      />
+      <DetailHero
+        icon={<Store />}
         title={nameOf(c)}
-        description={c.code}
-        actions={
+        subtitle={
           <>
-            {canDeactivate ? (
-              <Button
-                variant={c.isActive ? 'danger' : 'secondary'}
-                onClick={() => (setNotice(null), setConfirming(true))}
-              >
-                {c.isActive ? t('common.deactivate') : t('common.activate')}
-              </Button>
-            ) : null}
-            {canCollect ? (
-              <Button onClick={() => (setNotice(null), setShowCollection(true))}>
-                {t('sales.collections.new')}
-              </Button>
-            ) : null}
-            {canManage ? (
-              <Link
-                href={`${base}/${c.id}/edit`}
-                prefetch={false}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90"
-              >
-                <Pencil aria-hidden className="size-4" />
-                {t('common.edit')}
-              </Link>
-            ) : null}
+            {t('common.code')}: <span className="font-mono">{c.code}</span>
           </>
         }
+        status={<ActivePill active={c.isActive} />}
+        primaryAction={
+          canManage ? (
+            <ItemButton
+              item={{
+                key: 'edit',
+                label: t('common.edit'),
+                href: `${base}/${c.id}/edit`,
+                icon: <Pencil aria-hidden className="size-4" />,
+              }}
+            />
+          ) : null
+        }
+        moreItems={more}
       />
-      <div className="space-y-4">
-        <Notice>{notice}</Notice>
-        <DetailList rows={rows} />
-        <CorrectionSection slug={slug} target={requestTarget} onSent={setNotice} />
-        <div className="flex flex-wrap gap-4">
-          <Link
-            href={base}
-            prefetch={false}
-            className="inline-block text-sm font-medium text-fg underline"
-          >
-            {t('common.back')}
-          </Link>
-          {canSeeLedger ? (
-            <Link
-              href={`${base}/${c.id}/ledger`}
-              prefetch={false}
-              className="inline-block text-sm font-medium text-fg underline"
-            >
-              {t('sales.ledger.tabLedger')}
-            </Link>
+      {tabs}
+      <Notice>{notice}</Notice>
+      {hasDueFields(c) ? (
+        <DetailStats>
+          <DetailStat
+            emphasis
+            icon={<Wallet />}
+            label={t('customers.currentBalance')}
+            value={<Balance value={c.currentBalance} className="font-semibold" />}
+            href={canSeeLedger ? `${base}/${c.id}/ledger` : undefined}
+            linkLabel={t('sales.ledger.tabLedger')}
+          />
+          {c.deliveredAmount !== undefined ? (
+            <DetailStat
+              icon={<Truck />}
+              hue="purple"
+              label={t('sales.ledger.deliveredAmount')}
+              value={<Money value={c.deliveredAmount} className="font-medium" />}
+              href={canSeeDeliveries ? `${home}/deliveries?${filterBy}` : undefined}
+              linkLabel={t('nav.deliveries')}
+            />
           ) : null}
-        </div>
-      </div>
+          {c.collectedAmount !== undefined ? (
+            <DetailStat
+              icon={<CircleCheck />}
+              hue="green"
+              label={t('sales.ledger.collectedAmount')}
+              value={<Money value={c.collectedAmount} className="font-semibold" />}
+              href={canSeeCollections ? `${home}/collections?${filterBy}` : undefined}
+              linkLabel={t('nav.collections')}
+            />
+          ) : null}
+        </DetailStats>
+      ) : null}
+      <DetailSections>
+        <DetailSection icon={<User />} title={t('common.sections.customerInfo')} rows={info} />
+        {account.length > 0 ? (
+          <DetailSection
+            icon={<CircleCheck />}
+            title={t('common.sections.account')}
+            rows={account}
+          />
+        ) : null}
+      </DetailSections>
+      <DetailMeta items={recordDates(c)} />
+      {request.dialog}
       <DeactivateDialog
         open={confirming}
         name={nameOf(c)}
@@ -190,7 +264,7 @@ export function CustomerDetail({
           />
         </Modal>
       ) : null}
-    </>
+    </DetailPage>
   );
 }
 

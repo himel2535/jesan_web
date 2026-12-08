@@ -777,3 +777,27 @@
 - **PDF লাইব্রেরি নেই:** ব্রাউজারের `window.print()` (সেখান থেকেই "Save as PDF")। নতুন প্যাকেজ নয়।
 - **e2e mock-API-র পুরনো বাগ ঠিক:** `deliveryQty` reports-এর ভেতরে `const` ছিল অথচ `dashboard/kpis`-এ আগে ব্যবহার হতো; আগে কোনো delivery তৈরির আগেই dashboard-এর টেস্ট চলত বলে ধরা পড়েনি। নতুন `print.spec.ts` আগে ডেলিভারি বানায়, তাতে TDZ ত্রুটিতে mock সার্ভার মরে যেত। এখন module scope-এ।
 - **`print.spec.ts` নিজের গ্রাহক বানায়** ("Invoice Print Shop"): seeded গ্রাহকের খাতা ও ব্যালেন্সে হাত পড়লে পরের spec-গুলোর হিসাব ভেঙে যেত।
+
+## ২০২৬-১২-০৮ — সব বিস্তারিত পাতা এক ডিজাইনে (মালিকের reference ছবি, আরও কম রঙে)
+
+- **শেয়ার্ড layout `src/core/ui/detail-page.tsx`:** উপরে breadcrumb, তারপর hero (আইকন, নাম, স্ট্যাটাস pill, একটা মূল বাটন আর "More" মেনু), মূল অঙ্কের কার্ড, label/value সেকশন, আর নিচে Created/Updated-এর পাতলা স্ট্রিপ। পুরনো `DetailList` বাদ গেছে। নিয়মটা customer, product, category, expense category, supplier, purchase, order, delivery, collection, expense, approval আর stock history পাতায় খাটে।
+- **মিনিমাল রঙ:** ছবির ভরাট নীল প্রথম কার্ড, ঢেউ আর gradient বাদ। কার্ড সাদা বা নিরপেক্ষ। রঙ শুধু ছোট আইকন ডিস্কে, স্ট্যাটাস pill-এ আর hero-র হালকা নীল আভায়। মূল অঙ্কের কার্ডের বাঁয়ে একটা নীল রেখা। কোনো নতুন টোকেন বা hex নেই: সব `.dash-scope` টোকেন থেকে। নতুন জোড়াগুলো `dash-contrast.test.ts`-এ যাচাই হয়।
+- **glass নয়:** detail কার্ডে solid surface, কারণ ভেতরে টেবিল থাকে।
+- **"More" মেনু:** hero-তে একটাই মূল বাটন দেখা যায় (Edit / Correct / Deliver / Approve / Adjust)। বাকি কাজ (নিষ্ক্রিয়, সংশোধনের অনুরোধ, বাতিল, আদায় নেওয়া) "More"-এ। মেনুর ভেতরের আইটেম শুধু dialog খোলে। dialog থাকে মেনুর বাইরে, কারণ `Dropdown` বন্ধ হলে মেনুর ভেতরের সব মুছে যায়।
+  - এজন্য `*Actions` কম্পোনেন্টগুলো `use*Actions` hook হয়েছে। hook ফেরত দেয় `{ correctItem, otherItems, dialogs }`।
+  - নতুন `useRequestChange` (core/approvals) একই অনুরোধকে মেনু-আইটেম হিসেবে দেয়।
+  - অনুমতি না থাকলে আইটেম নেই; কোনো আইটেম না থাকলে "More" বাটনও নেই।
+- **প্রিন্ট বাটন:** ডেলিভারি ও আদায়ে প্রিন্ট সবসময় দেখা যায়, মূল বাটনের পাশে outline বাটন হিসেবে।
+- **অনুমোদন পাতা:** Reject আর Withdraw দৃশ্যমান বাটনই রইল, More-এ যায়নি। সিদ্ধান্তের দুটো বাটনই চোখের সামনে থাকা দরকার (প্ল্যান থেকে ছোট বিচ্যুতি)।
+- **Back লিংকের বদলে breadcrumb:** Home › তালিকা › রেকর্ড।
+- **Customer-এর tabs:** সব customer পাতায় tabs এখন hero-র নিচে। Ledger আর Activity পাতায় একই customer hero বসে (`sales/customer/customer-header.tsx`, details পাতার একই cached query)। তাই এই দুই পাতার h1 এখন গ্রাহকের নাম; tab-এর নাম থাকে breadcrumb-এর শেষে।
+- **Customer-এর KPI কার্ডের লিংক:**
+  - Current due → ledger (`customer.due.view`)
+  - Delivered → `deliveries?customerId=` (`delivery.view`)
+  - Collected → `collections?customerId=` (`collection.view`)
+  - Current due KPI কার্ডে দেখানো হয়, তাই "Account & status" সেকশনে আবার নেই।
+  - Bold নিয়ম আগের মতো: বাকি ও আদায় bold, ডেলিভারি নয়।
+- **Order পাতার গতি:** order-এর collections এখন অর্ডারের সঙ্গে একসাথে আনা হয়, অর্ডার আসার পরে নয়। এতে ক্রমিক অপেক্ষা (waterfall) বাদ গেছে।
+- **টেস্ট:** বাটন More-এ যাওয়ায় unit ও e2e টেস্টে আগে মেনু খোলার ধাপ যোগ হয়েছে (`test/utils.tsx`-এর `clickMoreItem`/`openMore`, `e2e/more-menu.ts`)। কোনো টেস্ট skip করা হয়নি।
+  - "কিছুই নেই" যাচাইয়ের টেস্টগুলো এখন আগে মেনু খোলে, তারপর দেখে।
+  - Approvals-এর nav লিংক এখন `Main navigation`-এর ভেতরে খোঁজা হয়, কারণ breadcrumb-এও একই নামের লিংক আছে।

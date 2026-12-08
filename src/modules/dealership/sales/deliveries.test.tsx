@@ -9,7 +9,7 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
-import { expectNoA11yViolations } from '../../../../test/utils';
+import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import {
   B,
   BID,
@@ -290,7 +290,7 @@ describe('<DeliveryDetail>', () => {
       <DeliveryDetail slug="example-cement" businessId={BID} id="d1" />,
       { me: ownerP },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Void' }));
+    await clickMoreItem('Void');
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Reason for the change'), 'Truck returned');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Void the delivery' }));
@@ -318,7 +318,9 @@ describe('<DeliveryDetail>', () => {
       <DeliveryDetail slug="example-cement" businessId={BID} id="d1" />,
       { me: managerP },
     );
-    expect(await screen.findByRole('button', { name: 'Request a correction' })).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'More' });
+    await openMore();
+    expect(screen.getByRole('button', { name: 'Request a correction' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Correct' })).not.toBeInTheDocument();
     unmount();
     mockApi(detailRoutes(delivery(WHOLE_UNIT, { status: 'void', voidReason: 'Returned' })));
@@ -326,6 +328,7 @@ describe('<DeliveryDetail>', () => {
       me: ownerP,
     });
     expect(await screen.findByText('This record is void')).toBeInTheDocument();
+    expect(await openMore()).toBe(false);
     expect(screen.queryByRole('button', { name: 'Void' })).not.toBeInTheDocument();
   });
 

@@ -1,15 +1,20 @@
 'use client';
 
-import { Truck } from 'lucide-react';
+import { Languages, MapPin, Phone, Tag, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/core/ui/cn';
-import { PageHeader } from '@/core/ui/page-header';
+import {
+  Breadcrumbs,
+  DetailHero,
+  DetailPage,
+  DetailSection,
+  DetailSections,
+} from '@/core/ui/detail-page';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { useSupplier, useSuppliers } from '../api';
-import { DetailList } from '../shared/detail-list';
-import { StatusBadge, useNameOf } from '../shared/display';
+import { ActivePill, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
 import { DetailsLink } from '../shared/row-actions';
@@ -98,32 +103,36 @@ export function SupplierDetail({
   if (query.isPending) return <DetailSkeleton lines={4} />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const s = query.data;
+  const home = `/b/${encodeURIComponent(slug)}`;
   return (
-    <>
-      <PageHeader
-        title={nameOf(s)}
-        description={s.code}
-        actions={s.isPrincipal ? <PrincipalBadge /> : null}
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={home}
+        items={[{ label: t('nav.suppliers'), href: `${home}/suppliers` }, { label: nameOf(s) }]}
       />
-      <div className="space-y-4">
-        <DetailList
+      <DetailHero
+        icon={<Truck />}
+        title={nameOf(s)}
+        subtitle={
+          <>
+            {t('common.code')}: <span className="font-mono">{s.code}</span>
+          </>
+        }
+        status={<ActivePill active={s.isActive} />}
+        extra={s.isPrincipal ? <PrincipalBadge /> : null}
+      />
+      <DetailSections>
+        <DetailSection
+          icon={<Truck />}
+          title={t('common.sections.supplierInfo')}
           rows={[
-            { label: t('common.code'), value: <span className="font-mono">{s.code}</span> },
-            { label: t('common.nameEn'), value: s.nameEn },
-            { label: t('common.nameBn'), value: s.nameBn },
-            { label: t('common.phone'), value: s.phone ?? '—' },
-            { label: t('common.address'), value: s.address ?? '—' },
-            { label: t('common.status'), value: <StatusBadge active={s.isActive} /> },
+            { icon: <Tag />, label: t('common.nameEn'), value: s.nameEn },
+            { icon: <Languages />, label: t('common.nameBn'), value: s.nameBn },
+            { icon: <Phone />, label: t('common.phone'), value: s.phone ?? '—' },
+            { icon: <MapPin />, label: t('common.address'), value: s.address ?? '—' },
           ]}
         />
-        <Link
-          href={`/b/${encodeURIComponent(slug)}/suppliers`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {t('common.back')}
-        </Link>
-      </div>
-    </>
+      </DetailSections>
+    </DetailPage>
   );
 }

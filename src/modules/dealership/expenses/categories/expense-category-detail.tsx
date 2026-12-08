@@ -1,16 +1,26 @@
 'use client';
 
+import { ArrowUpDown, FolderOpen, Languages, Pencil, Power, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { RequestChangeButton } from '@/core/approvals/request-dialog';
+import { useRequestChange } from '@/core/approvals/request-dialog';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
-import { Button } from '@/core/ui/button';
+import {
+  Breadcrumbs,
+  DetailHero,
+  DetailMeta,
+  DetailPage,
+  DetailSection,
+  DetailSections,
+  ItemButton,
+  presentItems,
+  type DetailField,
+} from '@/core/ui/detail-page';
 import { PageHeader } from '@/core/ui/page-header';
 import { DeactivateDialog } from '../../master-data/shared/deactivate-dialog';
-import { DetailList, type DetailRow } from '../../master-data/shared/detail-list';
-import { StatusBadge, useNameOf } from '../../master-data/shared/display';
+import { ActivePill, useNameOf, useRecordDates } from '../../master-data/shared/display';
 import { DetailSkeleton, LoadError, Notice } from '../../master-data/shared/states';
 import { useExpenseCategories, useSaveExpenseCategory } from '../api';
 import { useExpenseCategoryRequestTarget } from '../correction';
@@ -40,11 +50,16 @@ export function ExpenseCategoryDetail({
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const requestTargetOf = useExpenseCategoryRequestTarget();
-  const base = `/b/${encodeURIComponent(slug)}/expenses`;
+  const recordDates = useRecordDates();
+  const tn = useTranslations('dealership.nav');
+  const home = `/b/${encodeURIComponent(slug)}`;
+  const base = `${home}/expenses`;
+  const found = query.data?.find((c) => c.id === id);
+  const request = useRequestChange(slug, found ? requestTargetOf(found) : null, setNotice);
 
   if (query.isPending) return <DetailSkeleton lines={4} />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
-  const category = query.data.find((c) => c.id === id);
+  const category = found;
   if (!category) {
     return (
       <div className="space-y-4">
@@ -60,55 +75,58 @@ export function ExpenseCategoryDetail({
     );
   }
 
-  const rows: DetailRow[] = [
-    { label: tc('nameEn'), value: category.nameEn },
-    { label: tc('nameBn'), value: category.nameBn },
-    { label: t('sortOrder'), value: format.number(category.sortOrder) },
-    { label: tc('status'), value: <StatusBadge active={category.isActive} /> },
-    { label: tc('createdAt'), value: format.date(category.createdAt) },
-    {
-      label: tc('updatedAt'),
-      value: format.date(category.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }),
-    },
+  const rows: DetailField[] = [
+    { icon: <Tag />, label: tc('nameEn'), value: category.nameEn },
+    { icon: <Languages />, label: tc('nameBn'), value: category.nameBn },
+    { icon: <ArrowUpDown />, label: t('sortOrder'), value: format.number(category.sortOrder) },
   ];
 
-  const requestTarget = requestTargetOf(category);
+  const more = presentItems([
+    request.item,
+    canManage && {
+      key: 'status',
+      label: category.isActive ? tc('deactivate') : tc('activate'),
+      icon: <Power aria-hidden className="size-4" />,
+      tone: category.isActive ? ('danger' as const) : undefined,
+      onSelect: () => (setNotice(null), setConfirming(true)),
+    },
+  ]);
 
   return (
-    <>
-      <PageHeader
-        title={nameOf(category)}
-        description={t('detailTitle')}
-        actions={
-          <>
-            {requestTarget ? (
-              <RequestChangeButton slug={slug} target={requestTarget} onSent={setNotice} />
-            ) : null}
-            {canManage ? (
-              <Button
-                variant={category.isActive ? 'danger' : 'secondary'}
-                onClick={() => (setNotice(null), setConfirming(true))}
-              >
-                {category.isActive ? tc('deactivate') : tc('activate')}
-              </Button>
-            ) : null}
-            {canManage ? (
-              <Button onClick={() => (setNotice(null), setEditing(true))}>{tc('edit')}</Button>
-            ) : null}
-          </>
-        }
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={home}
+        items={[
+          { label: tn('expenses'), href: base },
+          { label: t('title'), href: `${base}/categories` },
+          { label: nameOf(category) },
+        ]}
       />
-      <div className="space-y-4">
-        <Notice>{notice}</Notice>
-        <DetailList rows={rows} />
-        <Link
-          href={`${base}/categories`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {tc('back')}
-        </Link>
-      </div>
+      <DetailHero
+        icon={<FolderOpen />}
+        title={nameOf(category)}
+        subtitle={t('detailTitle')}
+        status={<ActivePill active={category.isActive} />}
+        primaryAction={
+          canManage ? (
+            <ItemButton
+              item={{
+                key: 'edit',
+                label: tc('edit'),
+                icon: <Pencil aria-hidden className="size-4" />,
+                onSelect: () => (setNotice(null), setEditing(true)),
+              }}
+            />
+          ) : null
+        }
+        moreItems={more}
+      />
+      <Notice>{notice}</Notice>
+      <DetailSections>
+        <DetailSection icon={<FolderOpen />} title={tc('sections.info')} rows={rows} />
+      </DetailSections>
+      <DetailMeta items={recordDates(category)} />
+      {request.dialog}
       {editing ? (
         <ExpenseCategoryDialog
           category={category}
@@ -132,6 +150,6 @@ export function ExpenseCategoryDetail({
           setNotice(tc('statusChanged'));
         }}
       />
-    </>
+    </DetailPage>
   );
 }

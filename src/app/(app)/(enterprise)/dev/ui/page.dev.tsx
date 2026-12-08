@@ -6,7 +6,7 @@ import { Card } from '@/core/ui/card';
 import { EmptyState } from '@/core/ui/empty-state';
 import { PageHeader } from '@/core/ui/page-header';
 import { Skeleton, SkeletonText } from '@/core/ui/skeleton';
-import { DemoModal, DemoTable } from './demo-client';
+import { DemoDetail, DemoModal, DemoTable } from './demo-client';
 
 // Development only: `*.dev.tsx` pages are not built in production (next.config.ts), so this
 // route is a real 404 there and its code never reaches the production bundle.
@@ -71,6 +71,8 @@ export default async function UiDemoPage() {
         t('emptyTitle'),
         <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />,
       )}
+
+      {section(t('detailPage'), <DemoDetail />)}
 
       {section(
         t('skeleton'),

@@ -10,7 +10,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { expectNoA11yViolations } from '../../../../test/utils';
+import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { expensesReportResponse } from '../reports/fixtures';
 import { B, BID, categoryRef, expense, expenseCategory, page } from './fixtures';
 import { ExpenseDetail } from './expense-detail';
@@ -211,7 +211,7 @@ describe('<ExpenseDetail>', () => {
       <ExpenseDetail slug="example-cement" businessId={BID} id="exp1" />,
       { me: ownerP },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Void' }));
+    await clickMoreItem('Void');
     const dialog = screen.getByRole('dialog');
     await userEvent.type(
       within(dialog).getByLabelText('Reason for the change'),
@@ -256,7 +256,9 @@ describe('<ExpenseDetail>', () => {
     renderInBusiness(<ExpenseDetail slug="example-cement" businessId={BID} id="exp1" />, {
       me: managerP,
     });
-    expect(await screen.findByRole('button', { name: 'Request a correction' })).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'More' });
+    await openMore();
+    expect(screen.getByRole('button', { name: 'Request a correction' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Void' })).not.toBeInTheDocument();
   });
 });

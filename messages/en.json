@@ -39,6 +39,14 @@
     "page": "Page {page}",
     "summary": "Showing {from}–{to} of {total}"
   },
+  "detail": {
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "more": "More",
+    "createdOn": "Created: {date}",
+    "updatedOn": "Last updated: {date}",
+    "createdBy": "Created by: {name}"
+  },
   "print": {
     "print": "Print",
     "numberLabel": "NO:",
@@ -241,7 +249,21 @@
     "row": "Row {n}",
     "openModal": "Open modal",
     "modalTitle": "Example modal",
-    "modalBody": "Press Esc or the close button to close this dialog."
+    "modalBody": "Press Esc or the close button to close this dialog.",
+    "detailPage": "Detail page",
+    "sampleList": "Customers",
+    "sampleName": "Sample Store",
+    "sampleCode": "Code: C-0001",
+    "sampleDue": "Current due",
+    "sampleDelivered": "Delivered",
+    "sampleCollected": "Collected",
+    "sampleSection": "Information",
+    "samplePhone": "Phone",
+    "sampleArea": "Area",
+    "sampleAreaValue": "Sample Bazar",
+    "sampleEdit": "Edit",
+    "sampleDeactivate": "Deactivate",
+    "sampleCreated": "Created: 8 Dec 2026"
   },
   "status": {
     "backendUp": "Backend: running",
@@ -391,7 +413,18 @@
       },
       "detailsFor": "Details of {name}",
       "actions": "Actions",
-      "actionsFor": "Actions for {name}"
+      "actionsFor": "Actions for {name}",
+      "sections": {
+        "customerInfo": "Customer information",
+        "account": "Account & status",
+        "info": "Details",
+        "productInfo": "Product information",
+        "stockPrice": "Stock & price",
+        "supplierInfo": "Supplier information",
+        "items": "Items",
+        "request": "Request",
+        "amounts": "Amounts"
+      }
     },
     "products": {
       "title": "Products",

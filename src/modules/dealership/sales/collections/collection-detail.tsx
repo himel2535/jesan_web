@@ -1,19 +1,43 @@
 'use client';
 
+import {
+  CalendarDays,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  HandCoins,
+  StickyNote,
+  User,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
-import { PageHeader } from '@/core/ui/page-header';
-import { DetailList, type DetailRow } from '../../master-data/shared/detail-list';
+import {
+  Breadcrumbs,
+  DetailHero,
+  DetailMeta,
+  DetailPage,
+  DetailSection,
+  DetailSections,
+  DetailStat,
+  DetailStats,
+  ItemButton,
+  VoidNote,
+  type DetailField,
+} from '@/core/ui/detail-page';
 import { Money, useNameOf } from '../../master-data/shared/display';
 import { LoadError, Notice } from '../../master-data/shared/states';
 import { useCollection } from '../api';
 import { DetailSkeleton } from '../skeletons';
-import { StatusText, useBusinessDay, useMethodLabel } from '../shared';
+import { DocumentPill, useBusinessDay, useMethodLabel } from '../shared';
 import { PrintLink } from '../print/shared';
-import { CollectionActions } from './collection-actions';
+import type { Collection } from '../types';
+import { useCollectionActions } from './collection-actions';
+
+const linkClass = 'text-[var(--dash-primary)] hover:underline';
 
 /** One collection, with the actions the user may take on it. */
 export function CollectionDetail({
@@ -25,102 +49,124 @@ export function CollectionDetail({
   businessId: string;
   id: string;
 }) {
+  const query = useCollection(slug, businessId, id);
+  if (query.isPending) return <DetailSkeleton lines={4} />;
+  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  return <CollectionView slug={slug} businessId={businessId} collection={query.data} />;
+}
+
+function CollectionView({
+  slug,
+  businessId,
+  collection: c,
+}: {
+  slug: string;
+  businessId: string;
+  collection: Collection;
+}) {
   const t = useTranslations('dealership.sales.collections');
   const tp = useTranslations('dealership.sales.print');
   const tc = useTranslations('dealership.sales.common');
-  const ts = useTranslations('dealership.sales');
+  const tn = useTranslations('dealership.nav');
+  const tdc = useTranslations('dealership.common');
+  const td = useTranslations('detail');
   const format = useFormat();
   const nameOf = useNameOf();
   const day = useBusinessDay();
   const methodLabel = useMethodLabel();
   const saved = useSearchParams().get('saved');
-  const query = useCollection(slug, businessId, id);
   const [notice, setNotice] = useState<string | null>(
     saved === 'created' ? t('form.created') : null,
   );
+  const actions = useCollectionActions({ slug, businessId, collection: c, onDone: setNotice });
   const base = `/b/${encodeURIComponent(slug)}`;
-
-  if (query.isPending) return <DetailSkeleton lines={1} />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
-  const c = query.data;
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
-  const rows: DetailRow[] = [
-    { label: tc('code'), value: <span className="font-mono">{c.code}</span> },
-    { label: t('collectionDate'), value: day(c.collectionDate) },
+  const rows: DetailField[] = [
+    { icon: <CalendarDays />, label: t('collectionDate'), value: day(c.collectionDate) },
     {
+      icon: <User />,
       label: tc('customer'),
       value: (
-        <Link href={`${base}/customers/${c.customer.id}`} prefetch={false} className="underline">
+        <Link href={`${base}/customers/${c.customer.id}`} prefetch={false} className={linkClass}>
           {nameOf(c.customer)}
         </Link>
       ),
     },
-    { label: t('method'), value: methodLabel(c.method) },
-    { label: tc('amount'), value: <Money value={c.amount} /> },
+    { icon: <CreditCard />, label: t('method'), value: methodLabel(c.method) },
     {
+      icon: <ClipboardList />,
       label: tc('order'),
       value: c.order ? (
-        <Link href={`${base}/sales/${c.order.id}`} prefetch={false} className="font-mono underline">
+        <Link
+          href={`${base}/sales/${c.order.id}`}
+          prefetch={false}
+          className={`font-mono ${linkClass}`}
+        >
           {c.order.code}
         </Link>
       ) : (
         t('againstOrderNone')
       ),
     },
-    { label: t('reference'), value: c.reference ?? '—' },
-    { label: ts('status.label'), value: <StatusText status={c.status} /> },
-    { label: tc('note'), value: c.note ?? '—' },
-    { label: tc('createdBy'), value: c.createdBy.name },
-    { label: tc('createdAt'), value: when(c.createdAt) },
+    { icon: <FileText />, label: t('reference'), value: c.reference ?? '—' },
+    { icon: <StickyNote />, label: tc('note'), value: c.note ?? '—' },
   ];
 
   return (
-    <>
-      <PageHeader
-        title={t('detail.title', { code: c.code })}
-        description={nameOf(c.customer)}
-        actions={
-          <>
-            <PrintLink
-              href={`${base}/collections/${c.id}/receipt`}
-              label={tp('printReceipt')}
-              ariaLabel={tp('printReceiptFor', { code: c.code })}
-            />
-            <CollectionActions
-              slug={slug}
-              businessId={businessId}
-              collection={c}
-              onDone={setNotice}
-            />
-          </>
-        }
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={base}
+        items={[{ label: tn('collections'), href: `${base}/collections` }, { label: c.code }]}
       />
-      <div className="space-y-5">
-        <Notice>{notice}</Notice>
-        {c.status === 'void' ? (
-          <div className="space-y-1 rounded-card border border-danger p-4 text-sm" role="note">
-            <p className="font-semibold text-danger">{tc('voidedTitle')}</p>
-            {c.voidedBy && c.voidedAt ? (
-              <p>{tc('voidedBy', { name: c.voidedBy.name, date: when(c.voidedAt) })}</p>
-            ) : null}
-            {c.voidReason ? (
-              <p>
-                <span className="text-fg-muted">{tc('voidReason')}: </span>
-                {c.voidReason}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        <DetailList rows={rows} />
-        <Link
-          href={`${base}/collections`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {t('detail.back')}
-        </Link>
-      </div>
-    </>
+      <DetailHero
+        icon={<HandCoins />}
+        title={t('detail.title', { code: c.code })}
+        subtitle={nameOf(c.customer)}
+        status={<DocumentPill status={c.status} />}
+        extra={
+          <PrintLink
+            href={`${base}/collections/${c.id}/receipt`}
+            label={tp('printReceipt')}
+            ariaLabel={tp('printReceiptFor', { code: c.code })}
+          />
+        }
+        primaryAction={actions.correctItem ? <ItemButton item={actions.correctItem} /> : null}
+        moreItems={actions.otherItems}
+      />
+      <Notice>{notice}</Notice>
+      {c.status === 'void' ? (
+        <VoidNote
+          title={tc('voidedTitle')}
+          byline={
+            c.voidedBy && c.voidedAt
+              ? tc('voidedBy', { name: c.voidedBy.name, date: when(c.voidedAt) })
+              : null
+          }
+          reasonLabel={tc('voidReason')}
+          reason={c.voidReason}
+        />
+      ) : null}
+      <DetailStats>
+        <DetailStat
+          emphasis
+          icon={<Wallet />}
+          hue="green"
+          label={tc('amount')}
+          value={<Money value={c.amount} className="font-semibold" />}
+          note={methodLabel(c.method)}
+        />
+      </DetailStats>
+      <DetailSections>
+        <DetailSection icon={<HandCoins />} title={tdc('sections.info')} rows={rows} />
+      </DetailSections>
+      <DetailMeta
+        items={[
+          td('createdBy', { name: c.createdBy.name }),
+          td('createdOn', { date: when(c.createdAt) }),
+        ]}
+      />
+      {actions.dialogs}
+    </DetailPage>
   );
 }

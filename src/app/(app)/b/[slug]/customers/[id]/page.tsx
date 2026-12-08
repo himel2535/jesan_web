@@ -11,9 +11,11 @@ export default async function CustomerPage({
   const gate = await dealershipPage(slug, 'customer.view');
   if (!gate.ok) return gate.element;
   return (
-    <>
-      <CustomerTabs slug={slug} customerId={id} business={gate.business} />
-      <CustomerDetail slug={slug} businessId={gate.business.id} id={id} />
-    </>
+    <CustomerDetail
+      slug={slug}
+      businessId={gate.business.id}
+      id={id}
+      tabs={<CustomerTabs slug={slug} customerId={id} business={gate.business} />}
+    />
   );
 }

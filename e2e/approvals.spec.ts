@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
 const ACCOUNTS = {
@@ -26,7 +27,7 @@ async function requestCorrection(
 ) {
   await page.goto('/b/example-cement/products');
   await page.getByRole('link', { name: `Details of ${product}` }).click();
-  await page.getByRole('button', { name: 'Request a correction' }).click();
+  await clickMore(page, 'Request a correction');
   const dialog = page.getByRole('dialog', { name: `Request a correction: ${product}` });
   await fill(dialog);
   await dialog.getByLabel('Reason for the request').fill('e2e: supplier says so');
@@ -60,10 +61,16 @@ test('manager requests a deactivation; owner sees the badge, approves; the produ
     await dialog.getByText('Ask to deactivate').click();
   });
   // No badge for the manager (no change.view.all).
-  await expect(manager.getByRole('link', { name: /Approvals/ })).not.toContainText('pending');
+  await expect(
+    manager
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: /Approvals/ }),
+  ).not.toContainText('pending');
 
   const owner = await as(browser, 'owner', '/b/example-cement');
-  const nav = owner.getByRole('link', { name: /Approvals/ });
+  const nav = owner
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: /Approvals/ });
   await expect(nav).toContainText('1 pending requests');
   await nav.click();
   await expect(owner).toHaveURL(/\/approvals\/all$/);
@@ -103,7 +110,7 @@ test('owner rejects with a required note; own request has no approve; stale requ
 
   // A second request on the same record: 409 names the pending one → direct link.
   await manager.goto('/b/example-cement/products/p5');
-  await manager.getByRole('button', { name: 'Request a correction' }).click();
+  await clickMore(manager, 'Request a correction');
   const again = manager.getByRole('dialog', { name: 'Request a correction: Sample PCC 05' });
   await again.getByText('Ask to deactivate').click();
   await again.getByLabel('Reason for the request').fill('once more');
