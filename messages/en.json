@@ -183,7 +183,8 @@
       "PAYMENT_DATE_IN_FUTURE": "Future date is not allowed.",
       "PAYMENT_DATE_TOO_OLD": "Date cannot be older than 7 days.",
       "OPENING_BALANCE_NOT_FOUND": "This month's opening balance was not found; the list has been refreshed.",
-      "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists."
+      "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists.",
+      "FISCAL_YEAR_NOT_ALLOWED": "Choose either a calendar year or a fiscal year, not both."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -489,7 +490,7 @@
         "totalQuantity": "Total quantity",
         "today": "Today's purchases",
         "thisMonth": "This month's purchases",
-        "thisYear": "This year's purchases"
+        "thisFiscalYear": "This FY's purchases"
       },
       "emptyTitle": "No purchases yet",
       "emptyDescription": "Purchases will appear here once entered.",
@@ -624,9 +625,9 @@
       "title": "Commission",
       "description": "Commission received for {business}, and why.",
       "summary": {
-        "yearlyTitle": "Total Yearly Commission",
+        "fiscalYearTitle": "Total FY Commission",
         "monthlyTitle": "Total Monthly Commission",
-        "selectYear": "Choose year",
+        "selectFiscalYear": "Choose fiscal year",
         "selectMonth": "Choose month",
         "entries": "{count, plural, one {# entry} other {# entries}}"
       },
@@ -871,6 +872,7 @@
         "summary": {
           "today": "Today's Collection",
           "thisMonth": "This Month's Collection",
+          "thisFiscalYear": "This FY's Collection",
           "total": "Total Collection Amount"
         }
       },
@@ -912,11 +914,14 @@
       "summary": {
         "todaySales": "Today's Sales",
         "thisMonthSales": "This Month's Sales",
+        "thisFiscalYearSales": "This FY's Sales",
         "totalSales": "Total Sales",
         "totalOrders": "Total Orders",
         "thisMonthOrders": "This Month's Orders",
+        "thisFiscalYearOrders": "This FY's Orders",
         "totalDeliveries": "Total Deliveries",
         "thisMonthDeliveries": "This Month's Deliveries",
+        "thisFiscalYearDeliveries": "This FY's Deliveries",
         "todayDeliveries": "Today's Deliveries",
         "pendingOrders": "Pending Orders"
       }
@@ -1011,6 +1016,7 @@
         "total": "Total Partial Expenses",
         "today": "Today's Expenses",
         "thisMonth": "This Month's Expenses",
+        "thisFiscalYear": "This FY's Expenses",
         "previousMonth": "Previous Month's Expenses"
       }
     },
@@ -1117,6 +1123,14 @@
         "total": "Total",
         "emptyTitle": "Nothing in this range",
         "emptyDescription": "Try a different date range."
+      },
+      "range": {
+        "label": "Period",
+        "today": "Today",
+        "month": "This month",
+        "fiscalYear": "This FY",
+        "custom": "Custom dates",
+        "window": "{from} – {to}"
       },
       "sales": {
         "title": "Sales report",
@@ -1292,7 +1306,7 @@
         "salesCollectionTitle": "Sales & Collection Overview",
         "range": "Chart range",
         "last12": "Last 12 Months",
-        "thisYear": "This Year",
+        "thisFiscalYear": "This FY (Jul – Jun)",
         "collection": "Collection",
         "sales": "Sales",
         "purchase": "Purchase"
@@ -1300,8 +1314,8 @@
       "commission": {
         "title": "Commission Overview",
         "range": "Commission range",
-        "thisYearLegend": "This Year",
-        "lastYearLegend": "Last Year",
+        "thisFiscalYearLegend": "This FY",
+        "lastFiscalYearLegend": "Last FY",
         "basisNote": "Received is the commission money recorded."
       },
       "keyInfo": {
@@ -1309,7 +1323,7 @@
         "totalCommission": "Total Commission",
         "monthlyCommission": "Monthly Commission",
         "totalDue": "Total Due",
-        "thisYear": "(This Year)",
+        "thisFiscalYear": "(This FY)",
         "thisMonth": "(This Month)"
       },
       "cashFlow": {

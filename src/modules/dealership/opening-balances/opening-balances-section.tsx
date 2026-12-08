@@ -18,7 +18,7 @@ import { Money } from '../master-data/shared/display';
 import { ListSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { useOpeningBalances } from './api';
 import { EntryDialog } from './entry-dialog';
-import { fiscalYearLabel, fiscalYearOf, fiscalYearOptions, monthLabel } from './fiscal-period';
+import { fiscalYearLabel, fiscalYearOf, fiscalYearOptions, monthLabel } from '../fiscal-period';
 import type { OpeningBalance } from './types';
 
 /** `?fiscalYear=` (default: the current fiscal year) and `?page=`. */

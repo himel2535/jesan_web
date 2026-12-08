@@ -2,9 +2,10 @@
 
 import { Coins, Pencil, Percent, PiggyBank, Plus } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
+import type { Locale } from '@/core/i18n/config';
 import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
@@ -16,94 +17,109 @@ import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { ListSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { useDashboardCommissionSeries } from '../dashboard/api';
+import {
+  calendarYearOfMonth,
+  fiscalMonths,
+  fiscalYearOf,
+  fiscalYearOptions,
+  fiscalYearShortLabel,
+  monthLabel,
+} from '../fiscal-period';
 import { useCommissionEntries, useCommissionSummary } from './api';
 import { EntryForm } from './entry-form';
 import { CommissionKpiCard } from './kpi-card';
 import type { CommissionEntry } from './types';
 
 const TODAY = businessToday();
-const THIS_YEAR = Number(TODAY.slice(0, 4));
+const THIS_FISCAL_YEAR = fiscalYearOf(TODAY);
 const THIS_MONTH = Number(TODAY.slice(5, 7));
-const MIN_YEAR = THIS_YEAR - 3;
-const MAX_YEAR = THIS_YEAR + 3;
-const YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i);
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+const FISCAL_YEARS = fiscalYearOptions(TODAY);
+const MONTHS = fiscalMonths();
 
-const monthKey = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
+const monthKey = (fiscalYear: number, month: number) =>
+  `${String(calendarYearOfMonth(fiscalYear, month))}-${String(month).padStart(2, '0')}`;
 
-/** `?year=` and `?month=` (1-12, within that year); the defaults are this year and this month. */
+/** A month that has not started yet (later than this month in the business's time zone). */
+const isFuture = (fiscalYear: number, month: number) =>
+  monthKey(fiscalYear, month) > TODAY.slice(0, 7);
+
+/**
+ * `?fiscalYear=` (July to June) and `?month=` (1-12, within that fiscal year); the defaults are
+ * this fiscal year and this month, or June for a past fiscal year. An old `?year=` is ignored.
+ */
 function usePeriodParams() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const rawYear = Number(params.get('year'));
-  const year =
-    Number.isInteger(rawYear) && rawYear >= MIN_YEAR && rawYear <= MAX_YEAR ? rawYear : THIS_YEAR;
+  const rawYear = Number(params.get('fiscalYear'));
+  const fiscalYear = FISCAL_YEARS.includes(rawYear) ? rawYear : THIS_FISCAL_YEAR;
+  const defaultMonth = (fy: number) => (fy === THIS_FISCAL_YEAR ? THIS_MONTH : 6);
   const rawMonth = Number(params.get('month'));
   const month =
-    Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12
+    Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 && !isFuture(fiscalYear, rawMonth)
       ? rawMonth
-      : year === THIS_YEAR
-        ? THIS_MONTH
-        : 12;
+      : defaultMonth(fiscalYear);
 
   const update = (nextYear: number, nextMonth: number) => {
     const search = new URLSearchParams(params.toString());
-    if (nextYear === THIS_YEAR) search.delete('year');
-    else search.set('year', String(nextYear));
-    const defaultMonth = nextYear === THIS_YEAR ? THIS_MONTH : 12;
-    if (nextMonth === defaultMonth) search.delete('month');
-    else search.set('month', String(nextMonth));
+    search.delete('year');
+    if (nextYear === THIS_FISCAL_YEAR) search.delete('fiscalYear');
+    else search.set('fiscalYear', String(nextYear));
+    const safeMonth = isFuture(nextYear, nextMonth) ? defaultMonth(nextYear) : nextMonth;
+    if (safeMonth === defaultMonth(nextYear)) search.delete('month');
+    else search.set('month', String(safeMonth));
     search.delete('page');
     const qs = search.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
   return {
-    year,
+    fiscalYear,
     month,
-    setYear: (next: number) => update(next, month),
-    setMonth: (next: number) => update(year, next),
+    setFiscalYear: (next: number) => update(next, month),
+    setMonth: (next: number) => update(fiscalYear, next),
   };
 }
 
-/** Year and month KPI cards, each with its own dropdown (`commission.view`, owner-only). */
+/** Fiscal-year and month KPI cards, each with its own dropdown (`commission.view`, owner-only). */
 function CommissionKpis({
   slug,
   businessId,
-  year,
+  fiscalYear,
   month,
-  setYear,
+  setFiscalYear,
   setMonth,
 }: {
   slug: string;
   businessId: string;
-  year: number;
+  fiscalYear: number;
   month: number;
-  setYear: (year: number) => void;
+  setFiscalYear: (fiscalYear: number) => void;
   setMonth: (month: number) => void;
 }) {
   const t = useTranslations('dealership.commission.summary');
   const format = useFormat();
-  const summary = useCommissionSummary(slug, businessId, year);
-  const series = useDashboardCommissionSeries(slug, businessId, year);
-  const monthly = series.data?.months.find((row) => row.month === monthKey(year, month));
+  const locale = useLocale() as Locale;
+  // Both totals come from the server (no money is added up here).
+  const summary = useCommissionSummary(slug, businessId, fiscalYear);
+  const series = useDashboardCommissionSeries(slug, businessId, fiscalYear);
+  const monthly = series.data?.months.find((row) => row.month === monthKey(fiscalYear, month));
   const monthName = (m: number) =>
-    format.date(`${monthKey(year, m)}-01T00:00:00+06:00`, { month: 'long' });
+    format.date(`${monthKey(fiscalYear, m)}-01T00:00:00+06:00`, { month: 'long' });
 
   return (
     <div className="dash-scope grid gap-3 sm:grid-cols-2">
       <CommissionKpiCard
         hue="green"
         icon={<PiggyBank aria-hidden className="size-4" />}
-        title={t('yearlyTitle')}
+        title={t('fiscalYearTitle')}
         selectId="commission-year"
-        selectLabel={t('selectYear')}
-        selectValue={String(year)}
-        options={YEARS.map((y) => ({
-          value: String(y),
-          label: format.number(y, { useGrouping: false }),
+        selectLabel={t('selectFiscalYear')}
+        selectValue={String(fiscalYear)}
+        options={FISCAL_YEARS.map((fy) => ({
+          value: String(fy),
+          label: fiscalYearShortLabel(fy, locale),
         }))}
-        onSelect={(value) => setYear(Number(value))}
+        onSelect={(value) => setFiscalYear(Number(value))}
         loading={summary.isPending}
         busy={summary.isFetching}
         error={
@@ -124,7 +140,7 @@ function CommissionKpis({
         options={MONTHS.map((m) => ({
           value: String(m),
           label: monthName(m),
-          disabled: year === THIS_YEAR && m > THIS_MONTH,
+          disabled: isFuture(fiscalYear, m),
         }))}
         onSelect={(value) => setMonth(Number(value))}
         loading={series.isPending}
@@ -135,13 +151,13 @@ function CommissionKpis({
           ) : null
         }
         value={<Money value={monthly?.received ?? '0.00'} />}
-        note={`${monthName(month)} ${format.number(year, { useGrouping: false })}`}
+        note={monthLabel(fiscalYear, month, locale)}
       />
     </div>
   );
 }
 
-/** Year and month totals + paginated list of commission received (`commission.view`, owner-only). */
+/** Fiscal-year and month totals + paginated list of commission received (`commission.view`, owner-only). */
 export function CommissionView({ slug, businessId }: { slug: string; businessId: string }) {
   const canManage = useCan('commission.manage');
   const period = usePeriodParams();

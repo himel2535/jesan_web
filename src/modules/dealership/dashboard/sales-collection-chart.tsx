@@ -9,9 +9,10 @@ import { useCan } from '@/core/auth/can';
 import { PillSelect } from './pill-select';
 import { useDashboardMonthlySeries } from './api';
 import type { MonthlySeriesRow } from './types';
+import { fiscalMonthKeys, fiscalYearOf } from '../fiscal-period';
 import { monthKey } from './periods';
 
-type Range = 'last12' | 'thisYear';
+export type ChartRange = 'last12' | 'thisFiscalYear';
 
 interface Point {
   key: string;
@@ -44,9 +45,12 @@ const SERIES = [
   },
 ] as const;
 
-/** Builds the twelve (or last-twelve) points from one or two years of monthly rows. */
-function buildPoints(
-  range: Range,
+/**
+ * Builds the twelve points: this fiscal year July to June, or the last twelve months, from the
+ * current and previous fiscal years' rows (the last twelve months always lie within those two).
+ */
+export function buildPoints(
+  range: ChartRange,
   today: string,
   rowsByKey: Map<string, MonthlySeriesRow>,
   monthLabel: (key: string) => string,
@@ -56,8 +60,8 @@ function buildPoints(
   const currentYear = Number(currentKey.slice(0, 4));
   const currentMonth = Number(currentKey.slice(5, 7));
   const keys: string[] = [];
-  if (range === 'thisYear') {
-    for (let m = 1; m <= 12; m += 1) keys.push(monthKey(currentYear, m));
+  if (range === 'thisFiscalYear') {
+    keys.push(...fiscalMonthKeys(fiscalYearOf(today)));
   } else {
     for (let back = 11; back >= 0; back -= 1) {
       const index = currentYear * 12 + (currentMonth - 1) - back;
@@ -86,8 +90,8 @@ function buildPoints(
 
 /**
  * Sales & Collection Overview: twelve months of collection, sales and purchase (cost), from the
- * monthly-series endpoint. Future months are empty, never zero-filled. Purchase is drawn only
- * when the server returned it (`product.cost.view`).
+ * monthly-series endpoint by fiscal year. "This FY" is July to June; future months are empty,
+ * never zero-filled. Purchase is drawn only when the server returned it (`product.cost.view`).
  */
 export function SalesCollectionChart({
   slug,
@@ -100,30 +104,31 @@ export function SalesCollectionChart({
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
-  const [range, setRange] = useState<Range>('last12');
-  const currentYear = Number(today.slice(0, 4));
-  const thisYear = useDashboardMonthlySeries(slug, businessId, currentYear);
-  const lastYear = useDashboardMonthlySeries(slug, businessId, currentYear - 1);
-  const needsLastYear = range === 'last12';
+  const [range, setRange] = useState<ChartRange>('last12');
+  const fiscalYear = fiscalYearOf(today);
+  const thisFy = useDashboardMonthlySeries(slug, businessId, fiscalYear);
+  const lastFy = useDashboardMonthlySeries(slug, businessId, fiscalYear - 1);
+  // The last twelve months reach into the previous fiscal year except in June.
+  const needsLastFy = range === 'last12' && today.slice(5, 7) !== '06';
 
   // Purchase is the third series for anyone who may see cost: the permission decides, so the
   // legend and bars are there from the first paint, not only once a year's data has arrived.
   const canCost = useCan('product.cost.view');
   const hasPurchase =
     canCost ||
-    (thisYear.data?.months.some((row) => row.purchaseAmount !== undefined) ?? false) ||
-    (lastYear.data?.months.some((row) => row.purchaseAmount !== undefined) ?? false);
+    (thisFy.data?.months.some((row) => row.purchaseAmount !== undefined) ?? false) ||
+    (lastFy.data?.months.some((row) => row.purchaseAmount !== undefined) ?? false);
 
   const points = useMemo(() => {
     const rows = new Map<string, MonthlySeriesRow>();
-    for (const row of lastYear.data?.months ?? []) if (needsLastYear) rows.set(row.month, row);
-    for (const row of thisYear.data?.months ?? []) rows.set(row.month, row);
+    for (const row of lastFy.data?.months ?? []) if (needsLastFy) rows.set(row.month, row);
+    for (const row of thisFy.data?.months ?? []) rows.set(row.month, row);
     const monthLabel = (key: string) => format.date(`${key}-01`, { month: 'short' });
     return buildPoints(range, today, rows, monthLabel, hasPurchase);
-  }, [range, today, thisYear.data, lastYear.data, needsLastYear, hasPurchase, format]);
+  }, [range, today, thisFy.data, lastFy.data, needsLastFy, hasPurchase, format]);
 
-  const loading = thisYear.isPending || (needsLastYear && lastYear.isPending);
-  const failed = thisYear.isError || (needsLastYear && lastYear.isError);
+  const loading = thisFy.isPending || (needsLastFy && lastFy.isPending);
+  const failed = thisFy.isError || (needsLastFy && lastFy.isError);
 
   return (
     <section
@@ -140,7 +145,7 @@ export function SalesCollectionChart({
           tone="panel"
           options={[
             { value: 'last12' as const, label: t('chart.last12') },
-            { value: 'thisYear' as const, label: t('chart.thisYear') },
+            { value: 'thisFiscalYear' as const, label: t('chart.thisFiscalYear') },
           ]}
           onChange={setRange}
         />

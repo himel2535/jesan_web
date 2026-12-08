@@ -183,7 +183,8 @@
       "PAYMENT_DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।",
       "PAYMENT_DATE_TOO_OLD": "৭ দিনের আগের তারিখ দেওয়া যাবে না।",
       "OPENING_BALANCE_NOT_FOUND": "এই মাসের শুরুর হিসাব পাওয়া যায়নি; তালিকা নতুন করে আনা হয়েছে।",
-      "OPENING_BALANCE_DUPLICATE": "এই অর্থবছর ও মাসের একটা সারি আগেই আছে।"
+      "OPENING_BALANCE_DUPLICATE": "এই অর্থবছর ও মাসের একটা সারি আগেই আছে।",
+      "FISCAL_YEAR_NOT_ALLOWED": "হয় ক্যালেন্ডার বছর, নয় অর্থবছর বাছুন; দুটো একসাথে নয়।"
     },
     "problems": {
       "REQUIRED": "এই ঘরটা পূরণ করুন।",
@@ -489,7 +490,7 @@
         "totalQuantity": "মোট পরিমাণ",
         "today": "আজকের কেনা",
         "thisMonth": "এই মাসের কেনা",
-        "thisYear": "এই বছরের কেনা"
+        "thisFiscalYear": "এই অর্থবছরের কেনা"
       },
       "emptyTitle": "এখনো কোনো কেনা নেই",
       "emptyDescription": "কেনা লিখলে এখানে দেখা যাবে।",
@@ -624,9 +625,9 @@
       "title": "কমিশন",
       "description": "{business}-এর পাওয়া কমিশন ও তার কারণ।",
       "summary": {
-        "yearlyTitle": "বার্ষিক মোট কমিশন",
+        "fiscalYearTitle": "অর্থবছরের মোট কমিশন",
         "monthlyTitle": "মাসিক মোট কমিশন",
-        "selectYear": "বছর বেছে নিন",
+        "selectFiscalYear": "অর্থবছর বেছে নিন",
         "selectMonth": "মাস বেছে নিন",
         "entries": "{count}টি এন্ট্রি"
       },
@@ -871,6 +872,7 @@
         "summary": {
           "today": "আজকের আদায়",
           "thisMonth": "এই মাসের আদায়",
+          "thisFiscalYear": "এই অর্থবছরের আদায়",
           "total": "সর্বমোট আদায়"
         }
       },
@@ -912,11 +914,14 @@
       "summary": {
         "todaySales": "আজকের বিক্রি",
         "thisMonthSales": "এই মাসের বিক্রি",
+        "thisFiscalYearSales": "এই অর্থবছরের বিক্রি",
         "totalSales": "সর্বমোট বিক্রি",
         "totalOrders": "সর্বমোট অর্ডার",
         "thisMonthOrders": "এই মাসের অর্ডার",
+        "thisFiscalYearOrders": "এই অর্থবছরের অর্ডার",
         "totalDeliveries": "সর্বমোট ডেলিভারি",
         "thisMonthDeliveries": "এই মাসের ডেলিভারি",
+        "thisFiscalYearDeliveries": "এই অর্থবছরের ডেলিভারি",
         "todayDeliveries": "আজকের ডেলিভারি",
         "pendingOrders": "বাকি অর্ডার"
       }
@@ -1011,6 +1016,7 @@
         "total": "সর্বমোট আংশিক খরচ",
         "today": "আজকের খরচ",
         "thisMonth": "এই মাসের খরচ",
+        "thisFiscalYear": "এই অর্থবছরের খরচ",
         "previousMonth": "আগের মাসের খরচ"
       }
     },
@@ -1117,6 +1123,14 @@
         "total": "মোট",
         "emptyTitle": "এই সময়ে কিছু নেই",
         "emptyDescription": "অন্য তারিখ-সীমা দেখুন।"
+      },
+      "range": {
+        "label": "সময়কাল",
+        "today": "আজ",
+        "month": "এই মাস",
+        "fiscalYear": "এই অর্থবছর",
+        "custom": "নির্দিষ্ট তারিখ",
+        "window": "{from} – {to}"
       },
       "sales": {
         "title": "বিক্রয় রিপোর্ট",
@@ -1292,7 +1306,7 @@
         "salesCollectionTitle": "বিক্রয় ও আদায়ের সারসংক্ষেপ",
         "range": "চার্টের সময়কাল",
         "last12": "গত ১২ মাস",
-        "thisYear": "এই বছর",
+        "thisFiscalYear": "এই অর্থবছর (জুলাই–জুন)",
         "collection": "আদায়",
         "sales": "বিক্রয়",
         "purchase": "কেনা"
@@ -1300,8 +1314,8 @@
       "commission": {
         "title": "কমিশন সারসংক্ষেপ",
         "range": "কমিশনের সময়কাল",
-        "thisYearLegend": "এই বছর",
-        "lastYearLegend": "গত বছর",
+        "thisFiscalYearLegend": "এই অর্থবছর",
+        "lastFiscalYearLegend": "গত অর্থবছর",
         "basisNote": "পাওয়া মানে যে কমিশনের টাকা লেখা হয়েছে।"
       },
       "keyInfo": {
@@ -1309,7 +1323,7 @@
         "totalCommission": "মোট কমিশন",
         "monthlyCommission": "মাসিক কমিশন",
         "totalDue": "মোট বাকি",
-        "thisYear": "(এই বছর)",
+        "thisFiscalYear": "(এই অর্থবছর)",
         "thisMonth": "(এই মাস)"
       },
       "cashFlow": {

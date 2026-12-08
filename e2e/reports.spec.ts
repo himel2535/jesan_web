@@ -33,6 +33,30 @@ test('owner opens the sales report and switches groupBy', async ({ browser }) =>
   await expect(groupBy).toHaveValue('customer');
 });
 
+// Reports open on this month; the toggle switches to today, this fiscal year (1 July to today)
+// or custom dates, and keeps the choice in the URL.
+test('owner switches the sales report period: today, this FY and custom dates', async ({
+  browser,
+}) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/reports/sales');
+  const period = owner.getByRole('group', { name: 'Period' });
+  await expect(period.getByRole('button', { name: 'This month' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await period.getByRole('button', { name: 'This FY' }).click();
+  await expect(owner).toHaveURL(/range=fiscalYear/);
+  await expect(owner.getByText(/^1 Jul \d{4} – /)).toBeVisible();
+  await period.getByRole('button', { name: 'Today' }).click();
+  await expect(owner).toHaveURL(/range=today/);
+  await period.getByRole('button', { name: 'Custom dates' }).click();
+  await expect(owner).toHaveURL(/range=custom/);
+  await owner.getByLabel('From').fill('2025-07-01');
+  await expect(owner).toHaveURL(/from=2025-07-01/);
+  await period.getByRole('button', { name: 'This month' }).click();
+  await expect(owner).not.toHaveURL(/range=|from=/);
+});
+
 test('owner sees the dues report with the three aging columns', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/reports/dues');
   await expect(owner.getByRole('heading', { name: 'Dues report' })).toBeVisible();

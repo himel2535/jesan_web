@@ -33,8 +33,8 @@ function TileSkeleton({ count }: { count: number }) {
 
 export function SalesSummaryCardsSkeleton() {
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3">
-      <TileSkeleton count={3} />
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <TileSkeleton count={4} />
     </SummaryTileGrid>
   );
 }
@@ -54,17 +54,17 @@ export function SalesSummaryCards({
   const orders = useOrderCounts(slug, businessId, ranges);
   const deliveries = useDeliveryCounts(slug, businessId, ranges);
 
-  const salesQueries = [sales.total, sales.today, sales.thisMonth];
+  const salesQueries = [sales.total, sales.today, sales.thisMonth, sales.thisFiscalYear];
   const salesError = salesQueries.find((q) => q.error)?.error;
   const salesForbidden = isForbidden(salesError);
   const salesPending = salesQueries.some((q) => q.isPending);
 
-  const orderQueries = [orders.total, orders.thisMonth];
+  const orderQueries = [orders.total, orders.thisMonth, orders.thisFiscalYear];
   const orderError = orderQueries.find((q) => q.error)?.error;
   const orderForbidden = isForbidden(orderError);
   const orderPending = orderQueries.some((q) => q.isPending);
 
-  const deliveryQueries = [deliveries.total, deliveries.thisMonth];
+  const deliveryQueries = [deliveries.total, deliveries.thisMonth, deliveries.thisFiscalYear];
   const deliveryError = deliveryQueries.find((q) => q.error)?.error;
   const deliveryForbidden = isForbidden(deliveryError);
   const deliveryPending = deliveryQueries.some((q) => q.isPending);
@@ -78,9 +78,9 @@ export function SalesSummaryCards({
   }
 
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {salesForbidden ? null : salesPending ? (
-        <TileSkeleton count={3} />
+        <TileSkeleton count={4} />
       ) : salesError ? (
         <div className="col-span-full">
           <LoadError
@@ -88,7 +88,10 @@ export function SalesSummaryCards({
             onRetry={() => salesQueries.forEach((q) => void q.refetch())}
           />
         </div>
-      ) : sales.total.data && sales.today.data && sales.thisMonth.data ? (
+      ) : sales.total.data &&
+        sales.today.data &&
+        sales.thisMonth.data &&
+        sales.thisFiscalYear.data ? (
         <>
           <SummaryTile
             hue="blue"
@@ -103,6 +106,12 @@ export function SalesSummaryCards({
             value={<Money value={sales.thisMonth.data.totalAmount} />}
           />
           <SummaryTile
+            hue="orange"
+            icon={<Wallet aria-hidden className="size-3.5" />}
+            label={t('thisFiscalYearSales')}
+            value={<Money value={sales.thisFiscalYear.data.totalAmount} />}
+          />
+          <SummaryTile
             hue="purple"
             icon={<ShoppingCart aria-hidden className="size-3.5" />}
             label={t('totalSales')}
@@ -112,7 +121,7 @@ export function SalesSummaryCards({
       ) : null}
 
       {orderForbidden ? null : orderPending ? (
-        <TileSkeleton count={2} />
+        <TileSkeleton count={3} />
       ) : orderError ? (
         <div className="col-span-full">
           <LoadError
@@ -120,7 +129,7 @@ export function SalesSummaryCards({
             onRetry={() => orderQueries.forEach((q) => void q.refetch())}
           />
         </div>
-      ) : orders.total.data && orders.thisMonth.data ? (
+      ) : orders.total.data && orders.thisMonth.data && orders.thisFiscalYear.data ? (
         <>
           <SummaryTile
             hue="orange"
@@ -134,11 +143,17 @@ export function SalesSummaryCards({
             label={t('thisMonthOrders')}
             value={format.number(orders.thisMonth.data.total)}
           />
+          <SummaryTile
+            hue="green"
+            icon={<ClipboardList aria-hidden className="size-3.5" />}
+            label={t('thisFiscalYearOrders')}
+            value={format.number(orders.thisFiscalYear.data.total)}
+          />
         </>
       ) : null}
 
       {deliveryForbidden ? null : deliveryPending ? (
-        <TileSkeleton count={2} />
+        <TileSkeleton count={3} />
       ) : deliveryError ? (
         <div className="col-span-full">
           <LoadError
@@ -146,7 +161,7 @@ export function SalesSummaryCards({
             onRetry={() => deliveryQueries.forEach((q) => void q.refetch())}
           />
         </div>
-      ) : deliveries.total.data && deliveries.thisMonth.data ? (
+      ) : deliveries.total.data && deliveries.thisMonth.data && deliveries.thisFiscalYear.data ? (
         <>
           <SummaryTile
             hue="green"
@@ -159,6 +174,12 @@ export function SalesSummaryCards({
             icon={<Truck aria-hidden className="size-3.5" />}
             label={t('thisMonthDeliveries')}
             value={format.number(deliveries.thisMonth.data.total)}
+          />
+          <SummaryTile
+            hue="orange"
+            icon={<Truck aria-hidden className="size-3.5" />}
+            label={t('thisFiscalYearDeliveries')}
+            value={format.number(deliveries.thisFiscalYear.data.total)}
           />
         </>
       ) : null}

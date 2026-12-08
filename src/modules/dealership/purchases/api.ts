@@ -125,19 +125,19 @@ export function purchaseTotalsQuery(
   };
 }
 
-/** The KPI cards' four fixed date windows (`total`/`today`/`thisMonth`/`thisYear`), fetched together. */
+/** The KPI cards' four fixed date windows (`total`/`today`/`thisMonth`/`thisFiscalYear`), fetched together. */
 export function usePurchasesSummary(
   slug: string,
   businessId: string,
   ranges: PurchaseSummaryRanges,
 ) {
-  const [total, today, thisMonth, thisYear] = useQueries({
+  const [total, today, thisMonth, thisFiscalYear] = useQueries({
     queries: [
       purchaseTotalsQuery(slug, businessId, ranges.total),
       purchaseTotalsQuery(slug, businessId, ranges.today),
       purchaseTotalsQuery(slug, businessId, ranges.thisMonth),
-      purchaseTotalsQuery(slug, businessId, ranges.thisYear),
+      purchaseTotalsQuery(slug, businessId, ranges.thisFiscalYear),
     ],
   });
-  return { total, today, thisMonth, thisYear };
+  return { total, today, thisMonth, thisFiscalYear };
 }

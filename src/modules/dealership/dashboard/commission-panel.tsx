@@ -12,14 +12,41 @@ import {
 } from 'recharts';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
+import { fiscalMonthKeys, fiscalYearOf } from '../fiscal-period';
 import { monthKeyOf } from './periods';
 import { useDashboardCommissionSeries } from './api';
 import type { CommissionSeriesResponse } from './types';
 import { Info } from 'lucide-react';
 
 /**
+ * The commission chart's twelve points, July to June: this fiscal year's months that have started
+ * (later ones are `null`, no line is drawn) against the same month of the fiscal year before.
+ * Numbers here are only drawn, never added up.
+ */
+export function commissionChartPoints(
+  today: string,
+  current: CommissionSeriesResponse | undefined,
+  previous: CommissionSeriesResponse | undefined,
+  monthLabel: (key: string) => string,
+): { key: string; label: string; current: number | null; previous: number }[] {
+  const fiscalYear = fiscalYearOf(today);
+  const currentKey = monthKeyOf(today);
+  const byMonth = (data: CommissionSeriesResponse | undefined) =>
+    new Map((data?.months ?? []).map((row) => [row.month, row.received]));
+  const thisYear = byMonth(current);
+  const lastYear = byMonth(previous);
+  const previousKeys = fiscalMonthKeys(fiscalYear - 1);
+  return fiscalMonthKeys(fiscalYear).map((key, index) => ({
+    key,
+    label: monthLabel(key),
+    current: key <= currentKey ? Number(thisYear.get(key) ?? '0') : null,
+    previous: Number(lastYear.get(previousKeys[index] ?? '') ?? '0'),
+  }));
+}
+
+/**
  * Commission Overview, owner-only. Commission received (what the owner recorded) is shown by
- * month, this year against last year.
+ * month, July to June: this fiscal year against the one before.
  */
 export function CommissionPanel({
   slug,
@@ -32,32 +59,15 @@ export function CommissionPanel({
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
-  const year = Number(today.slice(0, 4));
-  const thisYear = useDashboardCommissionSeries(slug, businessId, year);
-  const lastYear = useDashboardCommissionSeries(slug, businessId, year - 1);
+  const fiscalYear = fiscalYearOf(today);
+  const thisFy = useDashboardCommissionSeries(slug, businessId, fiscalYear);
+  const lastFy = useDashboardCommissionSeries(slug, businessId, fiscalYear - 1);
 
-  const currentKey = monthKeyOf(today);
+  const chart = commissionChartPoints(today, thisFy.data, lastFy.data, (key) =>
+    format.date(`${key}-01`, { month: 'short' }),
+  );
 
-  const chart = (() => {
-    const byMonth = (data: CommissionSeriesResponse | undefined) =>
-      new Map((data?.months ?? []).map((row) => [row.month, row.received]));
-    const current = byMonth(thisYear.data);
-    const previous = byMonth(lastYear.data);
-    return Array.from({ length: 12 }, (_, index) => {
-      const m = index + 1;
-      const key = `${String(year)}-${String(m).padStart(2, '0')}`;
-      const previousKeyOfMonth = `${String(year - 1)}-${String(m).padStart(2, '0')}`;
-      const started = key <= currentKey;
-      const label = format.date(`${key}-01`, { month: 'short' });
-      return {
-        label,
-        current: started ? Number(current.get(key) ?? '0') : null,
-        previous: Number(previous.get(previousKeyOfMonth) ?? '0'),
-      };
-    });
-  })();
-
-  if (thisYear.error instanceof ApiError && thisYear.error.status === 403) return null;
+  if (thisFy.error instanceof ApiError && thisFy.error.status === 403) return null;
 
   return (
     <section
@@ -69,7 +79,7 @@ export function CommissionPanel({
       </h2>
       <div className="flex min-h-0 flex-1 flex-col gap-2">
         <div className="h-[220px] min-h-0 min-w-0 lg:h-auto lg:flex-1">
-          {thisYear.isPending || lastYear.isPending ? (
+          {thisFy.isPending || lastFy.isPending ? (
             <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -96,8 +106,8 @@ export function CommissionPanel({
                   formatter={(value, name) => [
                     value === null || value === undefined ? '—' : format.money(String(value)),
                     name === 'current'
-                      ? t('commission.thisYearLegend')
-                      : t('commission.lastYearLegend'),
+                      ? t('commission.thisFiscalYearLegend')
+                      : t('commission.lastFiscalYearLegend'),
                   ]}
                 />
                 <Line

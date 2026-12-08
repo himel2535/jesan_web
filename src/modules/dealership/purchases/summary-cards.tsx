@@ -43,8 +43,8 @@ export function PurchasesSummaryCards({
 }) {
   const t = useTranslations('dealership.purchases.summary');
   const format = useFormat();
-  const { total, today, thisMonth, thisYear } = usePurchasesSummary(slug, businessId, ranges);
-  const queries = [total, today, thisMonth, thisYear];
+  const { total, today, thisMonth, thisFiscalYear } = usePurchasesSummary(slug, businessId, ranges);
+  const queries = [total, today, thisMonth, thisFiscalYear];
   const firstError = queries.find((q) => q.error)?.error;
 
   if (isForbidden(firstError)) {
@@ -59,7 +59,7 @@ export function PurchasesSummaryCards({
     };
     return <LoadError error={firstError} onRetry={retry} />;
   }
-  if (!total.data || !today.data || !thisMonth.data || !thisYear.data) {
+  if (!total.data || !today.data || !thisMonth.data || !thisFiscalYear.data) {
     return null;
   }
 
@@ -95,8 +95,8 @@ export function PurchasesSummaryCards({
       <SummaryTile
         hue="blue"
         icon={<Truck aria-hidden className="size-3.5" />}
-        label={t('thisYear')}
-        value={amount(thisYear.data)}
+        label={t('thisFiscalYear')}
+        value={amount(thisFiscalYear.data)}
       />
     </SummaryTileGrid>
   );

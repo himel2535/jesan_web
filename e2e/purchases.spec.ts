@@ -120,7 +120,7 @@ test('purchases page shows the five KPI cards, with the product filter on the fi
     'Total quantity',
     "Today's purchases",
     "This month's purchases",
-    "This year's purchases",
+    "This FY's purchases",
   ]) {
     await expect(
       owner.locator('[class*="rounded-card"]').filter({ hasText: label }).first(),

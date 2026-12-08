@@ -32,34 +32,43 @@ export function dashboardCashbookQuery(
   };
 }
 
-/** Twelve months of collection, sales and quantities for one year (`report.view`). */
+/**
+ * Twelve months of collection, sales and quantities for one fiscal year, July to June
+ * (`report.view`). `fiscalYear: 2026` is July 2026 - June 2027.
+ */
 export function dashboardMonthlySeriesQuery(
   slug: string,
   businessId: string,
-  year: number,
+  fiscalYear: number,
   get: ApiGetter = apiFetch,
 ) {
   return {
-    queryKey: dealershipKeys.list(businessId, 'dashboardMonthly', { year }),
+    queryKey: dealershipKeys.list(businessId, 'dashboardMonthly', { fiscalYear }),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      get<MonthlySeriesResponse>(`${base(slug)}/monthly-series`, { query: { year }, signal }),
+      get<MonthlySeriesResponse>(`${base(slug)}/monthly-series`, {
+        query: { fiscalYear },
+        signal,
+      }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   };
 }
 
-/** Commission received by month (`commission.view`, owner-only). */
+/**
+ * Commission received by month for one fiscal year, July to June, with that year's total
+ * (`commission.view`, owner-only).
+ */
 export function dashboardCommissionSeriesQuery(
   slug: string,
   businessId: string,
-  year: number,
+  fiscalYear: number,
   get: ApiGetter = apiFetch,
 ) {
   return {
-    queryKey: dealershipKeys.list(businessId, 'dashboardCommission', { year }),
+    queryKey: dealershipKeys.list(businessId, 'dashboardCommission', { fiscalYear }),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       get<CommissionSeriesResponse>(`${base(slug)}/commission-series`, {
-        query: { year },
+        query: { fiscalYear },
         signal,
       }),
     placeholderData: keepPreviousData,
@@ -71,18 +80,18 @@ export function useDashboardCashbook(slug: string, businessId: string, range: Da
   return useQuery(dashboardCashbookQuery(slug, businessId, range));
 }
 
-export function useDashboardMonthlySeries(slug: string, businessId: string, year: number) {
-  return useQuery(dashboardMonthlySeriesQuery(slug, businessId, year));
+export function useDashboardMonthlySeries(slug: string, businessId: string, fiscalYear: number) {
+  return useQuery(dashboardMonthlySeriesQuery(slug, businessId, fiscalYear));
 }
 
 /** Owner-only: pass `enabled = false` for users without `commission.view`, so no request is sent. */
 export function useDashboardCommissionSeries(
   slug: string,
   businessId: string,
-  year: number,
+  fiscalYear: number,
   enabled = true,
 ) {
-  return useQuery({ ...dashboardCommissionSeriesQuery(slug, businessId, year), enabled });
+  return useQuery({ ...dashboardCommissionSeriesQuery(slug, businessId, fiscalYear), enabled });
 }
 
 /** The whole Financial Summary for one window, in a single call (`report.view`). */

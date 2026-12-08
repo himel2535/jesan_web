@@ -7,6 +7,7 @@ import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { useDashboardCommissionSeries } from './api';
+import { fiscalYearOf } from '../fiscal-period';
 import { monthKeyOf } from './periods';
 
 function Row({
@@ -52,8 +53,8 @@ function Row({
 }
 
 /**
- * The reference's Key Information panel: commission for the year, commission
- * for this month, and what customers owe. Commission is owner-only, so without
+ * The reference's Key Information panel: commission for this fiscal year (July
+ * to today), commission for this month, and what customers owe. Commission is owner-only, so without
  * that permission only the due is shown.
  */
 export function KeyInformation({
@@ -71,8 +72,13 @@ export function KeyInformation({
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
-  const year = Number(today.slice(0, 4));
-  const commission = useDashboardCommissionSeries(slug, businessId, year, canSeeCommission);
+  // The fiscal year's total comes from the server; the browser adds nothing up.
+  const commission = useDashboardCommissionSeries(
+    slug,
+    businessId,
+    fiscalYearOf(today),
+    canSeeCommission,
+  );
   const forbidden =
     !canSeeCommission || (commission.error instanceof ApiError && commission.error.status === 403);
 
@@ -97,7 +103,7 @@ export function KeyInformation({
             tone="green"
             label={t('keyInfo.totalCommission')}
             value={commission.data ? format.moneyRounded(commission.data.yearReceived) : undefined}
-            note={t('keyInfo.thisYear')}
+            note={t('keyInfo.thisFiscalYear')}
           />
         )}
         {!forbidden && (

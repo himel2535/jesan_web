@@ -11,7 +11,8 @@ import { useExpensesReport } from './api';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { ListSkeleton } from './skeletons';
-import { dateParam, groupByParam, useSetFilters } from './shared';
+import { groupByParam, useSetFilters } from './shared';
+import { ReportRangeFilter, useReportRange } from './report-range';
 import { EXPENSES_REPORT_GROUP_BY, type ExpensesReportGroupBy } from './types';
 
 /** Active expenses by category or month — no pagination, jesan-api never paginates this one. */
@@ -21,6 +22,7 @@ export function ExpensesReport({ slug, businessId }: { slug: string; businessId:
   const id = useId();
   const setFilters = useSetFilters();
   const params = useSearchParams();
+  const range = useReportRange();
   const filters = {
     groupBy: groupByParam(
       params,
@@ -28,8 +30,8 @@ export function ExpensesReport({ slug, businessId }: { slug: string; businessId:
       EXPENSES_REPORT_GROUP_BY,
       'category' as ExpensesReportGroupBy,
     ),
-    from: dateParam(params, 'from'),
-    to: dateParam(params, 'to'),
+    from: range.from,
+    to: range.to,
   };
   const query = useExpensesReport(slug, businessId, filters);
 
@@ -61,28 +63,7 @@ export function ExpensesReport({ slug, businessId }: { slug: string; businessId:
             ))}
           </select>
         </div>
-        <div>
-          {label(`${id}-from`, t('common.from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, t('common.to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
+        <ReportRangeFilter state={range} />
       </div>
 
       {data.items.length === 0 ? (

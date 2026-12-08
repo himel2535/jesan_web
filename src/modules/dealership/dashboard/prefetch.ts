@@ -7,6 +7,7 @@ import {
   dashboardKpisQuery,
   dashboardMonthlySeriesQuery,
 } from './api';
+import { fiscalYearOf } from '../fiscal-period';
 import { dayPeriods, monthPeriods } from './periods';
 
 /** How long the page may wait for the API before it renders without the data and lets the browser fetch. */
@@ -43,7 +44,7 @@ export async function prefetchDashboard(
   const get = serverGetter;
   const month = monthPeriods(today, 'thisMonth');
   const day = dayPeriods(today, 'today');
-  const year = Number(today.slice(0, 4));
+  const fiscalYear = fiscalYearOf(today);
 
   /** Starts one factory-built query in the server's cache under the key the browser will use. */
   const start = (query: {
@@ -63,12 +64,12 @@ export async function prefetchDashboard(
     dashboardFinanceSummaryQuery(slug, businessId, month.current, get),
     dashboardFinanceSummaryQuery(slug, businessId, month.previous ?? month.current, get),
     dashboardFinanceSummaryQuery(slug, businessId, day.current, get),
-    dashboardMonthlySeriesQuery(slug, businessId, year, get),
-    dashboardMonthlySeriesQuery(slug, businessId, year - 1, get),
+    dashboardMonthlySeriesQuery(slug, businessId, fiscalYear, get),
+    dashboardMonthlySeriesQuery(slug, businessId, fiscalYear - 1, get),
     ...(canCommission
       ? [
-          dashboardCommissionSeriesQuery(slug, businessId, year, get),
-          dashboardCommissionSeriesQuery(slug, businessId, year - 1, get),
+          dashboardCommissionSeriesQuery(slug, businessId, fiscalYear, get),
+          dashboardCommissionSeriesQuery(slug, businessId, fiscalYear - 1, get),
         ]
       : []),
     ...(canCashbook ? [dashboardCashbookQuery(slug, businessId, month.current, get)] : []),

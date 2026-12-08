@@ -10,6 +10,7 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { PurchaseDetail } from './purchase-detail';
 import { PurchaseForm } from './purchase-form';
@@ -248,12 +249,29 @@ describe('<PurchasesList>', () => {
       'Total quantity',
       "Today's purchases",
       "This month's purchases",
-      "This year's purchases",
+      "This FY's purchases",
     ]) {
       expect(await screen.findByText(label)).toBeInTheDocument();
     }
     expect(screen.getAllByText('700')).not.toHaveLength(0);
     expect(screen.queryByText(/৳/)).not.toBeInTheDocument();
+  });
+
+  it('KPI cards: the fiscal-year card asks for 1 July of this fiscal year to today', async () => {
+    const api = mockApi({
+      ...baseRoutes,
+      [`GET ${B}/purchases`]: () => json(200, page([])),
+      [`GET ${B}/purchases/summary`]: () =>
+        json(200, { from: '2026-11-01', to: '2026-11-22', count: 3, totalQuantity: '700' }),
+    });
+    renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: salesmanP });
+    expect(await screen.findByText("This FY's purchases")).toBeInTheDocument();
+    const fy = currentFiscalYearRange();
+    expect(fy.from.slice(5)).toBe('07-01');
+    const summaries = api.calls.filter((c) => c.path === `${B}/purchases/summary`);
+    expect(summaries.map((c) => c.url)).toContainEqual(
+      expect.stringContaining(`from=${fy.from}&to=${fy.to}`),
+    );
   });
 });
 

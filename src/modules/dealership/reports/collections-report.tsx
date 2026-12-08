@@ -14,7 +14,8 @@ import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useMethodLabel } from '../sales/shared';
 import { ListSkeleton } from './skeletons';
-import { dateParam, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { ReportRangeFilter, useReportRange } from './report-range';
 import { COLLECTIONS_GROUP_BY, type CollectionsGroupBy } from './types';
 
 /** Active collections, grouped by date or method (`report.view`). */
@@ -26,10 +27,11 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
   const methodLabel = useMethodLabel();
   const setFilters = useSetFilters();
   const params = useSearchParams();
+  const range = useReportRange();
   const filters = {
     groupBy: groupByParam(params, 'groupBy', COLLECTIONS_GROUP_BY, 'date' as CollectionsGroupBy),
-    from: dateParam(params, 'from'),
-    to: dateParam(params, 'to'),
+    from: range.from,
+    to: range.to,
     page: parsePageParam(params.get('page')),
   };
   const query = useCollectionsReport(slug, businessId, filters);
@@ -63,28 +65,7 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
             ))}
           </select>
         </div>
-        <div>
-          {label(`${id}-from`, t('common.from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, t('common.to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
+        <ReportRangeFilter state={range} />
       </div>
 
       {data.items.length === 0 ? (

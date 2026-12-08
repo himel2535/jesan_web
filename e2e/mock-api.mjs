@@ -1485,12 +1485,40 @@ http
         const current = windowOf(dashMonthRange(f));
         return send(res, 200, { current });
       }
+      // `?fiscalYear=` (July to June) or `?year=` (January to December), never both (docs/API.md).
+      const yearWindowOf = () => {
+        const fy = url.searchParams.get('fiscalYear');
+        if (fy !== null && url.searchParams.get('year') !== null) {
+          err(
+            res,
+            400,
+            'Give year or fiscalYear, not both',
+            'FISCAL_YEAR_NOT_ALLOWED',
+            'fiscalYear',
+          );
+          return null;
+        }
+        if (fy !== null) {
+          const y = Number(fy);
+          const monthKeys = Array.from({ length: 12 }, (_, i) => {
+            const m = ((i + 6) % 12) + 1;
+            return `${m >= 7 ? y : y + 1}-${String(m).padStart(2, '0')}`;
+          });
+          return { fields: { fiscalYear: y }, monthKeys, from: `${y}-07-01`, to: `${y + 1}-06-30` };
+        }
+        const y = Number(url.searchParams.get('year') ?? new Date().getFullYear());
+        const monthKeys = Array.from(
+          { length: 12 },
+          (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`,
+        );
+        return { fields: { year: y }, monthKeys, from: `${y}-01-01`, to: `${y}-12-31` };
+      };
       if (rest === 'dashboard/monthly-series' && req.method === 'GET') {
         if (!need('report.view')) return;
-        const year = Number(url.searchParams.get('year') ?? new Date().getFullYear());
+        const span = yearWindowOf();
+        if (!span) return;
         const showCost = perms.includes('product.cost.view');
-        const months = Array.from({ length: 12 }, (_, i) => {
-          const month = `${year}-${String(i + 1).padStart(2, '0')}`;
+        const months = span.monthKeys.map((month) => {
           const inMonth = (date) => String(date).startsWith(month);
           const collection = collections
             .filter((c) => c.status === 'active' && inMonth(c.collectionDate))
@@ -1511,13 +1539,13 @@ http
           }
           return row;
         });
-        return send(res, 200, { year, months });
+        return send(res, 200, { ...span.fields, months });
       }
       if (rest === 'dashboard/commission-series' && req.method === 'GET') {
         if (!need('commission.view')) return;
-        const year = Number(url.searchParams.get('year') ?? new Date().getFullYear());
-        const months = Array.from({ length: 12 }, (_, i) => {
-          const month = `${year}-${String(i + 1).padStart(2, '0')}`;
+        const span = yearWindowOf();
+        if (!span) return;
+        const months = span.monthKeys.map((month) => {
           const received = commissionEntries
             .filter((r) => String(r.receivedDate).startsWith(month))
             .reduce((a, r) => a + Number(r.amount), 0);
@@ -1525,7 +1553,7 @@ http
         });
         const lifetimeReceived = commissionEntries.reduce((a, r) => a + Number(r.amount), 0);
         return send(res, 200, {
-          year,
+          ...span.fields,
           months,
           yearReceived: months.reduce((a, m) => a + Number(m.received), 0).toFixed(2),
           lifetimeReceived: lifetimeReceived.toFixed(2),
@@ -1533,10 +1561,13 @@ http
       }
       if (rest === 'commission-summary' && req.method === 'GET') {
         if (!need('commission.view')) return;
-        const year = String(url.searchParams.get('year') ?? new Date().getFullYear());
-        const yearEntries = commissionEntries.filter((r) => r.receivedDate.startsWith(year));
+        const span = yearWindowOf();
+        if (!span) return;
+        const yearEntries = commissionEntries.filter(
+          (r) => r.receivedDate >= span.from && r.receivedDate <= span.to,
+        );
         return send(res, 200, {
-          year: Number(year),
+          ...span.fields,
           totalReceived: sumMoneyStr(yearEntries.map((r) => r.amount)),
           entryCount: yearEntries.length,
         });

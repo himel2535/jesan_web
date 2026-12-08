@@ -12,8 +12,9 @@ export interface CommissionEntry {
   createdAt: string;
 }
 
+/** `GET commission-summary?fiscalYear=`: commission received July to June. */
 export interface CommissionSummary {
-  year: number;
+  fiscalYear: number;
   totalReceived: string;
   entryCount: number;
 }

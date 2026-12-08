@@ -19,11 +19,11 @@ async function as(browser: Browser, who: keyof typeof ACCOUNTS, next: string): P
 }
 
 // Akij commission is owner-only (docs/API.md §10): just the amount received and the reason. No
-// scheme, no target, no calculation. The yearly total reflects each entry.
-test('owner records commission received with a reason and sees the year total', async ({
+// scheme, no target, no calculation. The fiscal-year total (July to June) reflects each entry.
+test('owner records commission received with a reason and sees the fiscal-year total', async ({
   browser,
 }) => {
-  const owner = await as(browser, 'owner', '/b/example-cement/commission?year=2024');
+  const owner = await as(browser, 'owner', '/b/example-cement/commission?fiscalYear=2023');
   await expect(owner.getByText('No commission recorded yet')).toBeVisible();
   await expect(owner.getByText('scheme', { exact: false })).toHaveCount(0);
 
@@ -40,10 +40,16 @@ test('owner records commission received with a reason and sees the year total', 
   await expect(owner.getByText('Monthly target bonus')).toBeVisible();
   await expect(owner.getByText('৳25,000.00').first()).toBeVisible();
   await expect(owner.getByText('1 entry')).toBeVisible();
-  await expect(owner.getByText('Total Yearly Commission')).toBeVisible();
+  // January 2024 falls in fiscal year 2023–24 (July 2023 to June 2024).
+  await expect(owner.getByText('Total FY Commission')).toBeVisible();
+  await expect(owner.getByLabel('Choose fiscal year')).toHaveValue('2023');
 
-  // The monthly card follows its own month dropdown: January holds the entry, December nothing.
-  await expect(owner.getByLabel('Choose month')).toHaveValue('12');
+  // The monthly card follows its own month dropdown, July to June. A past fiscal year opens on
+  // its last month, June, which holds nothing; January holds the entry.
+  const months = owner.getByLabel('Choose month').locator('option');
+  await expect(months.first()).toHaveText('July');
+  await expect(months.last()).toHaveText('June');
+  await expect(owner.getByLabel('Choose month')).toHaveValue('6');
   await owner.getByLabel('Choose month').selectOption('1');
   await expect(
     owner.locator('article', { hasText: 'Total Monthly Commission' }).getByText('৳25,000.00'),

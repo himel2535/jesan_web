@@ -311,14 +311,15 @@ export function useSalesSummaryAmounts(
   businessId: string,
   ranges: SalesSummaryRanges,
 ) {
-  const [total, today, thisMonth] = useQueries({
+  const [total, today, thisMonth, thisFiscalYear] = useQueries({
     queries: [
       salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.total, page: 1 }),
       salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.today, page: 1 }),
       salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.thisMonth, page: 1 }),
+      salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.thisFiscalYear, page: 1 }),
     ],
   });
-  return { total, today, thisMonth };
+  return { total, today, thisMonth, thisFiscalYear };
 }
 
 /**
@@ -327,20 +328,17 @@ export function useSalesSummaryAmounts(
  * all orders ever.
  */
 export function useOrderCounts(slug: string, businessId: string, ranges: SalesSummaryRanges) {
-  const [total, thisMonth] = useQueries({
+  const [total, thisMonth, thisFiscalYear] = useQueries({
     queries: [
       { ...ordersQuery(slug, businessId, { page: 1 }), staleTime: 60_000 },
+      { ...ordersQuery(slug, businessId, { ...ranges.thisMonth, page: 1 }), staleTime: 60_000 },
       {
-        ...ordersQuery(slug, businessId, {
-          from: ranges.thisMonth.from,
-          to: ranges.thisMonth.to,
-          page: 1,
-        }),
+        ...ordersQuery(slug, businessId, { ...ranges.thisFiscalYear, page: 1 }),
         staleTime: 60_000,
       },
     ],
   });
-  return { total, thisMonth };
+  return { total, thisMonth, thisFiscalYear };
 }
 
 /**
@@ -349,20 +347,17 @@ export function useOrderCounts(slug: string, businessId: string, ranges: SalesSu
  * `SalesSummaryCards`). `GET deliveries` has no date-range cap either.
  */
 export function useDeliveryCounts(slug: string, businessId: string, ranges: SalesSummaryRanges) {
-  const [total, thisMonth] = useQueries({
+  const [total, thisMonth, thisFiscalYear] = useQueries({
     queries: [
       { ...deliveriesQuery(slug, businessId, { page: 1 }), staleTime: 60_000 },
+      { ...deliveriesQuery(slug, businessId, { ...ranges.thisMonth, page: 1 }), staleTime: 60_000 },
       {
-        ...deliveriesQuery(slug, businessId, {
-          from: ranges.thisMonth.from,
-          to: ranges.thisMonth.to,
-          page: 1,
-        }),
+        ...deliveriesQuery(slug, businessId, { ...ranges.thisFiscalYear, page: 1 }),
         staleTime: 60_000,
       },
     ],
   });
-  return { total, thisMonth };
+  return { total, thisMonth, thisFiscalYear };
 }
 
 /**
@@ -376,7 +371,7 @@ export function useCollectionsSummaryAmounts(
   businessId: string,
   ranges: SalesSummaryRanges,
 ) {
-  const [total, today, thisMonth] = useQueries({
+  const [total, today, thisMonth, thisFiscalYear] = useQueries({
     queries: [
       collectionsReportQuery(slug, businessId, { groupBy: 'date', ...ranges.total, page: 1 }),
       collectionsReportQuery(slug, businessId, { groupBy: 'date', ...ranges.today, page: 1 }),
@@ -385,9 +380,14 @@ export function useCollectionsSummaryAmounts(
         ...ranges.thisMonth,
         page: 1,
       }),
+      collectionsReportQuery(slug, businessId, {
+        groupBy: 'date',
+        ...ranges.thisFiscalYear,
+        page: 1,
+      }),
     ],
   });
-  return { total, today, thisMonth };
+  return { total, today, thisMonth, thisFiscalYear };
 }
 
 // ---- Customer ledger ----
