@@ -92,6 +92,24 @@ describe('Ledger table', () => {
 });
 
 describe('Fiscal-year window', () => {
+  it('opens on the fiscal year, summary and ledger alike', async () => {
+    const { calls } = setupRoutes();
+    renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByText('৳2,50,000.00');
+    // The months the owner typed in Opening Balance sit earlier in the year; on a current-month
+    // window they were invisible until a filter was touched.
+    for (const path of [`${B}/accounts/summary`, `${B}/accounts/ledger`]) {
+      const call = calls.find((one) => one.path === path);
+      const asked = new URL(String(call?.url), 'http://localhost');
+      expect(asked.searchParams.get('from')).toMatch(/^\d{4}-07-01$/);
+      expect(asked.searchParams.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    // The window is in the date inputs too, so the owner can see what they are looking at.
+    expect((screen.getByLabelText('From') as HTMLInputElement).value).toMatch(/^\d{4}-07-01$/);
+  });
+
   it('"This fiscal year" asks for 1 July to today', async () => {
     setupRoutes();
     renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {

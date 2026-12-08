@@ -1255,6 +1255,9 @@
       "daily": {
         "title": "আজ"
       },
+      "fiscal": {
+        "title": "এই অর্থবছর (জুলাই–আজ)"
+      },
       "metric": {
         "collection": "মোট আদায়",
         "sales": "মোট বিক্রয়",
@@ -1263,7 +1266,11 @@
         "todayCollection": "আজকের আদায়",
         "todaySales": "আজকের বিক্রয়",
         "todaySalesQuantity": "আজকের বিক্রয়ের পরিমাণ",
-        "todayPurchaseQuantity": "আজকের কেনার পরিমাণ"
+        "todayPurchaseQuantity": "আজকের কেনার পরিমাণ",
+        "fiscalCollection": "অর্থবছরের আদায়",
+        "fiscalSales": "অর্থবছরের বিক্রয়",
+        "fiscalSalesQuantity": "অর্থবছরের বিক্রয়ের পরিমাণ",
+        "fiscalPurchaseQuantity": "অর্থবছরের কেনার পরিমাণ"
       },
       "period": {
         "thisMonth": "এই মাস",
@@ -1308,6 +1315,7 @@
       "cashFlow": {
         "title": "নগদ প্রবাহ",
         "cashInHand": "হাতে নগদ",
+        "cashInHandNote": "হাতে নগদ = নগদ + ব্যাংক + পদ্ধতিহীন টাকা, তাই আপনার লেখা শুরুর হিসাবের মাসগুলোও এতে গোনা হয়।",
         "customerDue": "গ্রাহকের বাকি",
         "netProfitNote": "নিট লাভ হিসাব হয় বিক্রয়, বিক্রিত পণ্যের ক্রয়মূল্য, খরচ ও কমিশন থেকে।"
       },

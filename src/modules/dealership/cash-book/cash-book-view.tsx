@@ -37,9 +37,13 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   const methodLabel = useMethodLabel();
   const setFilters = useSetFilters();
   const params = useSearchParams();
+  // The page opens on the fiscal year instead of the server's current-month default: the months
+  // the owner typed in Opening Balance sit earlier in the year and were invisible on first view.
+  // `?from=` / `?to=` (e.g. a dashboard card's link) still win.
+  const fiscalYear = currentFiscalYearRange();
   const filters = {
-    from: dateParam(params, 'from'),
-    to: dateParam(params, 'to'),
+    from: dateParam(params, 'from') ?? fiscalYear.from,
+    to: dateParam(params, 'to') ?? fiscalYear.to,
     page: parsePageParam(params.get('page')),
   };
   const query = useCashBook(slug, businessId, filters);

@@ -18,6 +18,8 @@ afterAll(() => vi.useRealTimers());
 const B = '/b/example-cement';
 const TODAY = businessToday();
 const MONTH_START = `${TODAY.slice(0, 8)}01`;
+// The fiscal year runs July to June, so July onwards starts this calendar year, else the last one.
+const FY_START = `${Number(TODAY.slice(0, 4)) - (Number(TODAY.slice(5, 7)) >= 7 ? 0 : 1)}-07-01`;
 const YEAR = TODAY.slice(0, 4);
 
 const meWith = (base: Me, permissions: string[]): Me => ({
@@ -151,7 +153,7 @@ describe('<DashboardView>', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the eight KPI cards, each linking to its parent page for the chosen period', async () => {
+  it('shows the twelve KPI cards, each linking to its parent page for the chosen period', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     await screen.findByRole('link', { name: 'Total Collection: open page' });
@@ -180,6 +182,22 @@ describe('<DashboardView>', () => {
         `${B}/${parent}?from=${TODAY}&to=${TODAY}`,
       );
     }
+    // The fiscal-year row is fixed at 1 July to today, so the months the owner typed in Opening
+    // Balance are on the dashboard without touching a filter.
+    const fiscal: [string, string][] = [
+      ['Collection (fiscal year)', 'collections'],
+      ['Sales (fiscal year)', 'sales'],
+      ['Sales Qty (fiscal year)', 'reports/sales'],
+      ['Purchase Qty (fiscal year)', 'purchases'],
+    ];
+    for (const [name, parent] of fiscal) {
+      expect(screen.getByRole('link', { name: `${name}: open page` })).toHaveAttribute(
+        'href',
+        `${B}/${parent}?from=${FY_START}&to=${TODAY}`,
+      );
+    }
+    // It has no pills of its own: the window is the fiscal year and nothing else.
+    expect(within(cardFor('Collection (fiscal year)')).queryByRole('button')).toBeNull();
   });
 
   it('changes only its own card when a period pill is used, and never navigates', async () => {
@@ -211,8 +229,8 @@ describe('<DashboardView>', () => {
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     await screen.findByRole('link', { name: 'Total Collection: open page' });
     const paths = calls.map((call) => call.path);
-    // This Month row and Today row: one request each, for the selected window only.
-    expect(paths.filter((p) => p === `${B}/dashboard/kpis`)).toHaveLength(2);
+    // This Month, Today and the fiscal year: one request each, for that row's window only.
+    expect(paths.filter((p) => p === `${B}/dashboard/kpis`)).toHaveLength(3);
     // Nothing is compared with last month or yesterday, so nothing is asked for.
     expect(calls.some((call) => call.url.includes('prevFrom') || call.url.includes('prevTo'))).toBe(
       false,

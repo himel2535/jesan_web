@@ -2,19 +2,31 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Box, CalendarDays, ShoppingCart, Sun, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import {
+  Box,
+  CalendarDays,
+  CalendarRange,
+  ShoppingCart,
+  Sun,
+  Truck,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { useDefaultUnit } from '../commission/shared';
 import { useDashboardKpis } from './api';
 import type { KpiWindow } from './types';
-import { dayPeriods, monthYearPeriods, type DaySelection } from './periods';
+import { dayPeriods, fiscalYearRange, monthYearPeriods, type DaySelection } from './periods';
 import { KpiTile, type TileHue } from './kpi-tile';
 import { PeriodPills } from './period-pills';
 import { MonthFilter, useMonthFilter } from './month-filter';
 import { PillSelect } from './pill-select';
 
 export type Metric = 'collection' | 'sales' | 'salesQuantity' | 'purchaseQuantity';
+
+/** Which window a row of cards shows: the chosen month, the fiscal year, or one day. */
+type Scope = 'month' | 'fiscal' | 'day';
 
 const METRIC_ICON: Record<Metric, LucideIcon> = {
   collection: Wallet,
@@ -43,6 +55,12 @@ const TITLE = {
     sales: 'metric.sales',
     salesQuantity: 'metric.salesQuantity',
     purchaseQuantity: 'metric.purchaseQuantity',
+  },
+  fiscal: {
+    collection: 'metric.fiscalCollection',
+    sales: 'metric.fiscalSales',
+    salesQuantity: 'metric.fiscalSalesQuantity',
+    purchaseQuantity: 'metric.fiscalPurchaseQuantity',
   },
   day: {
     collection: 'metric.todayCollection',
@@ -76,7 +94,7 @@ function MetricCard({
   unitName,
 }: {
   metric: Metric;
-  scope: 'month' | 'day';
+  scope: Scope;
   slug: string;
   businessId: string;
   today: string;
@@ -90,7 +108,11 @@ function MetricCard({
   const [lastDay, setLastDay] = useState<'today' | 'yesterday'>('today');
 
   const periods =
-    scope === 'month' ? monthYearPeriods(today, month.selection) : dayPeriods(today, day);
+    scope === 'month'
+      ? monthYearPeriods(today, month.selection)
+      : scope === 'fiscal'
+        ? { current: fiscalYearRange(today) }
+        : dayPeriods(today, day);
   // One request for all four figures. Cards with the same window share it.
   const kpis = useDashboardKpis(slug, businessId, periods.current);
   const current = {
@@ -137,7 +159,7 @@ function MetricCard({
       loading={current.loading}
       errorText={current.error && !isForbidden(current.error) ? t('loadError') : undefined}
       pills={
-        scope === 'month' ? (
+        scope === 'fiscal' ? null : scope === 'month' ? (
           <MonthFilter title={title} filter={month} hue={hue} fill />
         ) : (
           <div className="flex flex-nowrap items-center justify-end gap-0.5 sm:w-full sm:gap-1">
@@ -180,7 +202,7 @@ function Row({
   today,
   unitName,
 }: {
-  scope: 'month' | 'day';
+  scope: Scope;
   heading: string;
   icon: LucideIcon;
   slug: string;
@@ -213,9 +235,10 @@ function Row({
 }
 
 /**
- * The reference's two KPI rows, "This Month" and "Today", inside one white
- * panel. Each card carries its own period pills; there is no section-wide
- * control, which is what crowded the figures before.
+ * The reference's KPI rows — "This Month", "Today" and the fiscal year — inside one white panel.
+ * The first two carry their own period pills; there is no section-wide control, which is what
+ * crowded the figures before. The fiscal-year row has a fixed window (1 July to today) and no
+ * pills, so the months the owner typed in Opening Balance are on the dashboard from first view.
  */
 export function KpiSections({
   slug,
@@ -244,6 +267,15 @@ export function KpiSections({
         scope="day"
         heading={t('daily.title')}
         icon={Sun}
+        slug={slug}
+        businessId={businessId}
+        today={today}
+        unitName={unit.name}
+      />
+      <Row
+        scope="fiscal"
+        heading={t('fiscal.title')}
+        icon={CalendarRange}
         slug={slug}
         businessId={businessId}
         today={today}

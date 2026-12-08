@@ -12,19 +12,18 @@ import { LedgerTable } from './ledger-table';
 import { LIFETIME_FROM, dateParam, useSetFilters } from './shared';
 import { SummaryCards, SummaryCardsSkeleton } from './summary-cards';
 
-function firstOfMonth(): string {
-  const today = businessToday();
-  return today.slice(0, 8) + '01';
-}
-
 export function AccountsView({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.accounts.page');
   const id = useId();
   const setFilters = useSetFilters();
   const params = useSearchParams();
 
-  const from = dateParam(params, 'from') ?? firstOfMonth();
-  const to = dateParam(params, 'to') ?? businessToday();
+  // The page opens on the fiscal year, not the current month: the months the owner typed in
+  // Opening Balance sit earlier in the year, and on a current-month window they were invisible
+  // on first view. `?from=` / `?to=` (e.g. a dashboard card's link) still win.
+  const fiscalYear = currentFiscalYearRange();
+  const from = dateParam(params, 'from') ?? fiscalYear.from;
+  const to = dateParam(params, 'to') ?? fiscalYear.to;
 
   const summary = useAccountsSummary(slug, businessId, { from, to });
 
