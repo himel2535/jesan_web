@@ -158,7 +158,7 @@ export function PillSelect<T extends string | number>({
           }
         }}
         className={cn(
-          'relative isolate inline-flex cursor-pointer items-center rounded-md py-1 pr-3.5 pl-1.5 text-[11px] font-medium whitespace-nowrap',
+          'relative isolate inline-flex items-center rounded-md py-1 pr-3.5 pl-1.5 text-[11px] font-medium whitespace-nowrap',
           fill && 'sm:min-w-0 sm:flex-1 sm:justify-center',
           'before:absolute before:inset-x-0 before:-inset-y-2 before:content-[""]',
           'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]',
@@ -220,7 +220,7 @@ export function PillSelect<T extends string | number>({
                     className={cn(
                       'flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-3 text-left text-xs whitespace-nowrap',
                       'hover:bg-[var(--dash-bg)] focus-visible:bg-[var(--dash-bg)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]',
-                      'disabled:cursor-not-allowed disabled:text-[var(--dash-fg-muted)] disabled:opacity-50 disabled:hover:bg-transparent',
+                      'disabled:text-[var(--dash-fg-muted)] disabled:opacity-50 disabled:hover:bg-transparent',
                       chosen && 'font-semibold',
                     )}
                   >

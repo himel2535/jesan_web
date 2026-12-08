@@ -111,6 +111,44 @@ html[lang='bn'] {
   dialog::backdrop {
     background: rgb(0 0 0 / 0.4);
   }
+
+  /*
+   * Hand cursor on everything clickable. Tailwind v4 Preflight dropped v3's
+   * `button, [role=button] { cursor: pointer }`, so without this every button in the app
+   * falls back to the browser's own `cursor: default` arrow while links keep the hand.
+   * Keep it here, not per component: new buttons are then right by default (DECISIONS.md).
+   * Text inputs and textareas are left alone (the I-beam is correct there).
+   */
+  button,
+  [role='button'],
+  summary,
+  select,
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+
+  /* Disabled controls say so, matching the old per-component `disabled:cursor-not-allowed`. */
+  button:disabled,
+  select:disabled,
+  input[type='checkbox']:disabled,
+  input[type='radio']:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /*
+   * A checkbox/radio label clicks its input, so it gets the same cursor. Kept in rules of
+   * their own: an engine without `:has()` then drops only these, not the rules above.
+   */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    cursor: pointer;
+  }
+
+  label:has(> input:disabled) {
+    cursor: not-allowed;
+  }
 }
 
 /* Receipt voucher print: hide everything except the voucher content */

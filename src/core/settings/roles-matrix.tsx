@@ -193,7 +193,7 @@ function MatrixEditor({
     return (
       <input
         type="checkbox"
-        className="size-5 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+        className="size-5 accent-primary disabled:opacity-50"
         checked={effective(role).includes(permission.key)}
         disabled={!editable}
         onChange={() => toggle(role, permission)}
