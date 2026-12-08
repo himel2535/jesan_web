@@ -86,7 +86,7 @@ export function ProductPicker({
                 type="button"
                 disabled={taken}
                 onClick={() => onPick(p)}
-                className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-surface-muted disabled:cursor-not-allowed disabled:text-fg-muted"
+                className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-surface-muted disabled:text-fg-muted"
               >
                 <span>
                   <span className="font-mono text-xs text-fg-muted">{p.code}</span>{' '}
