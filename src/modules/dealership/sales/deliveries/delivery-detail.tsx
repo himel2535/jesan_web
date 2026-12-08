@@ -12,6 +12,7 @@ import { LoadError, Notice } from '../../master-data/shared/states';
 import { useDelivery } from '../api';
 import { DetailSkeleton } from '../skeletons';
 import { ProductName, StatusText, useBusinessDay, useUnitInfo } from '../shared';
+import { PrintLink } from '../print/shared';
 import { DeliveryActions } from './delivery-actions';
 
 /** One delivery with its lines; prices only when the API sends them. */
@@ -25,6 +26,7 @@ export function DeliveryDetail({
   id: string;
 }) {
   const t = useTranslations('dealership.sales.deliveries');
+  const tp = useTranslations('dealership.sales.print');
   const tc = useTranslations('dealership.sales.common');
   const ts = useTranslations('dealership.sales');
   const format = useFormat();
@@ -83,7 +85,14 @@ export function DeliveryDetail({
         title={t('detail.title', { code: d.code })}
         description={nameOf(d.customer)}
         actions={
-          <DeliveryActions slug={slug} businessId={businessId} delivery={d} onDone={setNotice} />
+          <>
+            <PrintLink
+              href={`${base}/deliveries/${d.id}/invoice`}
+              label={tp('printInvoice')}
+              ariaLabel={tp('printInvoiceFor', { code: d.code })}
+            />
+            <DeliveryActions slug={slug} businessId={businessId} delivery={d} onDone={setNotice} />
+          </>
         }
       />
       <div className="space-y-5">

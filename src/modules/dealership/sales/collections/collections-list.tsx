@@ -14,6 +14,7 @@ import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useCustomer } from '../../master-data/api';
 import { Balance, Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
+import { PrintLink } from '../print/shared';
 import { ListEmpty, LoadError } from '../../master-data/shared/states';
 import { useCollectionMethods, useCollections } from '../api';
 import { ListSkeleton } from '../skeletons';
@@ -69,6 +70,7 @@ function useCollectionFilters(): CollectionFilters {
 /** Collections, 10 per page, newest first (`collection.view`). */
 export function CollectionsList({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.sales.collections');
+  const tp = useTranslations('dealership.sales.print');
   const tc = useTranslations('dealership.sales.common');
   const tf = useTranslations('dealership.sales.filters');
   const ts = useTranslations('dealership.sales');
@@ -277,7 +279,15 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                             <StatusText status={c.status} />
                           </td>
                           <td className="px-4 py-2 text-right">
-                            <DetailsLink href={href} name={c.code} />
+                            <span className="inline-flex gap-2">
+                              <PrintLink
+                                href={`${href}/receipt`}
+                                label={tp('printReceipt')}
+                                ariaLabel={tp('printReceiptFor', { code: c.code })}
+                                compact
+                              />
+                              <DetailsLink href={href} name={c.code} />
+                            </span>
                           </td>
                         </tr>
                       );
@@ -316,7 +326,13 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                         />
                       </p>
                     ) : null}
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-3 flex justify-end gap-2">
+                      <PrintLink
+                        href={`${base}/${c.id}/receipt`}
+                        label={tp('printReceipt')}
+                        ariaLabel={tp('printReceiptFor', { code: c.code })}
+                        compact
+                      />
                       <DetailsLink href={`${base}/${c.id}`} name={c.code} />
                     </div>
                   </li>

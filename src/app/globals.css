@@ -18,6 +18,17 @@
   --color-danger-fg: var(--danger-fg);
   --color-focus: var(--focus);
 
+  /* Printable document colors; only meaningful inside `.doc-scope` (src/core/theme/tokens.css). */
+  --color-doc-paper: var(--doc-paper);
+  --color-doc-fg: var(--doc-fg);
+  --color-doc-muted: var(--doc-muted);
+  --color-doc-border: var(--doc-border);
+  --color-doc-row-alt: var(--doc-row-alt);
+  --color-doc-accent: var(--doc-accent);
+  --color-doc-accent-soft: var(--doc-accent-soft);
+  --color-doc-accent-fg: var(--doc-accent-fg);
+  --color-doc-danger: var(--doc-danger);
+
   --shadow-card: var(--shadow-card-value);
   --shadow-glass: var(--shadow-glass-value);
 
@@ -151,26 +162,26 @@ html[lang='bn'] {
   }
 }
 
-/* Receipt voucher print: hide everything except the voucher content */
+/*
+ * Printing. Only the invoice and money receipt pages are built for paper: the app chrome
+ * (sidebar, topbar, drawer, notices) carries `print:hidden` itself, and the sheet lives in
+ * `.doc-scope`. Nothing is hidden by selector here, so any other page still prints as it looks.
+ */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
 @media print {
-  body > * {
-    display: none !important;
+  html,
+  body {
+    background: #ffffff;
   }
 
-  /* Modal portal renders at body level; show only the voucher inside it */
-  body .print-voucher {
-    display: block !important;
-    position: fixed;
-    inset: 0;
-    padding: 2cm;
-    background: white;
-    color: black;
-    font-size: 11pt;
-    border: none;
-  }
-
-  body .print-voucher * {
-    color: black !important;
-    border-color: #ccc !important;
+  /* A row or a block never breaks across two sheets. */
+  tr,
+  img,
+  [data-print-keep] {
+    break-inside: avoid;
   }
 }
