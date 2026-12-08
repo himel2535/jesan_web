@@ -12,6 +12,7 @@ import { LoadError, Notice } from '../../master-data/shared/states';
 import { useCollection } from '../api';
 import { DetailSkeleton } from '../skeletons';
 import { StatusText, useBusinessDay, useMethodLabel } from '../shared';
+import { PrintLink } from '../print/shared';
 import { CollectionActions } from './collection-actions';
 
 /** One collection, with the actions the user may take on it. */
@@ -25,6 +26,7 @@ export function CollectionDetail({
   id: string;
 }) {
   const t = useTranslations('dealership.sales.collections');
+  const tp = useTranslations('dealership.sales.print');
   const tc = useTranslations('dealership.sales.common');
   const ts = useTranslations('dealership.sales');
   const format = useFormat();
@@ -79,12 +81,19 @@ export function CollectionDetail({
         title={t('detail.title', { code: c.code })}
         description={nameOf(c.customer)}
         actions={
-          <CollectionActions
-            slug={slug}
-            businessId={businessId}
-            collection={c}
-            onDone={setNotice}
-          />
+          <>
+            <PrintLink
+              href={`${base}/collections/${c.id}/receipt`}
+              label={tp('printReceipt')}
+              ariaLabel={tp('printReceiptFor', { code: c.code })}
+            />
+            <CollectionActions
+              slug={slug}
+              businessId={businessId}
+              collection={c}
+              onDone={setNotice}
+            />
+          </>
         }
       />
       <div className="space-y-5">

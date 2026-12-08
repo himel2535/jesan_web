@@ -34,7 +34,7 @@ export function AppShell({ navItems, initialCollapsed, theme, title, children }:
     <div className="flex min-h-dvh">
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 print:hidden"
       >
         {t('skipToContent')}
       </a>
@@ -49,7 +49,8 @@ export function AppShell({ navItems, initialCollapsed, theme, title, children }:
         <Topbar theme={theme} onOpenMenu={() => setDrawerOpen(true)} />
         {/* One place for "the server is waking up", so no page carries its own copy. */}
         <WakingNotice />
-        <main id="main" tabIndex={-1} className="flex-1 p-2 md:p-3">
+        {/* `print:p-0`: on paper the sheet is the page, so the shell adds no margin of its own. */}
+        <main id="main" tabIndex={-1} className="flex-1 p-2 md:p-3 print:p-0">
           {children}
         </main>
       </div>

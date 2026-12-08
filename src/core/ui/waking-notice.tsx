@@ -34,7 +34,7 @@ export function WakingNotice() {
   const waking = useServerWaking();
 
   return (
-    <div role="status" aria-live="polite">
+    <div role="status" aria-live="polite" className="print:hidden">
       {waking ? (
         <p className="border-b border-border bg-surface-muted px-4 py-2 text-center text-sm font-medium text-fg-muted md:px-6">
           {t('serverWaking')}

@@ -69,3 +69,24 @@ describe('system theme', () => {
     expect(system).toEqual(themes.dark);
   });
 });
+
+/*
+ * The printed sheet (`.doc-scope`): one set of values in both themes, because paper is white
+ * either way. Only pairs that carry text are listed; --doc-accent-soft is the header wave.
+ */
+describe('printable document tokens', () => {
+  const doc = block('.doc-scope');
+  const pairs: [string, string][] = [
+    ['doc-fg', 'doc-paper'],
+    ['doc-fg', 'doc-row-alt'],
+    ['doc-muted', 'doc-paper'],
+    ['doc-muted', 'doc-row-alt'],
+    ['doc-accent', 'doc-paper'],
+    ['doc-danger', 'doc-paper'],
+    ['doc-accent-fg', 'doc-accent'],
+  ];
+
+  it.each(pairs)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
+    expect(contrast(doc[text]!, doc[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+});

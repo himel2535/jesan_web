@@ -258,3 +258,25 @@
     --dash-orange-accent: #fb923c;
   }
 }
+
+/*
+ * Printable document tokens (invoice, money receipt; `src/core/ui/print-document.tsx`).
+ * Scoped to `.doc-scope`, never `:root`. A printed sheet is white paper with dark ink either
+ * way, so these keep one set of values in both themes: what the screen shows is what comes out
+ * of the printer. `print-color-adjust` keeps the colored header when the browser would drop it.
+ * Text/background pairs are checked by contrast.test.ts.
+ */
+.doc-scope {
+  --doc-paper: #ffffff;
+  --doc-fg: #18181b;
+  --doc-muted: #52525b;
+  --doc-border: #d4d4d8;
+  --doc-row-alt: #f4f6fb;
+  --doc-accent: #1d3c8f;
+  /* Decorative only (the header wave), never behind text. */
+  --doc-accent-soft: #3f6bd1;
+  --doc-accent-fg: #ffffff;
+  --doc-danger: #b91c1c;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}

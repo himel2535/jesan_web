@@ -650,6 +650,8 @@ function cashBookCompute(from, to) {
 const customerRef = (c) => ({ id: c.id, code: c.code, nameEn: c.nameEn, nameBn: c.nameBn });
 const addMoney = (a, b) => (Math.round(Number(a) * 100) + Math.round(Number(b) * 100)) / 100;
 const fixed = (n) => n.toFixed(2);
+/** Bags on a delivery. Module scope: both the dashboard and the reports below use it. */
+const deliveryQty = (d) => d.items.reduce((a, i) => a + Number(i.quantity), 0);
 
 /** The customer's balance and counters, always recomputed from the active documents. */
 function refreshCustomer(customer) {
@@ -2262,7 +2264,6 @@ http
         const monthStart = today().slice(0, 7) + '-01';
         return { from: f.from ?? monthStart, to: f.to ?? today() };
       };
-      const deliveryQty = (d) => d.items.reduce((a, i) => a + Number(i.quantity), 0);
       const deliveryAmount = (d) =>
         Number(sumMoneyStr(d.items.map((i) => lineTotal(i.quantity, i.unitPrice))));
       if (rest === 'reports/sales' && req.method === 'GET') {
