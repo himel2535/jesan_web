@@ -33,27 +33,31 @@ test('owner opens the sales report and switches groupBy', async ({ browser }) =>
   await expect(groupBy).toHaveValue('customer');
 });
 
-// Reports open on this month; the toggle switches to today, this fiscal year (1 July to today)
-// or custom dates, and keeps the choice in the URL.
-test('owner switches the sales report period: today, this FY and custom dates', async ({
+// Reports open on this month; the toggle switches to one day, any month (‹ › or the pickers), a
+// fiscal year (1 July to today, or a whole past one) or custom dates, and keeps it in the URL.
+test('owner switches the sales report period: day, month, fiscal year and custom dates', async ({
   browser,
 }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/reports/sales');
   const period = owner.getByRole('group', { name: 'Period' });
-  await expect(period.getByRole('button', { name: 'This month' })).toHaveAttribute(
+  await expect(period.getByRole('button', { name: 'Month' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await period.getByRole('button', { name: 'This FY' }).click();
+  await owner.getByRole('button', { name: 'Previous' }).click();
+  await expect(owner).toHaveURL(/month=\d{4}-\d{2}/);
+  await period.getByRole('button', { name: 'Fiscal year' }).click();
   await expect(owner).toHaveURL(/range=fiscalYear/);
   await expect(owner.getByText(/^1 Jul \d{4} – /)).toBeVisible();
-  await period.getByRole('button', { name: 'Today' }).click();
-  await expect(owner).toHaveURL(/range=today/);
+  await period.getByRole('button', { name: 'Day' }).click();
+  await expect(owner).toHaveURL(/range=day/);
+  // A single day opens one line per delivery.
+  await expect(owner.getByLabel('Group by')).toHaveValue('transaction');
   await period.getByRole('button', { name: 'Custom dates' }).click();
   await expect(owner).toHaveURL(/range=custom/);
   await owner.getByLabel('From').fill('2025-07-01');
   await expect(owner).toHaveURL(/from=2025-07-01/);
-  await period.getByRole('button', { name: 'This month' }).click();
+  await period.getByRole('button', { name: 'Month' }).click();
   await expect(owner).not.toHaveURL(/range=|from=/);
 });
 

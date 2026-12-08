@@ -1,14 +1,31 @@
 /** Shapes of the read-only reports (docs/API.md §13, jesan-api `reports/dto/responses.ts`). */
 import type { Page } from '../master-data/types';
 
-export const SALES_GROUP_BY = ['date', 'customer', 'product', 'category'] as const;
+/** A customer or supplier named on a transaction line. */
+export interface PartyRef {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameBn: string | null;
+}
+
+/** `all: true` is the printed sheet: every row of the window on one page (API `?all=true`). */
+export interface PrintFlag {
+  all?: boolean;
+}
+
+export const SALES_GROUP_BY = ['transaction', 'date', 'customer', 'product', 'category'] as const;
 export type SalesGroupBy = (typeof SALES_GROUP_BY)[number];
 
+/** `code`, `date` and `customer` come only with `groupBy: 'transaction'` (one line per delivery). */
 export interface SalesReportRow {
   key: string;
   label: string;
   quantity: string;
   amount: string;
+  code?: string;
+  date?: string;
+  customer?: PartyRef | null;
 }
 
 export interface SalesReportResponse extends Page<SalesReportRow> {
@@ -22,7 +39,7 @@ export interface SalesReportResponse extends Page<SalesReportRow> {
 export const SALES_CUSTOMER_SORT = ['amount', 'quantity'] as const;
 export type SalesCustomerSort = (typeof SALES_CUSTOMER_SORT)[number];
 
-export interface SalesReportFilters {
+export interface SalesReportFilters extends PrintFlag {
   groupBy: SalesGroupBy;
   from?: string;
   to?: string;
@@ -31,7 +48,7 @@ export interface SalesReportFilters {
   sort?: SalesCustomerSort;
 }
 
-export const COLLECTIONS_GROUP_BY = ['date', 'method'] as const;
+export const COLLECTIONS_GROUP_BY = ['transaction', 'date', 'method'] as const;
 export type CollectionsGroupBy = (typeof COLLECTIONS_GROUP_BY)[number];
 
 /** No `label`: `date` groupBy needs `useBusinessDay()(key)`, `method` needs `useMethodLabel()(key)`. */
@@ -39,6 +56,11 @@ export interface CollectionsReportRow {
   key: string;
   count: number;
   amount: string;
+  /** These four come only with `groupBy: 'transaction'`. */
+  code?: string;
+  date?: string;
+  customer?: PartyRef | null;
+  method?: string;
 }
 
 export interface CollectionsReportResponse extends Page<CollectionsReportRow> {
@@ -48,7 +70,7 @@ export interface CollectionsReportResponse extends Page<CollectionsReportRow> {
   totalAmount: string;
 }
 
-export interface CollectionsReportFilters {
+export interface CollectionsReportFilters extends PrintFlag {
   groupBy: CollectionsGroupBy;
   from?: string;
   to?: string;
@@ -77,7 +99,7 @@ export interface DuesReportResponse extends Page<DuesReportRow> {
   totalAdvance: string;
 }
 
-export interface DuesReportFilters {
+export interface DuesReportFilters extends PrintFlag {
   page: number;
 }
 
@@ -93,7 +115,7 @@ export interface StockReportRow {
 
 export type StockReportResponse = Page<StockReportRow>;
 
-export interface StockReportFilters {
+export interface StockReportFilters extends PrintFlag {
   page: number;
 }
 
@@ -118,13 +140,13 @@ export interface StockMovementsResponse extends Page<StockMovementsRow> {
   to: string;
 }
 
-export interface StockMovementsFilters {
+export interface StockMovementsFilters extends PrintFlag {
   from?: string;
   to?: string;
   page: number;
 }
 
-export const EXPENSES_REPORT_GROUP_BY = ['category', 'month'] as const;
+export const EXPENSES_REPORT_GROUP_BY = ['transaction', 'category', 'month'] as const;
 export type ExpensesReportGroupBy = (typeof EXPENSES_REPORT_GROUP_BY)[number];
 
 export interface ExpensesReportRow {
@@ -132,21 +154,187 @@ export interface ExpensesReportRow {
   label: string;
   count: number;
   amount: string;
+  /** These four come only with `groupBy: 'transaction'`. */
+  code?: string;
+  date?: string;
+  method?: string;
+  note?: string | null;
 }
 
-/** No pagination: jesan-api's `ExpensesReportResponse` does not extend `PageInfo`. */
+/** Paged (`page`, `pageSize`, `total`) only with `groupBy: 'transaction'`. */
 export interface ExpensesReportResponse {
   from: string;
   to: string;
   groupBy: ExpensesReportGroupBy;
   items: ExpensesReportRow[];
   totalAmount: string;
+  page?: number;
+  pageSize?: number;
+  total?: number;
 }
 
-export interface ExpensesReportFilters {
+export interface ExpensesReportFilters extends PrintFlag {
   groupBy: ExpensesReportGroupBy;
   from?: string;
   to?: string;
+  /** Only sent for `groupBy: 'transaction'`, the one paged view. */
+  page?: number;
+}
+
+export const PURCHASES_REPORT_GROUP_BY = [
+  'transaction',
+  'date',
+  'month',
+  'supplier',
+  'product',
+] as const;
+export type PurchasesReportGroupBy = (typeof PURCHASES_REPORT_GROUP_BY)[number];
+
+/** `amount` is absent without `product.cost.view` (never null). */
+export interface PurchasesReportRow {
+  key: string;
+  label: string;
+  count: number;
+  quantity: string;
+  amount?: string;
+  code?: string;
+  date?: string;
+  supplier?: PartyRef | null;
+}
+
+export interface PurchasesReportResponse extends Page<PurchasesReportRow> {
+  from: string;
+  to: string;
+  groupBy: PurchasesReportGroupBy;
+  totalCount: number;
+  totalQuantity: string;
+  /** Absent without `product.cost.view`. */
+  totalAmount?: string;
+}
+
+export interface PurchasesReportFilters extends PrintFlag {
+  groupBy: PurchasesReportGroupBy;
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export const COMMISSION_REPORT_GROUP_BY = ['transaction', 'date', 'month'] as const;
+export type CommissionReportGroupBy = (typeof COMMISSION_REPORT_GROUP_BY)[number];
+
+export interface CommissionReportRow {
+  key: string;
+  count: number;
+  amount: string;
+  date?: string;
+  note?: string | null;
+}
+
+export interface CommissionReportResponse extends Page<CommissionReportRow> {
+  from: string;
+  to: string;
+  groupBy: CommissionReportGroupBy;
+  totalAmount: string;
+}
+
+export interface CommissionReportFilters extends PrintFlag {
+  groupBy: CommissionReportGroupBy;
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export interface CombinedKeyAmount {
+  key: string;
+  label?: string;
+  count: number;
+  amount: string;
+}
+
+/**
+ * `GET reports/combined` totals. Each optional key is absent (never null) without its permission:
+ * purchase bags `purchase.view`, purchase money `product.cost.view`, commission `commission.view`,
+ * due `customer.due.view`, profit `profit.view`, cash `cashbook.view`.
+ */
+export interface CombinedTotals {
+  salesAmount: string;
+  salesQuantity: string;
+  deliveryCount: number;
+  collectionAmount: string;
+  collectionCount: number;
+  collectionByMethod: CombinedKeyAmount[];
+  expenseAmount: string;
+  expenseCount: number;
+  expenseByCategory: CombinedKeyAmount[];
+  purchaseCount?: number;
+  purchaseQuantity?: string;
+  purchaseAmount?: string;
+  commissionAmount?: string;
+  commissionCount?: number;
+  dueAtEnd?: string;
+  profit?: { cogs: string; grossProfit: string; netProfit: string; costComplete: boolean };
+  cash?: { opening: string; in: string; out: string; closing: string };
+}
+
+/** One day (`YYYY-MM-DD`) or month (`YYYY-MM`). */
+export interface CombinedRow {
+  key: string;
+  salesAmount: string;
+  salesQuantity: string;
+  collectionAmount: string;
+  expenseAmount: string;
+  purchaseQuantity?: string;
+  purchaseAmount?: string;
+  commissionAmount?: string;
+}
+
+export interface CombinedTransactions {
+  deliveries: {
+    id: string;
+    code: string;
+    date: string;
+    customer: PartyRef | null;
+    quantity: string;
+    amount: string;
+  }[];
+  collections: {
+    id: string;
+    code: string;
+    date: string;
+    customer: PartyRef | null;
+    method: string;
+    amount: string;
+  }[];
+  expenses: {
+    id: string;
+    code: string;
+    date: string;
+    category: string;
+    method: string;
+    amount: string;
+    note: string | null;
+  }[];
+  purchases?: {
+    id: string;
+    code: string;
+    date: string;
+    supplier: PartyRef | null;
+    quantity: string;
+    amount?: string;
+  }[];
+  commissions?: { id: string; date: string; amount: string; note: string | null }[];
+}
+
+/** Up to 7 days: `transactions`; up to 92: one row a day; longer: one row a month. */
+export type CombinedDetail = 'transaction' | 'day' | 'month';
+
+export interface CombinedReportResponse {
+  from: string;
+  to: string;
+  detail: CombinedDetail;
+  totals: CombinedTotals;
+  rows?: CombinedRow[];
+  transactions?: CombinedTransactions;
 }
 
 export interface DailySummaryStat {

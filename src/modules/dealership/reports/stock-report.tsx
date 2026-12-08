@@ -12,6 +12,7 @@ import { useStockReport } from './api';
 import { useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useUnitInfo } from '../sales/shared';
+import { ReportPrintLink } from './print/sheet';
 import { ListSkeleton } from './skeletons';
 
 /** Current stock of every active product (`report.view`). */
@@ -32,6 +33,9 @@ export function StockReport({ slug, businessId }: { slug: string; businessId: st
 
   return (
     <div className="space-y-4">
+      <div className="flex">
+        <ReportPrintLink />
+      </div>
       {data.items.length === 0 ? (
         <EmptyState
           icon={Boxes}

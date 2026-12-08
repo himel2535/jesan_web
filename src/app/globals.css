@@ -184,4 +184,9 @@ html[lang='bn'] {
   [data-print-keep] {
     break-inside: avoid;
   }
+
+  /* A long report table repeats its column heads on every sheet it runs onto. */
+  thead {
+    display: table-header-group;
+  }
 }

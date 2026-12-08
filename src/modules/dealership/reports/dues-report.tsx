@@ -10,6 +10,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { useDuesReport } from './api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
+import { ReportPrintLink } from './print/sheet';
 import { ListSkeleton } from './skeletons';
 
 /** Active customers with a non-zero balance, newest-due-first aging (`report.view`). */
@@ -28,6 +29,9 @@ export function DuesReport({ slug, businessId }: { slug: string; businessId: str
 
   return (
     <div className="space-y-4">
+      <div className="flex">
+        <ReportPrintLink />
+      </div>
       {data.items.length === 0 ? (
         <EmptyState
           icon={Receipt}

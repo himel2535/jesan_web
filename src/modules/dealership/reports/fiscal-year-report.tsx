@@ -14,15 +14,16 @@ import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { fiscalYearLabel, fiscalYearOf, fiscalYearOptions, monthLabel } from '../fiscal-period';
 import { useFiscalYearReport } from './api';
+import { ReportPrintLink } from './print/sheet';
 import { ListSkeleton } from './skeletons';
 import type { FiscalYearMonth, FiscalYearReportResponse } from './types';
 
-/** `?fiscalYear=` (default: the current fiscal year, July to June). */
-function useFiscalYearParam() {
+/** `?fiscalYear=` (default: the current fiscal year, July to June), ten years back to choose from. */
+export function useFiscalYearParam() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const options = fiscalYearOptions();
+  const options = fiscalYearOptions(undefined, 10);
   const raw = Number(params.get('fiscalYear'));
   const fiscalYear = options.includes(raw) ? raw : fiscalYearOf();
 
@@ -91,22 +92,25 @@ export function FiscalYearReport({ slug, businessId }: { slug: string; businessI
   return (
     <div className="space-y-4">
       <p className="text-sm text-fg-muted">{t('description')}</p>
-      <div className="max-w-xs">
-        <label htmlFor="fiscal-year-select" className="mb-1.5 block text-sm font-medium text-fg">
-          {t('selectFiscalYear')}
-        </label>
-        <select
-          id="fiscal-year-select"
-          value={fiscalYear}
-          onChange={(e) => setFiscalYear(Number(e.target.value))}
-          className={inputClass}
-        >
-          {options.map((fy) => (
-            <option key={fy} value={fy}>
-              {fiscalYearLabel(fy, locale)}
-            </option>
-          ))}
-        </select>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="max-w-xs">
+          <label htmlFor="fiscal-year-select" className="mb-1.5 block text-sm font-medium text-fg">
+            {t('selectFiscalYear')}
+          </label>
+          <select
+            id="fiscal-year-select"
+            value={fiscalYear}
+            onChange={(e) => setFiscalYear(Number(e.target.value))}
+            className={inputClass}
+          >
+            {options.map((fy) => (
+              <option key={fy} value={fy}>
+                {fiscalYearLabel(fy, locale)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <ReportPrintLink />
       </div>
 
       {query.isPending ? (

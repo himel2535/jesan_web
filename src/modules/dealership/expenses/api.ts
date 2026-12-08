@@ -35,6 +35,7 @@ export const EXPENSE_REFRESH = [
   'expenses',
   'cashBook',
   'reportsExpenses',
+  'reportsCombined',
   // Expenses are part of net profit and move the cash position on the dashboard.
   'dashboardFinance',
   'dashboardCashbook',

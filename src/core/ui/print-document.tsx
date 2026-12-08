@@ -19,21 +19,27 @@ import { cn } from './cn';
 export interface PrintDocumentProps {
   /** The word in the header: "Invoice", "Money receipt". */
   documentTitle: string;
-  /** The record's own number, shown beside the title. */
-  number: string;
+  /** The record's own number, shown beside the title. A report has none. */
+  number?: string;
+  /** A line under the title, e.g. the period a report covers. */
+  subtitle?: string;
   backHref: string;
   backLabel: string;
   /** A void record still prints, with a stamp across the sheet saying so. */
   voided?: boolean;
+  /** The "Thank you" line at the foot; a report leaves it out. */
+  closing?: boolean;
   children: ReactNode;
 }
 
 export function PrintDocument({
   documentTitle,
   number,
+  subtitle,
   backHref,
   backLabel,
   voided = false,
+  closing = true,
   children,
 }: PrintDocumentProps) {
   const t = useTranslations('print');
@@ -79,10 +85,13 @@ export function PrintDocument({
           </svg>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <h1 className="text-3xl font-extrabold tracking-[0.12em] uppercase">{documentTitle}</h1>
-            <p className="text-sm font-bold">
-              {t('numberLabel')} <span className="font-mono">{number}</span>
-            </p>
+            {number ? (
+              <p className="text-sm font-bold">
+                {t('numberLabel')} <span className="font-mono">{number}</span>
+              </p>
+            ) : null}
           </div>
+          {subtitle ? <p className="mt-2 text-base font-semibold">{subtitle}</p> : null}
         </header>
 
         {voided ? (
@@ -96,7 +105,11 @@ export function PrintDocument({
 
         <div className="space-y-6 px-8 pt-2 pb-10">
           {children}
-          <p className="pt-2 text-right text-2xl font-semibold text-doc-accent">{t('thankYou')}</p>
+          {closing ? (
+            <p className="pt-2 text-right text-2xl font-semibold text-doc-accent">
+              {t('thankYou')}
+            </p>
+          ) : null}
         </div>
       </article>
     </div>
@@ -166,11 +179,22 @@ export function DocTotalBar({ label, value }: { label: string; value: ReactNode 
   );
 }
 
-/** A titled block of the sheet; the heading names the section for a screen reader too. */
-export function DocSection({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * A titled block of the sheet; the heading names the section for a screen reader too. A short
+ * block stays on one printed page; `long` lets a long table run on to the next one.
+ */
+export function DocSection({
+  title,
+  long = false,
+  children,
+}: {
+  title: string;
+  long?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
-    <section className="space-y-2" aria-labelledby={id} data-print-keep>
+    <section className="space-y-2" aria-labelledby={id} data-print-keep={long ? undefined : true}>
       <h2 id={id} className="text-sm font-bold">
         {title}
       </h2>
@@ -179,11 +203,19 @@ export function DocSection({ title, children }: { title: string; children: React
   );
 }
 
-/** Two signature lines at the foot of a receipt. */
-export function DocSignatures({ left, right }: { left: string; right: string }) {
+/** Signature lines at the foot of a receipt or report (two, or more). */
+export function DocSignatures({
+  left,
+  right,
+  middle,
+}: {
+  left: string;
+  right: string;
+  middle?: string;
+}) {
   return (
     <div className="flex flex-wrap justify-between gap-8 pt-10" data-print-keep>
-      {[left, right].map((label) => (
+      {(middle ? [left, middle, right] : [left, right]).map((label) => (
         <p key={label} className="min-w-48 border-t border-doc-border pt-1 text-sm text-doc-muted">
           {label}
         </p>

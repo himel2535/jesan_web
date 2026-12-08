@@ -29,6 +29,8 @@ export const PURCHASE_REFRESH = [
   'purchasesSummary',
   'stock',
   'products',
+  'reportsPurchases',
+  'reportsCombined',
   // The dashboard's bags-bought card, financial summary and purchase series.
   'dashboardKpis',
   'dashboardFinance',

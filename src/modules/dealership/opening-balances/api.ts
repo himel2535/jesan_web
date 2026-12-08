@@ -53,6 +53,9 @@ export const OPENING_BALANCE_REFRESH = [
   'purchasesSummary',
   'commissionSummary',
   'reportsFiscalYear',
+  'reportsPurchases',
+  'reportsCommission',
+  'reportsCombined',
 ] as const;
 
 function useInvalidate(businessId: string) {

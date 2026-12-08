@@ -18,6 +18,8 @@ export const COMMISSION_ENTRY_REFRESH = [
   'commissionSummary',
   'dashboardFinance',
   'dashboardCommission',
+  'reportsCommission',
+  'reportsCombined',
 ] as const;
 
 function useInvalidate(businessId: string) {

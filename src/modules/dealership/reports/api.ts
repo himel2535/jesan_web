@@ -6,12 +6,18 @@ import { dealershipKeys } from '../master-data/api';
 import type {
   CollectionsReportFilters,
   CollectionsReportResponse,
+  CombinedReportResponse,
+  CommissionReportFilters,
+  CommissionReportResponse,
   DailySummaryResponse,
   DuesReportFilters,
   DuesReportResponse,
   ExpensesReportFilters,
   ExpensesReportResponse,
   FiscalYearReportResponse,
+  PrintFlag,
+  PurchasesReportFilters,
+  PurchasesReportResponse,
   SalesReportFilters,
   SalesReportResponse,
   StockMovementsFilters,
@@ -22,9 +28,14 @@ import type {
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 
-/** Only set filters reach the key and the query string (`page` always included). */
-function clean<T extends { page: number }>(filters: T, keys: readonly (keyof T)[]) {
-  const out: Record<string, string | number> = { page: filters.page };
+/**
+ * Only set filters reach the key and the query string (`page` always included). A print
+ * (`all: true`) asks for every row on one page, so it is its own cache entry and has no page.
+ */
+function clean<T extends { page: number } & PrintFlag>(filters: T, keys: readonly (keyof T)[]) {
+  const out: Record<string, string | number> = filters.all
+    ? { all: 'true', page: 1 }
+    : { page: filters.page };
   for (const key of keys) {
     const value = filters[key];
     if (typeof value === 'string' && value) out[String(key)] = value;
@@ -122,9 +133,15 @@ export function expensesReportQuery(
   businessId: string,
   filters: ExpensesReportFilters,
 ) {
-  const query: Record<string, string> = { groupBy: filters.groupBy };
+  const query: Record<string, string | number> = { groupBy: filters.groupBy };
   if (filters.from) query.from = filters.from;
   if (filters.to) query.to = filters.to;
+  // Only one line per expense pages; the grouped views come whole.
+  if (filters.groupBy === 'transaction') query.page = filters.page ?? 1;
+  if (filters.all) {
+    query.all = 'true';
+    if (filters.groupBy === 'transaction') query.page = 1;
+  }
   return {
     queryKey: dealershipKeys.list(businessId, 'reportsExpenses', query),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -160,6 +177,66 @@ export function useFiscalYearReport(slug: string, businessId: string, fiscalYear
     queryKey: dealershipKeys.list(businessId, 'reportsFiscalYear', query),
     queryFn: ({ signal }) =>
       apiFetch<FiscalYearReportResponse>(`${base(slug)}/reports/fiscal-year`, { query, signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+const PURCHASES_FILTER_KEYS = ['groupBy', 'from', 'to'] as const;
+
+/**
+ * What was bought (`report.view` + `purchase.view`). Amounts are absent without
+ * `product.cost.view`: the API drops them, the page only follows.
+ */
+export function usePurchasesReport(
+  slug: string,
+  businessId: string,
+  filters: PurchasesReportFilters,
+) {
+  const query = clean(filters, PURCHASES_FILTER_KEYS);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'reportsPurchases', query),
+    queryFn: ({ signal }) =>
+      apiFetch<PurchasesReportResponse>(`${base(slug)}/reports/purchases`, { query, signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+const COMMISSION_FILTER_KEYS = ['groupBy', 'from', 'to'] as const;
+
+/** Commission received (owner-only: `report.view` + `commission.view`). */
+export function useCommissionReport(
+  slug: string,
+  businessId: string,
+  filters: CommissionReportFilters,
+) {
+  const query = clean(filters, COMMISSION_FILTER_KEYS);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'reportsCommission', query),
+    queryFn: ({ signal }) =>
+      apiFetch<CommissionReportResponse>(`${base(slug)}/reports/commission`, { query, signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Sales, purchases, collections, expenses and commission of one window (`report.view`; each part
+ * behind its own permission, decided by the API). Never paged: the API bounds it by the window.
+ */
+export function useCombinedReport(
+  slug: string,
+  businessId: string,
+  filters: { from?: string; to?: string },
+) {
+  const query: Record<string, string> = {};
+  if (filters.from) query.from = filters.from;
+  if (filters.to) query.to = filters.to;
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'reportsCombined', query),
+    queryFn: ({ signal }) =>
+      apiFetch<CombinedReportResponse>(`${base(slug)}/reports/combined`, { query, signal }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

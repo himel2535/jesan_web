@@ -199,7 +199,8 @@
       "PAYMENT_DATE_TOO_OLD": "৭ দিনের আগের তারিখ দেওয়া যাবে না।",
       "OPENING_BALANCE_NOT_FOUND": "এই মাসের শুরুর হিসাব পাওয়া যায়নি; তালিকা নতুন করে আনা হয়েছে।",
       "OPENING_BALANCE_DUPLICATE": "এই অর্থবছর ও মাসের একটা সারি আগেই আছে।",
-      "FISCAL_YEAR_NOT_ALLOWED": "হয় ক্যালেন্ডার বছর, নয় অর্থবছর বাছুন; দুটো একসাথে নয়।"
+      "FISCAL_YEAR_NOT_ALLOWED": "হয় ক্যালেন্ডার বছর, নয় অর্থবছর বাছুন; দুটো একসাথে নয়।",
+      "REPORT_TOO_LARGE": "এক প্রিন্টের জন্য রিপোর্টে খুব বেশি সারি। ছোট সময় বেছে নিন।"
     },
     "problems": {
       "REQUIRED": "এই ঘরটা পূরণ করুন।",
@@ -1199,7 +1200,10 @@
         "stock": "স্টক",
         "stockMovements": "স্টক চলাচল",
         "expenses": "খরচ",
-        "fiscalYear": "বার্ষিক হালনাগাদ"
+        "fiscalYear": "বার্ষিক হালনাগাদ",
+        "purchases": "কেনা",
+        "commission": "কমিশন",
+        "combined": "সম্মিলিত রিপোর্ট"
       },
       "common": {
         "from": "শুরু",
@@ -1211,11 +1215,21 @@
       },
       "range": {
         "label": "সময়কাল",
-        "today": "আজ",
-        "month": "এই মাস",
-        "fiscalYear": "এই অর্থবছর",
+        "day": "দিন",
+        "month": "মাস",
+        "fiscalYear": "অর্থবছর",
         "custom": "নির্দিষ্ট তারিখ",
-        "window": "{from} – {to}"
+        "window": "{from} – {to}",
+        "date": "তারিখ",
+        "monthPicker": "মাস",
+        "monthOfYear": "মাস",
+        "year": "বছর",
+        "fiscalYearPicker": "অর্থবছর",
+        "previous": "আগের",
+        "next": "পরের",
+        "allDates": "সব তারিখ",
+        "since": "{date} থেকে",
+        "until": "{date} পর্যন্ত"
       },
       "sales": {
         "title": "বিক্রয় রিপোর্ট",
@@ -1223,7 +1237,8 @@
           "date": "তারিখ",
           "customer": "গ্রাহক",
           "product": "পণ্য",
-          "category": "ক্যাটাগরি"
+          "category": "ক্যাটাগরি",
+          "transaction": "প্রতিটা ডেলিভারি"
         },
         "columns": {
           "group": "ভাগ",
@@ -1237,7 +1252,8 @@
         "title": "আদায় রিপোর্ট",
         "groupBy": {
           "date": "তারিখ",
-          "method": "পদ্ধতি"
+          "method": "পদ্ধতি",
+          "transaction": "প্রতিটা আদায়"
         },
         "columns": {
           "group": "ভাগ",
@@ -1289,7 +1305,8 @@
         "title": "খরচের রিপোর্ট",
         "groupBy": {
           "category": "ধরন",
-          "month": "মাস"
+          "month": "মাস",
+          "transaction": "প্রতিটা খরচ"
         },
         "columns": {
           "group": "ভাগ",
@@ -1344,6 +1361,122 @@
           "softwareDue": "সফটওয়্যারের বাকি",
           "difference": "ব্যবধান"
         }
+      },
+      "columns": {
+        "date": "তারিখ",
+        "number": "নম্বর",
+        "customer": "গ্রাহক",
+        "supplier": "সরবরাহকারী",
+        "method": "পদ্ধতি",
+        "category": "ধরন",
+        "note": "নোট",
+        "quantity": "পরিমাণ",
+        "amount": "টাকা",
+        "count": "সংখ্যা"
+      },
+      "purchases": {
+        "title": "কেনার রিপোর্ট",
+        "groupBy": {
+          "transaction": "প্রতিটা কেনা",
+          "date": "তারিখ",
+          "month": "মাস",
+          "supplier": "সরবরাহকারী",
+          "product": "পণ্য"
+        },
+        "columns": {
+          "group": "ভাগ",
+          "count": "সংখ্যা",
+          "quantity": "পরিমাণ",
+          "amount": "টাকা"
+        }
+      },
+      "commission": {
+        "title": "কমিশন রিপোর্ট",
+        "groupBy": {
+          "transaction": "প্রতিটা প্রাপ্তি",
+          "date": "তারিখ",
+          "month": "মাস"
+        },
+        "columns": {
+          "group": "ভাগ",
+          "count": "সংখ্যা",
+          "amount": "টাকা",
+          "note": "নোট"
+        }
+      },
+      "combined": {
+        "title": "সম্মিলিত রিপোর্ট",
+        "description": "একটা সময়ের বিক্রি, কেনা, আদায়, খরচ আর কমিশন পাশাপাশি। এক সপ্তাহ পর্যন্ত প্রতিটা লেনদেন, তিন মাস পর্যন্ত দিনওয়ারি, তার বেশি হলে মাসওয়ারি।",
+        "detail": {
+          "transaction": "সময়ের প্রতিটা লেনদেন",
+          "day": "প্রতিদিন এক সারি",
+          "month": "প্রতি মাসে এক সারি"
+        },
+        "sections": {
+          "summary": "সারাংশ",
+          "byDay": "দিনওয়ারি",
+          "byMonth": "মাসওয়ারি",
+          "deliveries": "ডেলিভারি (বিক্রি)",
+          "purchases": "কেনা",
+          "collections": "আদায়",
+          "expenses": "খরচ",
+          "commissions": "পাওয়া কমিশন"
+        },
+        "cards": {
+          "sales": "বিক্রি",
+          "salesQuantity": "বিক্রির পরিমাণ",
+          "purchases": "কেনা",
+          "purchaseQuantity": "কেনার পরিমাণ",
+          "collections": "আদায়",
+          "expenses": "খরচ",
+          "commission": "কমিশন",
+          "due": "শেষে গ্রাহকদের বাকি",
+          "records": "{count, plural, one {#টা লেনদেন} other {#টা লেনদেন}}"
+        },
+        "byMethod": "পদ্ধতি অনুযায়ী আদায়",
+        "byCategory": "ধরন অনুযায়ী খরচ",
+        "profit": {
+          "title": "লাভ",
+          "cogs": "বিক্রিত পণ্যের খরচ",
+          "gross": "মোট লাভ",
+          "net": "নিট লাভ",
+          "incomplete": "কিছু ডেলিভারি করা বস্তার কেনা-দাম জানা নেই, তাই এই লাভ সম্পূর্ণ নয়।"
+        },
+        "cash": {
+          "title": "নগদ ও ব্যাংক",
+          "opening": "শুরুতে",
+          "in": "এসেছে",
+          "out": "গেছে",
+          "closing": "শেষে"
+        },
+        "columns": {
+          "day": "দিন",
+          "month": "মাস",
+          "salesAmount": "বিক্রি",
+          "salesQuantity": "বিক্রির পরিমাণ",
+          "purchaseQuantity": "কেনার পরিমাণ",
+          "purchaseAmount": "কেনা",
+          "collectionAmount": "আদায়",
+          "expenseAmount": "খরচ",
+          "commissionAmount": "কমিশন",
+          "details": "বিবরণ"
+        }
+      },
+      "print": {
+        "open": "এই রিপোর্ট প্রিন্ট করুন",
+        "back": "রিপোর্টে ফিরুন",
+        "from": "প্রেরক",
+        "period": "সময়কাল",
+        "groupBy": "যেভাবে ভাগ",
+        "asOf": "তারিখ অনুযায়ী",
+        "printedOn": "প্রিন্টের সময়",
+        "printedBy": "প্রিন্ট করেছেন",
+        "preparedBy": "প্রস্তুতকারী",
+        "checkedBy": "যাচাইকারী",
+        "approvedBy": "অনুমোদনকারী",
+        "empty": "এই সময়ে কিছু নেই।",
+        "tooLarge": "এই রিপোর্টে {total}টা সারি, এক প্রিন্টে সর্বোচ্চ {limit}টা ধরে। ছোট সময় বেছে নিন।",
+        "tooLargePlain": "এই রিপোর্টে এক প্রিন্টে ধরার চেয়ে বেশি সারি। ছোট সময় বেছে নিন।"
       }
     },
     "dashboard": {

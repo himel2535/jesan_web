@@ -12,6 +12,7 @@ import { useStockMovementsReport } from './api';
 import { useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useUnitInfo } from '../sales/shared';
+import { ReportPrintLink } from './print/sheet';
 import { ListSkeleton } from './skeletons';
 import { useKindLabel } from './shared';
 import { ReportRangeFilter, useReportRange } from './report-range';
@@ -42,6 +43,7 @@ export function StockMovementsReport({ slug, businessId }: { slug: string; busin
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <ReportRangeFilter state={range} />
+        <ReportPrintLink />
       </div>
 
       {data.items.length === 0 ? (

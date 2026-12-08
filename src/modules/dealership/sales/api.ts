@@ -59,6 +59,7 @@ export const DELIVERY_REFRESH = [
   'ledger',
   'accountsSummary',
   'reportsSales',
+  'reportsCombined',
   ...DASHBOARD_MONEY,
 ] as const;
 export const COLLECTION_REFRESH = [
@@ -67,6 +68,7 @@ export const COLLECTION_REFRESH = [
   'ledger',
   'accountsSummary',
   'accountsLedger',
+  'reportsCombined',
   ...DASHBOARD_MONEY,
   'dashboardCashbook',
 ] as const;
