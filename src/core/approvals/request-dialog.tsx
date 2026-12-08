@@ -3,7 +3,7 @@
 import { FilePen } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
@@ -14,6 +14,7 @@ import { cleanQuantityInput, isPositiveQuantity, signedQuantity } from '@/core/l
 import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
+import type { MoreItem } from '@/core/ui/detail-page';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { newIdempotencyKey, usePreviewChange, useSubmitChange } from './api';
@@ -96,6 +97,43 @@ export function RequestChangeButton({
         : null}
     </>
   );
+}
+
+/**
+ * The same request as `RequestChangeButton`, as an item for a detail page's "More" menu. The
+ * dialog is returned separately so it lives outside the menu (the menu unmounts when closed).
+ */
+export function useRequestChange(
+  slug: string,
+  target: RequestTarget | null,
+  onSent: (message: string) => void,
+): { item: MoreItem | null; dialog: ReactNode } {
+  const t = useTranslations('approvals.request');
+  const [open, setOpen] = useState(false);
+  const usable = target && (target.fields.length > 0 || target.status || target.voidable);
+  if (!usable) return { item: null, dialog: null };
+  return {
+    item: {
+      key: 'request-change',
+      label: t('button'),
+      icon: <FilePen aria-hidden className="size-4" />,
+      onSelect: () => setOpen(true),
+    },
+    dialog: open
+      ? createPortal(
+          <ChangeRequestDialog
+            slug={slug}
+            target={target}
+            onClose={() => setOpen(false)}
+            onSent={(message) => {
+              setOpen(false);
+              onSent(message);
+            }}
+          />,
+          document.body,
+        )
+      : null,
+  };
 }
 
 type Errors = Record<string, string | undefined>;

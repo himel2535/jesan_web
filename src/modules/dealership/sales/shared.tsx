@@ -3,13 +3,14 @@
 import { Search, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '@/core/api/errors';
 import { localizedName } from '@/core/auth/types';
 import { businessToday } from '@/core/i18n/format';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { StatusPill } from '@/core/ui/detail-page';
 import { inputClass } from '@/core/ui/text-field';
 import { currentFiscalYearRange } from '../fiscal-period';
 import { useCustomers, useUnits } from '../master-data/api';
@@ -358,5 +359,20 @@ export function CustomerFilterPanel({
         }}
       />
     </div>
+  );
+}
+
+/** Active / void as a small pill (sales documents). */
+export function DocumentPill({ status }: { status: DocumentStatus }) {
+  const t = useTranslations('dealership.sales.status');
+  return <StatusPill tone={status === 'void' ? 'danger' : 'success'}>{t(status)}</StatusPill>;
+}
+
+/** One line of a related-records list (a delivery or a collection of this order). */
+export function RelatedRow({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
+      {children}
+    </li>
   );
 }

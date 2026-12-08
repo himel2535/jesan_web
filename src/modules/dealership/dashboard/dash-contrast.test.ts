@@ -92,4 +92,23 @@ describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selecto
   it('the primary text colour reads on the surface (≥ 4.5:1)', () => {
     expect(contrast(get('dash-primary'), get('dash-surface'))).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Detail pages (src/core/ui/detail-page.tsx) use the same tokens.
+  it('detail pages: status pills read on their soft backgrounds (≥ 4.5:1)', () => {
+    expect(contrast(get('dash-success'), get('dash-green-card-bg'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-danger'), get('dash-danger-soft'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-warning'), get('dash-orange-card-bg'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-fg-muted'), get('dash-border'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('detail pages: text on the void note and the surface (≥ 4.5:1)', () => {
+    expect(contrast(get('dash-fg'), get('dash-danger-soft'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-fg-muted'), get('dash-danger-soft'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-fg'), get('dash-surface'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-fg-muted'), get('dash-surface'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('detail pages: the hero icon and section accents show on the surface (≥ 3:1)', () => {
+    expect(contrast(get('dash-blue-accent'), get('dash-surface'))).toBeGreaterThanOrEqual(3);
+  });
 });

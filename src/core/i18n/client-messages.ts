@@ -12,6 +12,7 @@ export const CLIENT_NAMESPACES = [
   'theme',
   'locale',
   'pagination',
+  'detail',
   'print',
   'errors',
   'apiErrors',

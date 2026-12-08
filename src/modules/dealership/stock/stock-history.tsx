@@ -12,6 +12,7 @@ import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
+import { Breadcrumbs, DetailHero, DetailPage, ItemButton } from '@/core/ui/detail-page';
 import { EmptyState } from '@/core/ui/empty-state';
 import { PageHeader } from '@/core/ui/page-header';
 import { Pagination } from '@/core/ui/pagination';
@@ -58,6 +59,7 @@ export function StockHistory({
   productId: string;
 }) {
   const t = useTranslations('dealership.stock');
+  const tn = useTranslations('dealership.nav');
   const dt = useDynamicT();
   const locale = useLocale();
   const id = useId();
@@ -134,18 +136,27 @@ export function StockHistory({
   );
 
   return (
-    <>
-      <PageHeader
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={base}
+        items={[{ label: tn('stock'), href: `${base}/stock` }, { label: nameOf(product) }]}
+      />
+      <DetailHero
+        icon={<History />}
         title={t('historyFor', { name: nameOf(product) })}
-        description={t('movements.now', {
+        subtitle={t('movements.now', {
           quantity: `${format.quantity(product.currentStock)} ${unitName}`,
         })}
-        actions={
+        primaryAction={
           canAdjust ? (
-            <Button variant="secondary" onClick={() => (setNotice(null), setAdjusting(true))}>
-              <SlidersHorizontal aria-hidden className="size-4" />
-              {t('adjust')}
-            </Button>
+            <ItemButton
+              item={{
+                key: 'adjust',
+                label: t('adjust'),
+                icon: <SlidersHorizontal aria-hidden className="size-4" />,
+                onSelect: () => (setNotice(null), setAdjusting(true)),
+              }}
+            />
           ) : null
         }
       />
@@ -297,13 +308,6 @@ export function StockHistory({
             <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />
           </>
         )}
-        <Link
-          href={`${base}/stock`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {t('movements.back')}
-        </Link>
       </div>
       {adjusting ? (
         <AdjustStockDialog
@@ -319,6 +323,6 @@ export function StockHistory({
           onDone={(m) => (setAdjusting(false), setNotice(m))}
         />
       ) : null}
-    </>
+    </DetailPage>
   );
 }

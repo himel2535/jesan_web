@@ -1,6 +1,18 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
+import {
+  CalendarClock,
+  CalendarDays,
+  CircleCheck,
+  ClipboardCheck,
+  ExternalLink,
+  FileText,
+  ListChecks,
+  MessageSquareText,
+  TriangleAlert,
+  User,
+  UserCheck,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
@@ -9,8 +21,17 @@ import { ApiError } from '@/core/api/errors';
 import { useCan } from '@/core/auth/can';
 import { useSession } from '@/core/auth/session-context';
 import { useFormat } from '@/core/i18n/use-format';
-import { Button } from '@/core/ui/button';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
+import {
+  Breadcrumbs,
+  DetailHero,
+  DetailPage,
+  DetailSection,
+  DetailSections,
+  detailTable,
+  heroButtonClass,
+  type DetailField,
+} from '@/core/ui/detail-page';
 import { PageHeader } from '@/core/ui/page-header';
 import { DetailSkeleton } from '@/core/ui/skeleton';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
@@ -86,148 +107,183 @@ export function ApprovalDetail({ slug, id }: { slug: string; id: string }) {
   );
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
-  const facts: [string, React.ReactNode][] = [
-    [t('detail.record'), `${labels.entityType(r.entityType)} · ${r.entityLabel}`],
-    [t('detail.requestedBy'), r.requestedBy.name],
-    [t('detail.requestedAt'), when(r.requestedAt)],
-    [t('columns.status'), <StatusPill key="s" status={r.status} />],
-    ...(r.decidedBy ? [[t('detail.decidedBy'), r.decidedBy.name] as [string, string]] : []),
-    ...(r.decidedAt ? [[t('detail.decidedAt'), when(r.decidedAt)] as [string, string]] : []),
-    ...(r.appliedAt ? [[t('detail.appliedAt'), when(r.appliedAt)] as [string, string]] : []),
+  const facts: DetailField[] = [
+    {
+      icon: <FileText />,
+      label: t('detail.record'),
+      value: `${labels.entityType(r.entityType)} · ${r.entityLabel}`,
+    },
+    { icon: <User />, label: t('detail.requestedBy'), value: r.requestedBy.name },
+    { icon: <CalendarDays />, label: t('detail.requestedAt'), value: when(r.requestedAt) },
+    ...(r.decidedBy
+      ? [{ icon: <UserCheck />, label: t('detail.decidedBy'), value: r.decidedBy.name }]
+      : []),
+    ...(r.decidedAt
+      ? [{ icon: <CalendarClock />, label: t('detail.decidedAt'), value: when(r.decidedAt) }]
+      : []),
+    ...(r.appliedAt
+      ? [{ icon: <CircleCheck />, label: t('detail.appliedAt'), value: when(r.appliedAt) }]
+      : []),
   ];
+  const home = `/b/${encodeURIComponent(slug)}`;
+  const secondary =
+    'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium';
 
   return (
-    <>
-      <PageHeader
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={home}
+        items={[{ label: t('title'), href: base }, { label: r.entityLabel }]}
+      />
+      <DetailHero
+        icon={<ClipboardCheck />}
         title={r.entityLabel}
-        description={t('detail.title')}
-        actions={
+        subtitle={t('detail.title')}
+        status={<StatusPill status={r.status} />}
+        extra={
           <>
             {pending && isOwn ? (
-              <Button variant="secondary" onClick={() => (setNotice(null), setDecision('cancel'))}>
+              <button
+                type="button"
+                onClick={() => (setNotice(null), setDecision('cancel'))}
+                className={cn(
+                  secondary,
+                  'border border-[var(--dash-border)] bg-[var(--dash-surface)] text-[var(--dash-fg)] hover:bg-surface-muted',
+                )}
+              >
                 {t('actions.cancel')}
-              </Button>
+              </button>
             ) : null}
             {mayDecide ? (
-              <Button variant="danger" onClick={() => (setNotice(null), setDecision('reject'))}>
+              <button
+                type="button"
+                onClick={() => (setNotice(null), setDecision('reject'))}
+                className={cn(secondary, 'bg-danger text-danger-fg hover:opacity-90')}
+              >
                 {t('actions.reject')}
-              </Button>
-            ) : null}
-            {mayDecide && !stale ? (
-              <Button onClick={() => (setNotice(null), setDecision('approve'))}>
-                {t('actions.approve')}
-              </Button>
+              </button>
             ) : null}
           </>
         }
+        primaryAction={
+          mayDecide && !stale ? (
+            <button
+              type="button"
+              onClick={() => (setNotice(null), setDecision('approve'))}
+              className={heroButtonClass}
+            >
+              {t('actions.approve')}
+            </button>
+          ) : null
+        }
       />
 
-      <div className="space-y-5">
-        <div role="status" aria-live="polite">
-          {notice ? (
-            <p className="rounded-lg border border-success px-3 py-2 text-sm font-medium text-success">
-              {notice}
-            </p>
-          ) : null}
-        </div>
-
-        {stale ? (
-          <div className="flex gap-3 rounded-card border border-warning p-4 text-sm">
-            <TriangleAlert aria-hidden className="size-5 shrink-0 text-warning" />
-            <div className="space-y-1">
-              <p className="font-semibold text-fg">{t('stale.title')}</p>
-              <p className="text-fg-muted">{t('stale.body')}</p>
-              {href ? (
-                <Link href={href} prefetch={false} className="font-medium text-fg underline">
-                  {t('stale.link')}
-                </Link>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        {pending && isOwn ? <p className="text-sm text-fg-muted">{t('ownRequest')}</p> : null}
-
-        <dl className="grid gap-x-6 gap-y-3 rounded-card glass p-5 sm:grid-cols-[minmax(10rem,auto)_1fr]">
-          {facts.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-sm text-fg-muted">{label}</dt>
-              <dd className="text-sm font-medium text-fg">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold">{t('detail.reason')}</h2>
-          <p className="rounded-card border border-border bg-surface p-4 text-sm whitespace-pre-wrap">
-            {r.reason}
+      <div role="status" aria-live="polite">
+        {notice ? (
+          <p className="rounded-card border border-[var(--dash-success)] bg-[var(--dash-green-card-bg)] px-4 py-3 text-sm font-medium text-[var(--dash-success)]">
+            {notice}
           </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold">{t('detail.values')}</h2>
-          {r.kind === 'void' ? (
-            <p className="text-sm">{t('detail.voidRequest')}</p>
-          ) : fields.length === 0 ? (
-            <p className="text-sm text-fg-muted">{t('detail.noValues')}</p>
-          ) : (
-            <div className="overflow-x-auto rounded-card border border-border bg-surface">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border text-fg-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 font-medium">
-                      {t('detail.field')}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">
-                      {t('detail.before')}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">
-                      {t('detail.proposed')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {fields.map((field) => (
-                    <tr key={field} className="border-b border-border last:border-0">
-                      <th scope="row" className="px-4 py-3 font-medium">
-                        {labels.field(field)}
-                      </th>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {valueText(field, r.snapshot?.[field])}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                        {valueText(field, r.proposedChange?.[field])}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {r.impact && r.impact.length > 0 ? <ImpactList impact={r.impact} /> : null}
-
-        {r.decisionNote ? (
-          <section className="space-y-2">
-            <h2 className="text-base font-semibold">{t('detail.decisionNote')}</h2>
-            <p className="rounded-card border border-border bg-surface p-4 text-sm whitespace-pre-wrap">
-              {r.decisionNote}
-            </p>
-          </section>
         ) : null}
-
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {href ? (
-            <Link href={href} prefetch={false} className="font-medium text-fg underline">
-              {t('detail.openRecord')}
-            </Link>
-          ) : null}
-          <Link href={base} prefetch={false} className="font-medium text-fg underline">
-            {t('back')}
-          </Link>
-        </div>
       </div>
+
+      {stale ? (
+        <div className="flex gap-3 rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-4 py-3 text-sm">
+          <TriangleAlert aria-hidden className="size-5 shrink-0 text-[var(--dash-warning)]" />
+          <div className="space-y-1">
+            <p className="font-semibold text-[var(--dash-fg)]">{t('stale.title')}</p>
+            <p className="text-[var(--dash-fg-muted)]">{t('stale.body')}</p>
+            {href ? (
+              <Link
+                href={href}
+                prefetch={false}
+                className="font-medium text-[var(--dash-fg)] underline"
+              >
+                {t('stale.link')}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {pending && isOwn ? (
+        <p className="text-sm text-[var(--dash-fg-muted)]">{t('ownRequest')}</p>
+      ) : null}
+
+      <DetailSections>
+        <DetailSection
+          icon={<ClipboardCheck />}
+          title={t('detail.title')}
+          rows={facts}
+          action={
+            href ? (
+              <Link
+                href={href}
+                prefetch={false}
+                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[var(--dash-primary)] hover:underline"
+              >
+                <ExternalLink aria-hidden className="size-4" />
+                {t('detail.openRecord')}
+              </Link>
+            ) : null
+          }
+        />
+        <DetailSection icon={<MessageSquareText />} title={t('detail.reason')}>
+          <p className="py-2 text-sm whitespace-pre-wrap text-[var(--dash-fg)]">{r.reason}</p>
+          {r.decisionNote ? (
+            <div className="mt-2 border-t border-[var(--dash-border)] pt-3">
+              <h3 className="text-sm font-semibold text-[var(--dash-fg)]">
+                {t('detail.decisionNote')}
+              </h3>
+              <p className="mt-1 text-sm whitespace-pre-wrap text-[var(--dash-fg)]">
+                {r.decisionNote}
+              </p>
+            </div>
+          ) : null}
+        </DetailSection>
+      </DetailSections>
+
+      <DetailSection icon={<ListChecks />} title={t('detail.values')}>
+        {r.kind === 'void' ? (
+          <p className="py-2 text-sm">{t('detail.voidRequest')}</p>
+        ) : fields.length === 0 ? (
+          <p className="py-2 text-sm text-[var(--dash-fg-muted)]">{t('detail.noValues')}</p>
+        ) : (
+          <div className={detailTable.wrap}>
+            <table className={detailTable.table}>
+              <thead className={detailTable.head}>
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-medium sm:px-5">
+                    {t('detail.field')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {t('detail.before')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium sm:px-5">
+                    {t('detail.proposed')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {fields.map((field) => (
+                  <tr key={field} className={detailTable.row}>
+                    <th scope="row" className="px-4 py-3 font-medium sm:px-5">
+                      {labels.field(field)}
+                    </th>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {valueText(field, r.snapshot?.[field])}
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums sm:px-5">
+                      {valueText(field, r.proposedChange?.[field])}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </DetailSection>
+
+      {r.impact && r.impact.length > 0 ? <ImpactList impact={r.impact} /> : null}
 
       {decision ? (
         <DecisionDialog
@@ -241,7 +297,7 @@ export function ApprovalDetail({ slug, id }: { slug: string; id: string }) {
           }}
         />
       ) : null}
-    </>
+    </DetailPage>
   );
 }
 

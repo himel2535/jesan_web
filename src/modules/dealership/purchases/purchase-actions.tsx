@@ -3,13 +3,14 @@
 import { Ban, FilePen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { RequestChangeButton, type RequestTarget } from '@/core/approvals/request-dialog';
+import { type RequestTarget, useRequestChange } from '@/core/approvals/request-dialog';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
+import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
@@ -28,7 +29,7 @@ import { PURCHASE_LIMITS, type Purchase, type PurchasePatch } from './types';
  * Anything the user may not do directly but may ASK for (`change.request`) goes into one
  * "Request a correction" button (4d dialog). Nothing for a void purchase.
  */
-export function PurchaseActions({
+export function usePurchaseActions({
   slug,
   businessId,
   purchase,
@@ -38,7 +39,7 @@ export function PurchaseActions({
   businessId: string;
   purchase: Purchase;
   onDone: (message: string) => void;
-}) {
+}): RecordActions {
   const t = useTranslations('dealership.purchases');
   const nameOf = useNameOf();
   const units = useUnits(slug, businessId);
@@ -101,50 +102,57 @@ export function PurchaseActions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canCreate, canEdit, canRequest, canSeeCost, canVoid, purchase, units.data, t]);
 
-  if (purchase.status === 'void') return null;
+  const request = useRequestChange(slug, requestTarget, onDone);
   const canCorrect = canEdit || canCreate;
+  if (purchase.status === 'void') return NO_ACTIONS;
 
-  return (
-    <>
-      {requestTarget ? (
-        <RequestChangeButton slug={slug} target={requestTarget} onSent={onDone} />
-      ) : null}
-      {canVoid ? (
-        <Button variant="danger" onClick={() => setDialog('void')}>
-          <Ban aria-hidden className="size-4" />
-          {t('actions.void')}
-        </Button>
-      ) : null}
-      {canCorrect ? (
-        <Button onClick={() => setDialog('correct')}>
-          <FilePen aria-hidden className="size-4" />
-          {t('actions.correct')}
-        </Button>
-      ) : null}
-      {dialog === 'void' ? (
-        <VoidDialog
-          slug={slug}
-          businessId={businessId}
-          purchase={purchase}
-          onClose={() => setDialog(null)}
-          onDone={(m) => (setDialog(null), onDone(m))}
-        />
-      ) : null}
-      {dialog === 'correct' ? (
-        <CorrectDialog
-          slug={slug}
-          businessId={businessId}
-          purchase={purchase}
-          canEdit={canEdit}
-          canCreate={canCreate}
-          canEditPrice={canEdit && canSeeCost && showPrices}
-          decimalsOf={decimalsOf}
-          onClose={() => setDialog(null)}
-          onDone={(m) => (setDialog(null), onDone(m))}
-        />
-      ) : null}
-    </>
-  );
+  return {
+    correctItem: canCorrect
+      ? {
+          key: 'correct',
+          label: t('actions.correct'),
+          icon: <FilePen aria-hidden className="size-4" />,
+          onSelect: () => setDialog('correct'),
+        }
+      : null,
+    otherItems: presentItems([
+      request.item,
+      canVoid && {
+        key: 'void',
+        label: t('actions.void'),
+        icon: <Ban aria-hidden className="size-4" />,
+        tone: 'danger',
+        onSelect: () => setDialog('void'),
+      },
+    ]),
+    dialogs: (
+      <>
+        {request.dialog}
+        {dialog === 'void' ? (
+          <VoidDialog
+            slug={slug}
+            businessId={businessId}
+            purchase={purchase}
+            onClose={() => setDialog(null)}
+            onDone={(m) => (setDialog(null), onDone(m))}
+          />
+        ) : null}
+        {dialog === 'correct' ? (
+          <CorrectDialog
+            slug={slug}
+            businessId={businessId}
+            purchase={purchase}
+            canEdit={canEdit}
+            canCreate={canCreate}
+            canEditPrice={canEdit && canSeeCost && showPrices}
+            decimalsOf={decimalsOf}
+            onClose={() => setDialog(null)}
+            onDone={(m) => (setDialog(null), onDone(m))}
+          />
+        ) : null}
+      </>
+    ),
+  };
 }
 
 function VoidDialog({

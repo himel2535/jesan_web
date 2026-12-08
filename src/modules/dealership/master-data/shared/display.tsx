@@ -5,6 +5,7 @@ import { localizedName } from '@/core/auth/types';
 import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
+import { StatusPill } from '@/core/ui/detail-page';
 
 /** Money from the API (a string) formatted as ৳ with lakh grouping; never turned into a number. */
 export function Money({ value, className }: { value: string; className?: string }) {
@@ -41,4 +42,28 @@ export function useNameOf() {
   const locale = useLocale();
   return (item: { nameEn: string; nameBn: string | null }) =>
     localizedName({ nameEn: item.nameEn, nameBn: item.nameBn ?? item.nameEn }, locale);
+}
+
+/** Active / Inactive as the detail hero's status pill. */
+export function ActivePill({ active }: { active: boolean }) {
+  const t = useTranslations('dealership.common');
+  return (
+    <StatusPill tone={active ? 'success' : 'danger'}>
+      {active ? t('active') : t('inactive')}
+    </StatusPill>
+  );
+}
+
+/** "Created: …" and "Last updated: …" for a detail page's footer strip. */
+export function useRecordDates() {
+  const t = useTranslations('detail');
+  const format = useFormat();
+  return (record: { createdAt?: string; updatedAt?: string }) => [
+    record.createdAt ? t('createdOn', { date: format.date(record.createdAt) }) : null,
+    record.updatedAt
+      ? t('updatedOn', {
+          date: format.date(record.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+        })
+      : null,
+  ];
 }

@@ -10,7 +10,7 @@ import {
   managerMe,
 } from '../../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
-import { expectNoA11yViolations } from '../../../../../test/utils';
+import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../../test/utils';
 import type { Customer } from '../types';
 import { CustomerDetail } from './customer-detail';
 import { CustomerForm } from './customer-form';
@@ -283,6 +283,7 @@ describe('<CustomerDetail>', () => {
     const opening = (await screen.findByText('Opening due')).nextSibling as HTMLElement;
     expect(opening).toHaveTextContent('৳500.00');
     expect(opening).toHaveTextContent('Advance');
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
   });
 
@@ -295,7 +296,7 @@ describe('<CustomerDetail>', () => {
       <CustomerDetail slug="example-cement" businessId={BID} id="cu1" />,
       { me: ownerMe },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Deactivate' }));
+    await clickMoreItem('Deactivate');
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Reason for the change'), 'shop closed');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
@@ -330,7 +331,7 @@ describe('<CustomerDetail>', () => {
       `${B}/customers/cu1/ledger`,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Take a collection' }));
+    await clickMoreItem('Take a collection');
     const dialog = screen.getByRole('dialog', { name: 'Take a collection' });
     await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -346,6 +347,7 @@ describe('<CustomerDetail>', () => {
       me: salesmanMe,
     });
     await screen.findByRole('heading', { name: 'Sample Store Two' });
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Take a collection' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ledger' })).not.toBeInTheDocument();
   });
@@ -429,7 +431,7 @@ describe('customer "Request a correction"', () => {
       <CustomerDetail slug="example-cement" businessId={BID} id="cu1" />,
       { me: staff },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Request a correction' }));
+    await clickMoreItem('Request a correction');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByLabelText(/Change Opening due/)).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Change Credit limit/)).toBeInTheDocument();
@@ -439,6 +441,7 @@ describe('customer "Request a correction"', () => {
       me: ownerMe,
     });
     await screen.findByRole('heading', { name: 'Sample Store Two' });
+    await openMore();
     expect(screen.queryByRole('button', { name: 'Request a correction' })).not.toBeInTheDocument();
   });
 });

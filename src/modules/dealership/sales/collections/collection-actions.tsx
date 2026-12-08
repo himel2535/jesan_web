@@ -3,12 +3,13 @@
 import { Ban, FilePen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { RequestChangeButton, type RequestTarget } from '@/core/approvals/request-dialog';
+import { type RequestTarget, useRequestChange } from '@/core/approvals/request-dialog';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
+import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
@@ -22,7 +23,7 @@ import { SALES_LIMITS, type Collection, type CollectionPatch } from '../types';
  * Correct or void a collection: `collection.edit` / `collection.void` directly, otherwise a
  * request. The amount may only be asked for by someone who may see it (`collection.view`).
  */
-export function CollectionActions({
+export function useCollectionActions({
   slug,
   businessId,
   collection,
@@ -32,7 +33,7 @@ export function CollectionActions({
   businessId: string;
   collection: Collection;
   onDone: (message: string) => void;
-}) {
+}): RecordActions {
   const t = useTranslations('dealership.sales.collections');
   const canEdit = useCan('collection.edit');
   const canVoid = useCan('collection.void');
@@ -69,45 +70,52 @@ export function CollectionActions({
     };
   }, [canEdit, canRequest, canView, canVoid, collection]);
 
-  if (collection.status === 'void') return null;
+  const request = useRequestChange(slug, requestTarget, onDone);
+  if (collection.status === 'void') return NO_ACTIONS;
 
-  return (
-    <>
-      {requestTarget ? (
-        <RequestChangeButton slug={slug} target={requestTarget} onSent={onDone} />
-      ) : null}
-      {canVoid ? (
-        <Button variant="danger" onClick={() => setDialog('void')}>
-          <Ban aria-hidden className="size-4" />
-          {t('actions.void')}
-        </Button>
-      ) : null}
-      {canEdit ? (
-        <Button onClick={() => setDialog('correct')}>
-          <FilePen aria-hidden className="size-4" />
-          {t('actions.correct')}
-        </Button>
-      ) : null}
-      {dialog === 'void' ? (
-        <VoidCollectionDialog
-          slug={slug}
-          businessId={businessId}
-          collection={collection}
-          onClose={() => setDialog(null)}
-          onDone={(m) => (setDialog(null), onDone(m))}
-        />
-      ) : null}
-      {dialog === 'correct' ? (
-        <CorrectCollectionDialog
-          slug={slug}
-          businessId={businessId}
-          collection={collection}
-          onClose={() => setDialog(null)}
-          onDone={(m) => (setDialog(null), onDone(m))}
-        />
-      ) : null}
-    </>
-  );
+  return {
+    correctItem: canEdit
+      ? {
+          key: 'correct',
+          label: t('actions.correct'),
+          icon: <FilePen aria-hidden className="size-4" />,
+          onSelect: () => setDialog('correct'),
+        }
+      : null,
+    otherItems: presentItems([
+      request.item,
+      canVoid && {
+        key: 'void',
+        label: t('actions.void'),
+        icon: <Ban aria-hidden className="size-4" />,
+        tone: 'danger',
+        onSelect: () => setDialog('void'),
+      },
+    ]),
+    dialogs: (
+      <>
+        {request.dialog}
+        {dialog === 'void' ? (
+          <VoidCollectionDialog
+            slug={slug}
+            businessId={businessId}
+            collection={collection}
+            onClose={() => setDialog(null)}
+            onDone={(m) => (setDialog(null), onDone(m))}
+          />
+        ) : null}
+        {dialog === 'correct' ? (
+          <CorrectCollectionDialog
+            slug={slug}
+            businessId={businessId}
+            collection={collection}
+            onClose={() => setDialog(null)}
+            onDone={(m) => (setDialog(null), onDone(m))}
+          />
+        ) : null}
+      </>
+    ),
+  };
 }
 
 function VoidCollectionDialog({

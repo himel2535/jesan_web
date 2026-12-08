@@ -1,18 +1,40 @@
 'use client';
 
+import {
+  Boxes,
+  CalendarDays,
+  FileText,
+  Hash,
+  ShoppingCart,
+  StickyNote,
+  Truck,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
-import { PageHeader } from '@/core/ui/page-header';
-import { DetailList, type DetailRow } from '../master-data/shared/detail-list';
+import {
+  Breadcrumbs,
+  DetailHero,
+  DetailMeta,
+  DetailPage,
+  DetailSection,
+  DetailSections,
+  DetailStat,
+  DetailStats,
+  ItemButton,
+  StatusPill,
+  VoidNote,
+  detailTable,
+  type DetailField,
+} from '@/core/ui/detail-page';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { usePurchase } from './api';
-import { PurchaseActions } from './purchase-actions';
-import { PurchaseStatusBadge } from './purchases-list';
+import { usePurchaseActions } from './purchase-actions';
 import type { Purchase } from './types';
 
 /** `YYYY-MM-DD` (business day) → localized date, read as a Dhaka date. */
@@ -34,139 +56,171 @@ export function PurchaseDetail({
   businessId: string;
   id: string;
 }) {
+  const query = usePurchase(slug, businessId, id);
+  if (query.isPending) return <DetailSkeleton lines={5} />;
+  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  return <PurchaseView slug={slug} businessId={businessId} purchase={query.data} />;
+}
+
+function PurchaseView({
+  slug,
+  businessId,
+  purchase: p,
+}: {
+  slug: string;
+  businessId: string;
+  purchase: Purchase;
+}) {
   const t = useTranslations('dealership.purchases');
+  const tn = useTranslations('dealership.nav');
+  const tc = useTranslations('dealership.common');
+  const td = useTranslations('detail');
   const format = useFormat();
   const nameOf = useNameOf();
   const day = useBusinessDate();
   const saved = useSearchParams().get('saved');
   const canSeeStock = useCan('stock.view');
-  const query = usePurchase(slug, businessId, id);
   const [notice, setNotice] = useState<string | null>(
     saved === 'created' ? t('form.created') : null,
   );
+  const actions = usePurchaseActions({ slug, businessId, purchase: p, onDone: setNotice });
   const base = `/b/${encodeURIComponent(slug)}`;
-
-  if (query.isPending) return <DetailSkeleton lines={6} />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
-  const p: Purchase = query.data;
   const showPrices = p.items.some((i) => 'unitPrice' in i);
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
-  const rows: DetailRow[] = [
-    { label: t('code'), value: <span className="font-mono">{p.code}</span> },
-    { label: t('date'), value: day(p.purchaseDate) },
-    { label: t('supplier'), value: nameOf(p.supplier) },
-    { label: t('status.label'), value: <PurchaseStatusBadge status={p.status} /> },
-    {
-      label: t('totalQuantity'),
-      value: <span className="tabular-nums">{format.quantity(p.totalQuantity)}</span>,
-    },
-    ...(p.totalAmount !== undefined
-      ? [{ label: t('totalAmount'), value: <Money value={p.totalAmount} /> }]
-      : []),
-    { label: t('supplierReference'), value: p.supplierReference ?? '—' },
-    { label: t('note'), value: p.note ?? '—' },
-    { label: t('createdBy'), value: p.createdBy.name },
-    { label: t('createdAt'), value: when(p.createdAt) },
+  const rows: DetailField[] = [
+    { icon: <CalendarDays />, label: t('date'), value: day(p.purchaseDate) },
+    { icon: <Truck />, label: t('supplier'), value: nameOf(p.supplier) },
+    { icon: <FileText />, label: t('supplierReference'), value: p.supplierReference ?? '—' },
+    { icon: <StickyNote />, label: t('note'), value: p.note ?? '—' },
   ];
 
   return (
-    <>
-      <PageHeader
-        title={t('detail.title', { code: p.code })}
-        description={nameOf(p.supplier)}
-        actions={
-          <PurchaseActions slug={slug} businessId={businessId} purchase={p} onDone={setNotice} />
-        }
+    <DetailPage>
+      <Breadcrumbs
+        homeHref={base}
+        items={[{ label: tn('purchases'), href: `${base}/purchases` }, { label: p.code }]}
       />
-      <div className="space-y-5">
-        <Notice>{notice}</Notice>
-        {p.status === 'void' ? (
-          <div className="space-y-1 rounded-card border border-danger p-4 text-sm" role="note">
-            <p className="font-semibold text-danger">{t('detail.voidedTitle')}</p>
-            {p.voidedBy && p.voidedAt ? (
-              <p>{t('detail.voidedBy', { name: p.voidedBy.name, date: when(p.voidedAt) })}</p>
-            ) : null}
-            {p.voidReason ? (
-              <p>
-                <span className="text-fg-muted">{t('detail.voidReason')}: </span>
-                {p.voidReason}
-              </p>
-            ) : null}
-          </div>
+      <DetailHero
+        icon={<ShoppingCart />}
+        title={t('detail.title', { code: p.code })}
+        subtitle={nameOf(p.supplier)}
+        status={
+          <StatusPill tone={p.status === 'void' ? 'danger' : 'success'}>
+            {t(`status.${p.status}`)}
+          </StatusPill>
+        }
+        primaryAction={actions.correctItem ? <ItemButton item={actions.correctItem} /> : null}
+        moreItems={actions.otherItems}
+      />
+      <Notice>{notice}</Notice>
+      {p.status === 'void' ? (
+        <VoidNote
+          title={t('detail.voidedTitle')}
+          byline={
+            p.voidedBy && p.voidedAt
+              ? t('detail.voidedBy', { name: p.voidedBy.name, date: when(p.voidedAt) })
+              : null
+          }
+          reasonLabel={t('detail.voidReason')}
+          reason={p.voidReason}
+        />
+      ) : null}
+      <DetailStats>
+        <DetailStat
+          icon={<Boxes />}
+          label={t('totalQuantity')}
+          value={format.quantity(p.totalQuantity)}
+          emphasis={p.totalAmount === undefined}
+        />
+        {p.totalAmount !== undefined ? (
+          <DetailStat
+            emphasis
+            icon={<Wallet />}
+            hue="green"
+            label={t('totalAmount')}
+            value={<Money value={p.totalAmount} className="font-semibold" />}
+          />
         ) : null}
-        <DetailList rows={rows} />
-
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold">{t('detail.items')}</h2>
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t('form.product')}
+        <DetailStat
+          icon={<Hash />}
+          hue="purple"
+          label={t('detail.items')}
+          value={format.number(p.items.length)}
+        />
+      </DetailStats>
+      <DetailSections>
+        <DetailSection icon={<ShoppingCart />} title={tc('sections.info')} rows={rows} />
+      </DetailSections>
+      <DetailSection icon={<Boxes />} title={t('detail.items')}>
+        <div className={detailTable.wrap}>
+          <table className={detailTable.table}>
+            <thead className={detailTable.head}>
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  {t('form.product')}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t('form.quantity')}
+                </th>
+                {showPrices ? (
+                  <>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      {t('form.unitPrice')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      {t('form.lineTotal')}
+                    </th>
+                  </>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {p.items.map((item) => (
+                <tr key={item.id} className={detailTable.row}>
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    <span className="font-mono text-xs text-[var(--dash-fg-muted)]">
+                      {item.product.code}
+                    </span>{' '}
+                    {canSeeStock ? (
+                      <Link
+                        href={`${base}/stock/${item.product.id}`}
+                        prefetch={false}
+                        aria-label={t('detail.stockHistory', { name: nameOf(item.product) })}
+                        className="hover:underline"
+                      >
+                        {nameOf(item.product)}
+                      </Link>
+                    ) : (
+                      nameOf(item.product)
+                    )}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
-                    {t('form.quantity')}
-                  </th>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {format.quantity(item.quantity)}
+                  </td>
                   {showPrices ? (
                     <>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
-                        {t('form.unitPrice')}
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
-                        {t('form.lineTotal')}
-                      </th>
+                      <td className="px-4 py-3 text-right">
+                        {item.unitPrice !== undefined ? <Money value={item.unitPrice} /> : null}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {item.lineTotal !== undefined ? <Money value={item.lineTotal} /> : null}
+                      </td>
                     </>
                   ) : null}
                 </tr>
-              </thead>
-              <tbody>
-                {p.items.map((item) => (
-                  <tr key={item.id} className="border-b border-border last:border-0">
-                    <th scope="row" className="px-4 py-3 font-medium">
-                      <span className="font-mono text-xs text-fg-muted">{item.product.code}</span>{' '}
-                      {canSeeStock ? (
-                        <Link
-                          href={`${base}/stock/${item.product.id}`}
-                          prefetch={false}
-                          aria-label={t('detail.stockHistory', { name: nameOf(item.product) })}
-                          className="hover:underline"
-                        >
-                          {nameOf(item.product)}
-                        </Link>
-                      ) : (
-                        nameOf(item.product)
-                      )}
-                    </th>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {format.quantity(item.quantity)}
-                    </td>
-                    {showPrices ? (
-                      <>
-                        <td className="px-4 py-3 text-right">
-                          {item.unitPrice !== undefined ? <Money value={item.unitPrice} /> : null}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {item.lineTotal !== undefined ? <Money value={item.lineTotal} /> : null}
-                        </td>
-                      </>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <Link
-          href={`${base}/purchases`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {t('detail.back')}
-        </Link>
-      </div>
-    </>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </DetailSection>
+      <DetailMeta
+        items={[
+          td('createdBy', { name: p.createdBy.name }),
+          td('createdOn', { date: when(p.createdAt) }),
+        ]}
+      />
+      {actions.dialogs}
+    </DetailPage>
   );
 }

@@ -1,8 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
 import { CustomerActivity } from '@/modules/dealership/sales/customer/customer-activity';
+import { CustomerHeader } from '@/modules/dealership/sales/customer/customer-header';
 import { CustomerTabs } from '@/modules/dealership/sales/customer/customer-tabs';
-import { PageHeader } from '@/core/ui/page-header';
 
 export default async function CustomerActivityPage({
   params,
@@ -17,8 +17,13 @@ export default async function CustomerActivityPage({
   const t = await getTranslations('dealership.sales.ledger');
   return (
     <>
-      <PageHeader title={t('tabActivity')} />
-      <CustomerTabs slug={slug} customerId={id} business={gate.business} />
+      <CustomerHeader
+        slug={slug}
+        businessId={gate.business.id}
+        customerId={id}
+        page={t('tabActivity')}
+        tabs={<CustomerTabs slug={slug} customerId={id} business={gate.business} />}
+      />
       <CustomerActivity slug={slug} businessId={gate.business.id} customerId={id} />
     </>
   );

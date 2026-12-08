@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
 const ACCOUNTS = {
@@ -130,7 +131,7 @@ test('manager asks to void an order; owner sees the effect and approves', async 
   const code = await newOrder(manager, /P-0004 Sample OPC 04/, '30', '555');
   // A manager may not void directly (no sale.void): they ask.
   await expect(manager.getByRole('button', { name: 'Void' })).toHaveCount(0);
-  await manager.getByRole('button', { name: 'Request a correction' }).click();
+  await clickMore(manager, 'Request a correction');
   const dialog = manager.getByRole('dialog', { name: `Request a correction: ${code}` });
   await dialog.getByLabel('Void this record').check();
   await dialog.getByLabel('Reason for the request').fill('e2e: the shop cancelled');
@@ -174,10 +175,15 @@ test('Bengali and dark theme: the new pages render without errors', async ({ pag
     ['/b/example-cement/deliveries', 'ডেলিভারি'],
     ['/b/example-cement/collections', 'আদায়'],
     ['/b/example-cement/collections/new', 'আদায় নিন'],
-    ['/b/example-cement/customers/cu1/ledger', 'খাতা'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   }
+  // A customer's ledger: the customer's name is the heading, the tab is the last breadcrumb.
+  await page.goto('/b/example-cement/customers/cu1/ledger');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'পথনির্দেশ' }).getByText('খাতা', { exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
   expect(errors).toEqual([]);
 });

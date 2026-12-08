@@ -25,10 +25,10 @@ describe('page-shaped skeletons', () => {
     expect(container.querySelectorAll('.animate-pulse')).toHaveLength(13);
   });
 
-  it('a detail page is a header, a summary and a table', () => {
+  it('a detail page is a breadcrumb, a hero, three figures and two sections', () => {
     const { container } = render(<DetailSkeleton lines={4} />);
     expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(1);
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(1 + 6 + 4);
+    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(1 + 1 + 3 + 2 * 4);
   });
 
   it('a form is fields, a line area and a button', () => {

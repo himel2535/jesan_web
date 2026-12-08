@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
 const ACCOUNTS = {
@@ -51,7 +52,7 @@ test('record an expense → the cash book counts it → void it → the cash boo
   // Voiding needs `expense.void` (owner-level by default).
   const owner = await as(browser, 'owner', '/b/example-cement/expenses');
   await owner.getByRole('link', { name: code, exact: true }).click();
-  await owner.getByRole('button', { name: 'Void' }).click();
+  await clickMore(owner, 'Void');
   await owner.getByLabel('Reason for the change').fill('Entered by mistake');
   await owner.getByRole('button', { name: 'Void the expense' }).click();
   await expect(owner.getByText('The expense was voided.')).toBeVisible();
