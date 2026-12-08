@@ -86,10 +86,18 @@ export function CashFlowSnapshot({
             </li>
           ))}
       </ul>
-      <p className="mt-auto flex items-start gap-1.5 rounded-lg bg-[var(--dash-blue-card-bg)] p-2 text-[11px] text-[var(--dash-fg-muted)]">
-        <Info aria-hidden className="mt-px size-3.5 shrink-0 text-[var(--dash-primary)]" />
-        {t('cashFlow.netProfitNote')}
-      </p>
+      <div className="mt-auto flex flex-col gap-1.5">
+        {forbidden ? null : (
+          <p className="flex items-start gap-1.5 rounded-lg bg-[var(--dash-blue-card-bg)] p-2 text-[11px] text-[var(--dash-fg-muted)]">
+            <Info aria-hidden className="mt-px size-3.5 shrink-0 text-[var(--dash-primary)]" />
+            {t('cashFlow.cashInHandNote')}
+          </p>
+        )}
+        <p className="flex items-start gap-1.5 rounded-lg bg-[var(--dash-blue-card-bg)] p-2 text-[11px] text-[var(--dash-fg-muted)]">
+          <Info aria-hidden className="mt-px size-3.5 shrink-0 text-[var(--dash-primary)]" />
+          {t('cashFlow.netProfitNote')}
+        </p>
+      </div>
     </section>
   );
 }

@@ -155,7 +155,7 @@ test('a list closes on Escape and on a click elsewhere, without picking anything
 
   await month.click();
   await expect(list).toBeVisible();
-  await main.getByRole('heading', { name: 'This Month' }).click();
+  await main.getByRole('heading', { name: 'This Month', exact: true }).click();
   await expect(list).toBeHidden();
   await expect(card).toHaveAttribute('href', href ?? '');
 });

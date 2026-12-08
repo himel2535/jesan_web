@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '@/core/auth/types';
@@ -50,10 +50,25 @@ describe('<CashBookView>', () => {
       me: meWith(OWNER_PERMISSIONS),
     });
     await screen.findByText('৳12,000.00');
-    await userEvent.type(screen.getByLabelText('From'), '2026-11-01');
+    // The input is controlled and falls back to the fiscal-year default, so the value is set in
+    // one change rather than typed character by character.
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-01' } });
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/cashbook?from=2026-11-01', {
       scroll: false,
     });
+  });
+
+  it('opens on the fiscal year, so the typed Opening Balance months are already counted', async () => {
+    const { calls } = mockApi({ [`GET ${B}/cash-book`]: () => json(200, cashBook()) });
+    renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByText('৳12,000.00');
+    const asked = new URL(String(calls.at(0)?.url), 'http://localhost');
+    expect(asked.searchParams.get('from')).toMatch(/^\d{4}-07-01$/);
+    expect(asked.searchParams.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // The dates are in the inputs too, so the owner can see the window they are looking at.
+    expect(screen.getByLabelText('From')).toHaveValue(asked.searchParams.get('from'));
   });
 
   it('"This fiscal year" asks for 1 July to today', async () => {

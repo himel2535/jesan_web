@@ -11,6 +11,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { LoadError } from '../master-data/shared/states';
 import { Money } from '../master-data/shared/display';
+import { currentFiscalYearRange } from '../opening-balances/fiscal-period';
 import { useAccountsLedger } from './api';
 import { useBusinessDay, useMethodLabel, useSetFilters, dateParam } from './shared';
 import { LEDGER_ENTRY_TYPES, type LedgerFilters } from './types';
@@ -23,9 +24,12 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
   const setFilters = useSetFilters();
   const params = useSearchParams();
 
+  // Same default window as the summary above it: the fiscal year, so the owner sees the whole
+  // year's entries on first view instead of only the current month.
+  const fiscalYear = currentFiscalYearRange();
   const filters: LedgerFilters = {
-    from: dateParam(params, 'from'),
-    to: dateParam(params, 'to'),
+    from: dateParam(params, 'from') ?? fiscalYear.from,
+    to: dateParam(params, 'to') ?? fiscalYear.to,
     type: params.get('type') || undefined,
     page: parsePageParam(params.get('page')),
   };

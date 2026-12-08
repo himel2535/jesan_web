@@ -49,8 +49,9 @@ test('owner sees the dues report with the three aging columns', async ({ browser
 test('owner sees every KPI card and chart panel on the dashboard', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement');
   const main = owner.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'This Month' })).toBeVisible();
-  await expect(main.getByRole('heading', { name: 'Today', level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'This Month', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Today', exact: true, level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'This Fiscal Year (Jul – today)' })).toBeVisible();
   for (const name of [
     'Total Collection: open page',
     'Total Sales: open page',
@@ -60,6 +61,10 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
     "Today's Sales: open page",
     "Today's Sales Qty: open page",
     "Today's Purchase Qty: open page",
+    'Collection (fiscal year): open page',
+    'Sales (fiscal year): open page',
+    'Sales Qty (fiscal year): open page',
+    'Purchase Qty (fiscal year): open page',
   ]) {
     await expect(main.getByRole('link', { name, exact: true })).toBeVisible();
   }
@@ -108,8 +113,9 @@ test('Bengali and dark theme: the dashboard renders without errors', async ({ pa
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'লগইন' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('heading', { name: 'এই মাস' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'আজ', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'এই মাস', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'আজ', exact: true, level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'এই অর্থবছর (জুলাই–আজ)' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'আর্থিক সারসংক্ষেপ' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'নগদ প্রবাহ' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'প্রধান তথ্য' })).toBeVisible();
