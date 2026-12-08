@@ -1,0 +1,329 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Me } from '@/core/auth/types';
+import { OWNER_PERMISSIONS, business, managerMe } from '../../../../test/fixtures/me';
+import { json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
+import { expectNoA11yViolations } from '../../../../test/utils';
+import { B, BID, salesReportResponse } from './fixtures';
+import { CombinedReport } from './combined-report';
+import { PurchasesReport } from './purchases-report';
+import { CombinedPrint } from './print/combined-print';
+import { PurchasesPrint, SalesPrint } from './print/period-prints';
+import { DuesPrint } from './print/snapshot-prints';
+import type { CombinedReportResponse, PurchasesReportResponse } from './types';
+
+const nav = vi.hoisted(() => ({ search: '', pathname: '/b/example-cement/reports/sales/print' }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
+const printMock = vi.fn();
+beforeEach(() => {
+  nav.search = '';
+  nav.pathname = '/b/example-cement/reports/sales/print';
+  printMock.mockReset();
+  vi.stubGlobal('print', printMock);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const meWith = (permissions: string[]): Me => ({
+  ...managerMe,
+  businesses: [business({ permissions })],
+});
+const owner = meWith(OWNER_PERMISSIONS);
+
+const party = { id: 'cu1', code: 'C-00001', nameEn: 'Sample Store One', nameBn: null };
+
+describe('<SalesPrint>', () => {
+  it('asks for every row of the month and prints it in the invoice look', async () => {
+    nav.search = 'month=2026-11&groupBy=transaction&page=3';
+    const api = mockApi({
+      [`GET ${B}/reports/sales`]: () =>
+        json(
+          200,
+          salesReportResponse({
+            groupBy: 'transaction',
+            items: [
+              {
+                key: 'd1',
+                label: 'DEL-0001',
+                code: 'DEL-0001',
+                date: '2026-11-03',
+                customer: party,
+                quantity: '120',
+                amount: '72000.00',
+              },
+            ],
+            total: 1,
+            pageSize: 2000,
+          }),
+        ),
+    });
+    const { container } = renderInBusiness(<SalesPrint slug="example-cement" businessId={BID} />, {
+      me: owner,
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Sales report' })).toBeInTheDocument();
+    const url = api.calls.find((c) => c.path === `${B}/reports/sales`)!.url;
+    expect(url).toContain('all=true');
+    expect(url).toContain('from=2026-11-01&to=2026-11-30');
+    expect(url).toContain('groupBy=transaction');
+    // The period under the title and in the facts; who printed it; the issuer.
+    expect(screen.getAllByText('November 2026').length).toBeGreaterThan(0);
+    expect(screen.getByText(managerMe.user.name)).toBeInTheDocument();
+    expect(screen.getByText('Jesan Group')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Sales report' });
+    expect(within(table).getByText('DEL-0001')).toBeInTheDocument();
+    expect(within(table).getByText('Sample Store One')).toBeInTheDocument();
+    expect(screen.getByText('Approved by')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the report' })).toHaveAttribute(
+      'href',
+      '/b/example-cement/reports/sales?month=2026-11&groupBy=transaction&page=3',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+    expect(printMock).toHaveBeenCalledTimes(1);
+    await expectNoA11yViolations(container);
+  });
+
+  it('says how many rows there are when one print cannot hold them, and prints nothing', async () => {
+    mockApi({
+      [`GET ${B}/reports/sales`]: () =>
+        json(400, {
+          statusCode: 400,
+          code: 'REPORT_TOO_LARGE',
+          message: 'Too many rows',
+          details: { limit: 2000, total: 3500 },
+        }),
+    });
+    renderInBusiness(<SalesPrint slug="example-cement" businessId={BID} />, { me: owner });
+    expect(
+      await screen.findByText(
+        'This report has 3,500 rows, more than the 2,000 one print can hold. Choose a shorter period.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Print' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Too many rows')).not.toBeInTheDocument();
+  });
+
+  it('prints in Bengali', async () => {
+    nav.search = 'month=2026-11';
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
+    renderInBusiness(<SalesPrint slug="example-cement" businessId={BID} />, {
+      me: owner,
+      locale: 'bn',
+    });
+    expect(await screen.findByRole('button', { name: 'প্রিন্ট' })).toBeInTheDocument();
+    expect(screen.getAllByText('নভেম্বর ২০২৬').length).toBeGreaterThan(0);
+  });
+});
+
+const purchasesResponse = (withCost: boolean): PurchasesReportResponse => ({
+  from: '2026-11-01',
+  to: '2026-11-30',
+  groupBy: 'supplier',
+  items: [
+    {
+      key: 'sp1',
+      label: 'S-0001 Sample Mills',
+      count: 2,
+      quantity: '300',
+      ...(withCost ? { amount: '150000.00' } : {}),
+    },
+  ],
+  totalCount: 2,
+  totalQuantity: '300',
+  ...(withCost ? { totalAmount: '150000.00' } : {}),
+  page: 1,
+  pageSize: 10,
+  total: 1,
+});
+
+describe('purchase report', () => {
+  it('shows bags but no money column when the API leaves the cost out', async () => {
+    nav.search = 'groupBy=supplier';
+    mockApi({ [`GET ${B}/reports/purchases`]: () => json(200, purchasesResponse(false)) });
+    const { container } = renderInBusiness(
+      <PurchasesReport slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    expect(await screen.findByText('S-0001 Sample Mills')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Quantity' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Amount' })).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('prints the amount and its total when the API sends them', async () => {
+    nav.search = 'groupBy=supplier&range=fiscalYear&fy=2025';
+    nav.pathname = '/b/example-cement/reports/purchases/print';
+    const api = mockApi({
+      [`GET ${B}/reports/purchases`]: () => json(200, purchasesResponse(true)),
+    });
+    renderInBusiness(<PurchasesPrint slug="example-cement" businessId={BID} />, { me: owner });
+    const table = await screen.findByRole('table', { name: 'Purchase report' });
+    expect(within(table).getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument();
+    expect(within(table).getAllByText('৳1,50,000.00')).toHaveLength(2);
+    expect(api.calls[0]!.url).toContain('from=2025-07-01&to=2026-06-30');
+  });
+});
+
+const combined = (overrides: Partial<CombinedReportResponse> = {}): CombinedReportResponse => ({
+  from: '2026-11-03',
+  to: '2026-11-03',
+  detail: 'transaction',
+  totals: {
+    salesAmount: '72000.00',
+    salesQuantity: '120',
+    deliveryCount: 1,
+    collectionAmount: '5000.00',
+    collectionCount: 1,
+    collectionByMethod: [{ key: 'cash', count: 1, amount: '5000.00' }],
+    expenseAmount: '300.00',
+    expenseCount: 1,
+    expenseByCategory: [{ key: 'ec1', label: 'Transport', count: 1, amount: '300.00' }],
+  },
+  transactions: {
+    deliveries: [
+      {
+        id: 'd1',
+        code: 'DEL-0001',
+        date: '2026-11-03',
+        customer: party,
+        quantity: '120',
+        amount: '72000.00',
+      },
+    ],
+    collections: [
+      {
+        id: 'c1',
+        code: 'COL-0001',
+        date: '2026-11-03',
+        customer: party,
+        method: 'cash',
+        amount: '5000.00',
+      },
+    ],
+    expenses: [
+      {
+        id: 'e1',
+        code: 'EXP-0001',
+        date: '2026-11-03',
+        category: 'Transport',
+        method: 'cash',
+        amount: '300.00',
+        note: null,
+      },
+    ],
+  },
+  ...overrides,
+});
+
+describe('combined report', () => {
+  it('lists every record of a day; parts the API left out are not shown at all', async () => {
+    nav.search = 'range=day&date=2026-11-03';
+    const api = mockApi({ [`GET ${B}/reports/combined`]: () => json(200, combined()) });
+    const { container } = renderInBusiness(
+      <CombinedReport slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    expect(await screen.findByText('DEL-0001')).toBeInTheDocument();
+    expect(api.calls[0]!.url).toContain('from=2026-11-03&to=2026-11-03');
+    expect(screen.getByRole('heading', { name: 'Deliveries (sales)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Collections' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Profit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Purchases' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Customer due at the end')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows profit, cash and due when the API sends them, and month rows for a year', async () => {
+    nav.search = 'range=fiscalYear&fy=2025';
+    mockApi({
+      [`GET ${B}/reports/combined`]: () =>
+        json(
+          200,
+          combined({
+            from: '2025-07-01',
+            to: '2026-06-30',
+            detail: 'month',
+            transactions: undefined,
+            rows: [
+              {
+                key: '2025-07',
+                salesAmount: '72000.00',
+                salesQuantity: '120',
+                collectionAmount: '5000.00',
+                expenseAmount: '300.00',
+                commissionAmount: '900.00',
+              },
+            ],
+            totals: {
+              ...combined().totals,
+              commissionAmount: '900.00',
+              commissionCount: 1,
+              dueAtEnd: '67000.00',
+              profit: {
+                cogs: '60000.00',
+                grossProfit: '12000.00',
+                netProfit: '11700.00',
+                costComplete: true,
+              },
+              cash: { opening: '0.00', in: '5000.00', out: '300.00', closing: '4700.00' },
+            },
+          }),
+        ),
+    });
+    renderInBusiness(<CombinedReport slug="example-cement" businessId={BID} />, { me: owner });
+    expect(await screen.findByRole('heading', { name: 'Profit' })).toBeInTheDocument();
+    expect(screen.getByText('৳11,700.00')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cash and bank' })).toBeInTheDocument();
+    expect(screen.getByText('Customer due at the end')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Month by month' })).toBeInTheDocument();
+    expect(screen.getByText('July 2025')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Commission' })).toBeInTheDocument();
+  });
+
+  it('prints the same sections on the sheet', async () => {
+    nav.search = 'range=day&date=2026-11-03';
+    nav.pathname = '/b/example-cement/reports/combined/print';
+    mockApi({ [`GET ${B}/reports/combined`]: () => json(200, combined()) });
+    renderInBusiness(<CombinedPrint slug="example-cement" businessId={BID} />, { me: owner });
+    expect(await screen.findByRole('heading', { name: 'Combined report' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Deliveries (sales)' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Expenses' })).toBeInTheDocument();
+    expect(screen.getByText('Every record of the period')).toBeInTheDocument();
+  });
+});
+
+describe('<DuesPrint>', () => {
+  it('prints every customer as of today', async () => {
+    nav.pathname = '/b/example-cement/reports/dues/print';
+    const api = mockApi({
+      [`GET ${B}/reports/dues`]: () =>
+        json(200, {
+          items: [
+            {
+              ...party,
+              currentBalance: '500.00',
+              dueAmount: '500.00',
+              advanceAmount: '0.00',
+              aging: { d0To7: '500.00', d8To30: '0.00', d30Plus: '0.00' },
+            },
+          ],
+          totalDue: '500.00',
+          totalAdvance: '0.00',
+          page: 1,
+          pageSize: 2000,
+          total: 1,
+        }),
+    });
+    renderInBusiness(<DuesPrint slug="example-cement" businessId={BID} />, { me: owner });
+    expect(await screen.findByRole('heading', { name: 'Dues report' })).toBeInTheDocument();
+    expect(api.calls[0]!.url).toContain('all=true');
+    expect(screen.getByText('As of:')).toBeInTheDocument();
+    expect(screen.getByText('Sample Store One')).toBeInTheDocument();
+  });
+});

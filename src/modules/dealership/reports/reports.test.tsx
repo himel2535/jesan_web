@@ -9,8 +9,8 @@ import { expectNoA11yViolations } from '../../../../test/utils';
 import { CollectionsReport } from './collections-report';
 import { DuesReport } from './dues-report';
 import { SalesReport } from './sales-report';
-import { readReportRange } from './report-range';
-import { currentFiscalYearRange } from '../fiscal-period';
+import { readReportRange, shiftMonth } from './report-range';
+import { currentFiscalYearRange, fiscalYearOf } from '../fiscal-period';
 import { B, BID, duesReportResponse, salesReportResponse } from './fixtures';
 
 const nav = vi.hoisted(() => ({
@@ -66,7 +66,8 @@ describe('<SalesReport>', () => {
 
 describe('report period toggle', () => {
   const today = businessToday();
-  const monthStart = `${today.slice(0, 7)}-01`;
+  const month = today.slice(0, 7);
+  const monthStart = `${month}-01`;
   const salesCalls = (calls: { path: string; url: string }[]) =>
     calls.filter((c) => c.path === `${B}/reports/sales`).map((c) => c.url);
   const renderSales = () =>
@@ -74,40 +75,54 @@ describe('report period toggle', () => {
       me: meWith(OWNER_PERMISSIONS),
     });
 
-  it('opens on this month, asks the API for 1st → today and shows those dates', async () => {
+  it('opens on this month, asks the API for 1st → today and shows the month to pick', async () => {
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     const { container } = renderSales();
     await screen.findByText('৳1,20,000.00');
-    expect(screen.getByRole('button', { name: 'This month' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    for (const name of ['Today', 'This FY', 'Custom dates']) {
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['Day', 'Fiscal year', 'Custom dates']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
     }
+    expect(screen.getByLabelText('Year')).toHaveValue(month.slice(0, 4));
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
     expect(salesCalls(api.calls)[0]).toContain(`from=${monthStart}&to=${today}`);
     await expectNoA11yViolations(container);
   });
 
-  it('a preset goes to the URL as ?range= and back to page 1; "This month" clears it', async () => {
+  it('‹ goes to the previous month (any month, back to page 1) and asks for all of it', async () => {
     nav.search = 'page=3';
     mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
     await screen.findByText('৳1,20,000.00');
-    await userEvent.click(screen.getByRole('button', { name: 'This FY' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
     expect(nav.replace).toHaveBeenLastCalledWith(
-      '/b/example-cement/reports/sales?range=fiscalYear',
+      `/b/example-cement/reports/sales?month=${shiftMonth(month, -1)}`,
       { scroll: false },
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
-    expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/reports/sales?range=today', {
-      scroll: false,
-    });
-    await userEvent.click(screen.getByRole('button', { name: 'This month' }));
-    expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/reports/sales', {
-      scroll: false,
-    });
+  });
+
+  it('a past month in the URL asks for the 1st to its last day', async () => {
+    nav.search = 'month=2026-02';
+    const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
+    renderSales();
+    await screen.findByText('৳1,20,000.00');
+    expect(salesCalls(api.calls)[0]).toContain('from=2026-02-01&to=2026-02-28');
+  });
+
+  it('Day and Fiscal year go to the URL with the period they open on', async () => {
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
+    renderSales();
+    await screen.findByText('৳1,20,000.00');
+    await userEvent.click(screen.getByRole('button', { name: 'Fiscal year' }));
+    expect(nav.replace).toHaveBeenLastCalledWith(
+      `/b/example-cement/reports/sales?range=fiscalYear&fy=${String(fiscalYearOf(today))}`,
+      { scroll: false },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Day' }));
+    expect(nav.replace).toHaveBeenLastCalledWith(
+      `/b/example-cement/reports/sales?range=day&date=${today}`,
+      { scroll: false },
+    );
   });
 
   it('?range=fiscalYear asks for 1 July of this fiscal year to today', async () => {
@@ -118,15 +133,19 @@ describe('report period toggle', () => {
     const fy = currentFiscalYearRange(today);
     expect(fy.from.slice(5)).toBe('07-01');
     expect(salesCalls(api.calls)[0]).toContain(`from=${fy.from}&to=${today}`);
-    expect(screen.getByRole('button', { name: 'This FY' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Fiscal year' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
-  it('?range=today asks for today only', async () => {
+  it('a day opens one line per delivery; the older ?range=today still means today', async () => {
     nav.search = 'range=today';
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
     await screen.findByText('৳1,20,000.00');
     expect(salesCalls(api.calls)[0]).toContain(`from=${today}&to=${today}`);
+    expect(salesCalls(api.calls)[0]).toContain('groupBy=transaction');
   });
 
   it('"Custom dates" starts from the window on screen and shows the date boxes', async () => {
@@ -166,18 +185,50 @@ describe('report period toggle', () => {
     );
     expect(salesCalls(api.calls)[0]).toContain('from=2026-07-01&to=2026-11-30');
   });
+
+  it('the Print link carries the period and grouping but not the page', async () => {
+    nav.search = 'month=2026-02&groupBy=customer&page=2';
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
+    renderSales();
+    await screen.findByText('৳1,20,000.00');
+    expect(screen.getByRole('link', { name: 'Print this report' })).toHaveAttribute(
+      'href',
+      '/b/example-cement/reports/sales/print?month=2026-02&groupBy=customer',
+    );
+  });
 });
 
 describe('readReportRange', () => {
   const read = (search: string, today: string) =>
     readReportRange(new URLSearchParams(search), today);
 
-  it('defaults to this month', () => {
+  it('defaults to this month, cut at today', () => {
     expect(read('', '2026-12-08')).toEqual({
       range: 'month',
+      month: '2026-12',
       from: '2026-12-01',
       to: '2026-12-08',
     });
+  });
+
+  it('a past month runs to its last day (leap years too), a future one is whole', () => {
+    expect(read('month=2026-11', '2026-12-08')).toMatchObject({
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+    expect(read('month=2028-02', '2028-03-01')).toMatchObject({ to: '2028-02-29' });
+    expect(read('month=2027-01', '2026-12-08')).toMatchObject({ to: '2027-01-31' });
+  });
+
+  it('a day is that day; no date means today', () => {
+    expect(read('range=day&date=2026-11-03', '2026-12-08')).toEqual({
+      range: 'day',
+      date: '2026-11-03',
+      from: '2026-11-03',
+      to: '2026-11-03',
+    });
+    expect(read('range=day', '2026-12-08')).toMatchObject({ from: '2026-12-08' });
+    expect(read('range=today', '2026-12-08')).toMatchObject({ range: 'day', to: '2026-12-08' });
   });
 
   it('puts 30 June in the fiscal year that began the July before, and 1 July in a new one', () => {
@@ -189,13 +240,28 @@ describe('readReportRange', () => {
     expect(read('range=fiscalYear', '2027-01-15')).toMatchObject({ from: '2026-07-01' });
   });
 
-  it('ignores an unknown range and a malformed date', () => {
+  it('a past fiscal year runs July to June', () => {
+    expect(read('range=fiscalYear&fy=2025', '2026-12-08')).toEqual({
+      range: 'fiscalYear',
+      fiscalYear: 2025,
+      from: '2025-07-01',
+      to: '2026-06-30',
+    });
+  });
+
+  it('ignores an unknown range, a malformed month and a malformed date', () => {
     expect(read('range=year', '2026-12-08').range).toBe('month');
+    expect(read('month=2026-13', '2026-12-08')).toMatchObject({ month: '2026-12' });
     expect(read('range=custom&from=nope&to=2026-12-01', '2026-12-08')).toEqual({
       range: 'custom',
       from: undefined,
       to: '2026-12-01',
     });
+  });
+
+  it('shiftMonth crosses the year both ways', () => {
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
   });
 });
 

@@ -10,26 +10,33 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useCollectionsReport } from './api';
-import { Money } from '../master-data/shared/display';
+import { Money, useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useMethodLabel } from '../sales/shared';
 import { ListSkeleton } from './skeletons';
-import { groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { ReportPrintLink } from './print/sheet';
+import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { ReportRangeFilter, useReportRange } from './report-range';
 import { COLLECTIONS_GROUP_BY, type CollectionsGroupBy } from './types';
 
-/** Active collections, grouped by date or method (`report.view`). */
+/** Active collections, one line each or grouped by date or method (`report.view`). */
 export function CollectionsReport({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
   const tc = useTranslations('dealership.reports.collections');
   const id = useId();
   const day = useBusinessDay();
   const methodLabel = useMethodLabel();
+  const nameOf = useNameOf();
   const setFilters = useSetFilters();
   const params = useSearchParams();
   const range = useReportRange();
   const filters = {
-    groupBy: groupByParam(params, 'groupBy', COLLECTIONS_GROUP_BY, 'date' as CollectionsGroupBy),
+    groupBy: groupByParam<CollectionsGroupBy>(
+      params,
+      'groupBy',
+      COLLECTIONS_GROUP_BY,
+      defaultGroupBy<CollectionsGroupBy>(range.range, 'date'),
+    ),
     from: range.from,
     to: range.to,
     page: parsePageParam(params.get('page')),
@@ -45,7 +52,8 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
   if (query.isPending) return <ListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const data = query.data;
-  const groupLabel = (key: string) => (filters.groupBy === 'date' ? day(key) : methodLabel(key));
+  const groupLabel = (key: string) => (data.groupBy === 'date' ? day(key) : methodLabel(key));
+  const lines = data.groupBy === 'transaction';
 
   return (
     <div className="space-y-4">
@@ -66,6 +74,7 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
           </select>
         </div>
         <ReportRangeFilter state={range} />
+        <ReportPrintLink />
       </div>
 
       {data.items.length === 0 ? (
@@ -86,12 +95,31 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border text-fg-muted">
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {tc('columns.group')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
-                    {tc('columns.count')}
-                  </th>
+                  {lines ? (
+                    <>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('columns.date')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('columns.number')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('columns.customer')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('columns.method')}
+                      </th>
+                    </>
+                  ) : (
+                    <>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {tc('columns.group')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                        {tc('columns.count')}
+                      </th>
+                    </>
+                  )}
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     {tc('columns.amount')}
                   </th>
@@ -100,10 +128,23 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
               <tbody>
                 {data.items.map((row) => (
                   <tr key={row.key} className="border-b border-border last:border-0">
-                    <th scope="row" className="px-4 py-3 font-medium">
-                      {groupLabel(row.key)}
-                    </th>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.count}</td>
+                    {lines ? (
+                      <>
+                        <td className="px-4 py-3 whitespace-nowrap">{day(row.date ?? '')}</td>
+                        <th scope="row" className="px-4 py-3 font-mono font-medium">
+                          {row.code}
+                        </th>
+                        <td className="px-4 py-3">{row.customer ? nameOf(row.customer) : '—'}</td>
+                        <td className="px-4 py-3">{methodLabel(row.method ?? '')}</td>
+                      </>
+                    ) : (
+                      <>
+                        <th scope="row" className="px-4 py-3 font-medium">
+                          {groupLabel(row.key)}
+                        </th>
+                        <td className="px-4 py-3 text-right tabular-nums">{row.count}</td>
+                      </>
+                    )}
                     <td className="px-4 py-3 text-right tabular-nums">
                       <Money value={row.amount} />
                     </td>
@@ -112,10 +153,10 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
               </tbody>
               <tfoot>
                 <tr className="border-t border-border font-semibold">
-                  <th scope="row" className="px-4 py-3">
+                  <th scope="row" className="px-4 py-3" colSpan={lines ? 4 : 1}>
                     {t('common.total')}
                   </th>
-                  <td className="px-4 py-3" />
+                  {lines ? null : <td className="px-4 py-3" />}
                   <td className="px-4 py-3 text-right tabular-nums">
                     <Money value={data.totalAmount} />
                   </td>

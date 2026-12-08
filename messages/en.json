@@ -199,7 +199,8 @@
       "PAYMENT_DATE_TOO_OLD": "Date cannot be older than 7 days.",
       "OPENING_BALANCE_NOT_FOUND": "This month's opening balance was not found; the list has been refreshed.",
       "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists.",
-      "FISCAL_YEAR_NOT_ALLOWED": "Choose either a calendar year or a fiscal year, not both."
+      "FISCAL_YEAR_NOT_ALLOWED": "Choose either a calendar year or a fiscal year, not both.",
+      "REPORT_TOO_LARGE": "This report has too many rows for one print. Choose a shorter period."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -1199,7 +1200,10 @@
         "stock": "Stock",
         "stockMovements": "Stock movements",
         "expenses": "Expenses",
-        "fiscalYear": "Yearly update"
+        "fiscalYear": "Yearly update",
+        "purchases": "Purchases",
+        "commission": "Commission",
+        "combined": "Combined report"
       },
       "common": {
         "from": "From",
@@ -1211,11 +1215,21 @@
       },
       "range": {
         "label": "Period",
-        "today": "Today",
-        "month": "This month",
-        "fiscalYear": "This FY",
+        "day": "Day",
+        "month": "Month",
+        "fiscalYear": "Fiscal year",
         "custom": "Custom dates",
-        "window": "{from} – {to}"
+        "window": "{from} – {to}",
+        "date": "Date",
+        "monthPicker": "Month",
+        "monthOfYear": "Month",
+        "year": "Year",
+        "fiscalYearPicker": "Fiscal year",
+        "previous": "Previous",
+        "next": "Next",
+        "allDates": "All dates",
+        "since": "From {date}",
+        "until": "Until {date}"
       },
       "sales": {
         "title": "Sales report",
@@ -1223,7 +1237,8 @@
           "date": "Date",
           "customer": "Customer",
           "product": "Product",
-          "category": "Category"
+          "category": "Category",
+          "transaction": "Each delivery"
         },
         "columns": {
           "group": "Group",
@@ -1237,7 +1252,8 @@
         "title": "Collections report",
         "groupBy": {
           "date": "Date",
-          "method": "Method"
+          "method": "Method",
+          "transaction": "Each collection"
         },
         "columns": {
           "group": "Group",
@@ -1289,7 +1305,8 @@
         "title": "Expenses report",
         "groupBy": {
           "category": "Category",
-          "month": "Month"
+          "month": "Month",
+          "transaction": "Each expense"
         },
         "columns": {
           "group": "Group",
@@ -1344,6 +1361,122 @@
           "softwareDue": "Software due",
           "difference": "Difference"
         }
+      },
+      "columns": {
+        "date": "Date",
+        "number": "No.",
+        "customer": "Customer",
+        "supplier": "Supplier",
+        "method": "Method",
+        "category": "Category",
+        "note": "Note",
+        "quantity": "Quantity",
+        "amount": "Amount",
+        "count": "Count"
+      },
+      "purchases": {
+        "title": "Purchase report",
+        "groupBy": {
+          "transaction": "Each purchase",
+          "date": "Date",
+          "month": "Month",
+          "supplier": "Supplier",
+          "product": "Product"
+        },
+        "columns": {
+          "group": "Group",
+          "count": "Count",
+          "quantity": "Quantity",
+          "amount": "Amount"
+        }
+      },
+      "commission": {
+        "title": "Commission report",
+        "groupBy": {
+          "transaction": "Each receipt",
+          "date": "Date",
+          "month": "Month"
+        },
+        "columns": {
+          "group": "Group",
+          "count": "Count",
+          "amount": "Amount",
+          "note": "Note"
+        }
+      },
+      "combined": {
+        "title": "Combined report",
+        "description": "Sales, purchases, collections, expenses and commission of one period side by side. Up to a week lists every record, up to three months one row a day, longer one row a month.",
+        "detail": {
+          "transaction": "Every record of the period",
+          "day": "One row per day",
+          "month": "One row per month"
+        },
+        "sections": {
+          "summary": "Summary",
+          "byDay": "Day by day",
+          "byMonth": "Month by month",
+          "deliveries": "Deliveries (sales)",
+          "purchases": "Purchases",
+          "collections": "Collections",
+          "expenses": "Expenses",
+          "commissions": "Commission received"
+        },
+        "cards": {
+          "sales": "Sales",
+          "salesQuantity": "Sold",
+          "purchases": "Purchases",
+          "purchaseQuantity": "Bought",
+          "collections": "Collections",
+          "expenses": "Expenses",
+          "commission": "Commission",
+          "due": "Customer due at the end",
+          "records": "{count, plural, one {# record} other {# records}}"
+        },
+        "byMethod": "Collections by method",
+        "byCategory": "Expenses by category",
+        "profit": {
+          "title": "Profit",
+          "cogs": "Cost of goods sold",
+          "gross": "Gross profit",
+          "net": "Net profit",
+          "incomplete": "Some delivered bags have no known cost, so this profit is not complete."
+        },
+        "cash": {
+          "title": "Cash and bank",
+          "opening": "Opening",
+          "in": "Money in",
+          "out": "Money out",
+          "closing": "Closing"
+        },
+        "columns": {
+          "day": "Day",
+          "month": "Month",
+          "salesAmount": "Sales",
+          "salesQuantity": "Sold",
+          "purchaseQuantity": "Bought",
+          "purchaseAmount": "Purchase",
+          "collectionAmount": "Collection",
+          "expenseAmount": "Expense",
+          "commissionAmount": "Commission",
+          "details": "Details"
+        }
+      },
+      "print": {
+        "open": "Print this report",
+        "back": "Back to the report",
+        "from": "From",
+        "period": "Period",
+        "groupBy": "Grouped by",
+        "asOf": "As of",
+        "printedOn": "Printed on",
+        "printedBy": "Printed by",
+        "preparedBy": "Prepared by",
+        "checkedBy": "Checked by",
+        "approvedBy": "Approved by",
+        "empty": "Nothing in this period.",
+        "tooLarge": "This report has {total} rows, more than the {limit} one print can hold. Choose a shorter period.",
+        "tooLargePlain": "This report has more rows than one print can hold. Choose a shorter period."
       }
     },
     "dashboard": {

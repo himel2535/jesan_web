@@ -1,0 +1,95 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { DocSection } from '@/core/ui/print-document';
+import { useCombinedReport } from '../api';
+import { useCombinedParts, type CombinedFigure } from '../combined-parts';
+import { usePeriodLabel, useReportRange } from '../report-range';
+import type { CombinedReportResponse } from '../types';
+import { PrintTable, ReportSheet, SheetState, type PrintColumn } from './sheet';
+
+/** The combined report on paper: the same figures and tables as the screen, in the invoice look. */
+export function CombinedPrint({ slug, businessId }: { slug: string; businessId: string }) {
+  const range = useReportRange();
+  const query = useCombinedReport(slug, businessId, { from: range.from, to: range.to });
+  if (query.isPending || query.isError) {
+    return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
+  }
+  return <Sheet data={query.data} />;
+}
+
+function Sheet({ data }: { data: CombinedReportResponse }) {
+  const tc = useTranslations('dealership.reports.combined');
+  const tp = useTranslations('dealership.reports.print');
+  const periodLabel = usePeriodLabel();
+  const range = useReportRange();
+  const parts = useCombinedParts(data);
+
+  return (
+    <ReportSheet
+      title={tc('title')}
+      period={periodLabel(range)}
+      facts={[{ label: tp('groupBy'), value: tc(`detail.${data.detail}`) }]}
+    >
+      <FigureTable title={tc('sections.summary')} figures={parts.figures} />
+      {parts.profit ? (
+        <FigureTable
+          title={tc('profit.title')}
+          figures={parts.profit}
+          note={parts.profitIncomplete ? tc('profit.incomplete') : undefined}
+        />
+      ) : null}
+      {parts.cash ? <FigureTable title={tc('cash.title')} figures={parts.cash} /> : null}
+      {parts.byMethod.length > 0 ? (
+        <FigureTable title={tc('byMethod')} figures={parts.byMethod} />
+      ) : null}
+      {parts.byCategory.length > 0 ? (
+        <FigureTable title={tc('byCategory')} figures={parts.byCategory} />
+      ) : null}
+      {parts.sections.map((section) => (
+        <DocSection key={section.key} title={section.title} long>
+          <PrintTable
+            label={section.title}
+            columns={section.columns}
+            rows={section.rows}
+            rowKey={section.rowKey}
+            footer={section.footer}
+          />
+        </DocSection>
+      ))}
+    </ReportSheet>
+  );
+}
+
+function FigureTable({
+  title,
+  figures,
+  note,
+}: {
+  title: string;
+  figures: readonly CombinedFigure[];
+  note?: string;
+}) {
+  const t = useTranslations('dealership.reports');
+  const tc = useTranslations('dealership.reports.combined');
+  // Profit and cash have no line under their figures: no empty "Details" column for them.
+  const columns: PrintColumn<CombinedFigure>[] = [
+    { key: 'label', header: title, cell: (figure) => figure.label },
+    ...(figures.some((figure) => figure.note)
+      ? [
+          {
+            key: 'note',
+            header: tc('columns.details'),
+            cell: (figure: CombinedFigure) => figure.note ?? '',
+          },
+        ]
+      : []),
+    { key: 'value', header: t('columns.amount'), align: 'right', cell: (figure) => figure.value },
+  ];
+  return (
+    <DocSection title={title}>
+      <PrintTable label={title} columns={columns} rows={figures} rowKey={(figure) => figure.key} />
+      {note ? <p className="text-xs text-doc-muted">{note}</p> : null}
+    </DocSection>
+  );
+}

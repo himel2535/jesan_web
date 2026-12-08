@@ -246,6 +246,12 @@ function issue(res, email) {
  */
 const MAX_DELAY_MS = 3000;
 let delay = { ms: 0, paths: null };
+/**
+ * Rows one printed report may hold (jesan-api `REPORT_PRINT_LIMIT`). A spec lowers it with
+ * `POST /__test/print-limit { limit }` to see REPORT_TOO_LARGE, and sets it back afterwards.
+ */
+const PRINT_LIMIT = 2000;
+let printLimit = PRINT_LIMIT;
 let currentDelay = 0;
 const send = (res, status, body, headers = {}) => {
   const write = () => {
@@ -944,6 +950,10 @@ http
         };
         currentDelay = 0; // answer the control call itself at once
         return send(res, 200, delay);
+      }
+      if (path === '/__test/print-limit' && req.method === 'POST') {
+        printLimit = Math.max(Number(body.limit) || PRINT_LIMIT, 0);
+        return send(res, 200, { limit: printLimit });
       }
       if (path === '/auth/login') {
         const u =
@@ -2266,6 +2276,27 @@ http
       };
       const deliveryAmount = (d) =>
         Number(sumMoneyStr(d.items.map((i) => lineTotal(i.quantity, i.unitPrice))));
+      const printAll = url.searchParams.get('all') === 'true';
+      /** Ten rows a page, or every row for a print (`all=true`); null once REPORT_TOO_LARGE is sent. */
+      const reportPage = (list) => {
+        if (!printAll) return pageOf(list, page);
+        if (list.length > printLimit) {
+          send(res, 400, {
+            message: 'Too many rows to print',
+            statusCode: 400,
+            code: 'REPORT_TOO_LARGE',
+            details: { limit: printLimit, total: list.length },
+          });
+          return null;
+        }
+        return { items: list, page: 1, pageSize: printLimit, total: list.length };
+      };
+      const byDateThenCode = (dateOf) => (a, b) =>
+        dateOf(a).localeCompare(dateOf(b)) || a.code.localeCompare(b.code);
+      const customerOf = (id) => {
+        const c = customers.find((x) => x.id === id);
+        return c ? customerRef(c) : null;
+      };
       if (rest === 'reports/sales' && req.method === 'GET') {
         if (!need('report.view')) return;
         const f = Object.fromEntries(url.searchParams);
@@ -2276,6 +2307,20 @@ http
         );
         const totalQuantity = qtyString(active.reduce((a, d) => a + deliveryQty(d), 0));
         const totalAmount = fixed(active.reduce((a, d) => a + deliveryAmount(d), 0));
+        if (groupBy === 'transaction') {
+          const lines = [...active].sort(byDateThenCode((d) => d.deliveryDate)).map((d) => ({
+            key: d.id,
+            label: d.code,
+            code: d.code,
+            date: d.deliveryDate,
+            customer: customerOf(d.customerId),
+            quantity: qtyString(deliveryQty(d)),
+            amount: fixed(deliveryAmount(d)),
+          }));
+          const pg = reportPage(lines);
+          if (!pg) return;
+          return send(res, 200, { from, to, groupBy, totalQuantity, totalAmount, ...pg });
+        }
         const byKey = new Map();
         if (groupBy === 'customer') {
           for (const d of active) {
@@ -2329,7 +2374,8 @@ http
               ? Number(b.quantity) - Number(a.quantity)
               : Number(b.amount) - Number(a.amount),
         );
-        const pg = pageOf(groups, page);
+        const pg = reportPage(groups);
+        if (!pg) return;
         return send(res, 200, {
           from,
           to,
@@ -2337,9 +2383,9 @@ http
           items: pg.items,
           totalQuantity,
           totalAmount,
-          page,
-          pageSize: 10,
-          total: groups.length,
+          page: pg.page,
+          pageSize: pg.pageSize,
+          total: pg.total,
         });
       }
       if (rest === 'reports/collections' && req.method === 'GET') {
@@ -2351,6 +2397,20 @@ http
           (c) => c.status === 'active' && c.collectionDate >= from && c.collectionDate <= to,
         );
         const totalAmount = fixed(active.reduce((a, c) => a + Number(c.amount), 0));
+        if (groupBy === 'transaction') {
+          const lines = [...active].sort(byDateThenCode((c) => c.collectionDate)).map((c) => ({
+            key: c.id,
+            count: 1,
+            amount: c.amount,
+            code: c.code,
+            date: c.collectionDate,
+            customer: customerOf(c.customerId),
+            method: c.method,
+          }));
+          const pg = reportPage(lines);
+          if (!pg) return;
+          return send(res, 200, { from, to, groupBy, totalAmount, ...pg });
+        }
         const byKey = new Map();
         for (const c of active) {
           const key = groupBy === 'method' ? c.method : c.collectionDate;
@@ -2367,16 +2427,17 @@ http
         groups.sort((a, b) =>
           groupBy === 'date' ? (a.key < b.key ? 1 : -1) : a.key.localeCompare(b.key),
         );
-        const pg = pageOf(groups, page);
+        const pg = reportPage(groups);
+        if (!pg) return;
         return send(res, 200, {
           from,
           to,
           groupBy,
           items: pg.items,
           totalAmount,
-          page,
-          pageSize: 10,
-          total: groups.length,
+          page: pg.page,
+          pageSize: pg.pageSize,
+          total: pg.total,
         });
       }
       if (rest === 'reports/dues' && req.method === 'GET') {
@@ -2384,7 +2445,8 @@ http
         const list = customers
           .filter((c) => c.isActive && Number(c.currentBalance) !== 0)
           .sort((a, b) => a.nameEn.localeCompare(b.nameEn));
-        const pg = pageOf(list, page);
+        const pg = reportPage(list);
+        if (!pg) return;
         const items = pg.items.map((c) => {
           const bal = Number(c.currentBalance);
           const due = bal > 0 ? bal : 0;
@@ -2409,15 +2471,16 @@ http
           items,
           totalDue,
           totalAdvance,
-          page,
-          pageSize: 10,
-          total: list.length,
+          page: pg.page,
+          pageSize: pg.pageSize,
+          total: pg.total,
         });
       }
       if (rest === 'reports/stock' && req.method === 'GET') {
         if (!need('report.view')) return;
         const list = products.filter((p) => p.isActive);
-        const pg = pageOf(list, page);
+        const pg = reportPage(list);
+        if (!pg) return;
         const items = pg.items.map((p) => ({
           id: p.id,
           code: p.code,
@@ -2427,7 +2490,7 @@ http
           currentStock: qtyString(stockOf.get(p.id) ?? 0),
           isActive: p.isActive,
         }));
-        return send(res, 200, { items, page, pageSize: 10, total: list.length });
+        return send(res, 200, { items, page: pg.page, pageSize: pg.pageSize, total: pg.total });
       }
       if (rest === 'reports/stock-movements' && req.method === 'GET') {
         if (!need('report.view')) return;
@@ -2457,14 +2520,15 @@ http
           };
         });
         groups.sort((a, b) => Number(b.net) - Number(a.net));
-        const pg = pageOf(groups, page);
+        const pg = reportPage(groups);
+        if (!pg) return;
         return send(res, 200, {
           from,
           to,
           items: pg.items,
-          page,
-          pageSize: 10,
-          total: groups.length,
+          page: pg.page,
+          pageSize: pg.pageSize,
+          total: pg.total,
         });
       }
       if (rest === 'reports/expenses' && req.method === 'GET') {
@@ -2476,6 +2540,21 @@ http
           (e) => e.status === 'active' && e.expenseDate >= from && e.expenseDate <= to,
         );
         const totalAmount = fixed(active.reduce((a, e) => a + Number(e.amount), 0));
+        if (groupBy === 'transaction') {
+          const lines = [...active].sort(byDateThenCode((e) => e.expenseDate)).map((e) => ({
+            key: e.id,
+            label: expenseCategories.find((c) => c.id === e.categoryId).nameEn,
+            count: 1,
+            amount: e.amount,
+            code: e.code,
+            date: e.expenseDate,
+            method: e.method,
+            note: e.note,
+          }));
+          const pg = reportPage(lines);
+          if (!pg) return;
+          return send(res, 200, { from, to, groupBy, totalAmount, ...pg });
+        }
         const byKey = new Map();
         for (const e of active) {
           const key =
@@ -2492,7 +2571,304 @@ http
         const items = [...byKey.entries()]
           .map(([key, b]) => ({ key, label: b.label, count: b.count, amount: fixed(b.amount) }))
           .sort((a, b) => Number(b.amount) - Number(a.amount));
+        if (printAll && items.length > printLimit) return reportPage(items);
         return send(res, 200, { from, to, groupBy, items, totalAmount });
+      }
+      const purchaseQty = (pu) => pu.items.reduce((a, i) => a + Number(i.quantity), 0);
+      const purchaseAmount = (pu) =>
+        Number(sumMoneyStr(pu.items.map((i) => lineTotal(i.quantity, i.unitPrice))));
+      const supplierOf = (id) => {
+        const sp = suppliers.find((x) => x.id === id);
+        return sp ? supplierRef(sp) : null;
+      };
+      if (rest === 'reports/purchases' && req.method === 'GET') {
+        if (!need('report.view') || !need('purchase.view')) return;
+        const f = Object.fromEntries(url.searchParams);
+        const { from, to } = monthRange(f);
+        const groupBy = f.groupBy ?? 'date';
+        const cost = perms.includes('product.cost.view');
+        const active = purchases.filter(
+          (pu) => pu.status === 'active' && pu.purchaseDate >= from && pu.purchaseDate <= to,
+        );
+        const withAmount = (row, amount) => (cost ? { ...row, amount: fixed(amount) } : row);
+        let rows;
+        if (groupBy === 'transaction') {
+          rows = [...active].sort(byDateThenCode((pu) => pu.purchaseDate)).map((pu) =>
+            withAmount(
+              {
+                key: pu.id,
+                label: pu.code,
+                count: 1,
+                quantity: qtyString(purchaseQty(pu)),
+                code: pu.code,
+                date: pu.purchaseDate,
+                supplier: supplierOf(pu.supplierId),
+              },
+              purchaseAmount(pu),
+            ),
+          );
+        } else {
+          const byKey = new Map();
+          const add = (key, label, quantity, amount) => {
+            const b = byKey.get(key) ?? { label, count: 0, quantity: 0, amount: 0 };
+            b.count += 1;
+            b.quantity += quantity;
+            b.amount += amount;
+            byKey.set(key, b);
+          };
+          for (const pu of active) {
+            if (groupBy === 'product') {
+              for (const i of pu.items) {
+                const pr = products.find((x) => x.id === i.productId);
+                add(
+                  pr.id,
+                  `${pr.code} ${pr.nameEn}`,
+                  Number(i.quantity),
+                  Number(lineTotal(i.quantity, i.unitPrice)),
+                );
+              }
+            } else if (groupBy === 'supplier') {
+              const sp = suppliers.find((x) => x.id === pu.supplierId);
+              add(sp.id, `${sp.code} ${sp.nameEn}`, purchaseQty(pu), purchaseAmount(pu));
+            } else if (groupBy === 'month') {
+              const month = pu.purchaseDate.slice(0, 7);
+              add(month.replace('-', ''), month, purchaseQty(pu), purchaseAmount(pu));
+            } else {
+              add(pu.purchaseDate, pu.purchaseDate, purchaseQty(pu), purchaseAmount(pu));
+            }
+          }
+          rows = [...byKey.entries()]
+            .map(([key, b]) =>
+              withAmount(
+                { key, label: b.label, count: b.count, quantity: qtyString(b.quantity) },
+                b.amount,
+              ),
+            )
+            .sort((a, b) =>
+              groupBy === 'date' || groupBy === 'month'
+                ? b.key.localeCompare(a.key)
+                : Number(b.quantity) - Number(a.quantity),
+            );
+        }
+        const pg = reportPage(rows);
+        if (!pg) return;
+        return send(res, 200, {
+          from,
+          to,
+          groupBy,
+          ...pg,
+          totalCount: active.length,
+          totalQuantity: qtyString(active.reduce((a, pu) => a + purchaseQty(pu), 0)),
+          ...(cost
+            ? { totalAmount: fixed(active.reduce((a, pu) => a + purchaseAmount(pu), 0)) }
+            : {}),
+        });
+      }
+      if (rest === 'reports/commission' && req.method === 'GET') {
+        if (!need('report.view') || !need('commission.view')) return;
+        const f = Object.fromEntries(url.searchParams);
+        const { from, to } = monthRange(f);
+        const groupBy = f.groupBy ?? 'date';
+        const inRange = commissionEntries.filter(
+          (e) => e.receivedDate >= from && e.receivedDate <= to,
+        );
+        let rows;
+        if (groupBy === 'transaction') {
+          rows = [...inRange]
+            .sort((a, b) => a.receivedDate.localeCompare(b.receivedDate))
+            .map((e) => ({
+              key: e.id,
+              count: 1,
+              amount: e.amount,
+              date: e.receivedDate,
+              note: e.note,
+            }));
+        } else {
+          const byKey = new Map();
+          for (const e of inRange) {
+            const key = groupBy === 'month' ? e.receivedDate.slice(0, 7) : e.receivedDate;
+            const b = byKey.get(key) ?? { count: 0, amount: 0 };
+            b.count += 1;
+            b.amount += Number(e.amount);
+            byKey.set(key, b);
+          }
+          rows = [...byKey.entries()]
+            .map(([key, b]) => ({ key, count: b.count, amount: fixed(b.amount) }))
+            .sort((a, b) => b.key.localeCompare(a.key));
+        }
+        const pg = reportPage(rows);
+        if (!pg) return;
+        return send(res, 200, {
+          from,
+          to,
+          groupBy,
+          ...pg,
+          totalAmount: fixed(inRange.reduce((a, e) => a + Number(e.amount), 0)),
+        });
+      }
+      if (rest === 'reports/combined' && req.method === 'GET') {
+        if (!need('report.view')) return;
+        const f = Object.fromEntries(url.searchParams);
+        const { from, to } = monthRange(f);
+        const has = (perm) => perms.includes(perm);
+        const inside = (date) => date >= from && date <= to;
+        const dels = deliveries.filter((d) => d.status === 'active' && inside(d.deliveryDate));
+        const cols = collections.filter((c) => c.status === 'active' && inside(c.collectionDate));
+        const exps = expenses.filter((e) => e.status === 'active' && inside(e.expenseDate));
+        const purs = purchases.filter((pu) => pu.status === 'active' && inside(pu.purchaseDate));
+        const coms = commissionEntries.filter((e) => inside(e.receivedDate));
+        const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+        const detail = days <= 7 ? 'transaction' : days <= 92 ? 'day' : 'month';
+        const sum = (list, value) => fixed(list.reduce((a, x) => a + value(x), 0));
+        const salesAmount = sum(dels, deliveryAmount);
+        const expenseAmount = sum(exps, (e) => Number(e.amount));
+        const groupSum = (list, keyOf, labelOf) => {
+          const byKey = new Map();
+          for (const x of list) {
+            const b = byKey.get(keyOf(x)) ?? { label: labelOf?.(x), count: 0, amount: 0 };
+            b.count += 1;
+            b.amount += Number(x.amount);
+            byKey.set(keyOf(x), b);
+          }
+          return [...byKey.entries()].map(([key, b]) => ({
+            key,
+            ...(b.label !== undefined ? { label: b.label } : {}),
+            count: b.count,
+            amount: fixed(b.amount),
+          }));
+        };
+        const totals = {
+          salesAmount,
+          salesQuantity: qtyString(dels.reduce((a, d) => a + deliveryQty(d), 0)),
+          deliveryCount: dels.length,
+          collectionAmount: sum(cols, (c) => Number(c.amount)),
+          collectionCount: cols.length,
+          collectionByMethod: groupSum(cols, (c) => c.method),
+          expenseAmount,
+          expenseCount: exps.length,
+          expenseByCategory: groupSum(
+            exps,
+            (e) => e.categoryId,
+            (e) => expenseCategories.find((c) => c.id === e.categoryId).nameEn,
+          ),
+        };
+        if (has('purchase.view')) {
+          totals.purchaseCount = purs.length;
+          totals.purchaseQuantity = qtyString(purs.reduce((a, pu) => a + purchaseQty(pu), 0));
+        }
+        if (has('product.cost.view')) totals.purchaseAmount = sum(purs, purchaseAmount);
+        if (has('commission.view')) {
+          totals.commissionAmount = sum(coms, (e) => Number(e.amount));
+          totals.commissionCount = coms.length;
+        }
+        if (has('customer.due.view')) {
+          totals.dueAtEnd = sum(customers, (c) => Math.max(Number(c.currentBalance), 0));
+        }
+        if (has('profit.view')) {
+          // The mock has no cost of goods: the shape is what matters to the page.
+          totals.profit = {
+            cogs: '0.00',
+            grossProfit: salesAmount,
+            netProfit: fixed(Number(salesAmount) - Number(expenseAmount)),
+            costComplete: false,
+          };
+        }
+        if (has('cashbook.view')) {
+          const book = cashBookCompute(from, to);
+          totals.cash = {
+            opening: book.openingBalance,
+            in: book.totals.in,
+            out: book.totals.out,
+            closing: book.closingBalance,
+          };
+        }
+        const out = { from, to, detail, totals };
+        if (detail === 'transaction') {
+          const tx = {
+            deliveries: [...dels].sort(byDateThenCode((d) => d.deliveryDate)).map((d) => ({
+              id: d.id,
+              code: d.code,
+              date: d.deliveryDate,
+              customer: customerOf(d.customerId),
+              quantity: qtyString(deliveryQty(d)),
+              amount: fixed(deliveryAmount(d)),
+            })),
+            collections: [...cols].sort(byDateThenCode((c) => c.collectionDate)).map((c) => ({
+              id: c.id,
+              code: c.code,
+              date: c.collectionDate,
+              customer: customerOf(c.customerId),
+              method: c.method,
+              amount: c.amount,
+            })),
+            expenses: [...exps].sort(byDateThenCode((e) => e.expenseDate)).map((e) => ({
+              id: e.id,
+              code: e.code,
+              date: e.expenseDate,
+              category: expenseCategories.find((c) => c.id === e.categoryId).nameEn,
+              method: e.method,
+              amount: e.amount,
+              note: e.note,
+            })),
+          };
+          if (has('purchase.view')) {
+            tx.purchases = [...purs].sort(byDateThenCode((pu) => pu.purchaseDate)).map((pu) => ({
+              id: pu.id,
+              code: pu.code,
+              date: pu.purchaseDate,
+              supplier: supplierOf(pu.supplierId),
+              quantity: qtyString(purchaseQty(pu)),
+              ...(has('product.cost.view') ? { amount: fixed(purchaseAmount(pu)) } : {}),
+            }));
+          }
+          if (has('commission.view')) {
+            tx.commissions = [...coms]
+              .sort((a, b) => a.receivedDate.localeCompare(b.receivedDate))
+              .map((e) => ({ id: e.id, date: e.receivedDate, amount: e.amount, note: e.note }));
+          }
+          out.transactions = tx;
+        } else {
+          const keyOf = (date) => (detail === 'month' ? date.slice(0, 7) : date);
+          const keys = [];
+          for (let t = Date.parse(from); t <= Date.parse(to); t += 86_400_000) {
+            const key = keyOf(new Date(t).toISOString().slice(0, 10));
+            if (keys.at(-1) !== key) keys.push(key);
+          }
+          out.rows = keys.map((key) => {
+            const at = (date) => keyOf(date) === key;
+            const row = {
+              key,
+              salesAmount: sum(
+                dels.filter((d) => at(d.deliveryDate)),
+                deliveryAmount,
+              ),
+              salesQuantity: qtyString(
+                dels.filter((d) => at(d.deliveryDate)).reduce((a, d) => a + deliveryQty(d), 0),
+              ),
+              collectionAmount: sum(
+                cols.filter((c) => at(c.collectionDate)),
+                (c) => Number(c.amount),
+              ),
+              expenseAmount: sum(
+                exps.filter((e) => at(e.expenseDate)),
+                (e) => Number(e.amount),
+              ),
+            };
+            const dayPurs = purs.filter((pu) => at(pu.purchaseDate));
+            if (has('purchase.view')) {
+              row.purchaseQuantity = qtyString(dayPurs.reduce((a, pu) => a + purchaseQty(pu), 0));
+            }
+            if (has('product.cost.view')) row.purchaseAmount = sum(dayPurs, purchaseAmount);
+            if (has('commission.view')) {
+              row.commissionAmount = sum(
+                coms.filter((e) => at(e.receivedDate)),
+                (e) => Number(e.amount),
+              );
+            }
+            return row;
+          });
+        }
+        return send(res, 200, out);
       }
       if (rest === 'reports/daily-summary' && req.method === 'GET') {
         if (!need('report.view')) return;

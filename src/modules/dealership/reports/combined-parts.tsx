@@ -1,0 +1,361 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+import type { Locale } from '@/core/i18n/config';
+import { useFormat } from '@/core/i18n/use-format';
+import { useNameOf } from '../master-data/shared/display';
+import { useMethodLabel } from '../sales/shared';
+import { monthName } from './report-range';
+import { useBusinessDay } from './shared';
+import type { PrintColumn } from './print/sheet';
+import type { CombinedReportResponse, CombinedRow, CombinedTransactions } from './types';
+
+/** One figure of the summary: what it is, the amount, and a line under it. */
+export interface CombinedFigure {
+  key: string;
+  label: string;
+  value: string;
+  note?: string;
+}
+
+export interface CombinedSection<R> {
+  key: string;
+  title: string;
+  columns: PrintColumn<R>[];
+  rows: readonly R[];
+  rowKey: (row: R) => string;
+  footer: ReactNode[];
+}
+
+type AnySection = CombinedSection<never>;
+
+/**
+ * Everything the combined report shows, built once for the screen and the sheet: the summary
+ * figures, the profit and cash blocks, the method and category breakdowns, and the tables. A
+ * part the API left out (no permission) is simply not in the list — nothing is added up here.
+ */
+export function useCombinedParts(data: CombinedReportResponse) {
+  const t = useTranslations('dealership.reports');
+  const tc = useTranslations('dealership.reports.combined');
+  const format = useFormat();
+  const day = useBusinessDay();
+  const locale = useLocale() as Locale;
+  const nameOf = useNameOf();
+  const methodLabel = useMethodLabel();
+  const totals = data.totals;
+  const records = (count: number) => tc('cards.records', { count });
+
+  const figures: CombinedFigure[] = [
+    {
+      key: 'sales',
+      label: tc('cards.sales'),
+      value: format.money(totals.salesAmount),
+      note: `${records(totals.deliveryCount)} · ${tc('cards.salesQuantity')} ${format.quantity(totals.salesQuantity)}`,
+    },
+  ];
+  if (totals.purchaseCount !== undefined) {
+    figures.push({
+      key: 'purchases',
+      label: tc('cards.purchases'),
+      value:
+        totals.purchaseAmount !== undefined
+          ? format.money(totals.purchaseAmount)
+          : format.quantity(totals.purchaseQuantity ?? '0'),
+      note:
+        totals.purchaseAmount !== undefined
+          ? `${records(totals.purchaseCount)} · ${tc('cards.purchaseQuantity')} ${format.quantity(totals.purchaseQuantity ?? '0')}`
+          : records(totals.purchaseCount),
+    });
+  }
+  figures.push(
+    {
+      key: 'collections',
+      label: tc('cards.collections'),
+      value: format.money(totals.collectionAmount),
+      note: records(totals.collectionCount),
+    },
+    {
+      key: 'expenses',
+      label: tc('cards.expenses'),
+      value: format.money(totals.expenseAmount),
+      note: records(totals.expenseCount),
+    },
+  );
+  if (totals.commissionAmount !== undefined) {
+    figures.push({
+      key: 'commission',
+      label: tc('cards.commission'),
+      value: format.money(totals.commissionAmount),
+      note: records(totals.commissionCount ?? 0),
+    });
+  }
+  if (totals.dueAtEnd !== undefined) {
+    figures.push({ key: 'due', label: tc('cards.due'), value: format.money(totals.dueAtEnd) });
+  }
+
+  const profit: CombinedFigure[] | null = totals.profit
+    ? [
+        { key: 'cogs', label: tc('profit.cogs'), value: format.money(totals.profit.cogs) },
+        { key: 'gross', label: tc('profit.gross'), value: format.money(totals.profit.grossProfit) },
+        { key: 'net', label: tc('profit.net'), value: format.money(totals.profit.netProfit) },
+      ]
+    : null;
+  const cash: CombinedFigure[] | null = totals.cash
+    ? [
+        { key: 'opening', label: tc('cash.opening'), value: format.money(totals.cash.opening) },
+        { key: 'in', label: tc('cash.in'), value: format.money(totals.cash.in) },
+        { key: 'out', label: tc('cash.out'), value: format.money(totals.cash.out) },
+        { key: 'closing', label: tc('cash.closing'), value: format.money(totals.cash.closing) },
+      ]
+    : null;
+  const byMethod: CombinedFigure[] = totals.collectionByMethod.map((m) => ({
+    key: m.key,
+    label: methodLabel(m.key),
+    value: format.money(m.amount),
+    note: records(m.count),
+  }));
+  const byCategory: CombinedFigure[] = totals.expenseByCategory.map((c) => ({
+    key: c.key,
+    label: c.label ?? c.key,
+    value: format.money(c.amount),
+    note: records(c.count),
+  }));
+
+  const sections: AnySection[] = [];
+  if (data.rows) {
+    const rows = data.rows;
+    const first = rows[0];
+    // With no row to look at, the totals carry the same gated keys.
+    const has = (key: keyof CombinedRow) => (first !== undefined ? key in first : key in totals);
+    const money = (key: keyof CombinedRow, header: string, total: string | undefined) => ({
+      key,
+      header,
+      align: 'right' as const,
+      cell: (row: CombinedRow) => format.money(row[key] ?? '0'),
+      total: total === undefined ? null : format.money(total),
+    });
+    const quantity = (key: keyof CombinedRow, header: string, total: string | undefined) => ({
+      key,
+      header,
+      align: 'right' as const,
+      cell: (row: CombinedRow) => format.quantity(row[key] ?? '0'),
+      total: total === undefined ? null : format.quantity(total),
+    });
+    const columns: (PrintColumn<CombinedRow> & { total: ReactNode })[] = [
+      {
+        key: 'key',
+        header: data.detail === 'month' ? tc('columns.month') : tc('columns.day'),
+        cell: (row) => (data.detail === 'month' ? monthName(row.key, locale) : day(row.key)),
+        total: t('common.total'),
+      },
+      quantity('salesQuantity', tc('columns.salesQuantity'), totals.salesQuantity),
+      money('salesAmount', tc('columns.salesAmount'), totals.salesAmount),
+    ];
+    if (has('purchaseQuantity')) {
+      columns.push(
+        quantity('purchaseQuantity', tc('columns.purchaseQuantity'), totals.purchaseQuantity),
+      );
+    }
+    if (has('purchaseAmount')) {
+      columns.push(money('purchaseAmount', tc('columns.purchaseAmount'), totals.purchaseAmount));
+    }
+    columns.push(
+      money('collectionAmount', tc('columns.collectionAmount'), totals.collectionAmount),
+      money('expenseAmount', tc('columns.expenseAmount'), totals.expenseAmount),
+    );
+    if (has('commissionAmount')) {
+      columns.push(
+        money('commissionAmount', tc('columns.commissionAmount'), totals.commissionAmount),
+      );
+    }
+    sections.push(
+      section<CombinedRow>({
+        key: 'rows',
+        title: data.detail === 'month' ? tc('sections.byMonth') : tc('sections.byDay'),
+        columns,
+        rows,
+        rowKey: (row) => row.key,
+        footer: columns.map((column) => column.total),
+      }),
+    );
+  }
+
+  const tx = data.transactions;
+  if (tx) {
+    type Delivery = CombinedTransactions['deliveries'][number];
+    const deliveryColumns: PrintColumn<Delivery>[] = [
+      { key: 'date', header: t('columns.date'), cell: (row) => day(row.date) },
+      { key: 'code', header: t('columns.number'), cell: (row) => row.code },
+      {
+        key: 'customer',
+        header: t('columns.customer'),
+        cell: (row) => (row.customer ? nameOf(row.customer) : '—'),
+      },
+      {
+        key: 'quantity',
+        header: t('columns.quantity'),
+        align: 'right',
+        cell: (row) => format.quantity(row.quantity),
+      },
+      {
+        key: 'amount',
+        header: t('columns.amount'),
+        align: 'right',
+        cell: (row) => format.money(row.amount),
+      },
+    ];
+    sections.push(
+      section<Delivery>({
+        key: 'deliveries',
+        title: tc('sections.deliveries'),
+        columns: deliveryColumns,
+        rows: tx.deliveries,
+        rowKey: (row) => row.id,
+        footer: [
+          t('common.total'),
+          null,
+          null,
+          format.quantity(totals.salesQuantity),
+          format.money(totals.salesAmount),
+        ],
+      }),
+    );
+
+    if (tx.purchases) {
+      type Purchase = NonNullable<CombinedTransactions['purchases']>[number];
+      const showAmount = totals.purchaseAmount !== undefined;
+      const purchaseColumns: PrintColumn<Purchase>[] = [
+        { key: 'date', header: t('columns.date'), cell: (row) => day(row.date) },
+        { key: 'code', header: t('columns.number'), cell: (row) => row.code },
+        {
+          key: 'supplier',
+          header: t('columns.supplier'),
+          cell: (row) => (row.supplier ? nameOf(row.supplier) : '—'),
+        },
+        {
+          key: 'quantity',
+          header: t('columns.quantity'),
+          align: 'right',
+          cell: (row) => format.quantity(row.quantity),
+        },
+      ];
+      if (showAmount) {
+        purchaseColumns.push({
+          key: 'amount',
+          header: t('columns.amount'),
+          align: 'right',
+          cell: (row) => (row.amount === undefined ? '—' : format.money(row.amount)),
+        });
+      }
+      sections.push(
+        section<Purchase>({
+          key: 'purchases',
+          title: tc('sections.purchases'),
+          columns: purchaseColumns,
+          rows: tx.purchases,
+          rowKey: (row) => row.id,
+          footer: [
+            t('common.total'),
+            null,
+            null,
+            format.quantity(totals.purchaseQuantity ?? '0'),
+            ...(showAmount ? [format.money(totals.purchaseAmount ?? '0')] : []),
+          ],
+        }),
+      );
+    }
+
+    type Collection = CombinedTransactions['collections'][number];
+    sections.push(
+      section<Collection>({
+        key: 'collections',
+        title: tc('sections.collections'),
+        columns: [
+          { key: 'date', header: t('columns.date'), cell: (row) => day(row.date) },
+          { key: 'code', header: t('columns.number'), cell: (row) => row.code },
+          {
+            key: 'customer',
+            header: t('columns.customer'),
+            cell: (row) => (row.customer ? nameOf(row.customer) : '—'),
+          },
+          { key: 'method', header: t('columns.method'), cell: (row) => methodLabel(row.method) },
+          {
+            key: 'amount',
+            header: t('columns.amount'),
+            align: 'right',
+            cell: (row) => format.money(row.amount),
+          },
+        ],
+        rows: tx.collections,
+        rowKey: (row) => row.id,
+        footer: [t('common.total'), null, null, null, format.money(totals.collectionAmount)],
+      }),
+    );
+
+    type Expense = CombinedTransactions['expenses'][number];
+    sections.push(
+      section<Expense>({
+        key: 'expenses',
+        title: tc('sections.expenses'),
+        columns: [
+          { key: 'date', header: t('columns.date'), cell: (row) => day(row.date) },
+          { key: 'code', header: t('columns.number'), cell: (row) => row.code },
+          {
+            key: 'category',
+            header: t('columns.category'),
+            cell: (row) => (row.note ? `${row.category} — ${row.note}` : row.category),
+          },
+          { key: 'method', header: t('columns.method'), cell: (row) => methodLabel(row.method) },
+          {
+            key: 'amount',
+            header: t('columns.amount'),
+            align: 'right',
+            cell: (row) => format.money(row.amount),
+          },
+        ],
+        rows: tx.expenses,
+        rowKey: (row) => row.id,
+        footer: [t('common.total'), null, null, null, format.money(totals.expenseAmount)],
+      }),
+    );
+
+    if (tx.commissions) {
+      type Commission = NonNullable<CombinedTransactions['commissions']>[number];
+      sections.push(
+        section<Commission>({
+          key: 'commissions',
+          title: tc('sections.commissions'),
+          columns: [
+            { key: 'date', header: t('columns.date'), cell: (row) => day(row.date) },
+            { key: 'note', header: t('columns.note'), cell: (row) => row.note ?? '—' },
+            {
+              key: 'amount',
+              header: t('columns.amount'),
+              align: 'right',
+              cell: (row) => format.money(row.amount),
+            },
+          ],
+          rows: tx.commissions,
+          rowKey: (row) => row.id,
+          footer: [t('common.total'), null, format.money(totals.commissionAmount ?? '0')],
+        }),
+      );
+    }
+  }
+
+  return {
+    figures,
+    profit,
+    profitIncomplete: totals.profit ? !totals.profit.costComplete : false,
+    cash,
+    byMethod,
+    byCategory,
+    sections,
+  };
+}
+
+/** Erases a section's row type so sections of different records sit in one list. */
+function section<R>(value: CombinedSection<R>): AnySection {
+  return value as unknown as AnySection;
+}
