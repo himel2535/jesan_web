@@ -15,8 +15,8 @@ function isForbidden(error: unknown) {
 
 export function CollectionsSummaryCardsSkeleton() {
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 3 }, (_, i) => (
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => (
         <SummaryTile
           key={i}
           hue="blue"
@@ -40,8 +40,12 @@ export function CollectionsSummaryCards({
   ranges: SalesSummaryRanges;
 }) {
   const t = useTranslations('dealership.sales.collections.summary');
-  const { total, today, thisMonth } = useCollectionsSummaryAmounts(slug, businessId, ranges);
-  const queries = [total, today, thisMonth];
+  const { total, today, thisMonth, thisFiscalYear } = useCollectionsSummaryAmounts(
+    slug,
+    businessId,
+    ranges,
+  );
+  const queries = [total, today, thisMonth, thisFiscalYear];
   const firstError = queries.find((q) => q.error)?.error;
 
   if (isForbidden(firstError)) {
@@ -56,12 +60,12 @@ export function CollectionsSummaryCards({
     };
     return <LoadError error={firstError} onRetry={retry} />;
   }
-  if (!total.data || !today.data || !thisMonth.data) {
+  if (!total.data || !today.data || !thisMonth.data || !thisFiscalYear.data) {
     return null;
   }
 
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3">
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
       <SummaryTile
         hue="blue"
         icon={<Wallet aria-hidden className="size-3.5" />}
@@ -79,6 +83,12 @@ export function CollectionsSummaryCards({
         icon={<Wallet aria-hidden className="size-3.5" />}
         label={t('thisMonth')}
         value={<Money value={thisMonth.data.totalAmount} />}
+      />
+      <SummaryTile
+        hue="orange"
+        icon={<Wallet aria-hidden className="size-3.5" />}
+        label={t('thisFiscalYear')}
+        value={<Money value={thisFiscalYear.data.totalAmount} />}
       />
     </SummaryTileGrid>
   );

@@ -10,7 +10,7 @@ const base = (slug: string) => `/b/${encodeURIComponent(slug)}/commission-entrie
 const summaryBase = (slug: string) => `/b/${encodeURIComponent(slug)}/commission-summary`;
 
 /**
- * An entry changes its own list, the yearly total, and the dashboard figures that add commission
+ * An entry changes its own list, the fiscal-year total, and the dashboard figures that add commission
  * received (net profit, the commission chart and Key Information).
  */
 export const COMMISSION_ENTRY_REFRESH = [
@@ -66,11 +66,12 @@ export function usePatchEntry(slug: string, businessId: string) {
   });
 }
 
-export function useCommissionSummary(slug: string, businessId: string, year: number) {
+/** Commission received in one fiscal year, July to June (`commission-summary?fiscalYear=`). */
+export function useCommissionSummary(slug: string, businessId: string, fiscalYear: number) {
   return useQuery({
-    queryKey: dealershipKeys.list(businessId, 'commissionSummary', { year }),
+    queryKey: dealershipKeys.list(businessId, 'commissionSummary', { fiscalYear }),
     queryFn: ({ signal }) =>
-      apiFetch<CommissionSummary>(summaryBase(slug), { query: { year }, signal }),
+      apiFetch<CommissionSummary>(summaryBase(slug), { query: { fiscalYear }, signal }),
     staleTime: 2 * 60_000,
     placeholderData: keepPreviousData,
   });

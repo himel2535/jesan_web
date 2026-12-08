@@ -9,6 +9,7 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { collectionsReportResponse } from '../reports/fixtures';
 import {
@@ -212,8 +213,8 @@ describe('<CollectionsList>', () => {
     expect(container).not.toHaveTextContent('৳12,500.00');
   });
 
-  it('shows the three KPI cards with totals from the collections report (report.view)', async () => {
-    mockApi({
+  it('shows the four KPI cards with totals from the collections report (report.view)', async () => {
+    const api = mockApi({
       ...routes,
       [`GET ${B}/collections`]: () => json(200, page([collection()])),
       [`GET ${B}/reports/collections`]: () =>
@@ -224,7 +225,13 @@ describe('<CollectionsList>', () => {
     expect(await screen.findByText('Total Collection Amount')).toBeInTheDocument();
     expect(screen.getByText("Today's Collection")).toBeInTheDocument();
     expect(screen.getByText("This Month's Collection")).toBeInTheDocument();
-    expect(screen.getAllByText('৳11,500.00')).toHaveLength(3);
+    expect(screen.getByText("This FY's Collection")).toBeInTheDocument();
+    expect(screen.getAllByText('৳11,500.00')).toHaveLength(4);
+    // The fiscal-year card asks for 1 July of the current fiscal year to today.
+    const fy = currentFiscalYearRange();
+    expect(
+      api.calls.filter((c) => c.path === `${B}/reports/collections`).map((c) => c.url),
+    ).toContainEqual(expect.stringContaining(`from=${fy.from}&to=${fy.to}`));
   });
 
   it('hides the KPI cards without report.view; the list itself still works', async () => {

@@ -17,7 +17,8 @@ import { useFormat } from '@/core/i18n/use-format';
 import { useDefaultUnit } from '../commission/shared';
 import { useDashboardKpis } from './api';
 import type { KpiWindow } from './types';
-import { dayPeriods, fiscalYearRange, monthYearPeriods, type DaySelection } from './periods';
+import { currentFiscalYearRange } from '../fiscal-period';
+import { dayPeriods, monthYearPeriods, type DaySelection } from './periods';
 import { KpiTile, type TileHue } from './kpi-tile';
 import { PeriodPills } from './period-pills';
 import { MonthFilter, useMonthFilter } from './month-filter';
@@ -111,7 +112,7 @@ function MetricCard({
     scope === 'month'
       ? monthYearPeriods(today, month.selection)
       : scope === 'fiscal'
-        ? { current: fiscalYearRange(today) }
+        ? { current: currentFiscalYearRange(today) }
         : dayPeriods(today, day);
   // One request for all four figures. Cards with the same window share it.
   const kpis = useDashboardKpis(slug, businessId, periods.current);

@@ -11,6 +11,7 @@ import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { inputClass } from '@/core/ui/text-field';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { useCustomers, useUnits } from '../master-data/api';
 import type { Customer } from '../master-data/types';
 import type { DocumentStatus, OrderDeliveryStatus, ProductRef } from './types';
@@ -31,6 +32,8 @@ export interface SalesSummaryRanges {
   total: { from: string; to: string };
   today: { from: string; to: string };
   thisMonth: { from: string; to: string };
+  /** 1 July of the current fiscal year to today. */
+  thisFiscalYear: { from: string; to: string };
 }
 
 /** The date windows the sales KPI cards need, anchored on the business's "today" (Dhaka time). */
@@ -43,6 +46,7 @@ export function useSalesSummaryRanges(): SalesSummaryRanges {
       total: { from: LIFETIME_FROM, to: today },
       today: { from: today, to: today },
       thisMonth: { from: isoOf(y, m - 1, 1), to: today },
+      thisFiscalYear: currentFiscalYearRange(today),
     };
   }, [today]);
 }

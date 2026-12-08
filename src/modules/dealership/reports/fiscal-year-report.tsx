@@ -12,12 +12,7 @@ import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
-import {
-  fiscalYearLabel,
-  fiscalYearOf,
-  fiscalYearOptions,
-  monthLabel,
-} from '../opening-balances/fiscal-period';
+import { fiscalYearLabel, fiscalYearOf, fiscalYearOptions, monthLabel } from '../fiscal-period';
 import { useFiscalYearReport } from './api';
 import { ListSkeleton } from './skeletons';
 import type { FiscalYearMonth, FiscalYearReportResponse } from './types';

@@ -6,7 +6,7 @@ import { useId } from 'react';
 import { businessToday } from '@/core/i18n/format';
 import { inputClass } from '@/core/ui/text-field';
 import { LoadError } from '../master-data/shared/states';
-import { currentFiscalYearRange } from '../opening-balances/fiscal-period';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { useAccountsSummary } from './api';
 import { LedgerTable } from './ledger-table';
 import { LIFETIME_FROM, dateParam, useSetFilters } from './shared';

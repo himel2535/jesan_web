@@ -12,7 +12,7 @@ import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { MoneyInput, ReasonInput, reasonError } from '../master-data/shared/fields';
 import { FormError } from '../master-data/shared/states';
 import { useCreateOpeningBalance, useUpdateOpeningBalance } from './api';
-import { fiscalMonths, fiscalYearLabel, fiscalYearOptions, monthLabel } from './fiscal-period';
+import { fiscalMonths, fiscalYearLabel, fiscalYearOptions, monthLabel } from '../fiscal-period';
 import type { OpeningBalance, OpeningBalanceInput, OpeningBalancePatch } from './types';
 
 /** Non-negative quantity, up to 3 decimals; "0" (the API default) is a valid value here. */

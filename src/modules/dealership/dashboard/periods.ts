@@ -1,3 +1,5 @@
+import { currentFiscalYearRange } from '../fiscal-period';
+
 /**
  * "All Time" starts here (the same date the other pages use). Defined here, not imported from a
  * `'use client'` page module, so these functions also run on the server when it prefetches.
@@ -89,22 +91,13 @@ export type MonthYearSelection =
   { kind: 'month'; year: number; month: number } | { kind: 'fiscal' } | { kind: 'lifetime' };
 
 /**
- * The fiscal year (July to June) `date` falls in, as a window from its 1st of July to `date`.
- * Nothing is compared with it. The API counts a typed Opening Balance month only when the window
- * holds the month's 1st, so starting on 1 July picks up the year's typed months.
- */
-export function fiscalYearRange(date: string): DayRange {
-  const { y, m } = parts(date);
-  return { from: `${m >= 7 ? y : y - 1}-07-01`, to: date };
-}
-
-/**
  * Windows for a chosen calendar month. The current month is month-to-date compared with the same
  * days last month; any past month is the whole month compared with the whole month before it.
  */
 export function monthYearPeriods(today: string, selection: MonthYearSelection): PeriodPair {
   if (selection.kind === 'lifetime') return monthPeriods(today, 'lifetime');
-  if (selection.kind === 'fiscal') return { current: fiscalYearRange(today), previous: null };
+  if (selection.kind === 'fiscal')
+    return { current: currentFiscalYearRange(today), previous: null };
   const key = monthKey(selection.year, selection.month);
   if (key === monthKeyOf(today)) return monthPeriods(today, 'thisMonth');
   const from = `${key}-01`;

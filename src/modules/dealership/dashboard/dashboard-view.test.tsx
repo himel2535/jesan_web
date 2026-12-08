@@ -6,6 +6,7 @@ import type { Me } from '@/core/auth/types';
 import { MANAGER_PERMISSIONS, business, managerMe, ownerMe } from '../../../../test/fixtures/me';
 import { json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { expectNoA11yViolations } from '../../../../test/utils';
+import { fiscalMonthKeys } from '../fiscal-period';
 import { BID } from '../reports/fixtures';
 import { DashboardView } from './dashboard-view';
 
@@ -20,7 +21,10 @@ const TODAY = businessToday();
 const MONTH_START = `${TODAY.slice(0, 8)}01`;
 // The fiscal year runs July to June, so July onwards starts this calendar year, else the last one.
 const FY_START = `${Number(TODAY.slice(0, 4)) - (Number(TODAY.slice(5, 7)) >= 7 ? 0 : 1)}-07-01`;
-const YEAR = TODAY.slice(0, 4);
+const FISCAL_YEAR = Number(FY_START.slice(0, 4));
+/** The fiscal year a series request asked for (`?fiscalYear=`), July to June. */
+const askedFiscalYear = (url: string) =>
+  Number(new URL(url, 'http://test').searchParams.get('fiscalYear'));
 
 const meWith = (base: Me, permissions: string[]): Me => ({
   ...base,
@@ -97,11 +101,11 @@ const routes = ({ withProfit = true }: { withProfit?: boolean } = {}) => ({
       unassigned: bucket,
       availableCashAndBank: '350000.00',
     }),
-  [`GET ${B}/dashboard/monthly-series`]: () =>
+  [`GET ${B}/dashboard/monthly-series`]: ({ url }: { url: string }) =>
     json(200, {
-      year: Number(YEAR),
-      months: Array.from({ length: 12 }, (_, i) => ({
-        month: `${YEAR}-${String(i + 1).padStart(2, '0')}`,
+      fiscalYear: askedFiscalYear(url),
+      months: fiscalMonthKeys(askedFiscalYear(url)).map((month) => ({
+        month,
         collection: '325750.00',
         sales: '485200.00',
         salesQuantity: '1250.000',
@@ -109,11 +113,11 @@ const routes = ({ withProfit = true }: { withProfit?: boolean } = {}) => ({
         purchaseAmount: '310000.00',
       })),
     }),
-  [`GET ${B}/dashboard/commission-series`]: () =>
+  [`GET ${B}/dashboard/commission-series`]: ({ url }: { url: string }) =>
     json(200, {
-      year: Number(YEAR),
-      months: Array.from({ length: 12 }, (_, i) => ({
-        month: `${YEAR}-${String(i + 1).padStart(2, '0')}`,
+      fiscalYear: askedFiscalYear(url),
+      months: fiscalMonthKeys(askedFiscalYear(url)).map((month) => ({
+        month,
         received: '125000.00',
       })),
       yearReceived: '1250000.00',
@@ -282,6 +286,35 @@ describe('<DashboardView>', () => {
     const panel = heading.closest('section') as HTMLElement;
     const legend = within(panel).getByRole('list');
     expect(within(legend).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('asks for this fiscal year and the one before, and labels the yearly figures by fiscal year', async () => {
+    const { calls } = mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const user = userEvent.setup();
+    const keyInfo = (await screen.findByRole('heading', { name: 'Key Information' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(await within(keyInfo).findByText('(This FY)')).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Commission Overview' });
+    await waitFor(() => {
+      const series = calls.filter((c) => c.path.endsWith('-series')).map((c) => c.url);
+      for (const path of ['monthly-series', 'commission-series']) {
+        for (const fy of [FISCAL_YEAR, FISCAL_YEAR - 1]) {
+          expect(series).toContain(`/api/v1${B}/dashboard/${path}?fiscalYear=${fy}`);
+        }
+      }
+      // Never the calendar year: a fiscal year is July to June.
+      expect(series.some((url) => url.includes('year=') && !url.includes('fiscalYear='))).toBe(
+        false,
+      );
+    });
+    const chart = (
+      await screen.findByRole('heading', { name: 'Sales & Collection Overview' })
+    ).closest('section') as HTMLElement;
+    await user.click(within(chart).getByRole('combobox'));
+    expect(await screen.findByRole('option', { name: 'This FY (Jul – Jun)' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /this year/i })).toBeNull();
   });
 
   it('filters the panels with the same pastel dropdowns as the KPI cards', async () => {

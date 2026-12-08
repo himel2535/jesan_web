@@ -136,21 +136,22 @@ export function useExpenses(
 }
 
 /**
- * The four KPI cards on the Expenses page. Each window reuses `GET reports/expenses` (the only
+ * The KPI cards on the Expenses page. Each window reuses `GET reports/expenses` (the only
  * endpoint with a real amount total — the plain `GET expenses` list only has a row count), so it
- * needs `report.view`, not `expense.view`: a user without it gets a 403 on all four, and the page
+ * needs `report.view`, not `expense.view`: a user without it gets a 403 on all of them, and the page
  * hides the cards rather than erroring (see `ExpensesSummaryCards`).
  */
 export function useExpensesSummary(slug: string, businessId: string, ranges: ExpenseSummaryRanges) {
-  const [total, today, thisMonth, previousMonth] = useQueries({
+  const [total, today, thisMonth, previousMonth, thisFiscalYear] = useQueries({
     queries: [
       expensesReportQuery(slug, businessId, { groupBy: 'category', ...ranges.total }),
       expensesReportQuery(slug, businessId, { groupBy: 'category', ...ranges.today }),
       expensesReportQuery(slug, businessId, { groupBy: 'category', ...ranges.thisMonth }),
       expensesReportQuery(slug, businessId, { groupBy: 'category', ...ranges.previousMonth }),
+      expensesReportQuery(slug, businessId, { groupBy: 'category', ...ranges.thisFiscalYear }),
     ],
   });
-  return { total, today, thisMonth, previousMonth };
+  return { total, today, thisMonth, previousMonth, thisFiscalYear };
 }
 
 export function useExpense(slug: string, businessId: string, id: string) {

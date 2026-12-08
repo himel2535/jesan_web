@@ -29,8 +29,9 @@ export interface MonthlySeriesRow {
   purchaseAmount?: string;
 }
 
+/** `GET dashboard/monthly-series?fiscalYear=`: months July to June, keys `YYYY-MM`. */
 export interface MonthlySeriesResponse {
-  year: number;
+  fiscalYear: number;
   months: MonthlySeriesRow[];
 }
 
@@ -39,8 +40,9 @@ export interface CommissionSeriesRow {
   received: string;
 }
 
+/** `GET dashboard/commission-series?fiscalYear=`; `yearReceived` is that fiscal year's total. */
 export interface CommissionSeriesResponse {
-  year: number;
+  fiscalYear: number;
   months: CommissionSeriesRow[];
   yearReceived: string;
   lifetimeReceived: string;

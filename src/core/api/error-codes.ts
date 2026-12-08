@@ -140,6 +140,7 @@ export const ERROR_CODES = [
   // Opening balances (§১৪-খ)
   'OPENING_BALANCE_NOT_FOUND',
   'OPENING_BALANCE_DUPLICATE',
+  'FISCAL_YEAR_NOT_ALLOWED',
   // Field-structure codes with a message of their own (examples in §14)
   'NAME_EN_REQUIRED',
   'NAME_BN_REQUIRED',

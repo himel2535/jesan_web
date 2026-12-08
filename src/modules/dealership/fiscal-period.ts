@@ -66,3 +66,21 @@ export function currentFiscalYearRange(today: string = businessToday()): {
 } {
   return { from: `${fiscalYearOf(today)}-07-01`, to: today };
 }
+
+/** The twelve `YYYY-MM` month keys of a fiscal year, July first and June last. */
+export function fiscalMonthKeys(fiscalYear: number): string[] {
+  return fiscalMonths().map(
+    (month) =>
+      `${String(calendarYearOfMonth(fiscalYear, month))}-${String(month).padStart(2, '0')}`,
+  );
+}
+
+/** "2026–27" / "২০২৬–২৭": a short fiscal-year name for dropdowns and pills. */
+export function fiscalYearShortLabel(fiscalYear: number, locale: Locale): string {
+  const start = formatNumber(fiscalYear, locale, { useGrouping: false });
+  const end = formatNumber((fiscalYear + 1) % 100, locale, {
+    minimumIntegerDigits: 2,
+    useGrouping: false,
+  });
+  return `${start}–${end}`;
+}

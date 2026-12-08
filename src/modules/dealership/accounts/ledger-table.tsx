@@ -11,7 +11,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { LoadError } from '../master-data/shared/states';
 import { Money } from '../master-data/shared/display';
-import { currentFiscalYearRange } from '../opening-balances/fiscal-period';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { useAccountsLedger } from './api';
 import { useBusinessDay, useMethodLabel, useSetFilters, dateParam } from './shared';
 import { LEDGER_ENTRY_TYPES, type LedgerFilters } from './types';

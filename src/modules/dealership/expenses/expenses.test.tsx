@@ -9,6 +9,7 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { expensesReportResponse } from '../reports/fixtures';
 import { B, BID, categoryRef, expense, expenseCategory, page } from './fixtures';
@@ -147,8 +148,8 @@ describe('<ExpensesList>', () => {
     expect(screen.queryByRole('link', { name: 'Manage expense types' })).not.toBeInTheDocument();
   });
 
-  it('shows the four KPI cards with totals from the expenses report (report.view)', async () => {
-    mockApi({
+  it('shows the five KPI cards with totals from the expenses report (report.view)', async () => {
+    const api = mockApi({
       ...routes,
       [`GET ${B}/expenses`]: () => json(200, page([expense()])),
       [`GET ${B}/reports/expenses`]: () =>
@@ -160,7 +161,13 @@ describe('<ExpensesList>', () => {
     expect(screen.getByText("Today's Expenses")).toBeInTheDocument();
     expect(screen.getByText("This Month's Expenses")).toBeInTheDocument();
     expect(screen.getByText("Previous Month's Expenses")).toBeInTheDocument();
-    expect(screen.getAllByText('৳19,200.00')).toHaveLength(4);
+    expect(screen.getByText("This FY's Expenses")).toBeInTheDocument();
+    expect(screen.getAllByText('৳19,200.00')).toHaveLength(5);
+    // The fiscal-year card asks for 1 July of the current fiscal year to today.
+    const fy = currentFiscalYearRange();
+    expect(
+      api.calls.filter((c) => c.path === `${B}/reports/expenses`).map((c) => c.url),
+    ).toContainEqual(expect.stringContaining(`from=${fy.from}&to=${fy.to}`));
   });
 
   it('hides the KPI cards without report.view; the list itself still works', async () => {

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { managerMe, ownerMe } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { expectNoA11yViolations } from '../../../../test/utils';
+import { businessToday } from '@/core/i18n/format';
+import { fiscalMonths, fiscalYearOf } from '../fiscal-period';
 import { CommissionView } from './commission-view';
 import { EntryForm } from './entry-form';
 import type { CommissionEntry, CommissionSummary } from './types';
@@ -44,14 +46,14 @@ const entry = (o: Partial<CommissionEntry> = {}): CommissionEntry => ({
 });
 
 const summary = (o: Partial<CommissionSummary> = {}): CommissionSummary => ({
-  year: 2026,
+  fiscalYear: 2026,
   totalReceived: '2100000.00',
   entryCount: 8,
   ...o,
 });
 
 const series = (months: { month: string; received: string }[] = []) => ({
-  year: 2026,
+  fiscalYear: 2026,
   months,
   yearReceived: '2100000.00',
   lifetimeReceived: '2100000.00',
@@ -84,45 +86,82 @@ describe('<CommissionView>', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows a yearly and a monthly card; the month dropdown reads that month from the series', async () => {
-    nav.search = 'year=2025&month=3';
+  it('shows a fiscal-year and a monthly card; the month dropdown reads that month from the series', async () => {
+    nav.search = 'fiscalYear=2025&month=3';
     const { calls } = mockApi({
       [`GET ${B}/commission-entries`]: () => json(200, page([entry()])),
-      [`GET ${B}/commission-summary`]: () => json(200, summary({ year: 2025 })),
+      [`GET ${B}/commission-summary`]: () => json(200, summary({ fiscalYear: 2025 })),
       [`GET ${B}/dashboard/commission-series`]: () =>
-        json(200, series([{ month: '2025-03', received: '350000.00' }])),
+        // Fiscal 2025 runs July 2025 - June 2026, so its March is March 2026.
+        json(200, series([{ month: '2026-03', received: '350000.00' }])),
     });
     const { container } = renderInBusiness(
       <CommissionView slug="example-cement" businessId={BID} />,
       { me: ownerMe },
     );
-    expect(await screen.findByText('Total Yearly Commission')).toBeInTheDocument();
+    expect(await screen.findByText('Total FY Commission')).toBeInTheDocument();
     expect(screen.getByText('Total Monthly Commission')).toBeInTheDocument();
     expect(await screen.findByText('৳3,50,000.00')).toBeInTheDocument();
-    expect(screen.getByLabelText('Choose year')).toHaveValue('2025');
+    expect(screen.getByText('March 2026')).toBeInTheDocument();
+    expect(screen.getByLabelText('Choose fiscal year')).toHaveValue('2025');
     expect(screen.getByLabelText('Choose month')).toHaveValue('3');
-    expect(calls.find((c) => c.path === `${B}/dashboard/commission-series`)!.url).toContain(
-      'year=2025',
-    );
+    expect(
+      within(screen.getByLabelText('Choose fiscal year')).getByRole('option', { name: '2025–26' }),
+    ).toBeInTheDocument();
+    // Months run July to June.
+    const months = within(screen.getByLabelText('Choose month'))
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value);
+    expect(months).toEqual(['7', '8', '9', '10', '11', '12', '1', '2', '3', '4', '5', '6']);
+    for (const path of ['dashboard/commission-series', 'commission-summary']) {
+      expect(calls.find((c) => c.path === `${B}/${path}`)!.url).toContain('fiscalYear=2025');
+    }
     await expectNoA11yViolations(container);
   });
 
-  it('a month with no entries shows zero; choosing a month or year updates the URL', async () => {
-    nav.search = 'year=2025&month=3';
+  it('a month with no entries shows zero; choosing a month or fiscal year updates the URL', async () => {
+    nav.search = 'fiscalYear=2025&month=3';
     mockApi({
       [`GET ${B}/commission-entries`]: () => json(200, page([entry()])),
-      [`GET ${B}/commission-summary`]: () => json(200, summary({ year: 2025 })),
+      [`GET ${B}/commission-summary`]: () => json(200, summary({ fiscalYear: 2025 })),
       [`GET ${B}/dashboard/commission-series`]: () => json(200, series()),
     });
     renderInBusiness(<CommissionView slug="example-cement" businessId={BID} />, { me: ownerMe });
     expect(await screen.findByText('৳0.00')).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText('Choose month'), '5');
-    expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/commission?year=2025&month=5', {
-      scroll: false,
+    expect(nav.replace).toHaveBeenLastCalledWith(
+      '/b/example-cement/commission?fiscalYear=2025&month=5',
+      { scroll: false },
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Choose fiscal year'), '2024');
+    expect(nav.replace).toHaveBeenLastCalledWith(
+      '/b/example-cement/commission?fiscalYear=2024&month=3',
+      { scroll: false },
+    );
+  });
+
+  it('opens on this fiscal year and this month; months not started yet cannot be chosen', async () => {
+    nav.search = 'year=2023';
+    const { calls } = mockApi({
+      [`GET ${B}/commission-entries`]: () => json(200, page([entry()])),
+      [`GET ${B}/commission-summary`]: () => json(200, summary()),
+      [`GET ${B}/dashboard/commission-series`]: () => json(200, series()),
     });
-    await userEvent.selectOptions(screen.getByLabelText('Choose year'), '2024');
-    expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/commission?year=2024&month=3', {
-      scroll: false,
+    renderInBusiness(<CommissionView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const today = businessToday();
+    const fy = fiscalYearOf(today);
+    const month = Number(today.slice(5, 7));
+    expect(await screen.findByLabelText('Choose fiscal year')).toHaveValue(String(fy));
+    expect(screen.getByLabelText('Choose month')).toHaveValue(String(month));
+    // An old calendar `?year=` is not sent: the cards ask for the fiscal year.
+    expect(calls.find((c) => c.path === `${B}/commission-summary`)!.url).toContain(
+      `fiscalYear=${String(fy)}`,
+    );
+    const options = within(screen.getByLabelText('Choose month')).getAllByRole('option');
+    const order = fiscalMonths();
+    const position = order.indexOf(month);
+    options.forEach((option, index) => {
+      expect((option as HTMLOptionElement).disabled).toBe(index > position);
     });
   });
 

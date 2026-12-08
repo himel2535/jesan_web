@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   calendarYearOfMonth,
   currentFiscalYearRange,
+  fiscalMonthKeys,
   fiscalMonths,
   fiscalYearLabel,
   fiscalYearOf,
   fiscalYearOptions,
+  fiscalYearShortLabel,
   monthLabel,
 } from './fiscal-period';
 
@@ -87,5 +89,32 @@ describe('currentFiscalYearRange', () => {
 
   it('starts a new window on 1 July itself', () => {
     expect(currentFiscalYearRange('2027-07-01')).toEqual({ from: '2027-07-01', to: '2027-07-01' });
+  });
+});
+
+describe('fiscalMonthKeys', () => {
+  it('lists July to June, with January to June in the next calendar year', () => {
+    expect(fiscalMonthKeys(2026)).toEqual([
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+      '2026-12',
+      '2027-01',
+      '2027-02',
+      '2027-03',
+      '2027-04',
+      '2027-05',
+      '2027-06',
+    ]);
+  });
+});
+
+describe('fiscalYearShortLabel', () => {
+  it('names a fiscal year by its two calendar years', () => {
+    expect(fiscalYearShortLabel(2026, 'en')).toBe('2026–27');
+    expect(fiscalYearShortLabel(2026, 'bn')).toBe('২০২৬–২৭');
+    expect(fiscalYearShortLabel(2099, 'en')).toBe('2099–00');
   });
 });

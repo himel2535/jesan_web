@@ -13,7 +13,8 @@ import { useSalesReport } from './api';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { ListSkeleton } from './skeletons';
-import { dateParam, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { ReportRangeFilter, useReportRange } from './report-range';
 import { SALES_GROUP_BY, type SalesGroupBy } from './types';
 
 /** Active deliveries, grouped by date/customer/product/category (`report.view`). */
@@ -24,10 +25,11 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
   const day = useBusinessDay();
   const setFilters = useSetFilters();
   const params = useSearchParams();
+  const range = useReportRange();
   const filters = {
     groupBy: groupByParam(params, 'groupBy', SALES_GROUP_BY, 'date' as SalesGroupBy),
-    from: dateParam(params, 'from'),
-    to: dateParam(params, 'to'),
+    from: range.from,
+    to: range.to,
     page: parsePageParam(params.get('page')),
   };
   const query = useSalesReport(slug, businessId, filters);
@@ -62,28 +64,7 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
             ))}
           </select>
         </div>
-        <div>
-          {label(`${id}-from`, t('common.from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, t('common.to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
+        <ReportRangeFilter state={range} />
       </div>
 
       {data.items.length === 0 ? (

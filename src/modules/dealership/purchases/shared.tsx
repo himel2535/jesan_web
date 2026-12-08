@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { businessToday } from '@/core/i18n/format';
+import { currentFiscalYearRange } from '../fiscal-period';
 
 /** A date well before any real business can have data; "total" uses it as the lifetime window. */
 const LIFETIME_FROM = '2000-01-01';
@@ -14,7 +15,8 @@ export interface PurchaseSummaryRanges {
   total: { from: string; to: string };
   today: { from: string; to: string };
   thisMonth: { from: string; to: string };
-  thisYear: { from: string; to: string };
+  /** 1 July of the current fiscal year to today. */
+  thisFiscalYear: { from: string; to: string };
 }
 
 /**
@@ -30,7 +32,7 @@ export function usePurchaseSummaryRanges(): PurchaseSummaryRanges {
       total: { from: LIFETIME_FROM, to: today },
       today: { from: today, to: today },
       thisMonth: { from: isoOf(y, m - 1, 1), to: today },
-      thisYear: { from: isoOf(y, 0, 1), to: today },
+      thisFiscalYear: currentFiscalYearRange(today),
     };
   }, [today]);
 }

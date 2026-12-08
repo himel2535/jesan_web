@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { businessToday } from '@/core/i18n/format';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -26,11 +27,13 @@ export interface ExpenseSummaryRanges {
   today: { from: string; to: string };
   thisMonth: { from: string; to: string };
   previousMonth: { from: string; to: string };
+  /** 1 July of the current fiscal year to today. */
+  thisFiscalYear: { from: string; to: string };
 }
 
 /**
- * The four fixed date windows the Expenses KPI cards need, anchored on the business's "today"
- * (Dhaka time). Memoized so the four report queries below don't re-fire every render.
+ * The fixed date windows the Expenses KPI cards need, anchored on the business's "today"
+ * (Dhaka time). Memoized so the report queries below don't re-fire every render.
  */
 export function useExpenseSummaryRanges(): ExpenseSummaryRanges {
   const today = useBusinessTodayIso();
@@ -42,6 +45,7 @@ export function useExpenseSummaryRanges(): ExpenseSummaryRanges {
       today: { from: today, to: today },
       thisMonth: { from: isoOf(y, m - 1, 1), to: today },
       previousMonth: { from: isoOf(y, m - 2, 1), to: isoOf(y, m - 1, 0) },
+      thisFiscalYear: currentFiscalYearRange(today),
     };
   }, [today]);
 }

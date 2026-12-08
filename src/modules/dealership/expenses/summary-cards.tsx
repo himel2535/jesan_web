@@ -15,8 +15,8 @@ function isForbidden(error: unknown) {
 
 export function ExpensesSummaryCardsSkeleton() {
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
-      {Array.from({ length: 4 }, (_, i) => (
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {Array.from({ length: 5 }, (_, i) => (
         <SummaryTile
           key={i}
           hue="blue"
@@ -40,8 +40,12 @@ export function ExpensesSummaryCards({
   ranges: ExpenseSummaryRanges;
 }) {
   const t = useTranslations('dealership.expenses.summary');
-  const { total, today, thisMonth, previousMonth } = useExpensesSummary(slug, businessId, ranges);
-  const queries = [total, today, thisMonth, previousMonth];
+  const { total, today, thisMonth, previousMonth, thisFiscalYear } = useExpensesSummary(
+    slug,
+    businessId,
+    ranges,
+  );
+  const queries = [total, today, thisMonth, previousMonth, thisFiscalYear];
   const firstError = queries.find((q) => q.error)?.error;
 
   if (isForbidden(firstError)) {
@@ -56,12 +60,18 @@ export function ExpensesSummaryCards({
     };
     return <LoadError error={firstError} onRetry={retry} />;
   }
-  if (!total.data || !today.data || !thisMonth.data || !previousMonth.data) {
+  if (
+    !total.data ||
+    !today.data ||
+    !thisMonth.data ||
+    !previousMonth.data ||
+    !thisFiscalYear.data
+  ) {
     return null;
   }
 
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       <SummaryTile
         hue="blue"
         icon={<Receipt aria-hidden className="size-3.5" />}
@@ -85,6 +95,12 @@ export function ExpensesSummaryCards({
         icon={<Receipt aria-hidden className="size-3.5" />}
         label={t('previousMonth')}
         value={<Money value={previousMonth.data.totalAmount} />}
+      />
+      <SummaryTile
+        hue="blue"
+        icon={<Receipt aria-hidden className="size-3.5" />}
+        label={t('thisFiscalYear')}
+        value={<Money value={thisFiscalYear.data.totalAmount} />}
       />
     </SummaryTileGrid>
   );

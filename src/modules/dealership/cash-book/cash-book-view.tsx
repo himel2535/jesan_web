@@ -22,7 +22,7 @@ import {
   useSetFilters,
 } from '../expenses/shared';
 import { ListSkeleton } from '../expenses/skeletons';
-import { currentFiscalYearRange } from '../opening-balances/fiscal-period';
+import { currentFiscalYearRange } from '../fiscal-period';
 
 /**
  * The daily cash book (`cashbook.view`): opening/closing balance, totals by method, and one row

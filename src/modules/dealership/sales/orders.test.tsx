@@ -10,6 +10,7 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { salesReportResponse } from '../reports/fixtures';
 import {
@@ -111,8 +112,8 @@ describe('<OrdersList>', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('manager: all seven KPI cards, from three independent report/order/delivery calls', async () => {
-    mockApi({
+  it('manager: all ten KPI cards, from three independent report/order/delivery calls', async () => {
+    const api = mockApi({
       ...routes(WHOLE_UNIT),
       [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
     });
@@ -127,6 +128,16 @@ describe('<OrdersList>', () => {
     expect(tile("This Month's Orders").getByText('1')).toBeInTheDocument();
     expect(tile('Total Deliveries').getByText('0')).toBeInTheDocument();
     expect(tile("This Month's Deliveries").getByText('0')).toBeInTheDocument();
+    expect(tile("This FY's Sales").getByText('৳1,20,000.00')).toBeInTheDocument();
+    expect(tile("This FY's Orders").getByText('1')).toBeInTheDocument();
+    expect(tile("This FY's Deliveries").getByText('0')).toBeInTheDocument();
+    // Each fiscal-year card asks its own endpoint for 1 July of this fiscal year to today.
+    const fy = currentFiscalYearRange();
+    for (const endpoint of ['reports/sales', 'orders', 'deliveries']) {
+      expect(
+        api.calls.filter((c) => c.path === `${B}/${endpoint}`).map((c) => c.url),
+      ).toContainEqual(expect.stringContaining(`from=${fy.from}`));
+    }
   });
 
   it('salesman: order-count cards only; sales-amount and delivery-count cards hide on their own 403', async () => {
