@@ -32,20 +32,22 @@ export function formatNumber(
   return new Intl.NumberFormat(intlTag[locale], options).format(toIntlInput(value));
 }
 
-/** ৳ in front, two decimals, lakh/crore grouping: ৳১২,৩৪,৫৬৭.৫০ / ৳12,34,567.50 */
+/**
+ * ৳ in front, whole Taka (owner, 2026-12-08: no paisa anywhere), lakh/crore grouping:
+ * ৳১২,৩৪,৫৬৮ / ৳12,34,568. The API still sends two decimals, and records saved before whole Taka
+ * may carry paisa: Intl rounds the exact string half up (away from zero), never through a float.
+ */
 export function formatMoney(value: NumericInput, locale: Locale): string {
   const digits = formatNumber(absolute(value), locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   });
-  return `${isNegative(value) ? '-' : ''}${TAKA}${digits}`;
+  // "-0.40" rounds to nothing: no minus sign in front of a zero.
+  const zero = /^[0০]+$/.test(digits);
+  return `${isNegative(value) && !zero ? '-' : ''}${TAKA}${digits}`;
 }
 
-/**
- * A headline amount with no paisa: ৳ 3,25,750. For dashboard figures, where
- * two decimal places on every tile is noise. Everything that has to balance to
- * the paisa keeps using `formatMoney`.
- */
+/** A dashboard headline amount: ৳ 3,25,750 (whole Taka, with a space after the sign). */
 export function formatMoneyRounded(value: NumericInput, locale: Locale): string {
   const digits = formatNumber(absolute(value), locale, {
     minimumFractionDigits: 0,

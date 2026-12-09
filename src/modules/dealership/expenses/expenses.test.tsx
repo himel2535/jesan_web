@@ -76,7 +76,7 @@ describe('<ExpenseForm>', () => {
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value),
     ).toEqual(['cash', 'bkash', 'bank']);
-    await userEvent.type(screen.getByLabelText('Amount'), '5000.50');
+    await userEvent.type(screen.getByLabelText('Amount'), '5000');
     await userEvent.selectOptions(method, 'bank');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
     const posts = calls.filter((c) => c.method === 'POST');
@@ -84,7 +84,7 @@ describe('<ExpenseForm>', () => {
     expect(posts[0]!.body).toEqual({
       categoryId: 'ec1',
       method: 'bank',
-      amount: '5000.50',
+      amount: '5000',
       expenseDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
     expect(posts[0]!.headers.get('Idempotency-Key')).toMatch(/^[\w-]{8,64}$/);
@@ -99,7 +99,7 @@ describe('<ExpenseForm>', () => {
     await userEvent.type(amount, '0');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(
-      await screen.findByText('Enter an amount above zero, like 570 or 570.50.'),
+      await screen.findByText('Enter a whole Taka amount above zero, like 570 (no paisa).'),
     ).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
     expect(amount).toHaveValue('0');
@@ -130,7 +130,7 @@ describe('<ExpensesList>', () => {
     renderInBusiness(<ExpensesList slug="example-cement" businessId={BID} />, { me: managerP });
     const row = (await screen.findByRole('rowheader', { name: 'EXP-0001' })).closest('tr')!;
     expect(row).toHaveTextContent('Cash');
-    expect(row).toHaveTextContent('৳5,000.00');
+    expect(row).toHaveTextContent('৳5,000');
     expect(row).toHaveTextContent(categoryRef.nameEn);
     await userEvent.selectOptions(screen.getByLabelText('Method'), 'bank');
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/expenses?method=bank', {
@@ -162,7 +162,7 @@ describe('<ExpensesList>', () => {
     expect(screen.getByText("This Month's Expenses")).toBeInTheDocument();
     expect(screen.getByText("Previous Month's Expenses")).toBeInTheDocument();
     expect(screen.getByText("This FY's Expenses")).toBeInTheDocument();
-    expect(screen.getAllByText('৳19,200.00')).toHaveLength(5);
+    expect(screen.getAllByText('৳19,200')).toHaveLength(5);
     // The fiscal-year card asks for 1 July of the current fiscal year to today.
     const fy = currentFiscalYearRange();
     expect(

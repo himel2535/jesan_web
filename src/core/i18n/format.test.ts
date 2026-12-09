@@ -13,19 +13,27 @@ describe('formatNumber', () => {
 });
 
 describe('formatMoney', () => {
-  it('puts ৳ first with two decimals', () => {
-    expect(formatMoney(1234567.5, 'bn')).toBe('৳১২,৩৪,৫৬৭.৫০');
-    expect(formatMoney(1234567.5, 'en')).toBe('৳12,34,567.50');
-    expect(formatMoney(0, 'en')).toBe('৳0.00');
+  it('puts ৳ first, whole Taka only (no paisa), rounded half up', () => {
+    expect(formatMoney(1234567.5, 'bn')).toBe('৳১২,৩৪,৫৬৮');
+    expect(formatMoney(1234567.5, 'en')).toBe('৳12,34,568');
+    expect(formatMoney(0, 'en')).toBe('৳0');
+    expect(formatMoney('570.00', 'en')).toBe('৳570');
+    expect(formatMoney('570.49', 'en')).toBe('৳570');
+    expect(formatMoney('570.50', 'bn')).toBe('৳৫৭১');
+  });
+
+  it('never shows a minus in front of zero', () => {
+    expect(formatMoney('-0.40', 'en')).toBe('৳0');
+    expect(formatMoney('-0.40', 'bn')).toBe('৳০');
   });
 
   it('keeps the minus sign before ৳', () => {
-    expect(formatMoney(-570, 'en')).toBe('-৳570.00');
-    expect(formatMoney('-1500.5', 'bn')).toBe('-৳১,৫০০.৫০');
+    expect(formatMoney(-570, 'en')).toBe('-৳570');
+    expect(formatMoney('-1500.5', 'bn')).toBe('-৳১,৫০১');
   });
 
   it('formats Decimal strings from the API exactly (no float rounding)', () => {
-    expect(formatMoney('12345678901234567.89', 'en')).toBe('৳12,34,56,78,90,12,34,567.89');
+    expect(formatMoney('12345678901234567.89', 'en')).toBe('৳12,34,56,78,90,12,34,568');
   });
 });
 

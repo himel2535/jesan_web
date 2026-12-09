@@ -60,13 +60,13 @@ describe('detail page building blocks', () => {
   it('a figure links only when given an href, named by its link label', () => {
     renderWithIntl(
       <DetailStats>
-        <DetailStat icon={null} label="Current due" value="৳0.00" href="/l" linkLabel="Ledger" />
-        <DetailStat icon={null} label="Collected" value="৳5.00" />
+        <DetailStat icon={null} label="Current due" value="৳0" href="/l" linkLabel="Ledger" />
+        <DetailStat icon={null} label="Collected" value="৳5" />
       </DetailStats>,
     );
     expect(screen.getByRole('link', { name: 'Ledger' })).toHaveAttribute('href', '/l');
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByText('Collected').nextElementSibling).toHaveTextContent('৳5.00');
+    expect(screen.getByText('Collected').nextElementSibling).toHaveTextContent('৳5');
   });
 
   it('no figures → no row at all', () => {
@@ -102,7 +102,7 @@ describe('detail page building blocks', () => {
           moreItems={[{ key: 'a', label: 'Deactivate', onSelect: () => undefined }]}
         />
         <DetailStats>
-          <DetailStat icon={<svg />} label="Due" value="৳0.00" emphasis />
+          <DetailStat icon={<svg />} label="Due" value="৳0" emphasis />
         </DetailStats>
         <DetailSection title="Info" rows={[{ label: 'Phone', value: '017' }]} />
         <DetailMeta items={['Created: 8 Dec 2026', null, false]} />

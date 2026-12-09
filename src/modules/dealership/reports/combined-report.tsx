@@ -1,16 +1,46 @@
 'use client';
 
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Banknote,
+  CreditCard,
+  FileText,
+  Handshake,
+  HandCoins,
+  Landmark,
+  LayoutDashboard,
+  Package,
+  PiggyBank,
+  Receipt,
+  ShoppingBag,
+  ShoppingCart,
+  Smartphone,
+  Tag,
+  TrendingUp,
+  Vault,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
-import { Card } from '@/core/ui/card';
-import { cn } from '@/core/ui/cn';
 import { LoadError } from '../master-data/shared/states';
 import { useCombinedReport } from './api';
 import { useCombinedParts, type CombinedFigure, type CombinedSection } from './combined-parts';
 import { ReportPrintLink } from './print/sheet';
 import { ReportRangeFilter, useReportRange } from './report-range';
-import { ListSkeleton } from './skeletons';
 import type { CombinedReportResponse } from './types';
+import {
+  KpiCard,
+  KpiGrid,
+  ReportEmpty,
+  ReportLoading,
+  ReportPage,
+  ReportSection,
+  ReportTable,
+  ReportToolbar,
+  usePreviousLabel,
+  type ReportHue,
+} from './ui/report-ui';
 
 /**
  * Sales, purchases, collections, expenses and commission of one period side by side
@@ -23,152 +53,157 @@ export function CombinedReport({ slug, businessId }: { slug: string; businessId:
   const query = useCombinedReport(slug, businessId, { from: range.from, to: range.to });
 
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-fg-muted">{tc('description')}</p>
-      <div className="flex flex-wrap items-end gap-3">
+    <ReportPage
+      icon={LayoutDashboard}
+      hue="blue"
+      title={tc('title')}
+      subtitle={tc('description')}
+      actions={<ReportPrintLink />}
+    >
+      <ReportToolbar>
         <ReportRangeFilter state={range} />
-        <ReportPrintLink />
-      </div>
+        {query.data ? (
+          <p className="ml-auto self-center text-sm font-medium text-[var(--dash-fg-muted)]">
+            {tc(`detail.${query.data.detail}`)}
+          </p>
+        ) : null}
+      </ReportToolbar>
       {query.isPending ? (
-        <ListSkeleton />
+        <ReportLoading cards={5} />
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <div
-          className={cn('space-y-6', query.isPlaceholderData && 'opacity-60')}
+          className={query.isPlaceholderData ? 'space-y-5 opacity-60' : 'space-y-5'}
           aria-busy={query.isFetching}
         >
           <Body data={query.data} />
         </div>
       )}
-    </div>
+    </ReportPage>
   );
+}
+
+/** Each summary figure's colour and glyph. */
+const LOOK: Record<string, { hue: ReportHue; icon: LucideIcon }> = {
+  sales: { hue: 'blue', icon: ShoppingCart },
+  purchases: { hue: 'green', icon: ShoppingBag },
+  collections: { hue: 'purple', icon: HandCoins },
+  expenses: { hue: 'orange', icon: Receipt },
+  commission: { hue: 'aqua', icon: Handshake },
+  due: { hue: 'green', icon: Wallet },
+  cogs: { hue: 'indigo', icon: Package },
+  gross: { hue: 'green', icon: TrendingUp },
+  net: { hue: 'pink', icon: PiggyBank },
+  opening: { hue: 'indigo', icon: Landmark },
+  in: { hue: 'green', icon: ArrowDownToLine },
+  out: { hue: 'orange', icon: ArrowUpFromLine },
+  closing: { hue: 'blue', icon: Vault },
+};
+
+const METHOD_HUES: readonly ReportHue[] = ['purple', 'blue', 'aqua', 'pink', 'indigo', 'green'];
+
+/** A glyph for a payment method from its key (a business's own methods fall back to a card). */
+function methodIcon(key: string): LucideIcon {
+  const k = key.toLowerCase();
+  if (k.includes('cash')) return Banknote;
+  if (k.includes('bank')) return Landmark;
+  if (k.includes('cheque') || k.includes('check')) return FileText;
+  if (/(bkash|nagad|rocket|upay|mobile|mfs)/.test(k)) return Smartphone;
+  return CreditCard;
 }
 
 function Body({ data }: { data: CombinedReportResponse }) {
   const tc = useTranslations('dealership.reports.combined');
+  const t = useTranslations('dealership.reports');
   const parts = useCombinedParts(data);
+  const previous = usePreviousLabel()(data.previous);
+  const due = parts.figures.find((figure) => figure.key === 'due');
+  const main = parts.figures.filter((figure) => figure.key !== 'due');
+
+  const card = (figure: CombinedFigure, look = LOOK[figure.key] ?? LOOK.sales!) => (
+    <KpiCard
+      key={figure.key}
+      hue={look.hue}
+      icon={look.icon}
+      label={figure.label}
+      value={figure.value}
+      note={figure.note}
+      change={figure.change}
+      rising={figure.risingIsBad ? 'bad' : 'good'}
+      previous={previous}
+      trend={figure.trend}
+      negative={figure.negative}
+    />
+  );
 
   return (
     <>
-      <p className="text-sm font-medium text-fg">{tc(`detail.${data.detail}`)}</p>
-      <FigureGrid title={tc('sections.summary')} figures={parts.figures} />
-      {parts.profit ? (
-        <FigureGrid
-          title={tc('profit.title')}
-          figures={parts.profit}
-          note={parts.profitIncomplete ? tc('profit.incomplete') : undefined}
+      <ReportSection title={tc('sections.summary')}>
+        <KpiGrid>{main.map((figure) => card(figure))}</KpiGrid>
+      </ReportSection>
+      {due ? (
+        <KpiCard
+          hue="green"
+          icon={Wallet}
+          label={due.label}
+          value={due.value}
+          negative={due.negative}
+          tone="due"
         />
       ) : null}
-      {parts.cash ? <FigureGrid title={tc('cash.title')} figures={parts.cash} /> : null}
+      {parts.profit ? (
+        <ReportSection
+          title={tc('profit.title')}
+          note={parts.profitIncomplete ? tc('profit.incomplete') : undefined}
+        >
+          <KpiGrid>{parts.profit.map((figure) => card(figure))}</KpiGrid>
+        </ReportSection>
+      ) : null}
+      {parts.cash ? (
+        <ReportSection title={tc('cash.title')}>
+          <KpiGrid>{parts.cash.map((figure) => card(figure))}</KpiGrid>
+        </ReportSection>
+      ) : null}
       {parts.byMethod.length > 0 ? (
-        <FigureGrid title={tc('byMethod')} figures={parts.byMethod} />
+        <ReportSection title={tc('byMethod')}>
+          <KpiGrid>
+            {parts.byMethod.map((figure, index) =>
+              card(figure, {
+                hue: METHOD_HUES[index % METHOD_HUES.length]!,
+                icon: methodIcon(figure.key),
+              }),
+            )}
+          </KpiGrid>
+        </ReportSection>
       ) : null}
       {parts.byCategory.length > 0 ? (
-        <FigureGrid title={tc('byCategory')} figures={parts.byCategory} />
+        <ReportSection title={tc('byCategory')}>
+          <KpiGrid>
+            {parts.byCategory.map((figure) => card(figure, { hue: 'orange', icon: Tag }))}
+          </KpiGrid>
+        </ReportSection>
       ) : null}
       {parts.sections.map((section) => (
-        <ScreenSection key={section.key} section={section} />
+        <TableSection key={section.key} section={section} empty={t('print.empty')} />
       ))}
     </>
   );
 }
 
-function FigureGrid({
-  title,
-  figures,
-  note,
-}: {
-  title: string;
-  figures: readonly CombinedFigure[];
-  note?: string;
-}) {
-  const id = useId();
+function TableSection({ section, empty }: { section: CombinedSection<never>; empty: string }) {
   return (
-    <section aria-labelledby={id} className="space-y-2">
-      <h2 id={id} className="text-base font-semibold text-fg">
-        {title}
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {figures.map((figure) => (
-          <Card key={figure.key} className="p-4">
-            <p className="text-sm text-fg-muted">{figure.label}</p>
-            <p className="mt-1 text-xl font-semibold text-fg tabular-nums">{figure.value}</p>
-            {figure.note ? <p className="mt-1 text-xs text-fg-muted">{figure.note}</p> : null}
-          </Card>
-        ))}
-      </div>
-      {note ? <p className="text-sm text-warning">{note}</p> : null}
-    </section>
-  );
-}
-
-function ScreenSection({ section }: { section: CombinedSection<never> }) {
-  const t = useTranslations('dealership.reports');
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="space-y-2">
-      <h2 id={id} className="text-base font-semibold text-fg">
-        {section.title}
-      </h2>
+    <ReportSection title={section.title}>
       {section.rows.length === 0 ? (
-        <p className="rounded-card border border-border bg-surface px-4 py-6 text-center text-sm text-fg-muted">
-          {t('print.empty')}
-        </p>
+        <ReportEmpty message={empty} />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-fg-muted">
-              <tr>
-                {section.columns.map((column) => (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    className={cn(
-                      'px-4 py-3 font-medium whitespace-nowrap',
-                      column.align === 'right' && 'text-right',
-                    )}
-                  >
-                    {column.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {section.rows.map((row) => (
-                <tr key={section.rowKey(row)} className="border-b border-border last:border-0">
-                  {section.columns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={cn(
-                        'px-4 py-3',
-                        column.align === 'right' && 'text-right tabular-nums',
-                      )}
-                    >
-                      {column.cell(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-border font-semibold">
-                {section.columns.map((column, index) => (
-                  <td
-                    key={column.key}
-                    className={cn(
-                      'px-4 py-3',
-                      column.align === 'right' && 'text-right tabular-nums',
-                    )}
-                  >
-                    {section.footer[index]}
-                  </td>
-                ))}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+        <ReportTable
+          columns={section.columns.map((column, index) => ({ ...column, rowHeader: index === 0 }))}
+          rows={section.rows}
+          rowKey={section.rowKey}
+          footer={section.footer}
+        />
       )}
-    </section>
+    </ReportSection>
   );
 }

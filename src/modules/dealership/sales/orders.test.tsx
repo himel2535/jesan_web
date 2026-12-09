@@ -94,7 +94,7 @@ describe('<OrdersList>', () => {
     expect(row).toHaveTextContent('Sample Store One');
     expect(row).toHaveTextContent('100');
     expect(row).toHaveTextContent('60');
-    expect(row).toHaveTextContent('৳56,500.00');
+    expect(row).toHaveTextContent('৳56,500');
     expect(row).toHaveTextContent('Part delivered');
     expect(screen.getByRole('link', { name: 'New order' })).toHaveAttribute(
       'href',
@@ -121,14 +121,14 @@ describe('<OrdersList>', () => {
     await screen.findByRole('rowheader', { name: 'ORD-0001' });
     const tile = (label: string) =>
       within(screen.getByText(label).closest('[class*="rounded-card"]')!);
-    expect(tile("Today's Sales").getByText('৳1,20,000.00')).toBeInTheDocument();
-    expect(tile("This Month's Sales").getByText('৳1,20,000.00')).toBeInTheDocument();
-    expect(tile('Total Sales').getByText('৳1,20,000.00')).toBeInTheDocument();
+    expect(tile("Today's Sales").getByText('৳1,20,000')).toBeInTheDocument();
+    expect(tile("This Month's Sales").getByText('৳1,20,000')).toBeInTheDocument();
+    expect(tile('Total Sales').getByText('৳1,20,000')).toBeInTheDocument();
     expect(tile('Total Orders').getByText('1')).toBeInTheDocument();
     expect(tile("This Month's Orders").getByText('1')).toBeInTheDocument();
     expect(tile('Total Deliveries').getByText('0')).toBeInTheDocument();
     expect(tile("This Month's Deliveries").getByText('0')).toBeInTheDocument();
-    expect(tile("This FY's Sales").getByText('৳1,20,000.00')).toBeInTheDocument();
+    expect(tile("This FY's Sales").getByText('৳1,20,000')).toBeInTheDocument();
     expect(tile("This FY's Orders").getByText('1')).toBeInTheDocument();
     expect(tile("This FY's Deliveries").getByText('0')).toBeInTheDocument();
     // Each fiscal-year card asks its own endpoint for 1 July of this fiscal year to today.
@@ -229,7 +229,7 @@ describe.each([WHOLE_UNIT, DECIMAL_UNIT])('<OrderForm> with $nameEn', (unit) => 
     expect(qty).toHaveAttribute('inputmode', unit.decimals > 0 ? 'decimal' : 'numeric');
     await userEvent.type(screen.getByLabelText('Unit price'), '565');
     // Line total and order total are shown for checking only, computed on strings.
-    const expected = unit === WHOLE_UNIT ? '৳56,500.00' : '৳5,932.50';
+    const expected = unit === WHOLE_UNIT ? '৳56,500' : '৳5,933';
     expect(screen.getAllByText(expected).length).toBeGreaterThan(0);
     await userEvent.selectOptions(screen.getByLabelText('Urgency'), 'today');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
@@ -347,7 +347,7 @@ describe('<OrderDetail>', () => {
     expect(line).toHaveTextContent('100');
     expect(line).toHaveTextContent('40');
     expect(line).toHaveTextContent('60');
-    expect(line).toHaveTextContent('৳565.00');
+    expect(line).toHaveTextContent('৳565');
     expect(screen.getByRole('link', { name: 'DEL-0001' })).toHaveAttribute(
       'href',
       `${B}/deliveries/d1`,
@@ -356,10 +356,8 @@ describe('<OrderDetail>', () => {
       'href',
       `${B}/deliveries/new?orderId=o1`,
     );
-    // Due = the one active delivery's amount (৳22,600.00); no collections recorded against it.
-    expect(screen.getByText('Due for this order').nextElementSibling).toHaveTextContent(
-      '৳22,600.00',
-    );
+    // Due = the one active delivery's amount (৳22,600); no collections recorded against it.
+    expect(screen.getByText('Due for this order').nextElementSibling).toHaveTextContent('৳22,600');
     await expectNoA11yViolations(container);
   });
 
@@ -416,10 +414,8 @@ describe('<OrderDetail>', () => {
       me: managerP,
     });
     await screen.findByRole('heading', { name: 'Order ORD-0001' });
-    // ৳22,600.00 delivered − ৳10,000.00 collected (the voided ৳9,999.00 collection does not count).
-    expect(screen.getByText('Due for this order').nextElementSibling).toHaveTextContent(
-      '৳12,600.00',
-    );
+    // ৳22,600 delivered − ৳10,000 collected (the voided ৳9,999 collection does not count).
+    expect(screen.getByText('Due for this order').nextElementSibling).toHaveTextContent('৳12,600');
   });
 
   it('no due row without collection.view', async () => {

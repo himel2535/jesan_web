@@ -175,8 +175,8 @@ describe('<ApprovalDetail>', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Supplier changed the rate')).toBeInTheDocument();
     const values = screen.getByRole('rowheader', { name: 'Credit limit' }).closest('tr')!;
-    expect(values).toHaveTextContent('৳50,000.00');
-    expect(values).toHaveTextContent('৳60,000.00');
+    expect(values).toHaveTextContent('৳50,000');
+    expect(values).toHaveTextContent('৳60,000');
     expect(screen.getByText('Customer status')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -369,7 +369,7 @@ describe('purchase and stock requests in the inbox', () => {
     const stock = screen.getByText('Stock P-0001').closest('li')!;
     expect(stock).toHaveTextContent('497 → 487');
     expect(stock).not.toHaveTextContent('৳');
-    expect(screen.getByText('Purchase total').closest('li')).toHaveTextContent('৳3,94,100.00');
+    expect(screen.getByText('Purchase total').closest('li')).toHaveTextContent('৳3,94,100');
     expect(screen.getByText('Quantity bought in 2026-11').closest('li')).toHaveTextContent('(-10)');
     expect(screen.getByRole('link', { name: 'Open the record' })).toHaveAttribute(
       'href',

@@ -6,7 +6,7 @@ import { useCombinedReport } from '../api';
 import { useCombinedParts, type CombinedFigure } from '../combined-parts';
 import { usePeriodLabel, useReportRange } from '../report-range';
 import type { CombinedReportResponse } from '../types';
-import { PrintTable, ReportSheet, SheetState, type PrintColumn } from './sheet';
+import { PrintTable, ReportSheet, SheetState, useChangeText, type PrintColumn } from './sheet';
 
 /** The combined report on paper: the same figures and tables as the screen, in the invoice look. */
 export function CombinedPrint({ slug, businessId }: { slug: string; businessId: string }) {
@@ -27,6 +27,7 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
 
   return (
     <ReportSheet
+      wide
       title={tc('title')}
       period={periodLabel(range)}
       facts={[{ label: tp('groupBy'), value: tc(`detail.${data.detail}`) }]}
@@ -72,6 +73,8 @@ function FigureTable({
 }) {
   const t = useTranslations('dealership.reports');
   const tc = useTranslations('dealership.reports.combined');
+  const tk = useTranslations('dealership.reports.kpi');
+  const changeText = useChangeText();
   // Profit and cash have no line under their figures: no empty "Details" column for them.
   const columns: PrintColumn<CombinedFigure>[] = [
     { key: 'label', header: title, cell: (figure) => figure.label },
@@ -85,6 +88,17 @@ function FigureTable({
         ]
       : []),
     { key: 'value', header: t('columns.amount'), align: 'right', cell: (figure) => figure.value },
+    // "vs last period" only where the API compared something.
+    ...(figures.some((figure) => figure.change !== undefined)
+      ? [
+          {
+            key: 'change',
+            header: tk('change'),
+            align: 'right' as const,
+            cell: (figure: CombinedFigure) => changeText(figure.change) ?? '—',
+          },
+        ]
+      : []),
   ];
   return (
     <DocSection title={title}>

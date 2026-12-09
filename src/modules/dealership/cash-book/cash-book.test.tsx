@@ -35,12 +35,12 @@ describe('<CashBookView>', () => {
       <CashBookView slug="example-cement" businessId={BID} />,
       { me: meWith(OWNER_PERMISSIONS) },
     );
-    expect(await screen.findByText('৳12,000.00')).toBeInTheDocument(); // opening balance
-    expect(screen.getAllByText('৳18,500.00').length).toBeGreaterThan(0); // closing balance
+    expect(await screen.findByText('৳12,000')).toBeInTheDocument(); // opening balance
+    expect(screen.getAllByText('৳18,500').length).toBeGreaterThan(0); // closing balance
     const bankRow = screen.getByRole('row', { name: /Bank transfer/ });
-    expect(bankRow).toHaveTextContent('৳3,500.00');
+    expect(bankRow).toHaveTextContent('৳3,500');
     const dayRow = screen.getByRole('row', { name: /17,800/ });
-    expect(dayRow).toHaveTextContent('৳18,500.00');
+    expect(dayRow).toHaveTextContent('৳18,500');
     await expectNoA11yViolations(container);
   });
 
@@ -49,7 +49,7 @@ describe('<CashBookView>', () => {
     renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    await screen.findByText('৳12,000.00');
+    await screen.findByText('৳12,000');
     // The input is controlled and falls back to the fiscal-year default, so the value is set in
     // one change rather than typed character by character.
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-01' } });
@@ -63,7 +63,7 @@ describe('<CashBookView>', () => {
     renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    await screen.findByText('৳12,000.00');
+    await screen.findByText('৳12,000');
     const asked = new URL(String(calls.at(0)?.url), 'http://localhost');
     expect(asked.searchParams.get('from')).toMatch(/^\d{4}-07-01$/);
     expect(asked.searchParams.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -76,7 +76,7 @@ describe('<CashBookView>', () => {
     renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    await screen.findByText('৳12,000.00');
+    await screen.findByText('৳12,000');
     await userEvent.click(screen.getByRole('button', { name: 'This fiscal year' }));
     const target = String(nav.replace.mock.calls.at(-1)?.[0]);
     const search = new URLSearchParams(target.split('?')[1]);

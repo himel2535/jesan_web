@@ -9,6 +9,17 @@ export interface PartyRef {
   nameBn: string | null;
 }
 
+/**
+ * "vs last period" (API `comparison`): the window before (`from`, `to`), its totals, and the
+ * change of each in percent with one decimal ("12.5", "-3.0"), or `null` when the earlier figure
+ * is zero. A gated key is absent, never null.
+ */
+export interface Comparison<K extends string> {
+  from: string;
+  to: string;
+  change: Partial<Record<K, string | null>>;
+}
+
 /** `all: true` is the printed sheet: every row of the window on one page (API `?all=true`). */
 export interface PrintFlag {
   all?: boolean;
@@ -34,6 +45,13 @@ export interface SalesReportResponse extends Page<SalesReportRow> {
   groupBy: SalesGroupBy;
   totalQuantity: string;
   totalAmount: string;
+  /** Active deliveries in the window. */
+  totalCount?: number;
+  comparison?: Comparison<'totalAmount' | 'totalQuantity' | 'totalCount'> & {
+    totalAmount: string;
+    totalQuantity: string;
+    totalCount: number;
+  };
 }
 
 export const SALES_CUSTOMER_SORT = ['amount', 'quantity'] as const;
@@ -68,7 +86,14 @@ export interface CollectionsReportResponse extends Page<CollectionsReportRow> {
   to: string;
   groupBy: CollectionsGroupBy;
   totalAmount: string;
+  totalCount?: number;
+  comparison?: AmountCountComparison;
 }
+
+export type AmountCountComparison = Comparison<'totalAmount' | 'totalCount'> & {
+  totalAmount: string;
+  totalCount: number;
+};
 
 export interface CollectionsReportFilters extends PrintFlag {
   groupBy: CollectionsGroupBy;
@@ -168,6 +193,8 @@ export interface ExpensesReportResponse {
   groupBy: ExpensesReportGroupBy;
   items: ExpensesReportRow[];
   totalAmount: string;
+  totalCount?: number;
+  comparison?: AmountCountComparison;
   page?: number;
   pageSize?: number;
   total?: number;
@@ -210,6 +237,11 @@ export interface PurchasesReportResponse extends Page<PurchasesReportRow> {
   totalQuantity: string;
   /** Absent without `product.cost.view`. */
   totalAmount?: string;
+  comparison?: Comparison<'totalCount' | 'totalQuantity' | 'totalAmount'> & {
+    totalCount: number;
+    totalQuantity: string;
+    totalAmount?: string;
+  };
 }
 
 export interface PurchasesReportFilters extends PrintFlag {
@@ -235,6 +267,8 @@ export interface CommissionReportResponse extends Page<CommissionReportRow> {
   to: string;
   groupBy: CommissionReportGroupBy;
   totalAmount: string;
+  totalCount?: number;
+  comparison?: AmountCountComparison;
 }
 
 export interface CommissionReportFilters extends PrintFlag {
@@ -325,14 +359,35 @@ export interface CombinedTransactions {
   commissions?: { id: string; date: string; amount: string; note: string | null }[];
 }
 
-/** Up to 7 days: `transactions`; up to 92: one row a day; longer: one row a month. */
+/**
+ * Up to 7 days: `transactions` (and day `rows` for the trend line); up to 92: one row a day;
+ * longer: one row a month.
+ */
 export type CombinedDetail = 'transaction' | 'day' | 'month';
+
+/** The figures `previous` and `change` carry, gated like `totals`. */
+export type CombinedChangeKey =
+  | 'salesAmount'
+  | 'salesQuantity'
+  | 'deliveryCount'
+  | 'collectionAmount'
+  | 'collectionCount'
+  | 'expenseAmount'
+  | 'expenseCount'
+  | 'purchaseCount'
+  | 'purchaseQuantity'
+  | 'purchaseAmount'
+  | 'commissionAmount'
+  | 'commissionCount';
 
 export interface CombinedReportResponse {
   from: string;
   to: string;
   detail: CombinedDetail;
   totals: CombinedTotals;
+  /** The window before, with its totals (same gates). */
+  previous?: { from: string; to: string } & Partial<Record<CombinedChangeKey, string | number>>;
+  change?: Partial<Record<CombinedChangeKey, string | null>>;
   rows?: CombinedRow[];
   transactions?: CombinedTransactions;
 }
@@ -410,4 +465,11 @@ export interface FiscalYearReportResponse {
   totals: FiscalYearTotals;
   /** Absent without `customer.due.view`; `null` when nothing was typed. */
   goLiveCheck?: FiscalYearGoLive | null;
+  /** The fiscal year before (no due: a snapshot); gated keys absent. */
+  previousTotals?: Omit<FiscalYearTotals, 'dueAtEnd'> & {
+    fiscalYear: number;
+    from: string;
+    to: string;
+  };
+  change?: Partial<Record<Exclude<keyof FiscalYearTotals, 'dueAtEnd'>, string | null>>;
 }

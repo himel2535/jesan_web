@@ -84,7 +84,7 @@ test('an invoice prints the delivery and the money taken against its order', asy
   await expect(sheet.getByText('12 Printing Road, Press Bazar')).toBeVisible();
   await expect(sheet.getByText('Sample OPC 10')).toBeVisible();
   await expect(sheet.getByText('80 Bag')).toBeVisible();
-  await expect(sheet.getByText('৳45,200.00').first()).toBeVisible();
+  await expect(sheet.getByText('৳45,200').first()).toBeVisible();
   await expect(
     sheet.getByText('No payment has been received against this order yet.'),
   ).toBeVisible();
@@ -123,7 +123,7 @@ test('an invoice prints the delivery and the money taken against its order', asy
   const payments = manager.getByRole('region', { name: 'Payment Information' });
   await expect(payments.getByText('bKash')).toBeVisible();
   await expect(payments.getByText('TRX-E2E-01')).toBeVisible();
-  await expect(payments.getByText('৳15,000.00')).toBeVisible();
+  await expect(payments.getByText('৳15,000')).toBeVisible();
   await expect(manager.locator('#main article').getByText(/Current due/)).toBeVisible();
 
   // The same payment on its own sheet.
@@ -138,7 +138,7 @@ test('an invoice prints the delivery and the money taken against its order', asy
   await expect(receiptSheet.getByText('TxnID:')).toBeVisible();
   await expect(receiptSheet.getByText('TRX-E2E-01')).toBeVisible();
   await expect(receiptSheet.getByText('Amount received')).toBeVisible();
-  await expect(receiptSheet.getByText('৳15,000.00')).toBeVisible();
+  await expect(receiptSheet.getByText('৳15,000')).toBeVisible();
   await expect(receiptSheet.getByText('Customer’s signature')).toBeVisible();
   await expect(receiptSheet.getByText('Thank You!')).toBeVisible();
 });

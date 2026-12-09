@@ -28,6 +28,7 @@
   --color-doc-accent-soft: var(--doc-accent-soft);
   --color-doc-accent-fg: var(--doc-accent-fg);
   --color-doc-danger: var(--doc-danger);
+  --color-doc-total: var(--doc-total);
 
   --shadow-card: var(--shadow-card-value);
   --shadow-glass: var(--shadow-glass-value);
@@ -170,6 +171,20 @@ html[lang='bn'] {
 @page {
   size: A4;
   margin: 10mm;
+}
+
+/*
+ * A wide report (dues with its aging, the yearly update, the combined report) prints across the
+ * page: its sheet carries `.print-wide`, which puts it on this named page. Browsers without named
+ * pages keep portrait, where the compact table still fits better than a clipped one.
+ */
+@page wide {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+.print-wide {
+  page: wide;
 }
 
 @media print {

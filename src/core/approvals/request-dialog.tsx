@@ -409,7 +409,13 @@ export function ChangeRequestDialog({
                       <input
                         id={fid(field.key)}
                         type={field.type === 'date' ? 'date' : 'text'}
-                        inputMode={isText ? undefined : 'decimal'}
+                        inputMode={
+                          isText
+                            ? undefined
+                            : field.type === 'money' || field.type === 'moneyOrNone'
+                              ? 'numeric'
+                              : 'decimal'
+                        }
                         maxLength={
                           field.type === 'text' ? (field.maxLength ?? NOTE_MAX) : undefined
                         }

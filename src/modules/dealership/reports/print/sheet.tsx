@@ -38,13 +38,11 @@ export function ReportPrintLink() {
   next.delete('page');
   const qs = next.toString();
   return (
-    <div className="ml-auto self-end">
-      <PrintLink
-        href={`${pathname}/print${qs ? `?${qs}` : ''}`}
-        label={t('print')}
-        ariaLabel={tr('open')}
-      />
-    </div>
+    <PrintLink
+      href={`${pathname}/print${qs ? `?${qs}` : ''}`}
+      label={t('print')}
+      ariaLabel={tr('open')}
+    />
   );
 }
 
@@ -57,11 +55,17 @@ export function ReportSheet({
   title,
   period,
   facts = [],
+  kpis = [],
+  wide = false,
   children,
 }: {
   title: string;
   period?: string;
   facts?: readonly DocFact[];
+  /** The main totals, boxed in a row above the table, each with its change. */
+  kpis?: readonly SheetKpi[];
+  /** Many columns: printed across the page (A4 landscape). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('dealership.reports.print');
@@ -77,6 +81,7 @@ export function ReportSheet({
       backHref={backHref}
       backLabel={t('back')}
       closing={false}
+      wide={wide}
     >
       <DocColumns
         left={<DocParty label={t('from')} lines={issuer} />}
@@ -94,6 +99,7 @@ export function ReportSheet({
           />
         }
       />
+      {kpis.length > 0 ? <SheetKpis items={kpis} /> : null}
       {children}
       <DocSignatures left={t('preparedBy')} middle={t('checkedBy')} right={t('approvedBy')} />
     </PrintDocument>
@@ -107,11 +113,15 @@ export interface PrintColumn<R> {
   cell: (row: R) => ReactNode;
 }
 
-const cell = 'px-3 py-2';
+/** Above this many columns a table goes compact (smaller type, tighter cells). */
+export const COMPACT_COLUMNS = 6;
 
 /**
  * A report's table on the sheet, in the invoice's look: accent heads (repeated on every printed
- * page), alternate rows tinted, and an optional totals row with one cell per column.
+ * page), alternate rows tinted, and an optional totals row with one cell per column on a pastel
+ * band. Amounts never wrap; names and notes may, so a wide table narrows instead of running off
+ * the sheet. Past `COMPACT_COLUMNS` the type and cells shrink. On screen a table still wider than
+ * the sheet scrolls; on paper it is never clipped.
  */
 export function PrintTable<R>({
   label,
@@ -128,56 +138,124 @@ export function PrintTable<R>({
 }) {
   const t = useTranslations('dealership.reports.print');
   if (rows.length === 0) {
-    return <p className="border border-doc-border px-3 py-6 text-center text-sm">{t('empty')}</p>;
+    return <p className="border border-doc-border px-3 py-4 text-center text-sm">{t('empty')}</p>;
   }
+  const compact = columns.length > COMPACT_COLUMNS;
+  const cell = compact ? 'px-2 py-1.5' : 'px-3 py-2';
+  const align = (column: PrintColumn<R>) =>
+    column.align === 'right' ? 'text-right tabular-nums whitespace-nowrap' : 'break-words';
   return (
-    <table className="w-full border-collapse text-sm" aria-label={label}>
-      <thead className="bg-doc-accent text-doc-accent-fg">
-        <tr>
-          {columns.map((column) => (
-            <th
-              key={column.key}
-              scope="col"
-              className={cn(
-                cell,
-                'font-semibold',
-                column.align === 'right' ? 'text-right' : 'text-left',
-              )}
-            >
-              {column.header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={rowKey(row)} className="border-b border-doc-border even:bg-doc-row-alt">
+    <div className="overflow-x-auto print:overflow-visible">
+      <table
+        className={cn('w-full border-collapse', compact ? 'text-xs' : 'text-sm')}
+        aria-label={label}
+        data-compact={compact || undefined}
+      >
+        <thead className="bg-doc-accent text-doc-accent-fg">
+          <tr>
             {columns.map((column) => (
-              <td
+              <th
                 key={column.key}
-                className={cn(cell, column.align === 'right' && 'text-right tabular-nums')}
+                scope="col"
+                className={cn(
+                  cell,
+                  'font-semibold',
+                  column.align === 'right' ? 'text-right whitespace-nowrap' : 'text-left',
+                )}
               >
-                {column.cell(row)}
-              </td>
+                {column.header}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-      {footer ? (
-        <tfoot>
-          <tr className="border-t-2 border-doc-fg font-bold">
-            {columns.map((column, index) => (
-              <td
-                key={column.key}
-                className={cn(cell, column.align === 'right' && 'text-right tabular-nums')}
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={rowKey(row)} className="border-b border-doc-border even:bg-doc-row-alt">
+              {columns.map((column) => (
+                <td key={column.key} className={cn(cell, align(column))}>
+                  {column.cell(row)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        {footer ? (
+          <tfoot>
+            <tr className="border-t-2 border-doc-accent bg-doc-total font-bold text-doc-accent">
+              {columns.map((column, index) => (
+                <td key={column.key} className={cn(cell, align(column))}>
+                  {footer[index]}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        ) : null}
+      </table>
+    </div>
+  );
+}
+
+/** One boxed total on a sheet: what it is, the figure, and its change against the window before. */
+export interface SheetKpi {
+  key: string;
+  label: string;
+  value: ReactNode;
+  /** API percent with one decimal; `null`/absent prints no line. */
+  change?: string | null;
+  /** A rise is bad news (spending). */
+  risingIsBad?: boolean;
+}
+
+/** "↑ 12.5% vs last period" as plain text for paper (no colour needed to read it). */
+export function useChangeText() {
+  const t = useTranslations('dealership.reports.kpi');
+  const format = useFormat();
+  return (change: string | null | undefined): string | null => {
+    if (change === null || change === undefined) return null;
+    if (/^-?0(\.0+)?$/.test(change)) return t('same');
+    const down = change.startsWith('-');
+    const percent = format.number(change.replace(/^-/, ''), {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    });
+    return `${down ? '↓' : '↑'} ${t('vsLast', { change: percent })}`;
+  };
+}
+
+/** The sheet's main totals in a row of boxes, so the page opens with the answer. */
+export function SheetKpis({ items }: { items: readonly SheetKpi[] }) {
+  const changeText = useChangeText();
+  return (
+    <dl
+      className="my-4 grid break-inside-avoid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2"
+      data-sheet-kpis
+    >
+      {items.map((item) => {
+        const text = changeText(item.change);
+        const bad = item.change?.startsWith('-') ? !item.risingIsBad : item.risingIsBad;
+        return (
+          <div
+            key={item.key}
+            className="rounded-md border border-l-4 border-doc-border border-l-doc-accent bg-doc-paper px-3 py-2"
+          >
+            <dt className="text-xs text-doc-muted">{item.label}</dt>
+            <dd className="text-base font-bold text-doc-fg tabular-nums">{item.value}</dd>
+            {text ? (
+              <dd
+                className={cn(
+                  'text-xs font-medium',
+                  bad && !/^-?0(\.0+)?$/.test(item.change ?? '')
+                    ? 'text-doc-danger'
+                    : 'text-doc-fg',
+                )}
               >
-                {footer[index]}
-              </td>
-            ))}
-          </tr>
-        </tfoot>
-      ) : null}
-    </table>
+                {text}
+              </dd>
+            ) : null}
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 

@@ -341,7 +341,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                   <Field id={fid(`p${i}`)} label={tc('unitPrice')} error={priceError}>
                     <input
                       id={fid(`p${i}`)}
-                      inputMode="decimal"
+                      inputMode="numeric"
                       autoComplete="off"
                       value={line.unitPrice}
                       onChange={(e) => setLine(i, { unitPrice: e.target.value })}
@@ -426,7 +426,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
               <Field id={fid('amount')} label={tc('amount')} error={errors.amount}>
                 <input
                   id={fid('amount')}
-                  inputMode="decimal"
+                  inputMode="numeric"
                   autoComplete="off"
                   value={advance}
                   onChange={(e) => setAdvance(e.target.value)}

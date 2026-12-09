@@ -30,8 +30,8 @@ test('the yearly update lists July to June and shows the typed month beside empt
   const july = page.getByRole('row', { name: /July 2024/ });
   await expect(july).toBeVisible();
   await expect(july).toContainText('Typed');
-  await expect(july).toContainText('৳1,18,000.00'); // collection
-  await expect(july).toContainText('৳22,000.00'); // due at month end
+  await expect(july).toContainText('৳1,18,000'); // collection
+  await expect(july).toContainText('৳22,000'); // due at month end
   await expect(page.getByRole('row', { name: /June 2025/ })).toContainText('Not entered');
   await expect(page.getByRole('row', { name: /Year total/ })).toBeVisible();
   // The hand-over note appears for someone who may see customer due.

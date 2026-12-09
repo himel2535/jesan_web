@@ -45,11 +45,11 @@ describe('Summary cards', () => {
       <AccountsView slug="example-cement" businessId={BID} />,
       { me: meWith(OWNER_PERMISSIONS) },
     );
-    expect(await screen.findByText('৳2,50,000.00')).toBeInTheDocument();
-    expect(screen.getByText('৳1,80,000.00')).toBeInTheDocument();
-    expect(screen.getByText('৳70,000.00')).toBeInTheDocument();
-    expect(screen.getByText('৳45,000.00')).toBeInTheDocument();
-    expect(screen.getByText('৳12,000.00')).toBeInTheDocument();
+    expect(await screen.findByText('৳2,50,000')).toBeInTheDocument();
+    expect(screen.getByText('৳1,80,000')).toBeInTheDocument();
+    expect(screen.getByText('৳70,000')).toBeInTheDocument();
+    expect(screen.getByText('৳45,000')).toBeInTheDocument();
+    expect(screen.getByText('৳12,000')).toBeInTheDocument();
     expect(screen.queryByText('+ Manual Entry')).not.toBeInTheDocument();
     expect(screen.queryByText('+ Supplier Payment')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
@@ -62,7 +62,7 @@ describe('Summary cards', () => {
     renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    expect(await screen.findByText('-৳5,000.00')).toBeInTheDocument();
+    expect(await screen.findByText('-৳5,000')).toBeInTheDocument();
     expect(screen.queryByText('Advance')).not.toBeInTheDocument();
   });
 });
@@ -75,8 +75,8 @@ describe('Ledger table', () => {
       { me: meWith(OWNER_PERMISSIONS) },
     );
     expect(await screen.findByText('Monthly collection')).toBeInTheDocument();
-    expect(screen.getByText('৳50,000.00')).toBeInTheDocument();
-    expect(screen.getByText('৳10,000.00')).toBeInTheDocument();
+    expect(screen.getByText('৳50,000')).toBeInTheDocument();
+    expect(screen.getByText('৳10,000')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -97,7 +97,7 @@ describe('Fiscal-year window', () => {
     renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    await screen.findByText('৳2,50,000.00');
+    await screen.findByText('৳2,50,000');
     // The months the owner typed in Opening Balance sit earlier in the year; on a current-month
     // window they were invisible until a filter was touched.
     for (const path of [`${B}/accounts/summary`, `${B}/accounts/ledger`]) {
@@ -115,7 +115,7 @@ describe('Fiscal-year window', () => {
     renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    await screen.findByText('৳2,50,000.00');
+    await screen.findByText('৳2,50,000');
     fireEvent.click(screen.getByRole('button', { name: 'This fiscal year' }));
     expect(nav.replace).toHaveBeenCalledTimes(1);
     const target = String(nav.replace.mock.calls[0]?.[0]);

@@ -11,12 +11,21 @@ import { useBusinessDay } from './shared';
 import type { PrintColumn } from './print/sheet';
 import type { CombinedReportResponse, CombinedRow, CombinedTransactions } from './types';
 
-/** One figure of the summary: what it is, the amount, and a line under it. */
+/**
+ * One figure of the summary: what it is, the amount, and a line under it; with its change against
+ * the window before (API `change`) and the window's own series for a trend line, where it has them.
+ */
 export interface CombinedFigure {
   key: string;
   label: string;
   value: string;
   note?: string;
+  change?: string | null;
+  trend?: readonly (string | undefined)[];
+  /** A rise is bad news (spending). */
+  risingIsBad?: boolean;
+  /** Below zero (a loss, money out beyond what came in). */
+  negative?: boolean;
 }
 
 export interface CombinedSection<R> {
@@ -44,7 +53,11 @@ export function useCombinedParts(data: CombinedReportResponse) {
   const nameOf = useNameOf();
   const methodLabel = useMethodLabel();
   const totals = data.totals;
+  const change = data.change ?? {};
   const records = (count: number) => tc('cards.records', { count });
+  // The window's own series, oldest first (days, or months for a long window).
+  const series = (key: keyof CombinedRow) => data.rows?.map((row) => row[key]);
+  const below = (value: string) => value.trim().startsWith('-');
 
   const figures: CombinedFigure[] = [
     {
@@ -52,6 +65,8 @@ export function useCombinedParts(data: CombinedReportResponse) {
       label: tc('cards.sales'),
       value: format.money(totals.salesAmount),
       note: `${records(totals.deliveryCount)} · ${tc('cards.salesQuantity')} ${format.quantity(totals.salesQuantity)}`,
+      change: change.salesAmount,
+      trend: series('salesAmount'),
     },
   ];
   if (totals.purchaseCount !== undefined) {
@@ -66,6 +81,8 @@ export function useCombinedParts(data: CombinedReportResponse) {
         totals.purchaseAmount !== undefined
           ? `${records(totals.purchaseCount)} · ${tc('cards.purchaseQuantity')} ${format.quantity(totals.purchaseQuantity ?? '0')}`
           : records(totals.purchaseCount),
+      change: totals.purchaseAmount !== undefined ? change.purchaseAmount : change.purchaseQuantity,
+      trend: series(totals.purchaseAmount !== undefined ? 'purchaseAmount' : 'purchaseQuantity'),
     });
   }
   figures.push(
@@ -74,12 +91,17 @@ export function useCombinedParts(data: CombinedReportResponse) {
       label: tc('cards.collections'),
       value: format.money(totals.collectionAmount),
       note: records(totals.collectionCount),
+      change: change.collectionAmount,
+      trend: series('collectionAmount'),
     },
     {
       key: 'expenses',
       label: tc('cards.expenses'),
       value: format.money(totals.expenseAmount),
       note: records(totals.expenseCount),
+      change: change.expenseAmount,
+      trend: series('expenseAmount'),
+      risingIsBad: true,
     },
   );
   if (totals.commissionAmount !== undefined) {
@@ -88,25 +110,52 @@ export function useCombinedParts(data: CombinedReportResponse) {
       label: tc('cards.commission'),
       value: format.money(totals.commissionAmount),
       note: records(totals.commissionCount ?? 0),
+      change: change.commissionAmount,
+      trend: series('commissionAmount'),
     });
   }
   if (totals.dueAtEnd !== undefined) {
-    figures.push({ key: 'due', label: tc('cards.due'), value: format.money(totals.dueAtEnd) });
+    figures.push({
+      key: 'due',
+      label: tc('cards.due'),
+      value: format.money(totals.dueAtEnd),
+      negative: below(totals.dueAtEnd),
+    });
   }
 
   const profit: CombinedFigure[] | null = totals.profit
     ? [
         { key: 'cogs', label: tc('profit.cogs'), value: format.money(totals.profit.cogs) },
-        { key: 'gross', label: tc('profit.gross'), value: format.money(totals.profit.grossProfit) },
-        { key: 'net', label: tc('profit.net'), value: format.money(totals.profit.netProfit) },
+        {
+          key: 'gross',
+          label: tc('profit.gross'),
+          value: format.money(totals.profit.grossProfit),
+          negative: below(totals.profit.grossProfit),
+        },
+        {
+          key: 'net',
+          label: tc('profit.net'),
+          value: format.money(totals.profit.netProfit),
+          negative: below(totals.profit.netProfit),
+        },
       ]
     : null;
   const cash: CombinedFigure[] | null = totals.cash
     ? [
-        { key: 'opening', label: tc('cash.opening'), value: format.money(totals.cash.opening) },
+        {
+          key: 'opening',
+          label: tc('cash.opening'),
+          value: format.money(totals.cash.opening),
+          negative: below(totals.cash.opening),
+        },
         { key: 'in', label: tc('cash.in'), value: format.money(totals.cash.in) },
         { key: 'out', label: tc('cash.out'), value: format.money(totals.cash.out) },
-        { key: 'closing', label: tc('cash.closing'), value: format.money(totals.cash.closing) },
+        {
+          key: 'closing',
+          label: tc('cash.closing'),
+          value: format.money(totals.cash.closing),
+          negative: below(totals.cash.closing),
+        },
       ]
     : null;
   const byMethod: CombinedFigure[] = totals.collectionByMethod.map((m) => ({
@@ -123,7 +172,8 @@ export function useCombinedParts(data: CombinedReportResponse) {
   }));
 
   const sections: AnySection[] = [];
-  if (data.rows) {
+  // A short window lists every record instead; its day rows only feed the trend lines.
+  if (data.rows && data.detail !== 'transaction') {
     const rows = data.rows;
     const first = rows[0];
     // With no row to look at, the totals carry the same gated keys.

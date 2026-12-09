@@ -42,20 +42,20 @@ describe('<FiscalYearReport>', () => {
 
     const july = await screen.findByRole('row', { name: /July 2026/ });
     expect(july).toHaveTextContent('Typed');
-    expect(july).toHaveTextContent('৳1,25,000.00'); // purchase
-    expect(july).toHaveTextContent('৳1,18,000.00'); // collection
-    expect(july).toHaveTextContent('৳22,000.00'); // due at month end
+    expect(july).toHaveTextContent('৳1,25,000'); // purchase
+    expect(july).toHaveTextContent('৳1,18,000'); // collection
+    expect(july).toHaveTextContent('৳22,000'); // due at month end
     expect(screen.getByRole('row', { name: /September 2026/ })).toHaveTextContent('Software');
     expect(screen.getByRole('row', { name: /June 2027/ })).toHaveTextContent('Upcoming');
 
     // The year total and the due at the end come from the API, not summed here.
     const total = screen.getByRole('row', { name: /Year total/ });
-    expect(total).toHaveTextContent('৳1,80,000.00');
-    expect(total).toHaveTextContent('৳1,48,000.00');
+    expect(total).toHaveTextContent('৳1,80,000');
+    expect(total).toHaveTextContent('৳1,48,000');
 
     // A month that adds up says so; one that does not shows the gap.
     expect(screen.getByRole('row', { name: /September 2026/ })).toHaveTextContent('Matches');
-    expect(screen.getByRole('row', { name: /August 2026/ })).toHaveTextContent('৳3,000.00');
+    expect(screen.getByRole('row', { name: /August 2026/ })).toHaveTextContent('৳3,000');
 
     expect(calls[0]?.url).toContain('fiscalYear=2026');
     await expectNoA11yViolations(container);
@@ -67,9 +67,9 @@ describe('<FiscalYearReport>', () => {
     const note = await screen.findByRole('status');
     expect(note).toHaveTextContent('Hand-over does not match');
     expect(note).toHaveTextContent('August 2026');
-    expect(note).toHaveTextContent('৳35,000.00');
-    expect(note).toHaveTextContent('৳34,000.00');
-    expect(note).toHaveTextContent('৳1,000.00');
+    expect(note).toHaveTextContent('৳35,000');
+    expect(note).toHaveTextContent('৳34,000');
+    expect(note).toHaveTextContent('৳1,000');
   });
 
   it('says the hand-over matches when the difference is zero', async () => {
@@ -102,8 +102,8 @@ describe('<FiscalYearReport>', () => {
       expect(header).not.toContain(hidden);
     }
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.queryByText('৳1,25,000.00')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('row', { name: /July 2026/ })).queryByText('৳22,000.00')).toBe(
+    expect(screen.queryByText('৳1,25,000')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /July 2026/ })).queryByText('৳22,000')).toBe(
       null,
     );
   });

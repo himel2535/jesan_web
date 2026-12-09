@@ -57,8 +57,15 @@ export function TextInput({
 }
 
 /** Money input: text (not number) so the exact string reaches the API. */
-export function MoneyInput(props: Omit<TextInputProps, 'inputMode' | 'type' | 'maxLength'>) {
-  return <TextInput {...props} inputMode="decimal" maxLength={16} />;
+/**
+ * Whole Taka (owner, 2026-12-08): the number pad. `signed` (a balance that may be an advance)
+ * keeps the keyboard that has a minus sign.
+ */
+export function MoneyInput({
+  signed = false,
+  ...props
+}: Omit<TextInputProps, 'inputMode' | 'type' | 'maxLength'> & { signed?: boolean }) {
+  return <TextInput {...props} inputMode={signed ? 'decimal' : 'numeric'} maxLength={16} />;
 }
 
 /** Required reason for owner-level corrections (3–500 characters; saved in the audit log). */

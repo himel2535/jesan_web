@@ -80,15 +80,15 @@ describe('<DeliveryInvoice>', () => {
     expect(screen.getByText('ORD-0001')).toBeInTheDocument();
     expect(screen.getByText('Sample Product One')).toBeInTheDocument();
     expect(screen.getByText('40 Bag')).toBeInTheDocument();
-    expect(screen.getByText('৳565.00')).toBeInTheDocument();
+    expect(screen.getByText('৳565')).toBeInTheDocument();
     // The line total and the sub total bar both carry the delivery's amount.
     expect(screen.getByText('Sub total')).toBeInTheDocument();
-    expect(screen.getAllByText('৳22,600.00')).toHaveLength(2);
+    expect(screen.getAllByText('৳22,600')).toHaveLength(2);
     // Payment Information: the money taken against this order, however it came in.
     const payments = screen.getByRole('region', { name: 'Payment Information' });
     expect(within(payments).getByText('bKash')).toBeInTheDocument();
     expect(within(payments).getByText('TRX8XK2QW')).toBeInTheDocument();
-    expect(within(payments).getByText('৳20,000.00')).toBeInTheDocument();
+    expect(within(payments).getByText('৳20,000')).toBeInTheDocument();
     expect(screen.getByText('Thank You!')).toBeInTheDocument();
 
     await expectNoA11yViolations(container);
@@ -160,7 +160,7 @@ describe('<DeliveryInvoice>', () => {
     mockApi(invoiceRoutes({ customer: customerRecord({ currentBalance: '-5000.00' }) }));
     renderInvoice();
     await screen.findByText(/Current due/);
-    expect(screen.getByText('৳5,000.00')).toBeInTheDocument();
+    expect(screen.getByText('৳5,000')).toBeInTheDocument();
     expect(screen.getByText('(Advance)')).toBeInTheDocument();
   });
 
@@ -204,7 +204,7 @@ describe('<CollectionReceipt>', () => {
     expect(screen.getByText('Sample Store One')).toBeInTheDocument();
     expect(screen.getByText('ORD-0001')).toBeInTheDocument();
     expect(screen.getByText('Amount received')).toBeInTheDocument();
-    expect(screen.getByText('৳20,000.00')).toBeInTheDocument();
+    expect(screen.getByText('৳20,000')).toBeInTheDocument();
     expect(screen.getByText('Customer’s signature')).toBeInTheDocument();
     expect(screen.getByText('Received by')).toBeInTheDocument();
 

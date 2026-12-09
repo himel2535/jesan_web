@@ -5,7 +5,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useErrorMessage } from '@/core/api/field-errors';
 import type { Locale } from '@/core/i18n/config';
-import { cleanMoneyInput, MONEY_PATTERN, sameMoney } from '@/core/lib/money';
+import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
@@ -103,7 +103,10 @@ export function EntryDialog({
     for (const field of visibleFields) {
       const raw = values[field.key].trim();
       if (!raw) continue; // optional; the API defaults to "0"
-      const ok = field.kind === 'money' ? MONEY_PATTERN.test(raw) : QUANTITY_PATTERN.test(raw);
+      const ok =
+        field.kind === 'money'
+          ? acceptsMoney(raw, entry?.[field.key] as string | undefined)
+          : QUANTITY_PATTERN.test(raw);
       if (!ok) found[field.key] = t(field.kind === 'money' ? 'amountInvalid' : 'quantityInvalid');
     }
     if (entry && reasonError(reason)) found.reason = tCommon('reasonRequired');

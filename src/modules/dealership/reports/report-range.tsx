@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useId } from 'react';
@@ -209,7 +209,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
         type="button"
         onClick={previous}
         aria-label={t('range.previous')}
-        className="inline-flex size-10 items-center justify-center rounded-lg border border-border text-fg hover:bg-surface-muted"
+        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface text-fg hover:bg-surface-muted"
       >
         <ChevronLeft aria-hidden className="size-4" />
       </button>
@@ -218,7 +218,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
         type="button"
         onClick={next}
         aria-label={t('range.next')}
-        className="inline-flex size-10 items-center justify-center rounded-lg border border-border text-fg hover:bg-surface-muted"
+        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface text-fg hover:bg-surface-muted"
       >
         <ChevronRight aria-hidden className="size-4" />
       </button>
@@ -244,7 +244,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
         <div
           role="group"
           aria-labelledby={`${id}-range`}
-          className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border p-0.5"
+          className="flex flex-wrap items-center gap-1 rounded-full bg-[var(--rpt-chip-bg)] p-1"
         >
           {REPORT_RANGES.map((value) => (
             <button
@@ -253,10 +253,10 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
               aria-pressed={state.range === value}
               onClick={() => choose(value)}
               className={cn(
-                'inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium',
+                'inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors',
                 state.range === value
-                  ? 'bg-primary text-primary-fg'
-                  : 'text-fg hover:bg-surface-muted',
+                  ? 'bg-primary text-primary-fg shadow-sm'
+                  : 'text-fg hover:bg-surface',
               )}
             >
               {t(`range.${value}`)}
@@ -297,7 +297,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
                 onChange={(e) =>
                   go({ range: 'month', month: `${month.slice(0, 4)}-${e.target.value}` })
                 }
-                className={inputClass}
+                className={cn(inputClass, 'min-w-40')}
               >
                 {MONTHS.map((mm) => (
                   <option key={mm} value={mm}>
@@ -381,7 +381,11 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
           </div>
         </>
       ) : state.from && state.to ? (
-        <p className="flex min-h-10 items-center text-sm text-fg-muted" aria-live="polite">
+        <p
+          className="inline-flex min-h-10 items-center gap-2 self-end rounded-full bg-[var(--rpt-chip-bg)] px-4 text-sm font-medium text-fg"
+          aria-live="polite"
+        >
+          <CalendarDays aria-hidden className="size-4 text-fg-muted" />
           {state.range === 'day'
             ? periodLabel(state)
             : t('range.window', {

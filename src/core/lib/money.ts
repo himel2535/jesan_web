@@ -2,15 +2,30 @@ import { toLatinDigits } from './phone';
 
 /**
  * Money is a STRING end to end (docs/API.md §1): never parsed into a JavaScript number, never
- * calculated in the browser. Patterns copied from jesan-api `src/core/common/money.ts`
- * (Decimal(14,2): up to 12 integer digits, up to 2 decimals).
+ * calculated in the browser. What a person types is whole Taka (owner, 2026-12-08): "570", or
+ * "570.00"; paisa is refused, as jesan-api `src/core/common/money.ts` refuses it.
  */
-export const MONEY_PATTERN = /^\d{1,12}(\.\d{1,2})?$/;
-export const SIGNED_MONEY_PATTERN = /^-?\d{1,12}(\.\d{1,2})?$/;
+export const MONEY_PATTERN = /^\d{1,12}(\.0{1,2})?$/;
+export const SIGNED_MONEY_PATTERN = /^-?\d{1,12}(\.0{1,2})?$/;
+/**
+ * What the API sends back: always two decimals ("570.00"), and records saved before whole Taka
+ * may still carry paisa ("570.50"). Use this to recognise an amount, never to validate input.
+ */
+export const API_MONEY_PATTERN = /^-?\d{1,12}(\.\d{1,2})?$/;
 
 /** What the user typed → what the API expects: trimmed, Latin digits, no thousands commas. */
 export function cleanMoneyInput(value: string): string {
   return toLatinDigits(value).trim().replace(/[,\s]/g, '');
+}
+
+/**
+ * Is a typed amount acceptable? Whole Taka, or, when correcting a record saved before whole Taka,
+ * the record's own amount left as it was (only changed fields are sent, so it never reaches the
+ * API again).
+ */
+export function acceptsMoney(value: string, original?: string | null, signed = false): boolean {
+  if ((signed ? SIGNED_MONEY_PATTERN : MONEY_PATTERN).test(value)) return true;
+  return original !== undefined && original !== null && sameMoney(value, original);
 }
 
 /** Negative balance = advance. Decided from the sign character, not by number conversion. */
@@ -54,8 +69,9 @@ function centsToMoney(cents: bigint): string {
 
 /**
  * Quantity × unit price for DISPLAY ONLY (the server computes and stores the real total):
- * exact decimal arithmetic on BigInt, rounded half up to 2 decimals like jesan-api.
- * Returns null when either input is not a valid non-negative decimal.
+ * exact decimal arithmetic on BigInt, rounded half up to whole Taka like jesan-api
+ * (2.5 × 1333 = 3332.5 → "3333.00"). Returns null when either input is not a valid
+ * non-negative decimal.
  */
 export function multiplyMoney(quantity: string, unitPrice: string): string | null {
   const decimal = /^\d+(\.\d+)?$/;
@@ -63,12 +79,10 @@ export function multiplyMoney(quantity: string, unitPrice: string): string | nul
   const q = toScaled(quantity);
   const p = toScaled(unitPrice);
   const product = q.units * p.units; // scale q.scale + p.scale
-  const scale = q.scale + p.scale;
-  if (scale <= 2) return centsToMoney(product * 10n ** BigInt(2 - scale));
-  const divisor = 10n ** BigInt(scale - 2);
-  const cents = product / divisor;
+  const divisor = 10n ** BigInt(q.scale + p.scale);
+  const taka = product / divisor;
   const rest = product % divisor;
-  return centsToMoney(rest * 2n >= divisor ? cents + 1n : cents);
+  return centsToMoney((rest * 2n >= divisor ? taka + 1n : taka) * 100n);
 }
 
 /** Sum of money strings ("570.00", "12.5") for display; null if any is invalid. */
@@ -76,7 +90,7 @@ export function sumMoney(values: readonly string[]): string | null {
   let total = 0n;
   for (const v of values) {
     const t = v.trim();
-    if (!SIGNED_MONEY_PATTERN.test(t)) return null;
+    if (!API_MONEY_PATTERN.test(t)) return null;
     const negative = t.startsWith('-');
     const [int = '0', frac = ''] = absoluteMoney(t).split('.');
     const cents = BigInt(int) * 100n + BigInt((frac + '00').slice(0, 2));

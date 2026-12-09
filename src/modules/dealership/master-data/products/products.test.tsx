@@ -120,7 +120,7 @@ describe('<ProductsList>', () => {
     expect(never).toHaveTextContent('—');
     expect(never).not.toHaveTextContent('৳');
     const row = screen.getByRole('rowheader', { name: /Sample OPC 50kg/ }).closest('tr')!;
-    expect(row).toHaveTextContent('৳540.00');
+    expect(row).toHaveTextContent('৳540');
     // Products have no sale price any more (set per sale on the invoice).
     expect(screen.queryByRole('columnheader', { name: /sale price/i })).not.toBeInTheDocument();
     expect(row).toHaveTextContent('Bag');
@@ -217,7 +217,7 @@ describe('<ProductsList>', () => {
       `${B}/products/p1`,
     );
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(card).toHaveTextContent('৳১২,৩৪,৫৬৭.৫০');
+    expect(card).toHaveTextContent('৳১২,৩৪,৫৬৮');
     expect(card).toHaveTextContent('বস্তা');
     await expectNoA11yViolations(container);
   });
@@ -326,7 +326,7 @@ describe('<ProductDetail>', () => {
       { me: managerMe },
     );
     await screen.findByRole('heading', { name: 'Sample OPC 50kg' });
-    expect(screen.getByText('Last purchase price').nextElementSibling).toHaveTextContent('৳540.00');
+    expect(screen.getByText('Last purchase price').nextElementSibling).toHaveTextContent('৳540');
     expect(screen.getByText('Last purchased')).toBeInTheDocument();
     unmount();
     p = product({ lastPurchasePrice: null, lastPurchasedAt: null });

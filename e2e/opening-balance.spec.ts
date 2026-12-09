@@ -29,9 +29,9 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   await page.getByLabel('Fiscal year').selectOption('FY 2024 (Jul 2024 – Jun 2025)');
   await expect(page.getByRole('cell', { name: 'July 2024' })).toBeVisible();
   // The owner sees the customer-due figure too (docs/API.md §১৪-খ).
-  await expect(page.getByRole('cell', { name: '৳22,000.00' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '৳22,000' })).toBeVisible();
   // ... and the cash collected that month, which counts as money in on Accounts and Cashbook.
-  await expect(page.getByRole('cell', { name: '৳1,18,000.00' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '৳1,18,000' })).toBeVisible();
 
   // Switching the fiscal year refreshes the list (seeded data is only in FY 2024).
   await page.getByLabel('Fiscal year').selectOption('FY 2023 (Jul 2023 – Jun 2024)');
@@ -58,5 +58,5 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   await page.getByLabel('Reason for the change').fill('matched against the old ledger');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('The entry was updated.')).toBeVisible();
-  await expect(page.getByRole('cell', { name: '৳1,50,000.00' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '৳1,50,000' })).toBeVisible();
 });
