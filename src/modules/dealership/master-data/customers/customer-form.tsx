@@ -167,6 +167,7 @@ export function CustomerForm({
     <div className="grid gap-5 sm:grid-cols-2">
       <div className="space-y-1.5">
         <MoneyInput
+          signed
           id={`${id}-opening`}
           label={t('customers.openingBalance')}
           hint={t('customers.openingBalanceHint')}

@@ -38,7 +38,7 @@ test('owner records commission received with a reason and sees the fiscal-year t
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(owner.getByText('Created.')).toBeVisible();
   await expect(owner.getByText('Monthly target bonus')).toBeVisible();
-  await expect(owner.getByText('৳25,000.00').first()).toBeVisible();
+  await expect(owner.getByText('৳25,000').first()).toBeVisible();
   await expect(owner.getByText('1 entry')).toBeVisible();
   // January 2024 falls in fiscal year 2023–24 (July 2023 to June 2024).
   await expect(owner.getByText('Total FY Commission')).toBeVisible();
@@ -52,7 +52,7 @@ test('owner records commission received with a reason and sees the fiscal-year t
   await expect(owner.getByLabel('Choose month')).toHaveValue('6');
   await owner.getByLabel('Choose month').selectOption('1');
   await expect(
-    owner.locator('article', { hasText: 'Total Monthly Commission' }).getByText('৳25,000.00'),
+    owner.locator('article', { hasText: 'Total Monthly Commission' }).getByText('৳25,000'),
   ).toBeVisible();
 
   // Correct it: only the amount changes.
@@ -64,5 +64,5 @@ test('owner records commission received with a reason and sees the fiscal-year t
   await edit.getByLabel('Amount received (BDT)').fill('30000');
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(owner.getByText('Saved.')).toBeVisible();
-  await expect(owner.getByText('৳30,000.00').first()).toBeVisible();
+  await expect(owner.getByText('৳30,000').first()).toBeVisible();
 });

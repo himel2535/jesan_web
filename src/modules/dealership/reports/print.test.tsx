@@ -165,7 +165,7 @@ describe('purchase report', () => {
     renderInBusiness(<PurchasesPrint slug="example-cement" businessId={BID} />, { me: owner });
     const table = await screen.findByRole('table', { name: 'Purchase report' });
     expect(within(table).getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument();
-    expect(within(table).getAllByText('৳1,50,000.00')).toHaveLength(2);
+    expect(within(table).getAllByText('৳1,50,000')).toHaveLength(2);
     expect(api.calls[0]!.url).toContain('from=2025-07-01&to=2026-06-30');
   });
 });
@@ -278,7 +278,7 @@ describe('combined report', () => {
     });
     renderInBusiness(<CombinedReport slug="example-cement" businessId={BID} />, { me: owner });
     expect(await screen.findByRole('heading', { name: 'Profit' })).toBeInTheDocument();
-    expect(screen.getByText('৳11,700.00')).toBeInTheDocument();
+    expect(screen.getByText('৳11,700')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Cash and bank' })).toBeInTheDocument();
     expect(screen.getByText('Customer due at the end')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Month by month' })).toBeInTheDocument();

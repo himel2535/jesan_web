@@ -44,7 +44,7 @@ describe('<SalesReport>', () => {
     const localizedDay = formatDate('2026-11-19T00:00:00+06:00', 'en');
     expect(await screen.findByText(localizedDay)).toBeInTheDocument();
     expect(screen.queryByText('2026-11-19')).not.toBeInTheDocument();
-    expect(screen.getByText('৳1,20,000.00')).toBeInTheDocument(); // totalAmount footer
+    expect(screen.getByText('৳1,20,000')).toBeInTheDocument(); // totalAmount footer
     expect(screen.getByRole('link', { name: 'Page 2' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -55,7 +55,7 @@ describe('<SalesReport>', () => {
     renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
       me: meWith(OWNER_PERMISSIONS),
     });
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     await userEvent.selectOptions(screen.getByLabelText('Group by'), 'customer');
     expect(nav.replace).toHaveBeenLastCalledWith(
       '/b/example-cement/reports/sales?groupBy=customer',
@@ -78,7 +78,7 @@ describe('report period toggle', () => {
   it('opens on this month, asks the API for 1st → today and shows the month to pick', async () => {
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     const { container } = renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
     for (const name of ['Day', 'Fiscal year', 'Custom dates']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
@@ -93,7 +93,7 @@ describe('report period toggle', () => {
     nav.search = 'page=3';
     mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
     expect(nav.replace).toHaveBeenLastCalledWith(
       `/b/example-cement/reports/sales?month=${shiftMonth(month, -1)}`,
@@ -105,14 +105,14 @@ describe('report period toggle', () => {
     nav.search = 'month=2026-02';
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     expect(salesCalls(api.calls)[0]).toContain('from=2026-02-01&to=2026-02-28');
   });
 
   it('Day and Fiscal year go to the URL with the period they open on', async () => {
     mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     await userEvent.click(screen.getByRole('button', { name: 'Fiscal year' }));
     expect(nav.replace).toHaveBeenLastCalledWith(
       `/b/example-cement/reports/sales?range=fiscalYear&fy=${String(fiscalYearOf(today))}`,
@@ -129,7 +129,7 @@ describe('report period toggle', () => {
     nav.search = 'range=fiscalYear';
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     const fy = currentFiscalYearRange(today);
     expect(fy.from.slice(5)).toBe('07-01');
     expect(salesCalls(api.calls)[0]).toContain(`from=${fy.from}&to=${today}`);
@@ -143,7 +143,7 @@ describe('report period toggle', () => {
     nav.search = 'range=today';
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     expect(salesCalls(api.calls)[0]).toContain(`from=${today}&to=${today}`);
     expect(salesCalls(api.calls)[0]).toContain('groupBy=transaction');
   });
@@ -151,7 +151,7 @@ describe('report period toggle', () => {
   it('"Custom dates" starts from the window on screen and shows the date boxes', async () => {
     mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     await userEvent.click(screen.getByRole('button', { name: 'Custom dates' }));
     expect(nav.replace).toHaveBeenLastCalledWith(
       `/b/example-cement/reports/sales?range=custom&from=${monthStart}&to=${today}`,
@@ -163,7 +163,7 @@ describe('report period toggle', () => {
     nav.search = 'range=custom&from=2026-11-01&to=2026-11-10';
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     expect(salesCalls(api.calls)[0]).toContain('from=2026-11-01&to=2026-11-10');
     expect(screen.getByLabelText('From')).toHaveValue('2026-11-01');
     expect(screen.getByLabelText('To')).toHaveValue('2026-11-10');
@@ -178,7 +178,7 @@ describe('report period toggle', () => {
     nav.search = 'from=2026-07-01&to=2026-11-30';
     const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     expect(screen.getByRole('button', { name: 'Custom dates' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -190,7 +190,7 @@ describe('report period toggle', () => {
     nav.search = 'month=2026-02&groupBy=customer&page=2';
     mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
     renderSales();
-    await screen.findByText('৳1,20,000.00');
+    await screen.findByText('৳1,20,000');
     expect(screen.getByRole('link', { name: 'Print this report' })).toHaveAttribute(
       'href',
       '/b/example-cement/reports/sales/print?month=2026-02&groupBy=customer',
@@ -297,12 +297,12 @@ describe('<DuesReport>', () => {
       me: meWith(OWNER_PERMISSIONS),
     });
     const row = await screen.findByRole('row', { name: /City Hardware/ });
-    expect(row).toHaveTextContent('৳4,000.00');
-    expect(row).toHaveTextContent('৳3,000.00');
-    expect(row).toHaveTextContent('৳2,000.00');
+    expect(row).toHaveTextContent('৳4,000');
+    expect(row).toHaveTextContent('৳3,000');
+    expect(row).toHaveTextContent('৳2,000');
     const totalRow = screen.getByRole('row', { name: /Total/ });
-    expect(totalRow).toHaveTextContent('৳9,000.00'); // totalDue
-    expect(totalRow).toHaveTextContent('৳1,500.00'); // totalAdvance
+    expect(totalRow).toHaveTextContent('৳9,000'); // totalDue
+    expect(totalRow).toHaveTextContent('৳1,500'); // totalAdvance
     await expectNoA11yViolations(container);
   });
 });

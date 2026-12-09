@@ -86,7 +86,7 @@ describe('<CollectionForm>', () => {
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value),
     ).toEqual(['cash', 'bkash', 'cheque']);
-    await userEvent.type(screen.getByLabelText('Amount'), '20000.50');
+    await userEvent.type(screen.getByLabelText('Amount'), '20000');
     await userEvent.selectOptions(method, 'cheque');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
     const posts = calls.filter((c) => c.method === 'POST');
@@ -94,7 +94,7 @@ describe('<CollectionForm>', () => {
     expect(posts[0]!.body).toEqual({
       customerId: 'cu1',
       method: 'cheque',
-      amount: '20000.50',
+      amount: '20000',
       collectionDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
     expect(posts[0]!.headers.get('Idempotency-Key')).toMatch(/^[\w-]{8,64}$/);
@@ -126,7 +126,7 @@ describe('<CollectionForm>', () => {
     await userEvent.type(amount, '0');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(
-      await screen.findByText('Enter an amount above zero, like 570 or 570.50.'),
+      await screen.findByText('Enter a whole Taka amount above zero, like 570 (no paisa).'),
     ).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
     expect(amount).toHaveValue('0');
@@ -146,7 +146,7 @@ describe('<CollectionForm>', () => {
     expect(screen.queryByRole('button', { name: 'Change customer' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /C-00001/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Current due/)).toBeInTheDocument();
-    expect(screen.getByText('৳12,500.00')).toBeInTheDocument();
+    expect(screen.getByText('৳12,500')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Amount'), '5000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith('The collection was saved.'));
@@ -182,10 +182,10 @@ describe('<CollectionsList>', () => {
     });
     const row = (await screen.findByRole('rowheader', { name: 'COL-0001' })).closest('tr')!;
     expect(row).toHaveTextContent('bKash');
-    expect(row).toHaveTextContent('৳20,000.00');
+    expect(row).toHaveTextContent('৳20,000');
     expect(row).toHaveTextContent('ORD-0001');
     // Current due: a per-row lookup of the customer (a collection never embeds the balance).
-    expect(await within(row).findByText('৳12,500.00')).toBeInTheDocument();
+    expect(await within(row).findByText('৳12,500')).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/collections?method=cash', {
       scroll: false,
@@ -210,7 +210,7 @@ describe('<CollectionsList>', () => {
     );
     await screen.findByRole('rowheader', { name: 'COL-0001' });
     expect(screen.queryByRole('columnheader', { name: 'Current due' })).not.toBeInTheDocument();
-    expect(container).not.toHaveTextContent('৳12,500.00');
+    expect(container).not.toHaveTextContent('৳12,500');
   });
 
   it('shows the four KPI cards with totals from the collections report (report.view)', async () => {
@@ -226,7 +226,7 @@ describe('<CollectionsList>', () => {
     expect(screen.getByText("Today's Collection")).toBeInTheDocument();
     expect(screen.getByText("This Month's Collection")).toBeInTheDocument();
     expect(screen.getByText("This FY's Collection")).toBeInTheDocument();
-    expect(screen.getAllByText('৳11,500.00')).toHaveLength(4);
+    expect(screen.getAllByText('৳11,500')).toHaveLength(4);
     // The fiscal-year card asks for 1 July of the current fiscal year to today.
     const fy = currentFiscalYearRange();
     expect(

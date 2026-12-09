@@ -7,7 +7,7 @@ import { type RequestTarget, useRequestChange } from '@/core/approvals/request-d
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
-import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
+import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
@@ -287,7 +287,10 @@ function CorrectOrderDialog({
         )
       )
         found[`items.${orig.id}.quantity`] = tc('quantityInvalid');
-      if (orig.unitPrice !== undefined && !MONEY_PATTERN.test(cleanMoneyInput(line.unitPrice)))
+      if (
+        orig.unitPrice !== undefined &&
+        !acceptsMoney(cleanMoneyInput(line.unitPrice), orig.unitPrice)
+      )
         found[`items.${orig.id}.unitPrice`] = tc('priceInvalid');
     });
     const patch = build();
@@ -419,7 +422,7 @@ function CorrectOrderDialog({
                     <Field id={fid(`p${i}`)} label={tc('unitPrice')} error={errors[pKey]}>
                       <input
                         id={fid(`p${i}`)}
-                        inputMode="decimal"
+                        inputMode="numeric"
                         autoComplete="off"
                         value={lines[i]!.unitPrice}
                         onChange={(e) =>

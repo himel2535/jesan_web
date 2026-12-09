@@ -7,7 +7,7 @@ import { useRequestChange } from '@/core/approvals/request-dialog';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
-import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
+import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
@@ -208,7 +208,8 @@ function CorrectExpenseDialog({
     if (inFlight.current) return;
     const found: Record<string, string | undefined> = {};
     const clean = cleanMoneyInput(amount);
-    if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean)) found.amount = t('amountInvalid');
+    if (!acceptsMoney(clean, expense.amount) || !/[1-9]/.test(clean))
+      found.amount = t('amountInvalid');
     const patch = build();
     if (Object.keys(patch).length && reasonError(reason)) found.reason = tx('reasonNeeded');
     setErrors(found);
@@ -291,7 +292,7 @@ function CorrectExpenseDialog({
           <Field id={fid('amount')} label={tx('amount')} error={errors.amount}>
             <input
               id={fid('amount')}
-              inputMode="decimal"
+              inputMode="numeric"
               autoComplete="off"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}

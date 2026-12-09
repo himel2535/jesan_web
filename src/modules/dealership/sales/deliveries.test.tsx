@@ -199,7 +199,7 @@ describe('<DeliveryForm> errors from the API', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(
       await screen.findByText(
-        'The credit limit is ৳30,000.00; after this delivery the due would be ৳35,100.00.',
+        'The credit limit is ৳30,000; after this delivery the due would be ৳35,100.',
       ),
     ).toBeInTheDocument();
   });
@@ -226,7 +226,7 @@ describe('<DeliveriesList>', () => {
     const row = (await screen.findByRole('rowheader', { name: 'DEL-0001' })).closest('tr')!;
     expect(row).toHaveTextContent('ORD-0001');
     expect(row).toHaveTextContent('Sample Store One');
-    expect(row).toHaveTextContent('৳22,600.00');
+    expect(row).toHaveTextContent('৳22,600');
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'void');
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/deliveries?status=void', {
       scroll: false,

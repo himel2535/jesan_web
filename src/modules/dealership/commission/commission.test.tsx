@@ -75,10 +75,10 @@ describe('<CommissionView>', () => {
       <CommissionView slug="example-cement" businessId={BID} />,
       { me: ownerMe },
     );
-    expect(await screen.findByText('৳21,00,000.00')).toBeInTheDocument();
+    expect(await screen.findByText('৳21,00,000')).toBeInTheDocument();
     expect(screen.getByText('8 entries')).toBeInTheDocument();
     expect(screen.getByText('Monthly target bonus')).toBeInTheDocument();
-    expect(screen.getByText('৳25,000.00')).toBeInTheDocument();
+    expect(screen.getByText('৳25,000')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add commission' })).toBeInTheDocument();
     expect(screen.queryByText(/scheme|target quantity|bonus rate|pending/i)).toBeNull();
     expect(calls.find((c) => c.path === `${B}/commission-entries`)!.url).toContain('page=2');
@@ -101,7 +101,7 @@ describe('<CommissionView>', () => {
     );
     expect(await screen.findByText('Total FY Commission')).toBeInTheDocument();
     expect(screen.getByText('Total Monthly Commission')).toBeInTheDocument();
-    expect(await screen.findByText('৳3,50,000.00')).toBeInTheDocument();
+    expect(await screen.findByText('৳3,50,000')).toBeInTheDocument();
     expect(screen.getByText('March 2026')).toBeInTheDocument();
     expect(screen.getByLabelText('Choose fiscal year')).toHaveValue('2025');
     expect(screen.getByLabelText('Choose month')).toHaveValue('3');
@@ -127,7 +127,7 @@ describe('<CommissionView>', () => {
       [`GET ${B}/dashboard/commission-series`]: () => json(200, series()),
     });
     renderInBusiness(<CommissionView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    expect(await screen.findByText('৳0.00')).toBeInTheDocument();
+    expect(await screen.findByText('৳0')).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText('Choose month'), '5');
     expect(nav.replace).toHaveBeenLastCalledWith(
       '/b/example-cement/commission?fiscalYear=2025&month=5',
@@ -200,10 +200,10 @@ describe('<EntryForm>', () => {
   it('creates with amount, date and reason; sends the idempotency key; refreshes the right keys', async () => {
     const onSaved = vi.fn();
     const { calls } = mockApi({
-      [`POST ${B}/commission-entries`]: () => json(201, entry({ amount: '25000.50' })),
+      [`POST ${B}/commission-entries`]: () => json(201, entry({ amount: '25000.00' })),
     });
     const view = renderInBusiness(form(null, onSaved), { me: ownerMe });
-    await userEvent.type(screen.getByLabelText(/Amount received/), '25,000.50');
+    await userEvent.type(screen.getByLabelText(/Amount received/), '25,000');
     fireEvent.change(screen.getByLabelText(/Date received/), { target: { value: '2024-01-25' } });
     await userEvent.type(screen.getByLabelText(/Reason/), '  Festival bonus ');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
@@ -212,7 +212,7 @@ describe('<EntryForm>', () => {
     ]);
     const post = calls.find((c) => c.method === 'POST')!;
     expect(post.body).toEqual({
-      amount: '25000.50',
+      amount: '25000',
       receivedDate: '2024-01-25',
       note: 'Festival bonus',
     });
@@ -235,7 +235,7 @@ describe('<EntryForm>', () => {
     fireEvent.change(screen.getByLabelText(/Date received/), { target: { value: '2999-01-01' } });
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(await screen.findByText('Write the reason for this commission.')).toBeInTheDocument();
-    expect(screen.getByText(/Enter an amount above zero/)).toBeInTheDocument();
+    expect(screen.getByText(/amount above zero/)).toBeInTheDocument();
     expect(screen.getByText('The date cannot be in the future.')).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });

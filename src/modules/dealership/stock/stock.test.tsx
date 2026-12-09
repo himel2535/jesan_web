@@ -96,7 +96,7 @@ describe('<StockList>', () => {
     })();
     const tr = (await screen.findByRole('rowheader', { name: /Sample OPC/ })).closest('tr')!;
     expect(tr).toHaveTextContent('1,500 Bag');
-    expect(tr).toHaveTextContent('৳570.00');
+    expect(tr).toHaveTextContent('৳570');
     expect(screen.getByRole('link', { name: 'Stock history of Sample OPC' })).toHaveAttribute(
       'href',
       `${B}/stock/p1`,

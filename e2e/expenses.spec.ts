@@ -38,7 +38,7 @@ test('record an expense → the cash book counts it → void it → the cash boo
   await expect(manager.getByRole('button', { name: 'Void' })).toHaveCount(0);
 
   await manager.goto('/b/example-cement/cashbook');
-  await expect(manager.getByText('৳2,500.00').first()).toBeVisible();
+  await expect(manager.getByText('৳2,500').first()).toBeVisible();
 
   await manager.goto('/b/example-cement/expenses');
   await expect(
@@ -46,7 +46,7 @@ test('record an expense → the cash book counts it → void it → the cash boo
       .getByText("Today's Expenses", { exact: true })
       .locator('..')
       .locator('..')
-      .getByText('৳2,500.00'),
+      .getByText('৳2,500'),
   ).toBeVisible();
 
   // Voiding needs `expense.void` (owner-level by default).
@@ -58,5 +58,5 @@ test('record an expense → the cash book counts it → void it → the cash boo
   await expect(owner.getByText('The expense was voided.')).toBeVisible();
 
   await owner.goto('/b/example-cement/cashbook');
-  await expect(owner.getByText('৳2,500.00')).toHaveCount(0);
+  await expect(owner.getByText('৳2,500')).toHaveCount(0);
 });

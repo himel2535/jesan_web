@@ -47,14 +47,14 @@ describe('<CustomerLedger>', () => {
       <CustomerLedger slug="example-cement" businessId={BID} customerId="cu1" />,
       { me: managerP },
     );
-    expect(await screen.findByText('৳12,500.00')).toBeInTheDocument(); // opening due
-    expect(screen.getByText('৳22,600.00')).toBeInTheDocument(); // delivered
-    expect(screen.getByText('৳20,000.00')).toBeInTheDocument(); // collected
-    expect(screen.getByText('৳15,100.00')).toBeInTheDocument(); // current due
-    expect(screen.getByText('৳30,000.00')).toBeInTheDocument(); // credit limit
+    expect(await screen.findByText('৳12,500')).toBeInTheDocument(); // opening due
+    expect(screen.getByText('৳22,600')).toBeInTheDocument(); // delivered
+    expect(screen.getByText('৳20,000')).toBeInTheDocument(); // collected
+    expect(screen.getByText('৳15,100')).toBeInTheDocument(); // current due
+    expect(screen.getByText('৳30,000')).toBeInTheDocument(); // credit limit
     const row = (await screen.findByRole('rowheader', { name: 'COL-0001' })).closest('tr')!;
     expect(row).toHaveTextContent('Collection');
-    expect(row).toHaveTextContent('+৳20,000.00');
+    expect(row).toHaveTextContent('+৳20,000');
     expect(screen.getByRole('link', { name: 'DEL-0001' })).toHaveAttribute(
       'href',
       `${B}/deliveries/d1`,
@@ -79,7 +79,7 @@ describe('<CustomerLedger>', () => {
       { me: managerP },
     );
     expect(await screen.findByText('Advance')).toBeInTheDocument();
-    expect(screen.getByText('৳4,900.00')).toBeInTheDocument();
+    expect(screen.getByText('৳4,900')).toBeInTheDocument();
     expect(screen.getByText('No limit')).toBeInTheDocument();
     unmount();
     mockApi({ [LEDGER]: () => json(200, advance) });
@@ -127,8 +127,8 @@ describe('<CustomerLedger>', () => {
     expect(await screen.findByText('Collection voided')).toBeInTheDocument();
     expect(screen.getByText('Delivery corrected')).toBeInTheDocument();
     expect(screen.getByText('Money refunded')).toBeInTheDocument();
-    expect(screen.getByText('−৳20,000.00')).toBeInTheDocument();
-    expect(screen.getByText('+৳500.00')).toBeInTheDocument();
+    expect(screen.getByText('−৳20,000')).toBeInTheDocument();
+    expect(screen.getByText('+৳500')).toBeInTheDocument();
   });
 
   it('the date filter goes into the URL and the query', async () => {

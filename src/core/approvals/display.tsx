@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
-import { SIGNED_MONEY_PATTERN } from '@/core/lib/money';
+import { API_MONEY_PATTERN } from '@/core/lib/money';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -85,7 +85,7 @@ export function useValueText() {
       if (kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(text))
         return format.date(`${text}T00:00:00+06:00`);
       if (kind === 'quantity' && /^-?\d+(\.\d+)?$/.test(text)) return format.quantity(text);
-      if (SIGNED_MONEY_PATTERN.test(text)) return format.money(text);
+      if (API_MONEY_PATTERN.test(text)) return format.money(text);
       return text;
     },
     [t, format],
@@ -101,7 +101,7 @@ export function useDeltaText() {
       const amount = delta.replace(/^[+-]/, '');
       if (kind === 'quantity' && /^\d+(\.\d+)?$/.test(amount))
         return `${sign}${format.quantity(amount)}`;
-      return SIGNED_MONEY_PATTERN.test(amount) ? `${sign}${format.money(amount)}` : delta;
+      return API_MONEY_PATTERN.test(amount) ? `${sign}${format.money(amount)}` : delta;
     },
     [format],
   );

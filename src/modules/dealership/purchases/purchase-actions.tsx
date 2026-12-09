@@ -7,7 +7,7 @@ import { type RequestTarget, useRequestChange } from '@/core/approvals/request-d
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
-import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
+import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
@@ -294,7 +294,7 @@ function CorrectDialog({
         !isPositiveQuantity(cleanQuantityInput(line.quantity), decimalsOf(orig.product.unitKey))
       )
         found[`items.${orig.id}.quantity`] = t('form.quantityInvalid');
-      if (canEditPrice && !MONEY_PATTERN.test(cleanMoneyInput(line.unitPrice)))
+      if (canEditPrice && !acceptsMoney(cleanMoneyInput(line.unitPrice), orig.unitPrice))
         found[`items.${orig.id}.unitPrice`] = t('form.priceInvalid');
     });
     const { patch, needsReason } = build();
@@ -388,7 +388,7 @@ function CorrectDialog({
                       <Field id={fid(`p${i}`)} label={t('form.unitPrice')} error={errors[pKey]}>
                         <input
                           id={fid(`p${i}`)}
-                          inputMode="decimal"
+                          inputMode="numeric"
                           autoComplete="off"
                           value={lines[i]!.unitPrice}
                           onChange={(e) =>

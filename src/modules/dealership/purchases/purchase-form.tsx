@@ -243,7 +243,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                   <Field id={fid(`p${i}`)} label={t('form.unitPrice')} error={priceError}>
                     <input
                       id={fid(`p${i}`)}
-                      inputMode="decimal"
+                      inputMode="numeric"
                       autoComplete="off"
                       value={line.unitPrice}
                       onChange={(e) => setLine(i, { unitPrice: e.target.value })}

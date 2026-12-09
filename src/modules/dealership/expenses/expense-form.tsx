@@ -149,7 +149,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
         <Field id={fid('amount')} label={tx('amount')} error={errors.amount}>
           <input
             id={fid('amount')}
-            inputMode="decimal"
+            inputMode="numeric"
             autoComplete="off"
             required
             value={amount}

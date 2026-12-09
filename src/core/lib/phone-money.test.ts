@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  API_MONEY_PATTERN,
   MONEY_PATTERN,
+  acceptsMoney,
   SIGNED_MONEY_PATTERN,
   absoluteMoney,
   cleanMoneyInput,
@@ -32,12 +34,34 @@ describe('normalizePhone (same rule as jesan-api)', () => {
 });
 
 describe('money strings (never numbers)', () => {
-  it('matches the API patterns: up to 12 digits, up to 2 decimals', () => {
-    for (const ok of ['0', '570', '570.5', '570.50', '999999999999.99'])
+  it('matches the API patterns: whole Taka, up to 12 digits; no paisa', () => {
+    for (const ok of ['0', '570', '570.0', '570.00', '999999999999'])
       expect(MONEY_PATTERN.test(ok), ok).toBe(true);
-    for (const bad of ['-1', '570.505', '1234567890123', '1,000', '', '.5', '5.'])
+    for (const bad of [
+      '-1',
+      '570.5',
+      '570.50',
+      '570.505',
+      '1234567890123',
+      '1,000',
+      '',
+      '.5',
+      '5.',
+    ])
       expect(MONEY_PATTERN.test(bad), bad).toBe(false);
-    expect(SIGNED_MONEY_PATTERN.test('-200.50')).toBe(true);
+    expect(SIGNED_MONEY_PATTERN.test('-200')).toBe(true);
+    expect(SIGNED_MONEY_PATTERN.test('-200.50')).toBe(false);
+    // What the API sends back (older records may carry paisa) is still recognised as money.
+    expect(API_MONEY_PATTERN.test('-200.50')).toBe(true);
+  });
+
+  it("accepts a record's own older amount left unchanged, never new paisa", () => {
+    expect(acceptsMoney('570', null)).toBe(true);
+    expect(acceptsMoney('570.50', '570.50')).toBe(true);
+    expect(acceptsMoney('570.5', '570.50')).toBe(true);
+    expect(acceptsMoney('570.50', '570.00')).toBe(false);
+    expect(acceptsMoney('570.50')).toBe(false);
+    expect(acceptsMoney('-20', undefined, true)).toBe(true);
   });
 
   it('cleans typed input: Bengali digits, commas, spaces', () => {

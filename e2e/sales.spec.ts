@@ -50,7 +50,7 @@ test('order → partial delivery → collection → the ledger adds up', async (
   const manager = await as(browser, 'manager', '/b/example-cement/sales');
   await buyStock(manager, /P-0001 Sample PCC 01/, '500');
   const code = await newOrder(manager, /P-0001 Sample PCC 01/, '100', '565');
-  await expect(manager.getByText('৳56,500.00').first()).toBeVisible();
+  await expect(manager.getByText('৳56,500').first()).toBeVisible();
 
   // Part of the order goes out; the rest stays open.
   await manager.getByRole('link', { name: 'Deliver', exact: true }).click();
@@ -76,11 +76,11 @@ test('order → partial delivery → collection → the ledger adds up', async (
 
   // The ledger: a delivery line, a collection line, and the summary the server computed.
   await manager.goto('/b/example-cement/customers/cu1/ledger');
-  await expect(manager.getByRole('row', { name: /Delivery/ })).toContainText('−৳22,600.00');
-  await expect(manager.getByRole('row', { name: /Collection/ })).toContainText('+৳20,000.00');
-  await expect(manager.getByText('৳22,600.00').first()).toBeVisible();
+  await expect(manager.getByRole('row', { name: /Delivery/ })).toContainText('−৳22,600');
+  await expect(manager.getByRole('row', { name: /Collection/ })).toContainText('+৳20,000');
+  await expect(manager.getByText('৳22,600').first()).toBeVisible();
   // opening 12,500 + delivered 22,600 − collected 20,000 = 15,100
-  await expect(manager.getByText('৳15,100.00')).toBeVisible();
+  await expect(manager.getByText('৳15,100')).toBeVisible();
 });
 
 test('a delivery above the stock is refused with the real numbers', async ({ browser }) => {
@@ -105,7 +105,7 @@ test('collecting more than is due shows the balance as an advance', async ({ bro
   await expect(manager.getByText('The collection was saved.')).toBeVisible();
   await manager.goto('/b/example-cement/customers/cu2/ledger');
   await expect(manager.getByText('Advance').first()).toBeVisible();
-  await expect(manager.getByText('৳5,200.50')).toBeVisible();
+  await expect(manager.getByText('৳5,201')).toBeVisible();
 });
 
 test('a salesman has no deliveries or collections, and is refused their URLs', async ({

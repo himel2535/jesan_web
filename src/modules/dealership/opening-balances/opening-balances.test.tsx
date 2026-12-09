@@ -40,19 +40,19 @@ describe('Columns by permission', () => {
   it('shows every column, including purchase amount, commission and due, for the owner', async () => {
     const { container } = render(VIEW_AND_MANAGE, PAGE_FULL);
     expect(await screen.findByText('July 2024')).toBeInTheDocument();
-    expect(screen.getByText('৳1,25,000.00')).toBeInTheDocument(); // purchase amount
-    expect(screen.getByText('৳3,500.00')).toBeInTheDocument(); // commission amount
-    expect(screen.getByText('৳22,000.00')).toBeInTheDocument(); // customer due
-    expect(screen.getByText('৳1,18,000.00')).toBeInTheDocument(); // collection
+    expect(screen.getByText('৳1,25,000')).toBeInTheDocument(); // purchase amount
+    expect(screen.getByText('৳3,500')).toBeInTheDocument(); // commission amount
+    expect(screen.getByText('৳22,000')).toBeInTheDocument(); // customer due
+    expect(screen.getByText('৳1,18,000')).toBeInTheDocument(); // collection
     await expectNoA11yViolations(container);
   });
 
   it('hides the purchase amount, commission and due columns without those permissions', async () => {
     render(NO_COST_NO_COMMISSION, PAGE_RESTRICTED);
     await screen.findByText('July 2024');
-    expect(screen.queryByText('৳1,25,000.00')).not.toBeInTheDocument();
-    expect(screen.queryByText('৳3,500.00')).not.toBeInTheDocument();
-    expect(screen.queryByText('৳22,000.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('৳1,25,000')).not.toBeInTheDocument();
+    expect(screen.queryByText('৳3,500')).not.toBeInTheDocument();
+    expect(screen.queryByText('৳22,000')).not.toBeInTheDocument();
     expect(screen.queryByText('Purchase amount')).not.toBeInTheDocument();
     expect(screen.queryByText('Commission amount')).not.toBeInTheDocument();
     expect(screen.queryByText('Customer due at month end')).not.toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('Columns by permission', () => {
     render(NO_COST_NO_COMMISSION, PAGE_RESTRICTED);
     await screen.findByText('July 2024');
     expect(screen.getByText('Collection amount')).toBeInTheDocument();
-    expect(screen.getByText('৳1,18,000.00')).toBeInTheDocument();
+    expect(screen.getByText('৳1,18,000')).toBeInTheDocument();
   });
 });
 

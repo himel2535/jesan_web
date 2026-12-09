@@ -5,7 +5,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { newIdempotencyKey } from '@/core/approvals/api';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { businessToday } from '@/core/i18n/format';
-import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
+import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
@@ -55,7 +55,7 @@ export function EntryForm({
     const cleanAmount = cleanMoneyInput(amount);
     const cleanNote = note.trim();
     const found: Errors = {};
-    if (!MONEY_PATTERN.test(cleanAmount) || !/[1-9]/.test(cleanAmount)) {
+    if (!acceptsMoney(cleanAmount, entry?.amount) || !/[1-9]/.test(cleanAmount)) {
       found.amount = t('amountInvalid');
     }
     if (!receivedDate) found.receivedDate = tc('required');

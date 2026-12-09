@@ -26,7 +26,7 @@ test('manager sees last purchase prices; salesman never does (column, cells, det
 }) => {
   await signIn(page, 'manager', '/b/example-cement/products');
   await expect(page.getByRole('columnheader', { name: 'Last purchase price' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Sample PCC 01/ })).toContainText('৳501.00');
+  await expect(page.getByRole('row', { name: /Sample PCC 01/ })).toContainText('৳501');
   // Not purchased yet → a dash, no amount.
   await expect(page.getByRole('row', { name: /Sample PCC 07/ })).toContainText('—');
 
@@ -38,7 +38,7 @@ test('manager sees last purchase prices; salesman never does (column, cells, det
   await expect(salesman.getByRole('rowheader', { name: /Sample PCC 01/ })).toBeVisible();
   await expect(salesman.getByRole('columnheader', { name: 'Last purchase price' })).toHaveCount(0);
   await expect(salesman.locator('main')).not.toContainText('Last purchase price');
-  await expect(salesman.locator('main')).not.toContainText('৳501.00');
+  await expect(salesman.locator('main')).not.toContainText('৳501');
   await salesman.getByRole('link', { name: 'Sample PCC 01', exact: true }).click();
   await expect(salesman.getByRole('heading', { name: 'Sample PCC 01' })).toBeVisible();
   await expect(salesman.locator('main')).not.toContainText('Last purchase price');
@@ -65,7 +65,7 @@ test('customers: due hidden from salesman; duplicate phone message on create', a
   await signIn(page, 'manager', '/b/example-cement/customers');
   // The balance is always opening + delivered − collected (docs/API.md §11), so it is the
   // opening balance until something is delivered or collected.
-  await expect(page.getByRole('row', { name: /Sample Store One/ })).toContainText('৳12,500.00');
+  await expect(page.getByRole('row', { name: /Sample Store One/ })).toContainText('৳12,500');
   await expect(page.getByRole('row', { name: /Advance Shop/ })).toContainText('Advance');
 
   const salesman = await browser.newPage();
@@ -114,7 +114,7 @@ test('Bengali and dark theme render the same data without errors', async ({ page
   await page.getByRole('button', { name: 'লগইন' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('heading', { name: 'গ্রাহক' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /নমুনা স্টোর এক/ })).toContainText('৳১২,৫০০.০০');
+  await expect(page.getByRole('row', { name: /নমুনা স্টোর এক/ })).toContainText('৳১২,৫০০');
   await expect(page.getByRole('row', { name: /Advance Shop/ })).toContainText('অগ্রিম');
   await page.goto('/b/example-cement/suppliers');
   await expect(page.getByText('প্রধান সরবরাহকারী')).toBeVisible();

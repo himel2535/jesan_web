@@ -178,7 +178,7 @@ describe('<PurchasesList>', () => {
     const row = (await screen.findByRole('rowheader', { name: 'PUR-0001' })).closest('tr')!;
     expect(row).toHaveTextContent('Example Supplier');
     expect(row).toHaveTextContent('700');
-    expect(row).toHaveTextContent('৳3,94,100.00');
+    expect(row).toHaveTextContent('৳3,94,100');
     expect(screen.getByRole('link', { name: 'New purchase' })).toHaveAttribute(
       'href',
       `${B}/purchases/new`,
@@ -297,9 +297,9 @@ describe('<PurchaseForm>', () => {
     await userEvent.type(qty[0]!, '৫০০');
     await userEvent.type(price[0]!, '570');
     await userEvent.type(qty[1]!, '200');
-    await userEvent.type(price[1]!, '545.50');
-    expect(screen.getByText('৳2,85,000.00')).toBeInTheDocument();
-    expect(screen.getByText('৳3,94,100.00')).toBeInTheDocument();
+    await userEvent.type(price[1]!, '545');
+    expect(screen.getByText('৳2,85,000')).toBeInTheDocument();
+    expect(screen.getByText('৳3,94,000')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Paper number'), 'CH-1');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save purchase' }));
     const posts = calls.filter((c) => c.method === 'POST');
@@ -310,7 +310,7 @@ describe('<PurchaseForm>', () => {
       supplierReference: 'CH-1',
       items: [
         { productId: 'p1', quantity: '500', unitPrice: '570' },
-        { productId: 'p3', quantity: '200', unitPrice: '545.50' },
+        { productId: 'p3', quantity: '200', unitPrice: '545' },
       ],
     });
     expect(posts[0]!.headers.get('Idempotency-Key')).toMatch(/^[\w-]{8,64}$/);
@@ -340,7 +340,7 @@ describe('<PurchaseForm>', () => {
       'Enter a quantity above zero that fits the unit’s rule.',
     );
     expect(screen.getByLabelText('Unit price')).toHaveAccessibleDescription(
-      'Enter the price like 570 or 570.50.',
+      'Enter the price in whole Taka, like 570 (no paisa).',
     );
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
@@ -391,8 +391,8 @@ describe('<PurchaseDetail>', () => {
     expect(await screen.findByRole('heading', { name: 'Purchase PUR-0001' })).toBeInTheDocument();
     expect(screen.getByText('Purchase saved.')).toBeInTheDocument();
     const line = screen.getByRole('rowheader', { name: /Sample OPC/ }).closest('tr')!;
-    expect(line).toHaveTextContent('৳570.00');
-    expect(line).toHaveTextContent('৳2,85,000.00');
+    expect(line).toHaveTextContent('৳570');
+    expect(line).toHaveTextContent('৳2,85,000');
     expect(screen.getByRole('link', { name: 'Stock history of Sample OPC' })).toHaveAttribute(
       'href',
       `${B}/stock/p1`,

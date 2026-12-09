@@ -93,19 +93,19 @@ describe('<CustomersList>', () => {
     expect(screen.getByRole('columnheader', { name: 'Delivered' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Collected' })).toBeInTheDocument();
     const first = screen.getByRole('rowheader', { name: /Sample Store Two/ }).closest('tr')!;
-    expect(first).toHaveTextContent('৳12,50,000.00');
+    expect(first).toHaveTextContent('৳12,50,000');
     expect(first).toHaveTextContent('No limit');
-    expect(first).toHaveTextContent('৳2,200.00');
-    expect(first).toHaveTextContent('৳1,000.00');
+    expect(first).toHaveTextContent('৳2,200');
+    expect(first).toHaveTextContent('৳1,000');
     // Current due and Collected are bold; Delivered is not.
-    expect(screen.getByText('৳12,50,000.00')).toHaveClass('font-semibold');
-    expect(screen.getByText('৳1,000.00')).toHaveClass('font-semibold');
-    expect(screen.getByText('৳2,200.00')).not.toHaveClass('font-semibold');
+    expect(screen.getByText('৳12,50,000')).toHaveClass('font-semibold');
+    expect(screen.getByText('৳1,000')).toHaveClass('font-semibold');
+    expect(screen.getByText('৳2,200')).not.toHaveClass('font-semibold');
     const advance = screen.getByRole('rowheader', { name: /Advance Shop/ }).closest('tr')!;
-    expect(advance).toHaveTextContent('৳200.50');
+    expect(advance).toHaveTextContent('৳201');
     expect(advance).toHaveTextContent('Advance');
     expect(advance).not.toHaveTextContent('-৳');
-    expect(advance).toHaveTextContent('৳50,000.00');
+    expect(advance).toHaveTextContent('৳50,000');
   });
 
   it('salesman (no customer.due.view): no due or credit-limit column, no amounts', async () => {
@@ -146,7 +146,7 @@ describe('<CustomersList>', () => {
       { me: managerMe, locale: 'bn' },
     );
     const row = (await screen.findByRole('rowheader', { name: /নমুনা স্টোর দুই/ })).closest('tr')!;
-    expect(row).toHaveTextContent('৳১,৫০০.০০');
+    expect(row).toHaveTextContent('৳১,৫০০');
     expect(row).toHaveTextContent('অগ্রিম');
     await expectNoA11yViolations(container);
   });
@@ -188,14 +188,14 @@ describe('<CustomerForm> create', () => {
     });
     renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: managerMe });
     await fill('০১৭০০০০০০০০');
-    await userEvent.type(screen.getByLabelText('Opening due'), '-200.50');
+    await userEvent.type(screen.getByLabelText('Opening due'), '-200');
     expect(screen.getByText('Advance')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Credit limit'), '50,000');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(calls[0]!.body).toEqual({
       nameEn: 'Karim Store',
       phone: '০১৭০০০০০০০০',
-      openingBalance: '-200.50',
+      openingBalance: '-200',
       creditLimit: '50000',
     });
     expect(nav.push).toHaveBeenCalledWith('/b/example-cement/customers/cu9?saved=created');
@@ -281,7 +281,7 @@ describe('<CustomerDetail>', () => {
       me: meWith(MANAGER_PERMISSIONS),
     });
     const opening = (await screen.findByText('Opening due')).nextSibling as HTMLElement;
-    expect(opening).toHaveTextContent('৳500.00');
+    expect(opening).toHaveTextContent('৳500');
     expect(opening).toHaveTextContent('Advance');
     await openMore();
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
@@ -323,9 +323,9 @@ describe('<CustomerDetail>', () => {
       me: ownerMe,
     });
     await screen.findByRole('heading', { name: 'Sample Store Two' });
-    expect(screen.getByText('৳12,50,000.00')).toHaveClass('font-semibold');
-    expect(screen.getByText('৳1,000.00')).toHaveClass('font-semibold');
-    expect(screen.getByText('৳2,200.00')).not.toHaveClass('font-semibold');
+    expect(screen.getByText('৳12,50,000')).toHaveClass('font-semibold');
+    expect(screen.getByText('৳1,000')).toHaveClass('font-semibold');
+    expect(screen.getByText('৳2,200')).not.toHaveClass('font-semibold');
     expect(screen.getByRole('link', { name: 'Ledger' })).toHaveAttribute(
       'href',
       `${B}/customers/cu1/ledger`,

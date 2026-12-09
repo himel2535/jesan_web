@@ -192,7 +192,7 @@ export function CollectionForm({
         <Field id={fid('amount')} label={tc('amount')} hint={t('advance')} error={errors.amount}>
           <input
             id={fid('amount')}
-            inputMode="decimal"
+            inputMode="numeric"
             autoComplete="off"
             required
             value={amount}

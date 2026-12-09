@@ -34,7 +34,7 @@ test('purchase raises stock; manager asks to void; owner approves; stock goes ba
   await manager.getByRole('button', { name: /P-0009 Sample PCC 09/ }).click();
   await manager.getByLabel('Quantity (Bag)').fill('100');
   await manager.getByLabel('Unit price').fill('520');
-  await expect(manager.getByText('৳52,000.00').first()).toBeVisible();
+  await expect(manager.getByText('৳52,000').first()).toBeVisible();
   await manager.getByLabel('Paper number').fill('CH-E2E');
   await manager.getByRole('button', { name: 'Save purchase' }).click();
   await expect(manager.getByRole('heading', { name: /Purchase PUR-\d+/ })).toBeVisible();
