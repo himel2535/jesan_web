@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
+import { LIFETIME_FROM } from '../expenses/shared';
 import { dealershipKeys } from '../master-data/api';
 import type {
   CollectionsReportFilters,
@@ -43,6 +44,19 @@ function clean<T extends { page: number } & PrintFlag>(filters: T, keys: readonl
   return out;
 }
 
+/**
+ * "All time" (`from` = `LIFETIME_FROM`) has nothing before it, so the API's "vs last period" would
+ * only compare with an empty window: the page and the sheet drop it rather than show "—" changes.
+ */
+function forWindow<T extends { comparison?: unknown }>(filters: { from?: string | undefined }) {
+  if (filters.from !== LIFETIME_FROM) return undefined;
+  return (data: T): T => {
+    const copy = { ...data };
+    delete copy.comparison;
+    return copy;
+  };
+}
+
 const SALES_FILTER_KEYS = ['groupBy', 'from', 'to', 'sort'] as const;
 
 /** Query options for a sales report window; shared by `useSalesReport` and KPI-card `useQueries` groups. */
@@ -59,7 +73,10 @@ export function salesReportQuery(slug: string, businessId: string, filters: Sale
 
 /** Every report is `report.view`, read-only, and never carries a purchase price, profit or commission figure. */
 export function useSalesReport(slug: string, businessId: string, filters: SalesReportFilters) {
-  return useQuery(salesReportQuery(slug, businessId, filters));
+  return useQuery({
+    ...salesReportQuery(slug, businessId, filters),
+    select: forWindow<SalesReportResponse>(filters),
+  });
 }
 
 const COLLECTIONS_FILTER_KEYS = ['groupBy', 'from', 'to'] as const;
@@ -85,7 +102,10 @@ export function useCollectionsReport(
   businessId: string,
   filters: CollectionsReportFilters,
 ) {
-  return useQuery(collectionsReportQuery(slug, businessId, filters));
+  return useQuery({
+    ...collectionsReportQuery(slug, businessId, filters),
+    select: forWindow<CollectionsReportResponse>(filters),
+  });
 }
 
 export function useDuesReport(slug: string, businessId: string, filters: DuesReportFilters) {
@@ -156,7 +176,10 @@ export function useExpensesReport(
   businessId: string,
   filters: ExpensesReportFilters,
 ) {
-  return useQuery(expensesReportQuery(slug, businessId, filters));
+  return useQuery({
+    ...expensesReportQuery(slug, businessId, filters),
+    select: forWindow<ExpensesReportResponse>(filters),
+  });
 }
 
 /** No filter on the dashboard: an empty `date` is a deliberate request for "today", not stale. */
@@ -198,6 +221,7 @@ export function usePurchasesReport(
     queryKey: dealershipKeys.list(businessId, 'reportsPurchases', query),
     queryFn: ({ signal }) =>
       apiFetch<PurchasesReportResponse>(`${base(slug)}/reports/purchases`, { query, signal }),
+    select: forWindow<PurchasesReportResponse>(filters),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
@@ -216,9 +240,18 @@ export function useCommissionReport(
     queryKey: dealershipKeys.list(businessId, 'reportsCommission', query),
     queryFn: ({ signal }) =>
       apiFetch<CommissionReportResponse>(`${base(slug)}/reports/commission`, { query, signal }),
+    select: forWindow<CommissionReportResponse>(filters),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
+}
+
+/** The combined report's "vs last period" (`previous`, `change`) dropped, for "All time". */
+function withoutPrevious(data: CombinedReportResponse): CombinedReportResponse {
+  const copy = { ...data };
+  delete copy.previous;
+  delete copy.change;
+  return copy;
 }
 
 /**
@@ -237,6 +270,7 @@ export function useCombinedReport(
     queryKey: dealershipKeys.list(businessId, 'reportsCombined', query),
     queryFn: ({ signal }) =>
       apiFetch<CombinedReportResponse>(`${base(slug)}/reports/combined`, { query, signal }),
+    select: filters.from === LIFETIME_FROM ? withoutPrevious : undefined,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

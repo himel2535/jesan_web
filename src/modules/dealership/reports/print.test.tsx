@@ -143,7 +143,75 @@ const purchasesResponse = (withCost: boolean): PurchasesReportResponse => ({
   total: 1,
 });
 
+const purchaseLines = (withCost: boolean): PurchasesReportResponse => ({
+  from: '2026-11-01',
+  to: '2026-11-30',
+  groupBy: 'transaction',
+  items: [
+    { name: 'Cement Bag', quantity: '200', unitPrice: '500.00', amount: '100000.00' },
+    { name: 'Bulk Cement', quantity: '10', unitPrice: '9000.00', amount: '90000.00' },
+  ].map((line, index) => ({
+    key: `pi${String(index)}`,
+    label: 'PUR-0001',
+    count: 1,
+    code: 'PUR-0001',
+    date: '2026-11-03',
+    supplier: { id: 'sp1', code: 'S-0001', nameEn: 'Sample Mills', nameBn: null },
+    product: {
+      id: `p${String(index)}`,
+      code: `P-0${String(index)}`,
+      nameEn: line.name,
+      nameBn: null,
+      unitKey: 'bag',
+    },
+    quantity: line.quantity,
+    ...(withCost ? { unitPrice: line.unitPrice, amount: line.amount } : {}),
+  })),
+  totalCount: 1,
+  totalQuantity: '210',
+  ...(withCost ? { totalAmount: '190000.00' } : {}),
+  page: 1,
+  pageSize: 10,
+  total: 2,
+});
+
 describe('purchase report', () => {
+  it('opens on one line per product with its unit price, and no supplier column', async () => {
+    const api = mockApi({ [`GET ${B}/reports/purchases`]: () => json(200, purchaseLines(true)) });
+    const { container } = renderInBusiness(
+      <PurchasesReport slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    const row = await screen.findByRole('row', { name: /Bulk Cement/ });
+    expect(row).toHaveTextContent('৳9,000');
+    expect(row).toHaveTextContent('৳90,000');
+    expect(screen.getByRole('columnheader', { name: 'Unit price' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Supplier' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Sample Mills')).not.toBeInTheDocument();
+    expect(api.calls[0]!.url).toContain('groupBy=transaction');
+    await expectNoA11yViolations(container);
+  });
+
+  it('has no unit price or amount without the cost', async () => {
+    mockApi({ [`GET ${B}/reports/purchases`]: () => json(200, purchaseLines(false)) });
+    renderInBusiness(<PurchasesReport slug="example-cement" businessId={BID} />, { me: owner });
+    await screen.findByRole('row', { name: /Bulk Cement/ });
+    expect(screen.queryByRole('columnheader', { name: 'Unit price' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Amount' })).not.toBeInTheDocument();
+  });
+
+  it('prints the lines with product and unit price, without the supplier', async () => {
+    nav.pathname = '/b/example-cement/reports/purchases/print';
+    mockApi({ [`GET ${B}/reports/purchases`]: () => json(200, purchaseLines(true)) });
+    renderInBusiness(<PurchasesPrint slug="example-cement" businessId={BID} />, { me: owner });
+    const table = await screen.findByRole('table', { name: 'Purchase report' });
+    expect(within(table).getByRole('columnheader', { name: 'Unit price' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Product' })).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Supplier' })).toBeNull();
+    expect(within(table).getByText('৳500')).toBeInTheDocument();
+    expect(within(table).getByText('৳1,90,000')).toBeInTheDocument();
+  });
+
   it('shows bags but no money column when the API leaves the cost out', async () => {
     nav.search = 'groupBy=supplier';
     mockApi({ [`GET ${B}/reports/purchases`]: () => json(200, purchasesResponse(false)) });

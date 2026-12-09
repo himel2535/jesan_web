@@ -10,7 +10,7 @@ import { useMethodLabel } from '../expenses/shared';
 import { useExpensesReport } from './api';
 import { Money } from '../master-data/shared/display';
 import { ReportPrintLink } from './print/sheet';
-import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { ReportRangeFilter, useReportRange } from './report-range';
 import {
   EXPENSES_REPORT_GROUP_BY,
@@ -52,7 +52,7 @@ export function ExpensesReport({ slug, businessId }: { slug: string; businessId:
       params,
       'groupBy',
       EXPENSES_REPORT_GROUP_BY,
-      defaultGroupBy<ExpensesReportGroupBy>(range.range, 'category'),
+      'transaction',
     ),
     from: range.from,
     to: range.to,

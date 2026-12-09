@@ -4,14 +4,6 @@ import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 
 export { dateParam, useBusinessDay, useSetFilters } from '../expenses/shared';
 
-/**
- * The grouping a report opens with: one line per record for a single day (the daily report),
- * the report's own default otherwise.
- */
-export function defaultGroupBy<T extends string>(range: string, fallback: T): T | 'transaction' {
-  return range === 'day' ? 'transaction' : fallback;
-}
-
 /** Reads a validated `groupBy` value from the URL, falling back when it's missing or unknown. */
 export function groupByParam<T extends string>(
   params: URLSearchParams,

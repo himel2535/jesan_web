@@ -9,6 +9,11 @@ export interface PartyRef {
   nameBn: string | null;
 }
 
+/** The product of one report line (`groupBy: 'transaction'` on sales and purchases). */
+export interface ProductRef extends PartyRef {
+  unitKey: string;
+}
+
 /**
  * "vs last period" (API `comparison`): the window before (`from`, `to`), its totals, and the
  * change of each in percent with one decimal ("12.5", "-3.0"), or `null` when the earlier figure
@@ -28,7 +33,10 @@ export interface PrintFlag {
 export const SALES_GROUP_BY = ['transaction', 'date', 'customer', 'product', 'category'] as const;
 export type SalesGroupBy = (typeof SALES_GROUP_BY)[number];
 
-/** `code`, `date` and `customer` come only with `groupBy: 'transaction'` (one line per delivery). */
+/**
+ * `code`, `date`, `customer`, `product` and `unitPrice` come only with `groupBy: 'transaction'`:
+ * one line per product of each delivery, `quantity` and `amount` that line's.
+ */
 export interface SalesReportRow {
   key: string;
   label: string;
@@ -37,6 +45,8 @@ export interface SalesReportRow {
   code?: string;
   date?: string;
   customer?: PartyRef | null;
+  product?: ProductRef | null;
+  unitPrice?: string;
 }
 
 export interface SalesReportResponse extends Page<SalesReportRow> {
@@ -217,16 +227,21 @@ export const PURCHASES_REPORT_GROUP_BY = [
 ] as const;
 export type PurchasesReportGroupBy = (typeof PURCHASES_REPORT_GROUP_BY)[number];
 
-/** `amount` is absent without `product.cost.view` (never null). */
+/**
+ * `amount` and `unitPrice` are absent without `product.cost.view` (never null). `transaction` is
+ * one line per product of each purchase, with `product` and `unitPrice`.
+ */
 export interface PurchasesReportRow {
   key: string;
   label: string;
   count: number;
   quantity: string;
   amount?: string;
+  unitPrice?: string;
   code?: string;
   date?: string;
   supplier?: PartyRef | null;
+  product?: ProductRef | null;
 }
 
 export interface PurchasesReportResponse extends Page<PurchasesReportRow> {

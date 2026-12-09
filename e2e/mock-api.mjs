@@ -2392,15 +2392,23 @@ http
           salesTotals,
         )({ totalAmount, totalQuantity, totalCount });
         if (groupBy === 'transaction') {
-          const lines = [...active].sort(byDateThenCode((d) => d.deliveryDate)).map((d) => ({
-            key: d.id,
-            label: d.code,
-            code: d.code,
-            date: d.deliveryDate,
-            customer: customerOf(d.customerId),
-            quantity: qtyString(deliveryQty(d)),
-            amount: fixed(deliveryAmount(d)),
-          }));
+          // One line per product of each delivery, with that line's own price.
+          const lines = [...active].sort(byDateThenCode((d) => d.deliveryDate)).flatMap((d) =>
+            d.items.map((i, index) => {
+              const p = products.find((x) => x.id === i.productId);
+              return {
+                key: i.id ?? `${d.id}-${String(index)}`,
+                label: d.code,
+                code: d.code,
+                date: d.deliveryDate,
+                customer: customerOf(d.customerId),
+                product: p ? productRef(p) : null,
+                quantity: qtyString(Number(i.quantity)),
+                unitPrice: fixed(Number(i.unitPrice)),
+                amount: lineTotal(i.quantity, i.unitPrice),
+              };
+            }),
+          );
           const pg = reportPage(lines);
           if (!pg) return;
           return send(res, 200, {
@@ -2706,19 +2714,25 @@ http
         const withAmount = (row, amount) => (cost ? { ...row, amount: fixed(amount) } : row);
         let rows;
         if (groupBy === 'transaction') {
-          rows = [...active].sort(byDateThenCode((pu) => pu.purchaseDate)).map((pu) =>
-            withAmount(
-              {
-                key: pu.id,
-                label: pu.code,
-                count: 1,
-                quantity: qtyString(purchaseQty(pu)),
-                code: pu.code,
-                date: pu.purchaseDate,
-                supplier: supplierOf(pu.supplierId),
-              },
-              purchaseAmount(pu),
-            ),
+          // One line per product of each purchase; the price only with the cost.
+          rows = [...active].sort(byDateThenCode((pu) => pu.purchaseDate)).flatMap((pu) =>
+            pu.items.map((i, index) => {
+              const p = products.find((x) => x.id === i.productId);
+              const row = withAmount(
+                {
+                  key: `${pu.id}-${String(index)}`,
+                  label: pu.code,
+                  count: 1,
+                  quantity: qtyString(Number(i.quantity)),
+                  code: pu.code,
+                  date: pu.purchaseDate,
+                  supplier: supplierOf(pu.supplierId),
+                  product: p ? productRef(p) : null,
+                },
+                Number(lineTotal(i.quantity, i.unitPrice)),
+              );
+              return cost ? { ...row, unitPrice: fixed(Number(i.unitPrice)) } : row;
+            }),
           );
         } else {
           const byKey = new Map();
@@ -3008,6 +3022,18 @@ http
             }
             return row;
           });
+          // Months before the first one with anything in it are left out (an "All time" window).
+          if (detail === 'month') {
+            const dates = [
+              ...dels.map((d) => d.deliveryDate),
+              ...cols.map((c) => c.collectionDate),
+              ...exps.map((e) => e.expenseDate),
+              ...purs.map((pu) => pu.purchaseDate),
+              ...coms.map((e) => e.receivedDate),
+            ].sort();
+            const first = dates[0] ? keyOf(dates[0]) : out.rows.at(-1)?.key;
+            out.rows = out.rows.filter((row) => row.key >= first);
+          }
         }
         return send(res, 200, out);
       }

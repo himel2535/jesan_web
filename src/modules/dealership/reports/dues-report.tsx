@@ -43,7 +43,6 @@ export function DuesReport({ slug, businessId }: { slug: string; businessId: str
   const columns: ReportColumn<Row>[] = [
     { key: 'code', header: tc('code'), cell: (row) => row.code, rowHeader: true, mono: true },
     { key: 'name', header: tc('name'), cell: (row) => nameOf(row) },
-    money('currentBalance', td('columns.currentBalance'), (row) => row.currentBalance),
     money('dueAmount', td('columns.dueAmount'), (row) => row.dueAmount),
     money('advanceAmount', td('columns.advanceAmount'), (row) => row.advanceAmount),
     money('d0To7', td('aging.d0To7'), (row) => row.aging.d0To7),
@@ -96,7 +95,6 @@ export function DuesReport({ slug, businessId }: { slug: string; businessId: str
                   rowKey={(row) => row.id}
                   footer={[
                     t('common.total'),
-                    null,
                     null,
                     <Money key="due" value={data.totalDue} />,
                     <Money key="advance" value={data.totalAdvance} />,

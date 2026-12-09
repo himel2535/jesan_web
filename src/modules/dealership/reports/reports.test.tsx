@@ -64,6 +64,61 @@ describe('<SalesReport>', () => {
   });
 });
 
+describe('<SalesReport> lines', () => {
+  const lineResponse = () =>
+    salesReportResponse({
+      groupBy: 'transaction',
+      items: ['Cement Bag', 'Bulk Cement'].map((nameEn, index) => ({
+        key: `i${String(index)}`,
+        label: 'DEL-0001',
+        code: 'DEL-0001',
+        date: '2026-11-03',
+        customer: { id: 'cu1', code: 'C-00001', nameEn: 'Sample Store One', nameBn: null },
+        product: {
+          id: `p${String(index)}`,
+          code: `P-0${String(index)}`,
+          nameEn,
+          nameBn: null,
+          unitKey: 'bag',
+        },
+        quantity: index === 0 ? '50' : '5',
+        unitPrice: index === 0 ? '600.00' : '10000.00',
+        amount: index === 0 ? '30000.00' : '50000.00',
+      })),
+      totalQuantity: '55',
+      totalAmount: '80000.00',
+    });
+
+  it('opens on one line per product of each delivery, each with its unit price', async () => {
+    const api = mockApi({ [`GET ${B}/reports/sales`]: () => json(200, lineResponse()) });
+    const { container } = renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    const row = await screen.findByRole('row', { name: /Bulk Cement/ });
+    expect(row).toHaveTextContent('৳10,000');
+    expect(row).toHaveTextContent('৳50,000');
+    expect(screen.getByRole('row', { name: /Cement Bag/ })).toHaveTextContent('৳600');
+    expect(screen.getByRole('columnheader', { name: 'Unit price' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Product' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Group by')).toHaveValue('transaction');
+    expect(api.calls.find((c) => c.path === `${B}/reports/sales`)!.url).toContain(
+      'groupBy=transaction',
+    );
+    expect(screen.getByRole('row', { name: /Total/ })).toHaveTextContent('৳80,000');
+    await expectNoA11yViolations(container);
+  });
+
+  it('a grouped view has no unit price column', async () => {
+    nav.search = 'groupBy=date';
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
+    renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByRole('row', { name: /Total/ });
+    expect(screen.queryByRole('columnheader', { name: 'Unit price' })).not.toBeInTheDocument();
+  });
+});
+
 describe('report period toggle', () => {
   const today = businessToday();
   const month = today.slice(0, 7);
@@ -80,7 +135,7 @@ describe('report period toggle', () => {
     const { container } = renderSales();
     await screen.findByRole('row', { name: /Total/ });
     expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
-    for (const name of ['Day', 'Fiscal year', 'Custom dates']) {
+    for (const name of ['Day', 'Fiscal year', 'All time', 'Custom dates']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
     }
     expect(screen.getByLabelText('Year')).toHaveValue(month.slice(0, 4));
@@ -146,6 +201,51 @@ describe('report period toggle', () => {
     await screen.findByRole('row', { name: /Total/ });
     expect(salesCalls(api.calls)[0]).toContain(`from=${today}&to=${today}`);
     expect(salesCalls(api.calls)[0]).toContain('groupBy=transaction');
+  });
+
+  it('"All time" asks for the whole life of the business and drops "vs last period"', async () => {
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()) });
+    renderSales();
+    await screen.findByRole('row', { name: /Total/ });
+    await userEvent.click(screen.getByRole('button', { name: 'All time' }));
+    expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/reports/sales?range=all', {
+      scroll: false,
+    });
+  });
+
+  it('?range=all reads from 2000-01-01 to today, with no comparison on the cards', async () => {
+    nav.search = 'range=all';
+    const api = mockApi({
+      [`GET ${B}/reports/sales`]: () =>
+        json(
+          200,
+          salesReportResponse({
+            totalCount: 2,
+            comparison: {
+              from: '1973-01-01',
+              to: '1999-12-31',
+              totalAmount: '0.00',
+              totalQuantity: '0',
+              totalCount: 0,
+              change: { totalAmount: null, totalQuantity: null, totalCount: null },
+            },
+          }),
+        ),
+    });
+    renderSales();
+    const amount = await screen.findByRole('article', { name: 'Total amount' });
+    expect(salesCalls(api.calls)[0]).toContain(`from=2000-01-01&to=${today}`);
+    expect(amount).not.toHaveTextContent('last period');
+    expect(screen.getByRole('button', { name: 'All time' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText(/All time \(to /)).toBeInTheDocument();
+    // From "All time", Month opens on this month, not on January 2000.
+    await userEvent.click(screen.getByRole('button', { name: 'Month' }));
+    expect(nav.replace).toHaveBeenLastCalledWith(`/b/example-cement/reports/sales?month=${month}`, {
+      scroll: false,
+    });
   });
 
   it('"Custom dates" starts from the window on screen and shows the date boxes', async () => {
@@ -249,6 +349,14 @@ describe('readReportRange', () => {
     });
   });
 
+  it('all time runs from 2000-01-01 (as on the dashboard) to today', () => {
+    expect(read('range=all', '2026-12-08')).toEqual({
+      range: 'all',
+      from: '2000-01-01',
+      to: '2026-12-08',
+    });
+  });
+
   it('ignores an unknown range, a malformed month and a malformed date', () => {
     expect(read('range=year', '2026-12-08').range).toBe('month');
     expect(read('month=2026-13', '2026-12-08')).toMatchObject({ month: '2026-12' });
@@ -303,6 +411,9 @@ describe('<DuesReport>', () => {
     const totalRow = screen.getByRole('row', { name: /Total/ });
     expect(totalRow).toHaveTextContent('৳9,000'); // totalDue
     expect(totalRow).toHaveTextContent('৳1,500'); // totalAdvance
+    // Due and advance say it all: no separate balance column.
+    expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Due' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 });
