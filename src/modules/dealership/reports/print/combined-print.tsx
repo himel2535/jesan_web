@@ -40,6 +40,9 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
           note={parts.profitIncomplete ? tc('profit.incomplete') : undefined}
         />
       ) : null}
+      {parts.bridge ? (
+        <FigureTable title={tc('bridge.title')} figures={parts.bridge} note={tc('bridge.note')} />
+      ) : null}
       {parts.cash ? <FigureTable title={tc('cash.title')} figures={parts.cash} /> : null}
       {parts.byMethod.length > 0 ? (
         <FigureTable title={tc('byMethod')} figures={parts.byMethod} />
@@ -76,7 +79,8 @@ function FigureTable({
   const tc = useTranslations('dealership.reports.combined');
   const tk = useTranslations('dealership.reports.kpi');
   const changeText = useChangeText();
-  // Profit and cash have no line under their figures: no empty "Details" column for them.
+  // A "Details" column only where some figure has a line under it (the profit, reconciliation
+  // and cash blocks carry their own working there; the method breakdown has none).
   const columns: PrintColumn<CombinedFigure>[] = [
     { key: 'label', header: title, cell: (figure) => figure.label },
     ...(figures.some((figure) => figure.note)

@@ -33,18 +33,21 @@ export function SummaryCards({ summary }: { summary: AccountsSummary }) {
         icon={<ArrowDownLeft aria-hidden className="size-3.5" />}
         label={t('totalIn')}
         value={<Money value={summary.totalIn} />}
+        note={t('totalInNote')}
       />
       <SummaryTile
         hue="orange"
         icon={<ArrowUpRight aria-hidden className="size-3.5" />}
         label={t('totalOut')}
         value={<Money value={summary.totalOut} />}
+        note={t('totalOutNote')}
       />
       <SummaryTile
         hue={isNegativeMoney(summary.net) ? 'orange' : 'blue'}
         icon={<Scale aria-hidden className="size-3.5" />}
         label={t('net')}
         value={<Money value={summary.net} />}
+        note={t('netNote')}
         highlighted
       />
       <SummaryTile

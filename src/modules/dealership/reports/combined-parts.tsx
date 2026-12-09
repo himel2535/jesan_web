@@ -134,20 +134,79 @@ export function useCombinedParts(data: CombinedReportResponse) {
     });
   }
 
-  const profit: CombinedFigure[] | null = totals.profit
+  // Profit, and beside it the net cash flow the Accounts page shows, so the owner never has to
+  // guess which of two very different numbers is "the" result. Every figure carries its own
+  // working underneath, cost of goods sold included: that is where the COGS tile went, so the
+  // place it used to hold can be the cash figure the comparison needs.
+  const money = totals.profit;
+  const profit: CombinedFigure[] | null = money
     ? [
-        { key: 'cogs', label: tc('profit.cogs'), value: format.money(totals.profit.cogs) },
         {
           key: 'gross',
           label: tc('profit.gross'),
-          value: format.money(totals.profit.grossProfit),
-          negative: below(totals.profit.grossProfit),
+          value: format.money(money.grossProfit),
+          note: tc('profit.grossNote', {
+            sales: format.money(money.sales),
+            cogs: format.money(money.cogs),
+          }),
+          negative: below(money.grossProfit),
         },
         {
           key: 'net',
           label: tc('profit.net'),
-          value: format.money(totals.profit.netProfit),
-          negative: below(totals.profit.netProfit),
+          value: format.money(money.netProfit),
+          note: tc('profit.netNote', {
+            gross: format.money(money.grossProfit),
+            expenses: format.money(money.expenses),
+            commission: format.money(money.commission),
+          }),
+          negative: below(money.netProfit),
+        },
+        {
+          key: 'cashFlow',
+          label: tc('profit.cashFlow'),
+          value: format.money(money.cashFlowNet),
+          note: tc('profit.cashFlowNote'),
+          negative: below(money.cashFlowNet),
+        },
+      ]
+    : null;
+  // Why those last two differ, to the taka: the difference is three real things, not an error.
+  const bridge: CombinedFigure[] | null = money
+    ? [
+        {
+          key: 'net',
+          label: tc('profit.net'),
+          value: format.money(money.netProfit),
+          negative: below(money.netProfit),
+        },
+        {
+          key: 'creditSales',
+          label: tc('bridge.creditSales'),
+          value: format.money(money.bridge.creditSales),
+          note: tc('bridge.creditSalesNote'),
+          negative: below(money.bridge.creditSales),
+        },
+        {
+          key: 'stockBuildUp',
+          label: tc('bridge.stockBuildUp'),
+          value: format.money(money.bridge.stockBuildUp),
+          note: tc('bridge.stockBuildUpNote'),
+          negative: below(money.bridge.stockBuildUp),
+        },
+        {
+          key: 'manualNet',
+          label: tc('bridge.manualNet'),
+          value: format.money(money.bridge.manualNet),
+          note: tc('bridge.manualNetNote'),
+          negative: below(money.bridge.manualNet),
+        },
+        {
+          key: 'cashFlow',
+          label: tc('profit.cashFlow'),
+          value: format.money(money.cashFlowNet),
+          note: tc('bridge.cashFlowNote'),
+          negative: below(money.cashFlowNet),
         },
       ]
     : null;
@@ -159,12 +218,23 @@ export function useCombinedParts(data: CombinedReportResponse) {
           value: format.money(totals.cash.opening),
           negative: below(totals.cash.opening),
         },
-        { key: 'in', label: tc('cash.in'), value: format.money(totals.cash.in) },
-        { key: 'out', label: tc('cash.out'), value: format.money(totals.cash.out) },
+        {
+          key: 'in',
+          label: tc('cash.in'),
+          value: format.money(totals.cash.in),
+          note: tc('cash.inNote'),
+        },
+        {
+          key: 'out',
+          label: tc('cash.out'),
+          value: format.money(totals.cash.out),
+          note: tc('cash.outNote'),
+        },
         {
           key: 'closing',
           label: tc('cash.closing'),
           value: format.money(totals.cash.closing),
+          note: tc('cash.closingNote'),
           negative: below(totals.cash.closing),
         },
       ]
@@ -438,6 +508,7 @@ export function useCombinedParts(data: CombinedReportResponse) {
   return {
     figures,
     profit,
+    bridge,
     profitIncomplete: totals.profit ? !totals.profit.costComplete : false,
     cash,
     byMethod,

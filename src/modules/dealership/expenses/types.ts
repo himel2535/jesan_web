@@ -89,11 +89,19 @@ export interface CashBookMethodRow {
 
 export interface CashBookTotals {
   collections: string;
+  /** Commission received from the principal supplier: money in, with no method of its own. */
+  commission: string;
   expenses: string;
   purchases: string;
+  /** Paid to the supplier against earlier purchases (none while purchases are paid in full). */
+  supplierPayments: string;
+  /** Entered by hand on the Accounts page. */
+  manualIn: string;
+  manualOut: string;
   in: string;
   out: string;
   net: string;
+  /** Only the part whose method is one of the business's cash methods. */
   cashIn: string;
   cashOut: string;
   cashNet: string;
@@ -103,8 +111,13 @@ export interface CashBookDay {
   date: string;
   opening: string;
   collections: string;
+  commission: string;
   expenses: string;
   purchases: string;
+  /** Anything else that moved money that day: manual entries and supplier payments. */
+  otherIn: string;
+  otherOut: string;
+  /** collections + commission + otherIn, and expenses + purchases + otherOut. */
   in: string;
   out: string;
   closing: string;

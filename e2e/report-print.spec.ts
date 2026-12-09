@@ -81,8 +81,15 @@ test('the combined report by day, by the previous month and by fiscal year', asy
   await expect(owner.getByRole('heading', { name: 'Combined report' })).toBeVisible();
   await expect(owner.getByText('Every record of the period')).toBeVisible();
   await expect(owner.getByRole('heading', { name: 'Deliveries (sales)' })).toBeVisible();
-  // The owner sees profit and cash; the parts come from the API, not from the page.
-  await expect(owner.getByRole('heading', { name: 'Profit' })).toBeVisible();
+  // The owner sees profit, the profit-to-cash bridge and cash; every part comes from
+  // the API, not from the page.
+  await expect(owner.getByRole('heading', { name: 'Profit and cash, side by side' })).toBeVisible();
+  await expect(owner.getByRole('heading', { name: /From profit to cash/ })).toBeVisible();
+  await expect(owner.getByText('Net cash flow').first()).toBeVisible();
+  await expect(owner.getByText('− Sold on credit')).toBeVisible();
+  await expect(owner.getByText('− Stock built up')).toBeVisible();
+  // The standalone cost-of-goods-sold tile is gone; its figure lives in the gross note.
+  await expect(owner.getByText('Cost of goods sold', { exact: true })).toHaveCount(0);
   await expect(owner.getByRole('heading', { name: 'Cash and bank' })).toBeVisible();
 
   const period = owner.getByRole('group', { name: 'Period' });

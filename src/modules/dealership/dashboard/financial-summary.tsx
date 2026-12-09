@@ -26,6 +26,12 @@ const DOT: Record<string, string> = {
  * Collection and customer due are money moving and money owed; they are listed
  * because the reference lists them, but they are kept below a divider and
  * carry no sign, so they can never be mistaken for part of the sum.
+ *
+ * The net profit card spells out that sum, and under it sits the net cash flow
+ * for the same window — the very figure the Accounts page shows. The two are
+ * meant to differ (selling on credit and stock in the warehouse are the usual
+ * reasons), and putting them one above the other, each with its own working,
+ * is what stops one being read as a contradiction of the other.
  */
 export function FinancialSummary({
   slug,
@@ -49,6 +55,10 @@ export function FinancialSummary({
 
   const data = current.data;
   const hasProfit = data?.netProfit !== undefined;
+  // Some delivered bags have no known purchase price, so the cost of sales — and with it both
+  // profit figures — is understated by an unknown amount. Saying so is the whole point: a
+  // figure presented without this reads as verified when it is not.
+  const costIncomplete = hasProfit && data.costComplete === false;
   const growth =
     periods.previous === null || !hasProfit || previous.data?.netProfit === undefined
       ? null
@@ -60,7 +70,7 @@ export function FinancialSummary({
     { key: 'cogs', label: t('summary.cogs'), value: data?.cogs, sign: '−' as const },
     {
       key: 'expense',
-      label: t('summary.partialExpense'),
+      label: t('summary.expense'),
       value: data?.expenses,
       sign: '−' as const,
     },
@@ -135,34 +145,63 @@ export function FinancialSummary({
         </ul>
 
         {hasProfit && (
-          <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-card-bg)] p-3 text-center">
-            <span
-              aria-hidden
-              className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]"
-            >
-              <TrendingUp className="size-4" />
-            </span>
-            <p className="text-xs font-semibold text-[var(--dash-fg)]">{t('summary.netProfit')}</p>
-            <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
-              {format.moneyRounded(data.netProfit ?? '0')}
-            </p>
-            {growth !== null && (
-              <p
-                className={cn(
-                  'text-[11px] font-semibold',
-                  up ? 'text-[var(--dash-success)]' : 'text-[var(--dash-danger)]',
-                )}
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-card-bg)] p-3 text-center">
+              <span
+                aria-hidden
+                className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]"
               >
-                <span aria-hidden>{up ? '▲' : '▼'}</span> {up ? '+' : ''}
-                {growth.toFixed(1)}%{' '}
-                <span className="font-normal text-[var(--dash-fg-muted)]">
-                  {t('compare.vsLastMonth')}
-                </span>
+                <TrendingUp className="size-4" />
+              </span>
+              <p className="text-xs font-semibold text-[var(--dash-fg)]">
+                {t('summary.netProfit')}
               </p>
+              <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
+                {format.moneyRounded(data.netProfit ?? '0')}
+              </p>
+              <p className="text-[11px] leading-snug text-[var(--dash-fg-muted)]">
+                {t('summary.netProfitFormula')}
+              </p>
+              {growth !== null && (
+                <p
+                  className={cn(
+                    'text-[11px] font-semibold',
+                    up ? 'text-[var(--dash-success)]' : 'text-[var(--dash-danger)]',
+                  )}
+                >
+                  <span aria-hidden>{up ? '▲' : '▼'}</span> {up ? '+' : ''}
+                  {growth.toFixed(1)}%{' '}
+                  <span className="font-normal text-[var(--dash-fg-muted)]">
+                    {t('compare.vsLastMonth')}
+                  </span>
+                </p>
+              )}
+            </div>
+            {/* The Accounts page's figure, right under the profit, so the two are read together. */}
+            {data.cashFlowNet !== undefined && (
+              <div className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--dash-border)] p-2 text-center">
+                <p className="text-xs font-semibold text-[var(--dash-fg)]">
+                  {t('summary.cashFlowNet')}
+                </p>
+                <p className="text-base font-bold text-[var(--dash-fg)] tabular-nums">
+                  {format.moneyRounded(data.cashFlowNet)}
+                </p>
+                <p className="text-[11px] leading-snug text-[var(--dash-fg-muted)]">
+                  {t('summary.cashFlowNetNote')}
+                </p>
+              </div>
             )}
           </div>
         )}
       </div>
+      {costIncomplete && (
+        <p
+          data-testid="finance-cost-incomplete"
+          className="rounded-lg bg-[var(--dash-orange-card-bg)] px-2.5 py-2 text-[11px] leading-snug font-medium text-[var(--dash-fg)]"
+        >
+          {t('summary.costIncomplete')}
+        </p>
+      )}
     </section>
   );
 }

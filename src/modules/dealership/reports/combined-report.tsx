@@ -95,6 +95,10 @@ const LOOK: Record<string, { hue: ReportHue; icon: LucideIcon }> = {
   cogs: { hue: 'indigo', icon: Package },
   gross: { hue: 'green', icon: TrendingUp },
   net: { hue: 'pink', icon: PiggyBank },
+  cashFlow: { hue: 'aqua', icon: Vault },
+  creditSales: { hue: 'orange', icon: Wallet },
+  stockBuildUp: { hue: 'indigo', icon: Package },
+  manualNet: { hue: 'purple', icon: HandCoins },
   opening: { hue: 'indigo', icon: Landmark },
   in: { hue: 'green', icon: ArrowDownToLine },
   out: { hue: 'orange', icon: ArrowUpFromLine },
@@ -162,6 +166,11 @@ function Body({ data }: { data: CombinedReportResponse }) {
           note={parts.profitIncomplete ? tc('profit.incomplete') : undefined}
         >
           <KpiGrid>{parts.profit.map((figure) => card(figure))}</KpiGrid>
+        </ReportSection>
+      ) : null}
+      {parts.bridge ? (
+        <ReportSection title={tc('bridge.title')} note={tc('bridge.note')}>
+          <KpiGrid>{parts.bridge.map((figure) => card(figure))}</KpiGrid>
         </ReportSection>
       ) : null}
       {parts.cash ? (

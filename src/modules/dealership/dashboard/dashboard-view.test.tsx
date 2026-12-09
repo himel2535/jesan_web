@@ -85,10 +85,19 @@ const routes = ({ withProfit = true }: { withProfit?: boolean } = {}) => ({
             currentStockQuantity: '980.000',
             currentStockValue: '588000.00',
             cogs: '454750.00',
+            grossProfit: '30450.00',
             netProfit: '60450.00',
+            // netProfit − creditSales − stockBuildUp − manualNet, as the API guarantees.
+            cashFlowNet: '45750.00',
+            bridge: {
+              creditSales: '159450.00',
+              stockBuildUp: '-144750.00',
+              manualNet: '0.00',
+            },
             uncostedQuantityDelivered: '0.000',
             uncostedQuantityOnHand: '0.000',
             uncostedDeliveryLines: 0,
+            costComplete: true,
           }
         : {}),
     }),
@@ -383,16 +392,35 @@ describe('<DashboardView>', () => {
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
 
-    expect(await within(panel).findByText('Total Net Profit')).toBeInTheDocument();
+    expect(await within(panel).findByText('Net profit (accrual)')).toBeInTheDocument();
     expect(within(panel).getByText('৳ 60,450')).toBeInTheDocument();
+    // The working is on the card, so the figure is never a number with no explanation.
+    expect(
+      within(panel).getByText('Sales − cost of goods sold − expenses + commission'),
+    ).toBeInTheDocument();
     // The four rows that make up the profit, and the two that do not.
-    for (const row of ['Total Sales', 'Purchase Cost of Sales', 'Partial Expense', 'Commission']) {
+    for (const row of ['Total Sales', 'Purchase Cost of Sales', 'Expenses', 'Commission']) {
       expect(within(panel).getByText(row)).toBeInTheDocument();
     }
     expect(within(panel).getByText('Collection')).toBeInTheDocument();
     expect(within(panel).getByText('Due')).toBeInTheDocument();
     // No placeholder text anywhere: the figure is real.
     expect(within(panel).queryByText(/Awaiting/i)).toBeNull();
+  });
+
+  it('shows net cash flow beside the profit, named so it cannot be read as profit', async () => {
+    mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
+    const panel = heading.closest('section') as HTMLElement;
+    // The Accounts page's own figure, right under the profit: the two are meant to differ, and
+    // the owner reading one as a contradiction of the other is what started all this.
+    expect(await within(panel).findByText('Net cash flow')).toBeInTheDocument();
+    expect(
+      within(panel).getByText(
+        'Money in − money out. The figure on the Accounts page; this is not profit.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('hides cost and profit from a manager, who has no profit.view', async () => {
@@ -403,7 +431,7 @@ describe('<DashboardView>', () => {
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
     await within(panel).findByText('Total Sales');
-    expect(within(panel).queryByText('Total Net Profit')).toBeNull();
+    expect(within(panel).queryByText('Net profit (accrual)')).toBeNull();
     expect(within(panel).queryByText('Purchase Cost of Sales')).toBeNull();
     // The rest of the summary is still there.
     expect(await within(panel).findByText('Total Sales')).toBeInTheDocument();
@@ -428,7 +456,10 @@ describe('<DashboardView>', () => {
     expect(within(keyInfo).getByText('Total Due')).toBeInTheDocument();
   });
 
-  it('never shows cost warnings under cost of sales or net profit, whatever the API says', async () => {
+  // Reverses the 2026-11-27 decision to hide this (DECISIONS.md): with the FIFO backfill still
+  // uncommitted, the profit is overstated by an unknown amount, and a figure shown without
+  // saying so reads as verified when it is not.
+  it('warns on the Financial Summary when some delivered bags have no known cost', async () => {
     mockApi({
       ...routes(),
       [`GET ${B}/dashboard/finance-summary`]: () =>
@@ -454,12 +485,18 @@ describe('<DashboardView>', () => {
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
-    expect(await within(panel).findByText('Total Net Profit')).toBeInTheDocument();
-    expect(within(panel).queryByRole('note')).toBeNull();
-    expect(
-      within(panel).queryByText(
-        /no cost basis|no known cost|no recorded cost|not been verified|incomplete/i,
-      ),
-    ).toBeNull();
+    expect(await within(panel).findByText('Net profit (accrual)')).toBeInTheDocument();
+    expect(within(panel).getByTestId('finance-cost-incomplete')).toHaveTextContent(
+      /no known purchase price/i,
+    );
+  });
+
+  it('shows no such warning when every delivered bag had a known cost', async () => {
+    mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
+    const panel = heading.closest('section') as HTMLElement;
+    await within(panel).findByText('Net profit (accrual)');
+    expect(within(panel).queryByTestId('finance-cost-incomplete')).toBeNull();
   });
 });
