@@ -83,6 +83,8 @@ describe('printable document tokens', () => {
     ['doc-muted', 'doc-row-alt'],
     ['doc-accent', 'doc-paper'],
     ['doc-danger', 'doc-paper'],
+    ['doc-fg', 'doc-total'],
+    ['doc-accent', 'doc-total'],
     ['doc-accent-fg', 'doc-accent'],
   ];
 

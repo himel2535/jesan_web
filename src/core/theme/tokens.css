@@ -239,6 +239,95 @@
   --dash-orange-accent: #fb923c;
 }
 
+/*
+ * Report pages (src/modules/dealership/reports/ui), inside `.dash-scope`: white KPI cards with a
+ * pale round icon disc and a strong ink (glyph, trend line), the pastel totals band, the green
+ * "customer due" card and the red dues card. Light and dark; pairs checked by
+ * reports/ui/report-contrast.test.ts.
+ */
+.dash-scope {
+  --rpt-card-bg: #ffffff;
+  --rpt-card-border: #e3e8f4;
+  --rpt-total-bg: #e6efff;
+  --rpt-total-fg: #13285e;
+  --rpt-due-bg: #e3f7ec;
+  --rpt-due-border: #b7e4cb;
+  --rpt-due-fg: #065f46;
+  --rpt-danger-bg: #fdecec;
+  --rpt-danger-border: #f6c9c9;
+  --rpt-chip-bg: #eef2fb;
+  --rpt-blue-disc: #dbe8ff;
+  --rpt-blue-ink: #1d4ed8;
+  --rpt-green-disc: #d3f2e2;
+  --rpt-green-ink: #047857;
+  --rpt-purple-disc: #ebe3ff;
+  --rpt-purple-ink: #6d28d9;
+  --rpt-orange-disc: #ffe4d1;
+  --rpt-orange-ink: #c2410c;
+  --rpt-aqua-disc: #d2f4f1;
+  --rpt-aqua-ink: #0f766e;
+  --rpt-pink-disc: #ffe0e8;
+  --rpt-pink-ink: #be123c;
+  --rpt-indigo-disc: #e0e3ff;
+  --rpt-indigo-ink: #4338ca;
+}
+
+[data-theme='dark'] .dash-scope {
+  --rpt-card-bg: #121a2c;
+  --rpt-card-border: #26314a;
+  --rpt-total-bg: #1b2b4d;
+  --rpt-total-fg: #dbe6ff;
+  --rpt-due-bg: #0f2e22;
+  --rpt-due-border: #1f5a40;
+  --rpt-due-fg: #6ee7b7;
+  --rpt-danger-bg: #3a1b1b;
+  --rpt-danger-border: #5c2a2a;
+  --rpt-chip-bg: #1a2338;
+  --rpt-blue-disc: #1d3350;
+  --rpt-blue-ink: #60a5fa;
+  --rpt-green-disc: #173a2a;
+  --rpt-green-ink: #4ade80;
+  --rpt-purple-disc: #2e2350;
+  --rpt-purple-ink: #a78bfa;
+  --rpt-orange-disc: #4a2e18;
+  --rpt-orange-ink: #fb923c;
+  --rpt-aqua-disc: #123b38;
+  --rpt-aqua-ink: #2dd4bf;
+  --rpt-pink-disc: #4a1a2a;
+  --rpt-pink-ink: #fb7185;
+  --rpt-indigo-disc: #262a5c;
+  --rpt-indigo-ink: #818cf8;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] .dash-scope {
+    --rpt-card-bg: #121a2c;
+    --rpt-card-border: #26314a;
+    --rpt-total-bg: #1b2b4d;
+    --rpt-total-fg: #dbe6ff;
+    --rpt-due-bg: #0f2e22;
+    --rpt-due-border: #1f5a40;
+    --rpt-due-fg: #6ee7b7;
+    --rpt-danger-bg: #3a1b1b;
+    --rpt-danger-border: #5c2a2a;
+    --rpt-chip-bg: #1a2338;
+    --rpt-blue-disc: #1d3350;
+    --rpt-blue-ink: #60a5fa;
+    --rpt-green-disc: #173a2a;
+    --rpt-green-ink: #4ade80;
+    --rpt-purple-disc: #2e2350;
+    --rpt-purple-ink: #a78bfa;
+    --rpt-orange-disc: #4a2e18;
+    --rpt-orange-ink: #fb923c;
+    --rpt-aqua-disc: #123b38;
+    --rpt-aqua-ink: #2dd4bf;
+    --rpt-pink-disc: #4a1a2a;
+    --rpt-pink-ink: #fb7185;
+    --rpt-indigo-disc: #262a5c;
+    --rpt-indigo-ink: #818cf8;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .dash-scope {
     --dash-shadow: none;
@@ -277,6 +366,8 @@
   --doc-accent-soft: #3f6bd1;
   --doc-accent-fg: #ffffff;
   --doc-danger: #b91c1c;
+  /* Pastel totals row: soft blue under dark ink, the same on screen and on paper. */
+  --doc-total: #e3ecfd;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }

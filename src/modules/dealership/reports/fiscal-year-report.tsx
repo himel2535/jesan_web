@@ -1,6 +1,15 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
+import {
+  CalendarRange,
+  HandCoins,
+  Handshake,
+  Receipt,
+  ShoppingBag,
+  ShoppingCart,
+  TriangleAlert,
+  Wallet,
+} from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -11,12 +20,19 @@ import { cn } from '@/core/ui/cn';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
-import { LoadError } from '../master-data/shared/states';
 import { fiscalYearLabel, fiscalYearOf, fiscalYearOptions, monthLabel } from '../fiscal-period';
 import { useFiscalYearReport } from './api';
 import { ReportPrintLink } from './print/sheet';
-import { ListSkeleton } from './skeletons';
 import type { FiscalYearMonth, FiscalYearReportResponse } from './types';
+import {
+  KpiCard,
+  KpiGrid,
+  REPORT_TABLE,
+  ReportPage,
+  ReportResult,
+  ReportToolbar,
+  usePreviousLabel,
+} from './ui/report-ui';
 
 /** `?fiscalYear=` (default: the current fiscal year, July to June), ten years back to choose from. */
 export function useFiscalYearParam() {
@@ -90,11 +106,19 @@ export function FiscalYearReport({ slug, businessId }: { slug: string; businessI
   const query = useFiscalYearReport(slug, businessId, fiscalYear);
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-fg-muted">{t('description')}</p>
-      <div className="flex flex-wrap items-end gap-3">
+    <ReportPage
+      icon={CalendarRange}
+      hue="indigo"
+      title={t('title')}
+      subtitle={t('description')}
+      actions={<ReportPrintLink />}
+    >
+      <ReportToolbar>
         <div className="max-w-xs">
-          <label htmlFor="fiscal-year-select" className="mb-1.5 block text-sm font-medium text-fg">
+          <label
+            htmlFor="fiscal-year-select"
+            className="mb-1.5 block text-sm font-medium text-[var(--dash-fg)]"
+          >
             {t('selectFiscalYear')}
           </label>
           <select
@@ -110,29 +134,120 @@ export function FiscalYearReport({ slug, businessId }: { slug: string; businessI
             ))}
           </select>
         </div>
-        <ReportPrintLink />
-      </div>
-
-      {query.isPending ? (
-        <ListSkeleton />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : (
-        <Body data={query.data} stale={query.isPlaceholderData} busy={query.isFetching} />
-      )}
-    </div>
+      </ReportToolbar>
+      <ReportResult query={query} cards={5}>
+        {(data) => <Body data={data} />}
+      </ReportResult>
+    </ReportPage>
   );
 }
 
-function Body({
-  data,
-  stale,
-  busy,
-}: {
-  data: FiscalYearReportResponse;
-  stale: boolean;
-  busy: boolean;
-}) {
+/**
+ * The year's figures as cards, each against the fiscal year before (API `change`), with the
+ * months that have passed as its trend line.
+ */
+function YearCards({ data }: { data: FiscalYearReportResponse }) {
+  const t = useTranslations('dealership.reports.fiscalYear');
+  const format = useFormat();
+  const previousLabel = usePreviousLabel();
+  const previous = previousLabel(data.previousTotals);
+  const change = data.change ?? {};
+  const totals = data.totals;
+  const months = data.months.filter((m) => m.source !== 'future');
+  const trend = (key: keyof FiscalYearMonth) =>
+    months.map((m) => {
+      const value = m[key];
+      return typeof value === 'string' ? value : undefined;
+    });
+  return (
+    <>
+      <KpiGrid>
+        <KpiCard
+          hue="blue"
+          icon={ShoppingCart}
+          label={t('columns.salesAmount')}
+          value={<Money value={totals.salesAmount} />}
+          note={`${t('columns.salesQuantity')} ${format.quantity(totals.salesQuantity)}`}
+          change={change.salesAmount}
+          previous={previous}
+          trend={trend('salesAmount')}
+        />
+        {totals.purchaseAmount !== undefined || totals.purchaseQuantity !== undefined ? (
+          <KpiCard
+            hue="green"
+            icon={ShoppingBag}
+            label={
+              totals.purchaseAmount !== undefined
+                ? t('columns.purchaseAmount')
+                : t('columns.purchaseQuantity')
+            }
+            value={
+              totals.purchaseAmount !== undefined ? (
+                <Money value={totals.purchaseAmount} />
+              ) : (
+                format.quantity(totals.purchaseQuantity ?? '0')
+              )
+            }
+            note={
+              totals.purchaseAmount !== undefined && totals.purchaseQuantity !== undefined
+                ? `${t('columns.purchaseQuantity')} ${format.quantity(totals.purchaseQuantity)}`
+                : undefined
+            }
+            change={
+              totals.purchaseAmount !== undefined ? change.purchaseAmount : change.purchaseQuantity
+            }
+            previous={previous}
+            trend={trend(
+              totals.purchaseAmount !== undefined ? 'purchaseAmount' : 'purchaseQuantity',
+            )}
+          />
+        ) : null}
+        <KpiCard
+          hue="purple"
+          icon={HandCoins}
+          label={t('columns.collectionAmount')}
+          value={<Money value={totals.collectionAmount} />}
+          change={change.collectionAmount}
+          previous={previous}
+          trend={trend('collectionAmount')}
+        />
+        <KpiCard
+          hue="orange"
+          icon={Receipt}
+          label={t('columns.expenseAmount')}
+          value={<Money value={totals.expenseAmount} />}
+          change={change.expenseAmount}
+          rising="bad"
+          previous={previous}
+          trend={trend('expenseAmount')}
+        />
+        {totals.commissionAmount !== undefined ? (
+          <KpiCard
+            hue="aqua"
+            icon={Handshake}
+            label={t('columns.commissionAmount')}
+            value={<Money value={totals.commissionAmount} />}
+            change={change.commissionAmount}
+            previous={previous}
+            trend={trend('commissionAmount')}
+          />
+        ) : null}
+      </KpiGrid>
+      {totals.dueAtEnd !== undefined && totals.dueAtEnd !== null ? (
+        <KpiCard
+          hue="green"
+          icon={Wallet}
+          label={t('columns.dueAtEnd')}
+          value={<Money value={totals.dueAtEnd} />}
+          trend={trend('dueAtEnd')}
+          tone="due"
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Body({ data }: { data: FiscalYearReportResponse }) {
   const t = useTranslations('dealership.reports.fiscalYear');
   const locale = useLocale() as Locale;
   const format = useFormat();
@@ -146,7 +261,8 @@ function Body({
   const goLiveGap = goLive && !sameMoney(goLive.difference, '0');
 
   return (
-    <div className={cn('space-y-4', stale && 'opacity-60')} aria-busy={busy}>
+    <>
+      <YearCards data={data} />
       {goLive ? (
         <div
           role="status"
@@ -183,9 +299,9 @@ function Body({
       ) : null}
 
       {isDesktop ? (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-fg-muted">
+        <div className={REPORT_TABLE.frame}>
+          <table className={REPORT_TABLE.table}>
+            <thead className={REPORT_TABLE.head}>
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
                   {t('columns.month')}
@@ -206,7 +322,7 @@ function Body({
             </thead>
             <tbody>
               {data.months.map((m) => (
-                <tr key={m.period} className="border-b border-border last:border-0">
+                <tr key={m.period} className={REPORT_TABLE.row}>
                   <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
                     {monthLabel(m.fiscalYear, m.month, locale)}
                   </th>
@@ -248,7 +364,7 @@ function Body({
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-border font-semibold">
+              <tr className={REPORT_TABLE.total}>
                 <th scope="row" className="px-4 py-3">
                   {t('total')}
                 </th>
@@ -287,7 +403,10 @@ function Body({
       ) : (
         <ul className="space-y-2">
           {data.months.map((m) => (
-            <li key={m.period} className="rounded-card border border-border bg-surface p-4">
+            <li
+              key={m.period}
+              className="rounded-card border border-[var(--rpt-card-border)] bg-[var(--rpt-card-bg)] p-4"
+            >
               <div className="flex items-start justify-between gap-3">
                 <span className="font-medium">{monthLabel(m.fiscalYear, m.month, locale)}</span>
                 <SourceBadge source={m.source} />
@@ -331,7 +450,12 @@ function Body({
               </dl>
             </li>
           ))}
-          <li className="rounded-card border border-border bg-surface p-4 font-semibold">
+          <li
+            className={cn(
+              'rounded-card border border-[var(--rpt-card-border)] p-4',
+              REPORT_TABLE.total,
+            )}
+          >
             <p>{t('total')}</p>
             <dl className="mt-2 grid grid-cols-2 gap-1 text-sm font-normal">
               {showPurchase ? (
@@ -371,7 +495,7 @@ function Body({
         </ul>
       )}
       <p className="text-xs text-fg-muted">{t('footnote')}</p>
-    </div>
+    </>
   );
 }
 

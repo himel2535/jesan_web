@@ -8,6 +8,7 @@ import { expectNoA11yViolations } from '../../../../test/utils';
 import { B, BID, salesReportResponse } from './fixtures';
 import { CombinedReport } from './combined-report';
 import { PurchasesReport } from './purchases-report';
+import { SalesReport } from './sales-report';
 import { CombinedPrint } from './print/combined-print';
 import { PurchasesPrint, SalesPrint } from './print/period-prints';
 import { DuesPrint } from './print/snapshot-prints';
@@ -325,5 +326,95 @@ describe('<DuesPrint>', () => {
     expect(api.calls[0]!.url).toContain('all=true');
     expect(screen.getByText('As of:')).toBeInTheDocument();
     expect(screen.getByText('Sample Store One')).toBeInTheDocument();
+    // Many columns: printed across the page, the totals boxed above the table.
+    expect(document.querySelector('.print-wide')).not.toBeNull();
+    const kpis = document.querySelector('[data-sheet-kpis]') as HTMLElement;
+    expect(within(kpis).getByText('Total due')).toBeInTheDocument();
+    expect(within(kpis).getByText('Customers listed')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Dues report' })).toHaveAttribute('data-compact');
+  });
+});
+
+describe('"vs last period"', () => {
+  const comparison = {
+    from: '2026-10-01',
+    to: '2026-10-19',
+    totalAmount: '100000.00',
+    totalQuantity: '200',
+    totalCount: 4,
+    change: { totalAmount: '20.0', totalQuantity: '0.0', totalCount: null },
+  };
+
+  it('each sales card says how it moved against the same days of the month before', async () => {
+    nav.pathname = '/b/example-cement/reports/sales';
+    mockApi({
+      [`GET ${B}/reports/sales`]: () =>
+        json(200, salesReportResponse({ totalCount: 2, comparison })),
+    });
+    const { container } = renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: owner,
+    });
+    const amount = await screen.findByRole('article', { name: 'Total amount' });
+    expect(amount).toHaveTextContent('৳1,20,000');
+    expect(amount).toHaveTextContent('20% vs last period');
+    expect(screen.getByRole('article', { name: 'Total quantity' })).toHaveTextContent(
+      'Same as last period',
+    );
+    // Nothing to compare with: no line at all.
+    expect(screen.getByRole('article', { name: 'Deliveries' })).not.toHaveTextContent(
+      'last period',
+    );
+    expect(screen.getByRole('row', { name: /Total/ })).toHaveTextContent('৳1,20,000');
+    await expectNoA11yViolations(container);
+  });
+
+  it('the printed sheet boxes the totals with their change', async () => {
+    nav.search = 'month=2026-11';
+    mockApi({
+      [`GET ${B}/reports/sales`]: () =>
+        json(200, salesReportResponse({ totalCount: 2, comparison, pageSize: 2000 })),
+    });
+    renderInBusiness(<SalesPrint slug="example-cement" businessId={BID} />, { me: owner });
+    await screen.findByRole('heading', { name: 'Sales report' });
+    const kpis = document.querySelector('[data-sheet-kpis]') as HTMLElement;
+    expect(kpis).toHaveTextContent('৳1,20,000');
+    expect(kpis).toHaveTextContent('↑ 20% vs last period');
+    expect(kpis).toHaveTextContent('Same as last period');
+    // A sales sheet has few columns: portrait, normal type.
+    expect(document.querySelector('.print-wide')).toBeNull();
+    expect(screen.getByRole('table', { name: 'Sales report' })).not.toHaveAttribute('data-compact');
+  });
+
+  it('combined: the cards carry the change and a trend line; day rows of a week are not a table', async () => {
+    nav.search = 'range=day&date=2026-11-03';
+    nav.pathname = '/b/example-cement/reports/combined';
+    mockApi({
+      [`GET ${B}/reports/combined`]: () =>
+        json(
+          200,
+          combined({
+            from: '2026-11-01',
+            to: '2026-11-03',
+            rows: ['2026-11-01', '2026-11-02', '2026-11-03'].map((key, index) => ({
+              key,
+              salesAmount: `${(index + 1) * 1000}.00`,
+              salesQuantity: '2',
+              collectionAmount: '0.00',
+              expenseAmount: '100.00',
+            })),
+            previous: { from: '2026-10-29', to: '2026-10-31' },
+            change: { salesAmount: '50.0', expenseAmount: '10.0', collectionAmount: null },
+          }),
+        ),
+    });
+    renderInBusiness(<CombinedReport slug="example-cement" businessId={BID} />, { me: owner });
+    const sales = await screen.findByRole('article', { name: 'Sales' });
+    expect(sales).toHaveTextContent('50% vs last period');
+    expect(sales.querySelector('[data-sparkline]')).not.toBeNull();
+    const expenses = screen.getByRole('article', { name: 'Expenses' });
+    // More spending is bad news: red.
+    expect(within(expenses).getByText(/10% vs last period/).className).toContain('--dash-danger');
+    expect(screen.queryByRole('heading', { name: 'Day by day' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Deliveries (sales)' })).toBeInTheDocument();
   });
 });

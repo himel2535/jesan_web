@@ -358,7 +358,51 @@ const commissionEntryView = (e) => ({
 });
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 const qtyString = (n) => String(n);
-const lineTotal = (q, price) => (Math.round(Number(q) * Number(price) * 100) / 100).toFixed(2);
+// Whole Taka, half up (docs/API.md: a line total is rounded to the Taka on the server).
+const lineTotal = (q, price) => Math.round(Number(q) * Number(price)).toFixed(2);
+
+// ---- "vs last period" (docs/API.md §13): the window before and the change in percent ----
+const isoDay = (t) => new Date(t).toISOString().slice(0, 10);
+const dayMs = 86_400_000;
+const lastOfMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function previousWindow(from, to) {
+  const f = Date.parse(`${from}T00:00:00Z`);
+  const t = Date.parse(`${to}T00:00:00Z`);
+  const length = Math.round((t - f) / dayMs) + 1;
+  if (length === 1) return { from: isoDay(f - dayMs), to: isoDay(f - dayMs) };
+  const [y, m, d] = from.split('-').map(Number);
+  if (d === 1 && to.slice(0, 7) === from.slice(0, 7)) {
+    const py = m === 1 ? y - 1 : y;
+    const pm = m === 1 ? 12 : m - 1;
+    const end = Math.min(length, lastOfMonth(py, pm));
+    const mm = String(pm).padStart(2, '0');
+    return { from: `${py}-${mm}-01`, to: `${py}-${mm}-${String(end).padStart(2, '0')}` };
+  }
+  if (m === 7 && d === 1 && to <= `${y + 1}-06-30`) {
+    const back = (date) => {
+      const [yy, mo, dd] = date.split('-').map(Number);
+      const day = Math.min(dd, lastOfMonth(yy - 1, mo));
+      return `${yy - 1}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    };
+    return { from: back(from), to: back(to) };
+  }
+  return { from: isoDay(f - length * dayMs), to: isoDay(f - dayMs) };
+}
+function changePercent(current, previous) {
+  const prev = Number(previous);
+  if (prev === 0) return null;
+  const v = ((Number(current) - prev) / Math.abs(prev)) * 100;
+  const rounded = (Math.sign(v) * Math.round(Math.abs(v) * 10)) / 10;
+  return rounded === 0 ? '0.0' : rounded.toFixed(1);
+}
+/** `{ from, to, ...previousTotals, change }` for the keys both windows have. */
+function comparisonOf(current, previousRange, previousTotals) {
+  const change = {};
+  for (const key of Object.keys(previousTotals)) {
+    if (current[key] !== undefined) change[key] = changePercent(current[key], previousTotals[key]);
+  }
+  return { ...previousRange, ...previousTotals, change };
+}
 const sumMoneyStr = (list) =>
   (list.reduce((a, v) => a + Math.round(Number(v) * 100), 0) / 100).toFixed(2);
 const productRef = (p) => ({
@@ -1113,7 +1157,7 @@ http
               'QUANTITY_INVALID',
               `items.${n}.quantity`,
             );
-          if (!/^\d{1,12}(\.\d{1,2})?$/.test(String(line.unitPrice)))
+          if (!/^\d{1,12}(\.0{1,2})?$/.test(String(line.unitPrice)))
             return invalid(res, [
               { field: `items.${n}.unitPrice`, code: 'UNIT_PRICE_INVALID', message: 'x' },
             ]);
@@ -1658,7 +1702,7 @@ http
               'QUANTITY_INVALID',
               `items.${n}.quantity`,
             );
-          if (!/^\d{1,12}(\.\d{1,2})?$/.test(String(line.unitPrice)))
+          if (!/^\d{1,12}(\.0{1,2})?$/.test(String(line.unitPrice)))
             return invalid(res, [
               { field: `items.${n}.unitPrice`, code: 'UNIT_PRICE_INVALID', message: 'x' },
             ]);
@@ -2024,7 +2068,7 @@ http
           return err(res, 404, 'Customer not found', 'CUSTOMER_NOT_FOUND', 'customerId');
         if (!COLLECTION_METHODS.includes(body.method))
           return err(res, 400, 'Unknown method', 'COLLECTION_METHOD_UNKNOWN', 'method');
-        if (!/^\d{1,12}(\.\d{1,2})?$/.test(String(body.amount ?? '')) || Number(body.amount) <= 0)
+        if (!/^\d{1,12}(\.0{1,2})?$/.test(String(body.amount ?? '')) || Number(body.amount) <= 0)
           return err(res, 400, 'Amount is too small', 'AMOUNT_TOO_SMALL', 'amount');
         const date = body.collectionDate ?? today();
         if (date > today())
@@ -2179,7 +2223,7 @@ http
           );
         if (!EXPENSE_METHODS.includes(body.method))
           return err(res, 400, 'Unknown method', 'EXPENSE_METHOD_UNKNOWN', 'method');
-        if (!/^\d{1,12}(\.\d{1,2})?$/.test(String(body.amount ?? '')) || Number(body.amount) <= 0)
+        if (!/^\d{1,12}(\.0{1,2})?$/.test(String(body.amount ?? '')) || Number(body.amount) <= 0)
           return err(res, 400, 'Amount is too small', 'AMOUNT_TOO_SMALL', 'amount');
         const date = body.expenseDate ?? today();
         if (date > today())
@@ -2297,6 +2341,40 @@ http
         const c = customers.find((x) => x.id === id);
         return c ? customerRef(c) : null;
       };
+      const inWindow = (date, w) => date >= w.from && date <= w.to;
+      const salesTotals = (w) => {
+        const list = deliveries.filter((d) => d.status === 'active' && inWindow(d.deliveryDate, w));
+        return {
+          totalAmount: fixed(list.reduce((a, d) => a + deliveryAmount(d), 0)),
+          totalQuantity: qtyString(list.reduce((a, d) => a + deliveryQty(d), 0)),
+          totalCount: list.length,
+        };
+      };
+      const amountCountTotals = (records, dateOf) => (w) => {
+        const list = records().filter(
+          (x) => (x.status ?? 'active') === 'active' && inWindow(dateOf(x), w),
+        );
+        return {
+          totalAmount: fixed(list.reduce((a, x) => a + Number(x.amount), 0)),
+          totalCount: list.length,
+        };
+      };
+      const collectionTotals = amountCountTotals(
+        () => collections,
+        (c) => c.collectionDate,
+      );
+      const expenseTotals = amountCountTotals(
+        () => expenses,
+        (e) => e.expenseDate,
+      );
+      const commissionTotals = amountCountTotals(
+        () => commissionEntries,
+        (e) => e.receivedDate,
+      );
+      const compare = (from, to, totals) => {
+        const w = previousWindow(from, to);
+        return (current) => comparisonOf(current, w, totals(w));
+      };
       if (rest === 'reports/sales' && req.method === 'GET') {
         if (!need('report.view')) return;
         const f = Object.fromEntries(url.searchParams);
@@ -2307,6 +2385,12 @@ http
         );
         const totalQuantity = qtyString(active.reduce((a, d) => a + deliveryQty(d), 0));
         const totalAmount = fixed(active.reduce((a, d) => a + deliveryAmount(d), 0));
+        const totalCount = active.length;
+        const comparison = compare(
+          from,
+          to,
+          salesTotals,
+        )({ totalAmount, totalQuantity, totalCount });
         if (groupBy === 'transaction') {
           const lines = [...active].sort(byDateThenCode((d) => d.deliveryDate)).map((d) => ({
             key: d.id,
@@ -2319,7 +2403,16 @@ http
           }));
           const pg = reportPage(lines);
           if (!pg) return;
-          return send(res, 200, { from, to, groupBy, totalQuantity, totalAmount, ...pg });
+          return send(res, 200, {
+            from,
+            to,
+            groupBy,
+            totalQuantity,
+            totalAmount,
+            totalCount,
+            comparison,
+            ...pg,
+          });
         }
         const byKey = new Map();
         if (groupBy === 'customer') {
@@ -2383,6 +2476,8 @@ http
           items: pg.items,
           totalQuantity,
           totalAmount,
+          totalCount,
+          comparison,
           page: pg.page,
           pageSize: pg.pageSize,
           total: pg.total,
@@ -2397,6 +2492,8 @@ http
           (c) => c.status === 'active' && c.collectionDate >= from && c.collectionDate <= to,
         );
         const totalAmount = fixed(active.reduce((a, c) => a + Number(c.amount), 0));
+        const totalCount = active.length;
+        const comparison = compare(from, to, collectionTotals)({ totalAmount, totalCount });
         if (groupBy === 'transaction') {
           const lines = [...active].sort(byDateThenCode((c) => c.collectionDate)).map((c) => ({
             key: c.id,
@@ -2409,7 +2506,7 @@ http
           }));
           const pg = reportPage(lines);
           if (!pg) return;
-          return send(res, 200, { from, to, groupBy, totalAmount, ...pg });
+          return send(res, 200, { from, to, groupBy, totalAmount, totalCount, comparison, ...pg });
         }
         const byKey = new Map();
         for (const c of active) {
@@ -2435,6 +2532,8 @@ http
           groupBy,
           items: pg.items,
           totalAmount,
+          totalCount,
+          comparison,
           page: pg.page,
           pageSize: pg.pageSize,
           total: pg.total,
@@ -2540,6 +2639,8 @@ http
           (e) => e.status === 'active' && e.expenseDate >= from && e.expenseDate <= to,
         );
         const totalAmount = fixed(active.reduce((a, e) => a + Number(e.amount), 0));
+        const totalCount = active.length;
+        const comparison = compare(from, to, expenseTotals)({ totalAmount, totalCount });
         if (groupBy === 'transaction') {
           const lines = [...active].sort(byDateThenCode((e) => e.expenseDate)).map((e) => ({
             key: e.id,
@@ -2553,7 +2654,7 @@ http
           }));
           const pg = reportPage(lines);
           if (!pg) return;
-          return send(res, 200, { from, to, groupBy, totalAmount, ...pg });
+          return send(res, 200, { from, to, groupBy, totalAmount, totalCount, comparison, ...pg });
         }
         const byKey = new Map();
         for (const e of active) {
@@ -2572,7 +2673,7 @@ http
           .map(([key, b]) => ({ key, label: b.label, count: b.count, amount: fixed(b.amount) }))
           .sort((a, b) => Number(b.amount) - Number(a.amount));
         if (printAll && items.length > printLimit) return reportPage(items);
-        return send(res, 200, { from, to, groupBy, items, totalAmount });
+        return send(res, 200, { from, to, groupBy, items, totalAmount, totalCount, comparison });
       }
       const purchaseQty = (pu) => pu.items.reduce((a, i) => a + Number(i.quantity), 0);
       const purchaseAmount = (pu) =>
@@ -2580,6 +2681,18 @@ http
       const supplierOf = (id) => {
         const sp = suppliers.find((x) => x.id === id);
         return sp ? supplierRef(sp) : null;
+      };
+      const purchaseTotals = (cost) => (w) => {
+        const list = purchases.filter(
+          (pu) => pu.status === 'active' && inWindow(pu.purchaseDate, w),
+        );
+        return {
+          totalCount: list.length,
+          totalQuantity: qtyString(list.reduce((a, pu) => a + purchaseQty(pu), 0)),
+          ...(cost
+            ? { totalAmount: fixed(list.reduce((a, pu) => a + purchaseAmount(pu), 0)) }
+            : {}),
+        };
       };
       if (rest === 'reports/purchases' && req.method === 'GET') {
         if (!need('report.view') || !need('purchase.view')) return;
@@ -2652,16 +2765,14 @@ http
         }
         const pg = reportPage(rows);
         if (!pg) return;
+        const current = purchaseTotals(cost)({ from, to });
         return send(res, 200, {
           from,
           to,
           groupBy,
           ...pg,
-          totalCount: active.length,
-          totalQuantity: qtyString(active.reduce((a, pu) => a + purchaseQty(pu), 0)),
-          ...(cost
-            ? { totalAmount: fixed(active.reduce((a, pu) => a + purchaseAmount(pu), 0)) }
-            : {}),
+          ...current,
+          comparison: compare(from, to, purchaseTotals(cost))(current),
         });
       }
       if (rest === 'reports/commission' && req.method === 'GET') {
@@ -2703,7 +2814,8 @@ http
           to,
           groupBy,
           ...pg,
-          totalAmount: fixed(inRange.reduce((a, e) => a + Number(e.amount), 0)),
+          ...commissionTotals({ from, to }),
+          comparison: compare(from, to, commissionTotals)(commissionTotals({ from, to })),
         });
       }
       if (rest === 'reports/combined' && req.method === 'GET') {
@@ -2783,6 +2895,33 @@ http
           };
         }
         const out = { from, to, detail, totals };
+        const earlier = previousWindow(from, to);
+        const ps = salesTotals(earlier);
+        const pc = collectionTotals(earlier);
+        const pe = expenseTotals(earlier);
+        const prev = {
+          salesAmount: ps.totalAmount,
+          salesQuantity: ps.totalQuantity,
+          deliveryCount: ps.totalCount,
+          collectionAmount: pc.totalAmount,
+          collectionCount: pc.totalCount,
+          expenseAmount: pe.totalAmount,
+          expenseCount: pe.totalCount,
+        };
+        if (has('purchase.view')) {
+          const pp = purchaseTotals(has('product.cost.view'))(earlier);
+          prev.purchaseCount = pp.totalCount;
+          prev.purchaseQuantity = pp.totalQuantity;
+          if (pp.totalAmount !== undefined) prev.purchaseAmount = pp.totalAmount;
+        }
+        if (has('commission.view')) {
+          const pm = commissionTotals(earlier);
+          prev.commissionAmount = pm.totalAmount;
+          prev.commissionCount = pm.totalCount;
+        }
+        const { change } = comparisonOf(totals, earlier, prev);
+        out.previous = { ...earlier, ...prev };
+        out.change = change;
         if (detail === 'transaction') {
           const tx = {
             deliveries: [...dels].sort(byDateThenCode((d) => d.deliveryDate)).map((d) => ({
@@ -2827,7 +2966,9 @@ http
               .map((e) => ({ id: e.id, date: e.receivedDate, amount: e.amount, note: e.note }));
           }
           out.transactions = tx;
-        } else {
+        }
+        // Day rows for a short window too: the page draws its trend lines from them.
+        {
           const keyOf = (date) => (detail === 'month' ? date.slice(0, 7) : date);
           const keys = [];
           for (let t = Date.parse(from); t <= Date.parse(to); t += 86_400_000) {
@@ -3855,26 +3996,30 @@ http
       if (rest === 'reports/fiscal-year' && req.method === 'GET') {
         if (!need('report.view')) return;
         const fiscalYear = Number(url.searchParams.get('fiscalYear')) || 2024;
-        const months = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].map((month) => {
-          const row = openingBalances.find((o) => o.fiscalYear === fiscalYear && o.month === month);
-          const calendarYear = month >= 7 ? fiscalYear : fiscalYear + 1;
-          return {
-            period: calendarYear * 100 + month,
-            fiscalYear,
-            month,
-            source: row ? 'opening' : 'missing',
-            purchaseAmount: row?.purchaseAmount ?? '0.00',
-            purchaseQuantity: row?.purchaseQuantity ?? '0',
-            salesAmount: row?.salesAmount ?? '0.00',
-            salesQuantity: row?.salesQuantity ?? '0',
-            collectionAmount: row?.collectionAmount ?? '0.00',
-            expenseAmount: row?.expenseAmount ?? '0.00',
-            commissionAmount: row?.commissionAmount ?? '0.00',
-            dueAtEnd: row ? row.dueAmount : null,
-            // 0 + 140000 - 118000 - 22000: the seeded month adds up.
-            dueCheck: null,
-          };
-        });
+        const monthsOf = (fiscalYear) =>
+          [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].map((month) => {
+            const row = openingBalances.find(
+              (o) => o.fiscalYear === fiscalYear && o.month === month,
+            );
+            const calendarYear = month >= 7 ? fiscalYear : fiscalYear + 1;
+            return {
+              period: calendarYear * 100 + month,
+              fiscalYear,
+              month,
+              source: row ? 'opening' : 'missing',
+              purchaseAmount: row?.purchaseAmount ?? '0.00',
+              purchaseQuantity: row?.purchaseQuantity ?? '0',
+              salesAmount: row?.salesAmount ?? '0.00',
+              salesQuantity: row?.salesQuantity ?? '0',
+              collectionAmount: row?.collectionAmount ?? '0.00',
+              expenseAmount: row?.expenseAmount ?? '0.00',
+              commissionAmount: row?.commissionAmount ?? '0.00',
+              dueAtEnd: row ? row.dueAmount : null,
+              // 0 + 140000 - 118000 - 22000: the seeded month adds up.
+              dueCheck: null,
+            };
+          });
+        const months = monthsOf(fiscalYear);
         const shown = months.map((m) => {
           let v = hide(perms, m, ['purchaseAmount'], 'product.cost.view');
           v = hide(perms, v, ['purchaseQuantity'], 'purchase.view');
@@ -3898,12 +4043,34 @@ http
         totals = hide(perms, totals, ['purchaseQuantity'], 'purchase.view');
         totals = hide(perms, totals, ['commissionAmount'], 'commission.view');
         totals = hide(perms, totals, ['dueAtEnd'], 'customer.due.view');
+        const before = monthsOf(fiscalYear - 1);
+        const sumBefore = (key) => before.reduce((t, m) => t + Number(m[key]), 0);
+        let previousTotals = {
+          purchaseAmount: money(sumBefore('purchaseAmount')),
+          purchaseQuantity: String(sumBefore('purchaseQuantity')),
+          salesAmount: money(sumBefore('salesAmount')),
+          salesQuantity: String(sumBefore('salesQuantity')),
+          collectionAmount: money(sumBefore('collectionAmount')),
+          expenseAmount: money(sumBefore('expenseAmount')),
+          commissionAmount: money(sumBefore('commissionAmount')),
+        };
+        previousTotals = hide(perms, previousTotals, ['purchaseAmount'], 'product.cost.view');
+        previousTotals = hide(perms, previousTotals, ['purchaseQuantity'], 'purchase.view');
+        previousTotals = hide(perms, previousTotals, ['commissionAmount'], 'commission.view');
+        const { change } = comparisonOf(totals, {}, previousTotals);
         const body = {
           fiscalYear,
           from: `${fiscalYear}-07-01`,
           to: `${fiscalYear + 1}-06-30`,
           months: shown,
           totals,
+          previousTotals: {
+            fiscalYear: fiscalYear - 1,
+            from: `${fiscalYear - 1}-07-01`,
+            to: `${fiscalYear}-06-30`,
+            ...previousTotals,
+          },
+          change,
         };
         if (typed.length && perms.includes('customer.due.view')) {
           body.goLiveCheck = {

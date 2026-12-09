@@ -29,6 +29,11 @@ export interface PrintDocumentProps {
   voided?: boolean;
   /** The "Thank you" line at the foot; a report leaves it out. */
   closing?: boolean;
+  /**
+   * A sheet with many columns: A4 landscape on paper (the `wide` named page in globals.css) and
+   * as wide on screen, so no column is cut off.
+   */
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -40,6 +45,7 @@ export function PrintDocument({
   backLabel,
   voided = false,
   closing = true,
+  wide = false,
   children,
 }: PrintDocumentProps) {
   const t = useTranslations('print');
@@ -62,11 +68,14 @@ export function PrintDocument({
 
       <article
         className={cn(
-          'relative mx-auto w-full max-w-[210mm] overflow-hidden rounded-card bg-doc-paper text-doc-fg shadow-card',
+          // Nothing is clipped here: only the header (its wave) hides what runs past it, so a wide
+          // table is never cut off at the sheet's edge.
+          'relative mx-auto w-full rounded-card bg-doc-paper text-doc-fg shadow-card',
+          wide ? 'print-wide max-w-[297mm]' : 'max-w-[210mm]',
           'print:max-w-none print:rounded-none print:shadow-none',
         )}
       >
-        <header className="relative isolate overflow-hidden bg-doc-accent px-8 pt-10 pb-16 text-doc-accent-fg">
+        <header className="relative isolate overflow-hidden rounded-t-card bg-doc-accent px-8 pt-10 pb-16 text-doc-accent-fg print:rounded-none">
           <svg
             aria-hidden
             viewBox="0 0 800 220"

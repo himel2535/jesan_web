@@ -66,6 +66,7 @@ function useGroupName() {
 
 export function SalesPrint({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
+  const tk = useTranslations('dealership.reports.kpi');
   const ts = useTranslations('dealership.reports.sales');
   const format = useFormat();
   const day = useBusinessDay();
@@ -131,6 +132,30 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
       title={ts('title')}
       period={periodLabel(range)}
       facts={[{ label: t('print.groupBy'), value: ts(`groupBy.${groupBy}`) }]}
+      kpis={[
+        {
+          key: 'amount',
+          label: tk('amount'),
+          value: format.money(data.totalAmount),
+          change: data.comparison?.change.totalAmount,
+        },
+        {
+          key: 'quantity',
+          label: tk('quantity'),
+          value: format.quantity(data.totalQuantity),
+          change: data.comparison?.change.totalQuantity,
+        },
+        ...(data.totalCount !== undefined
+          ? [
+              {
+                key: 'count',
+                label: tk('deliveries'),
+                value: format.number(data.totalCount),
+                change: data.comparison?.change.totalCount,
+              },
+            ]
+          : []),
+      ]}
     >
       <PrintTable
         label={ts('title')}
@@ -146,6 +171,7 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
 
 export function CollectionsPrint({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
+  const tk = useTranslations('dealership.reports.kpi');
   const tc = useTranslations('dealership.reports.collections');
   const format = useFormat();
   const day = useBusinessDay();
@@ -207,6 +233,24 @@ export function CollectionsPrint({ slug, businessId }: { slug: string; businessI
       title={tc('title')}
       period={periodLabel(range)}
       facts={[{ label: t('print.groupBy'), value: tc(`groupBy.${groupBy}`) }]}
+      kpis={[
+        {
+          key: 'amount',
+          label: tk('amount'),
+          value: format.money(data.totalAmount),
+          change: data.comparison?.change.totalAmount,
+        },
+        ...(data.totalCount !== undefined
+          ? [
+              {
+                key: 'count',
+                label: tk('collections'),
+                value: format.number(data.totalCount),
+                change: data.comparison?.change.totalCount,
+              },
+            ]
+          : []),
+      ]}
     >
       <PrintTable
         label={tc('title')}
@@ -222,6 +266,7 @@ export function CollectionsPrint({ slug, businessId }: { slug: string; businessI
 
 export function ExpensesPrint({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
+  const tk = useTranslations('dealership.reports.kpi');
   const te = useTranslations('dealership.reports.expenses');
   const format = useFormat();
   const day = useBusinessDay();
@@ -288,6 +333,26 @@ export function ExpensesPrint({ slug, businessId }: { slug: string; businessId: 
       title={te('title')}
       period={periodLabel(range)}
       facts={[{ label: t('print.groupBy'), value: te(`groupBy.${groupBy}`) }]}
+      kpis={[
+        {
+          key: 'amount',
+          label: tk('amount'),
+          value: format.money(data.totalAmount),
+          change: data.comparison?.change.totalAmount,
+          risingIsBad: true,
+        },
+        ...(data.totalCount !== undefined
+          ? [
+              {
+                key: 'count',
+                label: tk('expenses'),
+                value: format.number(data.totalCount),
+                change: data.comparison?.change.totalCount,
+                risingIsBad: true,
+              },
+            ]
+          : []),
+      ]}
     >
       <PrintTable
         label={te('title')}
@@ -303,6 +368,7 @@ export function ExpensesPrint({ slug, businessId }: { slug: string; businessId: 
 
 export function PurchasesPrint({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
+  const tk = useTranslations('dealership.reports.kpi');
   const tp = useTranslations('dealership.reports.purchases');
   const format = useFormat();
   const day = useBusinessDay();
@@ -381,6 +447,30 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
       title={tp('title')}
       period={periodLabel(range)}
       facts={[{ label: t('print.groupBy'), value: tp(`groupBy.${groupBy}`) }]}
+      kpis={[
+        ...(data.totalAmount !== undefined
+          ? [
+              {
+                key: 'amount',
+                label: tk('amount'),
+                value: format.money(data.totalAmount),
+                change: data.comparison?.change.totalAmount,
+              },
+            ]
+          : []),
+        {
+          key: 'quantity',
+          label: tk('quantity'),
+          value: format.quantity(data.totalQuantity),
+          change: data.comparison?.change.totalQuantity,
+        },
+        {
+          key: 'count',
+          label: tk('purchases'),
+          value: format.number(data.totalCount),
+          change: data.comparison?.change.totalCount,
+        },
+      ]}
     >
       <PrintTable
         label={tp('title')}
@@ -398,6 +488,7 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
 
 export function CommissionPrint({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
+  const tk = useTranslations('dealership.reports.kpi');
   const tm = useTranslations('dealership.reports.commission');
   const format = useFormat();
   const day = useBusinessDay();
@@ -449,6 +540,24 @@ export function CommissionPrint({ slug, businessId }: { slug: string; businessId
       title={tm('title')}
       period={periodLabel(range)}
       facts={[{ label: t('print.groupBy'), value: tm(`groupBy.${groupBy}`) }]}
+      kpis={[
+        {
+          key: 'amount',
+          label: tk('amount'),
+          value: format.money(data.totalAmount),
+          change: data.comparison?.change.totalAmount,
+        },
+        ...(data.totalCount !== undefined
+          ? [
+              {
+                key: 'count',
+                label: tk('receipts'),
+                value: format.number(data.totalCount),
+                change: data.comparison?.change.totalCount,
+              },
+            ]
+          : []),
+      ]}
     >
       <PrintTable
         label={tm('title')}

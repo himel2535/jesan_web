@@ -141,3 +141,59 @@ test('Bengali and dark theme: the printed reports render without errors', async 
   await expect(owner.getByRole('button', { name: 'প্রিন্ট' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('wide sheets fit their paper: no column runs past the sheet edge', async ({ browser }) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/reports/dues/print');
+  await owner.emulateMedia({ media: 'print' });
+  for (const path of [
+    'dues/print',
+    'fiscal-year/print?fiscalYear=2024',
+    'combined/print?range=fiscalYear',
+  ]) {
+    await owner.goto(`/b/example-cement/reports/${path}`);
+    const sheet = owner.locator('#main article');
+    await expect(sheet.locator('table').first()).toBeVisible();
+    // Printed across the page (A4 landscape), and every table inside the sheet's own width.
+    await expect(sheet).toHaveClass(/print-wide/);
+    const overflow = await sheet.evaluate((article) => {
+      const edge = article.getBoundingClientRect().right + 1;
+      return [...article.querySelectorAll('table')].flatMap((table) =>
+        [...table.querySelectorAll('th, td')]
+          .filter((cell) => cell.getBoundingClientRect().right > edge)
+          .map((cell) => cell.textContent),
+      );
+    });
+    expect(overflow, path).toEqual([]);
+  }
+});
+
+test('the combined report opens with KPI cards that compare with the period before', async ({
+  browser,
+}) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/reports/combined?range=month');
+  const sales = owner.getByRole('article', { name: 'Sales' });
+  await expect(sales).toBeVisible();
+  await expect(sales).toContainText('৳');
+  await expect(owner.getByRole('article', { name: 'Customer due at the end' })).toBeVisible();
+  // The totals row of the day table sits on the pastel band.
+  const total = owner.getByRole('row', { name: /^Total/ }).first();
+  await expect(total).toBeVisible();
+  // No amount on the page carries paisa.
+  await expect(owner.locator('#main')).not.toContainText(/৳[\d,]+\.\d/);
+});
+
+test('Bengali and dark theme: the report screens render without errors', async ({ browser }) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/reports/combined', {
+    lang: 'bn',
+    theme: 'dark',
+  });
+  const errors: string[] = [];
+  owner.on('pageerror', (e) => errors.push(e.message));
+  await expect(owner.getByRole('heading', { level: 1, name: 'সম্মিলিত রিপোর্ট' })).toBeVisible();
+  for (const path of ['sales', 'dues', 'fiscal-year', 'stock']) {
+    await owner.goto(`/b/example-cement/reports/${path}`);
+    await expect(owner.locator('#main h1')).toBeVisible();
+    await expect(owner.locator('#main article').first()).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

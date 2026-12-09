@@ -78,8 +78,18 @@ export function DuesPrint({ slug, businessId }: { slug: string; businessId: stri
 
   return (
     <ReportSheet
+      wide
       title={td('title')}
       facts={[{ label: t('print.asOf'), value: day(businessToday()) }]}
+      kpis={[
+        { key: 'due', label: td('totalDue'), value: format.money(data.totalDue) },
+        { key: 'advance', label: td('totalAdvance'), value: format.money(data.totalAdvance) },
+        {
+          key: 'customers',
+          label: t('kpi.customers'),
+          value: format.number(data.total),
+        },
+      ]}
     >
       <PrintTable
         label={td('title')}
@@ -244,7 +254,52 @@ export function FiscalYearPrint({ slug, businessId }: { slug: string; businessId
   const footer = columns.map((column, index) => (index === 0 ? t('total') : column.total));
 
   return (
-    <ReportSheet title={tr('nav.fiscalYear')} period={fiscalYearLabel(fiscalYear, locale)}>
+    <ReportSheet
+      wide
+      title={tr('nav.fiscalYear')}
+      period={fiscalYearLabel(fiscalYear, locale)}
+      kpis={[
+        {
+          key: 'sales',
+          label: t('columns.salesAmount'),
+          value: format.money(data.totals.salesAmount),
+          change: data.change?.salesAmount,
+        },
+        ...(data.totals.purchaseAmount !== undefined
+          ? [
+              {
+                key: 'purchases',
+                label: t('columns.purchaseAmount'),
+                value: format.money(data.totals.purchaseAmount),
+                change: data.change?.purchaseAmount,
+              },
+            ]
+          : []),
+        {
+          key: 'collections',
+          label: t('columns.collectionAmount'),
+          value: format.money(data.totals.collectionAmount),
+          change: data.change?.collectionAmount,
+        },
+        {
+          key: 'expenses',
+          label: t('columns.expenseAmount'),
+          value: format.money(data.totals.expenseAmount),
+          change: data.change?.expenseAmount,
+          risingIsBad: true,
+        },
+        ...(data.totals.commissionAmount !== undefined
+          ? [
+              {
+                key: 'commission',
+                label: t('columns.commissionAmount'),
+                value: format.money(data.totals.commissionAmount),
+                change: data.change?.commissionAmount,
+              },
+            ]
+          : []),
+      ]}
+    >
       <PrintTable
         label={t('title')}
         columns={columns}

@@ -1246,7 +1246,8 @@
           "amount": "Amount"
         },
         "totalQuantity": "Total quantity",
-        "totalAmount": "Total amount"
+        "totalAmount": "Total amount",
+        "subtitle": "Deliveries made in the period, by day, customer, product or category."
       },
       "collections": {
         "title": "Collections report",
@@ -1260,7 +1261,8 @@
           "count": "Count",
           "amount": "Amount"
         },
-        "totalAmount": "Total amount"
+        "totalAmount": "Total amount",
+        "subtitle": "Money collected from customers, by day or method."
       },
       "dues": {
         "title": "Dues report",
@@ -1276,14 +1278,16 @@
           "d30Plus": "30+ days"
         },
         "totalDue": "Total due",
-        "totalAdvance": "Total advance"
+        "totalAdvance": "Total advance",
+        "subtitle": "What each customer owes now, and how old it is."
       },
       "stock": {
         "title": "Stock report",
         "columns": {
           "unit": "Unit",
           "currentStock": "Current stock"
-        }
+        },
+        "subtitle": "What is on hand now, product by product."
       },
       "stockMovements": {
         "title": "Stock movements",
@@ -1299,7 +1303,8 @@
           "delivery": "Delivery",
           "delivery_edit": "Delivery correction",
           "delivery_void": "Delivery void"
-        }
+        },
+        "subtitle": "How stock moved in the period: bought, sold and adjusted."
       },
       "expenses": {
         "title": "Expenses report",
@@ -1313,7 +1318,8 @@
           "count": "Count",
           "amount": "Amount"
         },
-        "totalAmount": "Total amount"
+        "totalAmount": "Total amount",
+        "subtitle": "Money spent in the period, by category or month."
       },
       "dailySummary": {
         "title": "Today",
@@ -1388,7 +1394,8 @@
           "count": "Count",
           "quantity": "Quantity",
           "amount": "Amount"
-        }
+        },
+        "subtitle": "What was bought in the period, by purchase, day, month, supplier or product."
       },
       "commission": {
         "title": "Commission report",
@@ -1402,7 +1409,8 @@
           "count": "Count",
           "amount": "Amount",
           "note": "Note"
-        }
+        },
+        "subtitle": "Commission received from the company."
       },
       "combined": {
         "title": "Combined report",
@@ -1477,6 +1485,39 @@
         "empty": "Nothing in this period.",
         "tooLarge": "This report has {total} rows, more than the {limit} one print can hold. Choose a shorter period.",
         "tooLargePlain": "This report has more rows than one print can hold. Choose a shorter period."
+      },
+      "kpi": {
+        "vsLast": "{change}% vs last period",
+        "up": "Up",
+        "down": "Down",
+        "same": "Same as last period",
+        "previous": "Last period: {from} – {to}",
+        "amount": "Total amount",
+        "quantity": "Total quantity",
+        "deliveries": "Deliveries",
+        "collections": "Collections made",
+        "expenses": "Expense entries",
+        "purchases": "Purchases made",
+        "receipts": "Commission receipts",
+        "customers": "Customers listed",
+        "products": "Products",
+        "productsMoved": "Products that moved",
+        "asOfToday": "As of today",
+        "perUnitNote": "Quantities are per product in the table below.",
+        "months": "{count, plural, one {# month} other {# months}} with figures",
+        "change": "vs last period"
+      },
+      "navHint": {
+        "combined": "Everything of one period side by side",
+        "sales": "Deliveries and sales amount",
+        "purchases": "Bags bought and what they cost",
+        "collections": "Money collected from customers",
+        "dues": "Who owes what, and for how long",
+        "stock": "Stock on hand now",
+        "stockMovements": "Stock in and out",
+        "expenses": "Money spent, by category",
+        "commission": "Commission received",
+        "fiscalYear": "July to June, month by month"
       }
     },
     "dashboard": {

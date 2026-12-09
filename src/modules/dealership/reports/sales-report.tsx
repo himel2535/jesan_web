@@ -1,23 +1,29 @@
 'use client';
 
-import { ChartColumn } from 'lucide-react';
+import { Package, ShoppingCart, Truck } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
-import { EmptyState } from '@/core/ui/empty-state';
-import { cn } from '@/core/ui/cn';
+import { useFormat } from '@/core/i18n/use-format';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
-import { useFormat } from '@/core/i18n/use-format';
 import { useSalesReport } from './api';
 import { Money, useNameOf } from '../master-data/shared/display';
-import { LoadError } from '../master-data/shared/states';
-import { ListSkeleton } from './skeletons';
 import { ReportPrintLink } from './print/sheet';
 import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { ReportRangeFilter, useReportRange } from './report-range';
-import { SALES_GROUP_BY, type SalesGroupBy } from './types';
+import { SALES_GROUP_BY, type SalesGroupBy, type SalesReportRow } from './types';
+import {
+  GroupBySelect,
+  KpiCard,
+  KpiGrid,
+  ReportEmpty,
+  ReportPage,
+  ReportResult,
+  ReportTable,
+  ReportToolbar,
+  usePreviousLabel,
+  type ReportColumn,
+} from './ui/report-ui';
 
 /**
  * Active deliveries, one line each or grouped by date/customer/product/category (`report.view`).
@@ -26,10 +32,11 @@ import { SALES_GROUP_BY, type SalesGroupBy } from './types';
 export function SalesReport({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
   const ts = useTranslations('dealership.reports.sales');
-  const id = useId();
+  const tk = useTranslations('dealership.reports.kpi');
   const day = useBusinessDay();
   const format = useFormat();
   const nameOf = useNameOf();
+  const previousLabel = usePreviousLabel();
   const setFilters = useSetFilters();
   const params = useSearchParams();
   const range = useReportRange();
@@ -46,123 +53,118 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
   };
   const query = useSalesReport(slug, businessId, filters);
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
-
-  if (query.isPending) return <ListSkeleton />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
-  const data = query.data;
-  const groupLabel = (key: string, groupLabelText: string) =>
-    data.groupBy === 'date' ? day(key) : groupLabelText;
-  const lines = data.groupBy === 'transaction';
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          {label(`${id}-groupBy`, t('common.groupBy'))}
-          <select
-            id={`${id}-groupBy`}
-            value={filters.groupBy}
-            onChange={(e) => setFilters({ groupBy: e.target.value })}
-            className={inputClass}
-          >
-            {SALES_GROUP_BY.map((g) => (
-              <option key={g} value={g}>
-                {ts(`groupBy.${g}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <ReportRangeFilter state={range} />
-        <ReportPrintLink />
-      </div>
-
-      {data.items.length === 0 ? (
-        <EmptyState
-          icon={ChartColumn}
-          title={t('common.emptyTitle')}
-          description={t('common.emptyDescription')}
+    <ReportPage
+      icon={ShoppingCart}
+      hue="blue"
+      title={ts('title')}
+      subtitle={ts('subtitle')}
+      actions={<ReportPrintLink />}
+    >
+      <ReportToolbar>
+        <GroupBySelect
+          value={filters.groupBy}
+          options={SALES_GROUP_BY}
+          labelOf={(g) => ts(`groupBy.${g}`)}
+          onChange={(groupBy) => setFilters({ groupBy })}
         />
-      ) : (
-        <>
-          <div
-            className={cn(
-              'overflow-x-auto rounded-card border border-border bg-surface',
-              query.isPlaceholderData && 'opacity-60',
-            )}
-            aria-busy={query.isFetching}
-          >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
-                <tr>
-                  {lines ? (
-                    <>
-                      <th scope="col" className="px-4 py-3 font-medium">
-                        {t('columns.date')}
-                      </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
-                        {t('columns.number')}
-                      </th>
-                    </>
-                  ) : null}
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {lines ? t('columns.customer') : ts('columns.group')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
-                    {ts('columns.quantity')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
-                    {ts('columns.amount')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((row) => (
-                  <tr key={row.key} className="border-b border-border last:border-0">
-                    {lines ? (
-                      <>
-                        <td className="px-4 py-3 whitespace-nowrap">{day(row.date ?? '')}</td>
-                        <th scope="row" className="px-4 py-3 font-mono font-medium">
-                          {row.code}
-                        </th>
-                        <td className="px-4 py-3">{row.customer ? nameOf(row.customer) : '—'}</td>
-                      </>
-                    ) : (
-                      <th scope="row" className="px-4 py-3 font-medium">
-                        {groupLabel(row.key, row.label)}
-                      </th>
-                    )}
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {format.quantity(row.quantity)}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      <Money value={row.amount} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-border font-semibold">
-                  <th scope="row" className="px-4 py-3" colSpan={lines ? 3 : 1}>
-                    {t('common.total')}
-                  </th>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {format.quantity(data.totalQuantity)}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    <Money value={data.totalAmount} />
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <Pagination totalItems={data.total} pageSize={data.pageSize || PAGE_SIZE} />
-        </>
-      )}
-    </div>
+        <ReportRangeFilter state={range} />
+      </ReportToolbar>
+      <ReportResult query={query} cards={3}>
+        {(data) => {
+          const lines = data.groupBy === 'transaction';
+          const change = data.comparison?.change ?? {};
+          const previous = previousLabel(data.comparison);
+          const columns: ReportColumn<SalesReportRow>[] = lines
+            ? [
+                { key: 'date', header: t('columns.date'), cell: (row) => day(row.date ?? '') },
+                {
+                  key: 'code',
+                  header: t('columns.number'),
+                  cell: (row) => row.code,
+                  rowHeader: true,
+                  mono: true,
+                },
+                {
+                  key: 'customer',
+                  header: t('columns.customer'),
+                  cell: (row) => (row.customer ? nameOf(row.customer) : '—'),
+                },
+              ]
+            : [
+                {
+                  key: 'group',
+                  header: ts('columns.group'),
+                  cell: (row) => (data.groupBy === 'date' ? day(row.key) : row.label),
+                  rowHeader: true,
+                },
+              ];
+          columns.push(
+            {
+              key: 'quantity',
+              header: ts('columns.quantity'),
+              align: 'right',
+              cell: (row) => format.quantity(row.quantity),
+            },
+            {
+              key: 'amount',
+              header: ts('columns.amount'),
+              align: 'right',
+              cell: (row) => <Money value={row.amount} />,
+            },
+          );
+          return (
+            <>
+              <KpiGrid>
+                <KpiCard
+                  hue="blue"
+                  icon={ShoppingCart}
+                  label={tk('amount')}
+                  value={<Money value={data.totalAmount} />}
+                  change={change.totalAmount}
+                  previous={previous}
+                />
+                <KpiCard
+                  hue="green"
+                  icon={Package}
+                  label={tk('quantity')}
+                  value={format.quantity(data.totalQuantity)}
+                  change={change.totalQuantity}
+                  previous={previous}
+                />
+                {data.totalCount !== undefined ? (
+                  <KpiCard
+                    hue="purple"
+                    icon={Truck}
+                    label={tk('deliveries')}
+                    value={format.number(data.totalCount)}
+                    change={change.totalCount}
+                    previous={previous}
+                  />
+                ) : null}
+              </KpiGrid>
+              {data.items.length === 0 ? (
+                <ReportEmpty />
+              ) : (
+                <>
+                  <ReportTable
+                    columns={columns}
+                    rows={data.items}
+                    rowKey={(row) => row.key}
+                    footer={[
+                      t('common.total'),
+                      ...columns.slice(1, -2).map(() => null),
+                      format.quantity(data.totalQuantity),
+                      <Money key="amount" value={data.totalAmount} />,
+                    ]}
+                  />
+                  <Pagination totalItems={data.total} pageSize={data.pageSize || PAGE_SIZE} />
+                </>
+              )}
+            </>
+          );
+        }}
+      </ReportResult>
+    </ReportPage>
   );
 }
