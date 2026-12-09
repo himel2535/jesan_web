@@ -37,6 +37,22 @@ export type SalesGroupBy = (typeof SALES_GROUP_BY)[number];
  * `code`, `date`, `customer`, `product` and `unitPrice` come only with `groupBy: 'transaction'`:
  * one line per product of each delivery, `quantity` and `amount` that line's.
  */
+/**
+ * The typed opening-balance months inside the window (API `opening`): their total, which no
+ * `items` row carries. Every page's `items` plus this equals the report's total. `null` when the
+ * window holds no typed month; absent from older responses. Never a count: counts are records.
+ */
+export interface OpeningRow {
+  amount: string;
+  quantity?: string;
+}
+
+/** `amount` is absent without `product.cost.view`. */
+export interface PurchasesOpeningRow {
+  amount?: string;
+  quantity: string;
+}
+
 export interface SalesReportRow {
   key: string;
   label: string;
@@ -62,6 +78,7 @@ export interface SalesReportResponse extends Page<SalesReportRow> {
     totalQuantity: string;
     totalCount: number;
   };
+  opening?: OpeningRow | null;
 }
 
 export const SALES_CUSTOMER_SORT = ['amount', 'quantity'] as const;
@@ -98,6 +115,7 @@ export interface CollectionsReportResponse extends Page<CollectionsReportRow> {
   totalAmount: string;
   totalCount?: number;
   comparison?: AmountCountComparison;
+  opening?: OpeningRow | null;
 }
 
 export type AmountCountComparison = Comparison<'totalAmount' | 'totalCount'> & {
@@ -208,6 +226,8 @@ export interface ExpensesReportResponse {
   page?: number;
   pageSize?: number;
   total?: number;
+  /** `null` with `groupBy: 'month'`: a typed month is its own month row. */
+  opening?: OpeningRow | null;
 }
 
 export interface ExpensesReportFilters extends PrintFlag {
@@ -257,6 +277,8 @@ export interface PurchasesReportResponse extends Page<PurchasesReportRow> {
     totalQuantity: string;
     totalAmount?: string;
   };
+  /** `null` with `groupBy: 'month'`. */
+  opening?: PurchasesOpeningRow | null;
 }
 
 export interface PurchasesReportFilters extends PrintFlag {
@@ -284,6 +306,8 @@ export interface CommissionReportResponse extends Page<CommissionReportRow> {
   totalAmount: string;
   totalCount?: number;
   comparison?: AmountCountComparison;
+  /** `null` with `groupBy: 'month'`. */
+  opening?: OpeningRow | null;
 }
 
 export interface CommissionReportFilters extends PrintFlag {
@@ -320,7 +344,10 @@ export interface CombinedTotals {
   purchaseAmount?: string;
   commissionAmount?: string;
   commissionCount?: number;
+  /** Positive customer balances at the end of `to`; advances are never netted against it. */
   dueAtEnd?: string;
+  /** Advances (negative balances, as a positive figure) at the end of `to`. Same gate as due. */
+  advanceAtEnd?: string;
   profit?: { cogs: string; grossProfit: string; netProfit: string; costComplete: boolean };
   cash?: { opening: string; in: string; out: string; closing: string };
 }
@@ -404,6 +431,11 @@ export interface CombinedReportResponse {
   previous?: { from: string; to: string } & Partial<Record<CombinedChangeKey, string | number>>;
   change?: Partial<Record<CombinedChangeKey, string | null>>;
   rows?: CombinedRow[];
+  /**
+   * The typed opening-balance months inside the window, as one row (`key: 'opening'`), with
+   * `day`/`transaction` detail; `null` otherwise. `rows` + this = `totals`.
+   */
+  openingRow?: CombinedRow | null;
   transactions?: CombinedTransactions;
 }
 
@@ -448,6 +480,8 @@ export interface FiscalYearMonth {
   commissionAmount?: string;
   /** Absent without `customer.due.view`; `null` for a month with no known due. A snapshot. */
   dueAtEnd?: string | null;
+  /** Advances at the month's end, kept apart from `dueAtEnd`; `null` for typed/missing months. */
+  advanceAtEnd?: string | null;
   /** Absent without `customer.due.view`; `"0.00"` when the books add up, else the gap. */
   dueCheck?: string | null;
 }
@@ -461,6 +495,7 @@ export interface FiscalYearTotals {
   expenseAmount: string;
   commissionAmount?: string;
   dueAtEnd?: string | null;
+  advanceAtEnd?: string | null;
 }
 
 /** The hand-over check: the last typed month's due against the software's customer balances. */
@@ -469,6 +504,8 @@ export interface FiscalYearGoLive {
   month: number;
   typedDue: string;
   softwareDue: string;
+  /** Advances at that month's end, apart from `softwareDue`; absent from older responses. */
+  softwareAdvance?: string;
   difference: string;
 }
 
@@ -481,10 +518,12 @@ export interface FiscalYearReportResponse {
   /** Absent without `customer.due.view`; `null` when nothing was typed. */
   goLiveCheck?: FiscalYearGoLive | null;
   /** The fiscal year before (no due: a snapshot); gated keys absent. */
-  previousTotals?: Omit<FiscalYearTotals, 'dueAtEnd'> & {
+  previousTotals?: Omit<FiscalYearTotals, 'dueAtEnd' | 'advanceAtEnd'> & {
     fiscalYear: number;
     from: string;
     to: string;
   };
-  change?: Partial<Record<Exclude<keyof FiscalYearTotals, 'dueAtEnd'>, string | null>>;
+  change?: Partial<
+    Record<Exclude<keyof FiscalYearTotals, 'dueAtEnd' | 'advanceAtEnd'>, string | null>
+  >;
 }

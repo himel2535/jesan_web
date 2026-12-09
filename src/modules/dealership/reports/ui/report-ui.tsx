@@ -32,7 +32,24 @@ export const REPORT_TABLE = {
   head: 'border-b border-[var(--rpt-card-border)] text-[var(--dash-fg-muted)]',
   row: 'border-b border-[var(--rpt-card-border)] last:border-0',
   total: 'bg-[var(--rpt-total-bg)] text-[var(--rpt-total-fg)] text-base font-bold',
+  opening:
+    'border-b border-[var(--rpt-card-border)] font-medium italic text-[var(--dash-fg-muted)]',
 } as const;
+
+/**
+ * The cells of the "Opening Balance" row (API `opening`): the label first, then each column's
+ * value by `key`. A column with no value stays empty and, right after the label, joins its cell.
+ * Counts are records only, so a `count` column shows a dash.
+ */
+export function openingCells(
+  columns: readonly { key: string }[],
+  label: string,
+  values: Partial<Record<string, ReactNode>>,
+): ReactNode[] {
+  return columns.map((column, index) =>
+    index === 0 ? label : (values[column.key] ?? (column.key === 'count' ? '—' : null)),
+  );
+}
 
 /** A report page: its header (round icon, title, a line under it, the print button) and body. */
 export function ReportPage({
@@ -320,12 +337,15 @@ export interface ReportColumn<R> {
 /**
  * A report's table: header, rows and the pastel totals row. `footer` lines up with the columns;
  * its first entry is the row's name and the empty entries right after it join that cell.
+ * `opening` (see `openingCells`) is laid out the same way, as the first body row: the typed
+ * opening-balance months, so the rows add up to the total. Pass it on the first page only.
  */
 export function ReportTable<R>({
   columns,
   rows,
   rowKey,
   footer,
+  opening,
   busy = false,
   dimmed = false,
 }: {
@@ -333,13 +353,19 @@ export function ReportTable<R>({
   rows: readonly R[];
   rowKey: (row: R) => string;
   footer?: readonly ReactNode[];
+  opening?: readonly ReactNode[] | null;
   busy?: boolean;
   dimmed?: boolean;
 }) {
   const right = (column: ReportColumn<R>) =>
     column.align === 'right' ? 'text-right tabular-nums whitespace-nowrap' : undefined;
-  let span = 1;
-  if (footer) while (span < footer.length && footer[span] == null) span += 1;
+  const spanOf = (cells: readonly ReactNode[]) => {
+    let span = 1;
+    while (span < cells.length && cells[span] == null) span += 1;
+    return span;
+  };
+  const span = footer ? spanOf(footer) : 1;
+  const openingSpan = opening ? spanOf(opening) : 1;
   return (
     <div className={cn(REPORT_TABLE.frame, dimmed && 'opacity-60')} aria-busy={busy}>
       <table className={REPORT_TABLE.table}>
@@ -357,6 +383,18 @@ export function ReportTable<R>({
           </tr>
         </thead>
         <tbody>
+          {opening ? (
+            <tr className={REPORT_TABLE.opening} data-testid="report-opening-row">
+              <th scope="row" colSpan={openingSpan} className="px-4 py-3 text-left">
+                {opening[0]}
+              </th>
+              {columns.slice(openingSpan).map((column, index) => (
+                <td key={column.key} className={cn('px-4 py-3', right(column))}>
+                  {opening[openingSpan + index]}
+                </td>
+              ))}
+            </tr>
+          ) : null}
           {rows.map((row) => (
             <tr key={rowKey(row)} className={REPORT_TABLE.row}>
               {columns.map((column) => {

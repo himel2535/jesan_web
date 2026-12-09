@@ -238,6 +238,17 @@ export function FiscalYearPrint({ slug, businessId }: { slug: string; businessId
         cell: (m) => moneyOrDash(m.dueAtEnd),
         total: moneyOrDash(data.totals.dueAtEnd),
       },
+      ...(has('advanceAtEnd')
+        ? [
+            {
+              key: 'advanceAtEnd',
+              header: t('columns.advanceAtEnd'),
+              align: 'right' as const,
+              cell: (m: FiscalYearMonth) => moneyOrDash(m.advanceAtEnd),
+              total: moneyOrDash(data.totals.advanceAtEnd),
+            },
+          ]
+        : []),
       {
         key: 'dueCheck',
         header: t('columns.dueCheck'),

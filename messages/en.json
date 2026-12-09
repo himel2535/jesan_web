@@ -197,6 +197,7 @@
       "PAYMENT_DATE_INVALID": "Date is invalid.",
       "PAYMENT_DATE_IN_FUTURE": "Future date is not allowed.",
       "PAYMENT_DATE_TOO_OLD": "Date cannot be older than 7 days.",
+      "SUPPLIER_PAYMENT_NOT_ALLOWED": "Supplier payments are turned off: a purchase already records the money paid.",
       "OPENING_BALANCE_NOT_FOUND": "This month's opening balance was not found; the list has been refreshed.",
       "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists.",
       "FISCAL_YEAR_NOT_ALLOWED": "Choose either a calendar year or a fiscal year, not both.",
@@ -1123,6 +1124,7 @@
       "expenses": "Expenses",
       "purchases": "Purchases",
       "closing": "Closing",
+      "openingMonths": "Opening Balance",
       "emptyTitle": "Nothing in this range",
       "emptyDescription": "Collections, expenses and cash purchases appear here by day.",
       "filters": {
@@ -1211,7 +1213,8 @@
         "groupBy": "Group by",
         "total": "Total",
         "emptyTitle": "Nothing in this range",
-        "emptyDescription": "Try a different date range."
+        "emptyDescription": "Try a different date range.",
+        "opening": "Opening Balance"
       },
       "range": {
         "label": "Period",
@@ -1358,6 +1361,7 @@
           "expenseAmount": "Expense",
           "commissionAmount": "Commission",
           "dueAtEnd": "Due at month end",
+          "advanceAtEnd": "Advance at month end",
           "dueCheck": "Check"
         },
         "goLive": {
@@ -1366,6 +1370,7 @@
           "body": "What customers owed at the end of {month}, the last month you typed, against what the software's customer balances say.",
           "typedDue": "Typed due",
           "softwareDue": "Software due",
+          "softwareAdvance": "Software advance",
           "difference": "Difference"
         }
       },
@@ -1442,7 +1447,8 @@
           "expenses": "Expenses",
           "commission": "Commission",
           "due": "Customer due at the end",
-          "records": "{count, plural, one {# record} other {# records}}"
+          "records": "{count, plural, one {# record} other {# records}}",
+          "advance": "Customer advance at the end"
         },
         "byMethod": "Collections by method",
         "byCategory": "Expenses by category",

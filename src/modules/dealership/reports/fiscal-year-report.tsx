@@ -257,6 +257,8 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
   const showBags = first !== undefined && 'purchaseQuantity' in first;
   const showCommission = first !== undefined && 'commissionAmount' in first;
   const showDue = first !== undefined && 'dueAtEnd' in first;
+  // Advances are their own column: one customer's advance never cancels another's due.
+  const showAdvance = first !== undefined && 'advanceAtEnd' in first;
   const goLive = data.goLiveCheck;
   const goLiveGap = goLive && !sameMoney(goLive.difference, '0');
 
@@ -275,7 +277,12 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
           <p className="mt-1 text-fg">
             {t('goLive.body', { month: monthLabel(goLive.fiscalYear, goLive.month, locale) })}
           </p>
-          <dl className="mt-2 grid gap-1 text-fg sm:grid-cols-3">
+          <dl
+            className={cn(
+              'mt-2 grid gap-1 text-fg',
+              goLive.softwareAdvance !== undefined ? 'sm:grid-cols-4' : 'sm:grid-cols-3',
+            )}
+          >
             <div>
               <dt className="text-fg-muted">{t('goLive.typedDue')}</dt>
               <dd>
@@ -288,6 +295,14 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
                 <Money value={goLive.softwareDue} />
               </dd>
             </div>
+            {goLive.softwareAdvance !== undefined ? (
+              <div>
+                <dt className="text-fg-muted">{t('goLive.softwareAdvance')}</dt>
+                <dd>
+                  <Money value={goLive.softwareAdvance} />
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-fg-muted">{t('goLive.difference')}</dt>
               <dd className="font-medium">
@@ -317,6 +332,7 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
                 <Th>{t('columns.expenseAmount')}</Th>
                 {showCommission ? <Th>{t('columns.commissionAmount')}</Th> : null}
                 {showDue ? <Th>{t('columns.dueAtEnd')}</Th> : null}
+                {showAdvance ? <Th>{t('columns.advanceAtEnd')}</Th> : null}
                 {showDue ? <Th>{t('columns.dueCheck')}</Th> : null}
               </tr>
             </thead>
@@ -353,6 +369,11 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
                   {showDue ? (
                     <Td>
                       <MoneyOrDash value={m.dueAtEnd} />
+                    </Td>
+                  ) : null}
+                  {showAdvance ? (
+                    <Td>
+                      <MoneyOrDash value={m.advanceAtEnd} />
                     </Td>
                   ) : null}
                   {showDue ? (
@@ -393,6 +414,11 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
                 {showDue ? (
                   <Td>
                     <MoneyOrDash value={data.totals.dueAtEnd} />
+                  </Td>
+                ) : null}
+                {showAdvance ? (
+                  <Td>
+                    <MoneyOrDash value={data.totals.advanceAtEnd} />
                   </Td>
                 ) : null}
                 {showDue ? <td className="px-4 py-3" /> : null}
@@ -442,6 +468,11 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
                     <MoneyOrDash value={m.dueAtEnd} />
                   </Item>
                 ) : null}
+                {showAdvance ? (
+                  <Item label={t('columns.advanceAtEnd')}>
+                    <MoneyOrDash value={m.advanceAtEnd} />
+                  </Item>
+                ) : null}
                 {showDue ? (
                   <Item label={t('columns.dueCheck')}>
                     <CheckCell value={m.dueCheck} />
@@ -488,6 +519,11 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
               {showDue ? (
                 <Item label={t('columns.dueAtEnd')}>
                   <MoneyOrDash value={data.totals.dueAtEnd} />
+                </Item>
+              ) : null}
+              {showAdvance ? (
+                <Item label={t('columns.advanceAtEnd')}>
+                  <MoneyOrDash value={data.totals.advanceAtEnd} />
                 </Item>
               ) : null}
             </dl>

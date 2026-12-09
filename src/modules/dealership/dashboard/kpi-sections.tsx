@@ -43,9 +43,11 @@ const METRIC_HUE: Record<Metric, TileHue> = {
   purchaseQuantity: 'orange',
 };
 
+// The sales card shows the delivered amount (with the typed opening months), which is exactly
+// the sales report's total: the order list would show other figures (DECISIONS.md).
 const METRIC_PARENT: Record<Metric, string> = {
   collection: 'collections',
-  sales: 'sales',
+  sales: 'reports/sales',
   salesQuantity: 'reports/sales',
   purchaseQuantity: 'purchases',
 };

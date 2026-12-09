@@ -28,6 +28,7 @@ import {
   ReportToolbar,
   usePreviousLabel,
   type ReportColumn,
+  openingCells,
 } from './ui/report-ui';
 
 /**
@@ -153,6 +154,17 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
               <Money key="amount" value={data.totalAmount} />
             ) : null,
           );
+          // The typed opening-balance months: one row, on the first page only.
+          const opening =
+            data.opening && filters.page === 1
+              ? openingCells(columns, t('common.opening'), {
+                  quantity: format.quantity(data.opening.quantity),
+                  amount:
+                    data.opening.amount !== undefined ? (
+                      <Money value={data.opening.amount} />
+                    ) : null,
+                })
+              : null;
           return (
             <>
               <KpiGrid>
@@ -183,7 +195,7 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
                   previous={previous}
                 />
               </KpiGrid>
-              {data.items.length === 0 ? (
+              {data.items.length === 0 && !opening ? (
                 <ReportEmpty />
               ) : (
                 <>
@@ -191,6 +203,7 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
                     columns={columns}
                     rows={data.items}
                     rowKey={(row) => row.key}
+                    opening={opening}
                     footer={footer}
                   />
                   <Pagination totalItems={data.total} pageSize={data.pageSize || PAGE_SIZE} />

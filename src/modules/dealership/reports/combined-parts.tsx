@@ -9,6 +9,7 @@ import { useMethodLabel } from '../sales/shared';
 import { monthName } from './report-range';
 import { useBusinessDay } from './shared';
 import type { PrintColumn } from './print/sheet';
+import { openingCells } from './ui/report-ui';
 import type { CombinedReportResponse, CombinedRow, CombinedTransactions } from './types';
 
 /**
@@ -35,6 +36,8 @@ export interface CombinedSection<R> {
   rows: readonly R[];
   rowKey: (row: R) => string;
   footer: ReactNode[];
+  /** The typed opening-balance months (API `openingRow`), as one row above the others. */
+  opening?: ReactNode[] | null;
 }
 
 type AnySection = CombinedSection<never>;
@@ -122,6 +125,14 @@ export function useCombinedParts(data: CombinedReportResponse) {
       negative: below(totals.dueAtEnd),
     });
   }
+  // Kept apart from the due: one customer's advance never cancels another's due.
+  if (totals.advanceAtEnd !== undefined) {
+    figures.push({
+      key: 'advance',
+      label: tc('cards.advance'),
+      value: format.money(totals.advanceAtEnd),
+    });
+  }
 
   const profit: CombinedFigure[] | null = totals.profit
     ? [
@@ -172,6 +183,8 @@ export function useCombinedParts(data: CombinedReportResponse) {
   }));
 
   const sections: AnySection[] = [];
+  const openingRow = data.openingRow ?? null;
+  const openingLabel = t('common.opening');
   // A short window lists every record instead; its day rows only feed the trend lines.
   if (data.rows && data.detail !== 'transaction') {
     const rows = data.rows;
@@ -227,6 +240,13 @@ export function useCombinedParts(data: CombinedReportResponse) {
         rows,
         rowKey: (row) => row.key,
         footer: columns.map((column) => column.total),
+        opening: openingRow
+          ? openingCells(
+              columns,
+              openingLabel,
+              Object.fromEntries(columns.slice(1).map((c) => [c.key, c.cell(openingRow)])),
+            )
+          : null,
       }),
     );
   }
@@ -269,6 +289,12 @@ export function useCombinedParts(data: CombinedReportResponse) {
           format.quantity(totals.salesQuantity),
           format.money(totals.salesAmount),
         ],
+        opening: openingRow
+          ? openingCells(deliveryColumns, openingLabel, {
+              quantity: format.quantity(openingRow.salesQuantity),
+              amount: format.money(openingRow.salesAmount),
+            })
+          : null,
       }),
     );
 
@@ -312,6 +338,12 @@ export function useCombinedParts(data: CombinedReportResponse) {
             format.quantity(totals.purchaseQuantity ?? '0'),
             ...(showAmount ? [format.money(totals.purchaseAmount ?? '0')] : []),
           ],
+          opening: openingRow
+            ? openingCells(purchaseColumns, openingLabel, {
+                quantity: format.quantity(openingRow.purchaseQuantity ?? '0'),
+                amount: showAmount ? format.money(openingRow.purchaseAmount ?? '0') : null,
+              })
+            : null,
         }),
       );
     }
@@ -340,6 +372,9 @@ export function useCombinedParts(data: CombinedReportResponse) {
         rows: tx.collections,
         rowKey: (row) => row.id,
         footer: [t('common.total'), null, null, null, format.money(totals.collectionAmount)],
+        opening: openingRow
+          ? [openingLabel, null, null, null, format.money(openingRow.collectionAmount)]
+          : null,
       }),
     );
 
@@ -367,6 +402,9 @@ export function useCombinedParts(data: CombinedReportResponse) {
         rows: tx.expenses,
         rowKey: (row) => row.id,
         footer: [t('common.total'), null, null, null, format.money(totals.expenseAmount)],
+        opening: openingRow
+          ? [openingLabel, null, null, null, format.money(openingRow.expenseAmount)]
+          : null,
       }),
     );
 
@@ -389,6 +427,9 @@ export function useCombinedParts(data: CombinedReportResponse) {
           rows: tx.commissions,
           rowKey: (row) => row.id,
           footer: [t('common.total'), null, format.money(totals.commissionAmount ?? '0')],
+          opening: openingRow
+            ? [openingLabel, null, format.money(openingRow.commissionAmount ?? '0')]
+            : null,
         }),
       );
     }

@@ -44,6 +44,23 @@ describe('<CashBookView>', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows the typed opening-balance months as their own row on the first page', async () => {
+    mockApi({
+      [`GET ${B}/cash-book`]: () =>
+        json(200, {
+          ...cashBook(),
+          openingFlows: { in: '7000.00', out: '2500.00', net: '4500.00' },
+        }),
+    });
+    renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    const row = await screen.findByRole('row', { name: /Opening Balance/ });
+    expect(row).toHaveTextContent('৳7,000');
+    expect(row).toHaveTextContent('৳2,500');
+    expect(row).toHaveTextContent('৳4,500');
+  });
+
   it('changing the date range writes to the URL and resets the page', async () => {
     mockApi({ [`GET ${B}/cash-book`]: () => json(200, cashBook()) });
     renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {

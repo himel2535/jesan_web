@@ -129,15 +129,18 @@ export function PrintTable<R>({
   rows,
   rowKey,
   footer,
+  opening,
 }: {
   label: string;
   columns: readonly PrintColumn<R>[];
   rows: readonly R[];
   rowKey: (row: R) => string;
   footer?: readonly ReactNode[];
+  /** The "Opening Balance" row (`openingCells`), one cell per column, above the rows. */
+  opening?: readonly ReactNode[] | null;
 }) {
   const t = useTranslations('dealership.reports.print');
-  if (rows.length === 0) {
+  if (rows.length === 0 && !opening) {
     return <p className="border border-doc-border px-3 py-4 text-center text-sm">{t('empty')}</p>;
   }
   const compact = columns.length > COMPACT_COLUMNS;
@@ -169,6 +172,15 @@ export function PrintTable<R>({
           </tr>
         </thead>
         <tbody>
+          {opening ? (
+            <tr className="border-b border-doc-border font-medium italic">
+              {columns.map((column, index) => (
+                <td key={column.key} className={cn(cell, align(column))}>
+                  {opening[index]}
+                </td>
+              ))}
+            </tr>
+          ) : null}
           {rows.map((row) => (
             <tr key={rowKey(row)} className="border-b border-doc-border even:bg-doc-row-alt">
               {columns.map((column) => (

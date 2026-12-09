@@ -14,7 +14,8 @@ export type LedgerDirection = 'in' | 'out';
 export type LedgerStatus = 'active' | 'void';
 
 export interface ByTypeItem {
-  type: LedgerEntryType;
+  /** `opening_balance`: the typed opening-balance months in the range (not a ledger entry type). */
+  type: LedgerEntryType | 'opening_balance';
   in: string;
   out: string;
 }

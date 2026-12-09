@@ -36,6 +36,7 @@ import {
   type StockMovementsRow,
 } from '../types';
 import { PrintTable, ReportSheet, SheetState, type PrintColumn } from './sheet';
+import { openingCells } from '../ui/report-ui';
 
 /**
  * The period and grouping a print was opened with: the same URL as the report page, so the sheet
@@ -171,6 +172,14 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
         columns={columns}
         rows={data.items}
         rowKey={(row) => row.key}
+        opening={
+          data.opening
+            ? openingCells(columns, t('common.opening'), {
+                quantity: data.opening.quantity ? format.quantity(data.opening.quantity) : null,
+                amount: format.money(data.opening.amount),
+              })
+            : null
+        }
         footer={footer}
       />
       <DocTotalBar label={ts('totalAmount')} value={format.money(data.totalAmount)} />
@@ -268,6 +277,13 @@ export function CollectionsPrint({ slug, businessId }: { slug: string; businessI
         columns={columns}
         rows={data.items}
         rowKey={(row) => row.key}
+        opening={
+          data.opening
+            ? openingCells(columns, t('common.opening'), {
+                amount: format.money(data.opening.amount),
+              })
+            : null
+        }
         footer={totalsFooter(columns, t('common.total'), format.money(data.totalAmount))}
       />
       <DocTotalBar label={tc('totalAmount')} value={format.money(data.totalAmount)} />
@@ -370,6 +386,13 @@ export function ExpensesPrint({ slug, businessId }: { slug: string; businessId: 
         columns={columns}
         rows={data.items}
         rowKey={(row) => row.key}
+        opening={
+          data.opening
+            ? openingCells(columns, t('common.opening'), {
+                amount: format.money(data.opening.amount),
+              })
+            : null
+        }
         footer={totalsFooter(columns, t('common.total'), format.money(data.totalAmount))}
       />
       <DocTotalBar label={te('totalAmount')} value={format.money(data.totalAmount)} />
@@ -496,6 +519,15 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
         columns={columns}
         rows={data.items}
         rowKey={(row) => row.key}
+        opening={
+          data.opening
+            ? openingCells(columns, t('common.opening'), {
+                quantity: format.quantity(data.opening.quantity),
+                amount:
+                  data.opening.amount !== undefined ? format.money(data.opening.amount) : null,
+              })
+            : null
+        }
         footer={footer}
       />
       {data.totalAmount !== undefined ? (
@@ -584,6 +616,13 @@ export function CommissionPrint({ slug, businessId }: { slug: string; businessId
         columns={columns}
         rows={data.items}
         rowKey={(row) => row.key}
+        opening={
+          data.opening
+            ? openingCells(columns, t('common.opening'), {
+                amount: format.money(data.opening.amount),
+              })
+            : null
+        }
         footer={totalsFooter(columns, t('common.total'), format.money(data.totalAmount))}
       />
       <DocTotalBar label={t('common.total')} value={format.money(data.totalAmount)} />

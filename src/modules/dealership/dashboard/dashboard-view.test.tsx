@@ -164,7 +164,7 @@ describe('<DashboardView>', () => {
 
     const monthly: [string, string][] = [
       ['Total Collection', 'collections'],
-      ['Total Sales', 'sales'],
+      ['Total Sales', 'reports/sales'],
       ['Sales Quantity', 'reports/sales'],
       ['Purchase Quantity', 'purchases'],
     ];
@@ -176,7 +176,7 @@ describe('<DashboardView>', () => {
     }
     const daily: [string, string][] = [
       ["Today's Collection", 'collections'],
-      ["Today's Sales", 'sales'],
+      ["Today's Sales", 'reports/sales'],
       ["Today's Sales Qty", 'reports/sales'],
       ["Today's Purchase Qty", 'purchases'],
     ];
@@ -190,7 +190,7 @@ describe('<DashboardView>', () => {
     // Balance are on the dashboard without touching a filter.
     const fiscal: [string, string][] = [
       ['Collection (fiscal year)', 'collections'],
-      ['Sales (fiscal year)', 'sales'],
+      ['Sales (fiscal year)', 'reports/sales'],
       ['Sales Qty (fiscal year)', 'reports/sales'],
       ['Purchase Qty (fiscal year)', 'purchases'],
     ];
@@ -224,7 +224,7 @@ describe('<DashboardView>', () => {
     // Its neighbour is untouched: each card carries its own period.
     expect(cardFor('Total Sales').querySelector('a')).toHaveAttribute(
       'href',
-      `${B}/sales?from=${MONTH_START}&to=${TODAY}`,
+      `${B}/reports/sales?from=${MONTH_START}&to=${TODAY}`,
     );
   });
 
@@ -373,7 +373,7 @@ describe('<DashboardView>', () => {
     );
     expect(cardFor('Total Sales').querySelector('a')).toHaveAttribute(
       'href',
-      `${B}/sales?from=${MONTH_START}&to=${TODAY}`,
+      `${B}/reports/sales?from=${MONTH_START}&to=${TODAY}`,
     );
   });
 
