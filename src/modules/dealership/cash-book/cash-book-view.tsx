@@ -27,7 +27,8 @@ import { currentFiscalYearRange } from '../fiscal-period';
 /**
  * The daily cash book (`cashbook.view`): opening/closing balance, totals by method, and one row
  * per day something happened. Every number is the API's; nothing here is added or subtracted in
- * the browser (docs/API.md §13 — the cash book has no table of its own, it is counted live).
+ * the browser (docs/API.md §13 — the cash book has no table of its own, it is counted live from
+ * the business ledger, so commission receipts and entries made by hand are in it too).
  */
 export function CashBookView({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.cashBook');
@@ -47,6 +48,11 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
     page: parsePageParam(params.get('page')),
   };
   const query = useCashBook(slug, businessId, filters);
+
+  // `unassigned` is not one of the business's payment methods: it is the money whose method is
+  // not recorded (a commission receipt carries none), so it gets its own wording.
+  const methodName = (method: string) =>
+    method === 'unassigned' ? t('unassigned') : methodLabel(method);
 
   const label = (htmlFor: string, text: string) => (
     <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
@@ -75,18 +81,21 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
           icon={<ArrowDownLeft aria-hidden className="size-3.5" />}
           label={t('totalIn')}
           value={<Money value={data.totals.in} />}
+          note={t('totalInNote')}
         />
         <SummaryTile
           hue="orange"
           icon={<ArrowUpRight aria-hidden className="size-3.5" />}
           label={t('totalOut')}
           value={<Money value={data.totals.out} />}
+          note={t('totalOutNote')}
         />
         <SummaryTile
           hue="purple"
           icon={<Scale aria-hidden className="size-3.5" />}
           label={t('closingBalance')}
           value={<Money value={data.closingBalance} />}
+          note={t('closingBalanceNote')}
           highlighted
         />
       </SummaryTileGrid>
@@ -153,7 +162,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
               {data.byMethod.map((row) => (
                 <tr key={row.method} className="border-b border-border last:border-0">
                   <th scope="row" className="px-4 py-3 font-medium">
-                    {methodLabel(row.method)}
+                    {methodName(row.method)}
                     {row.isCash ? (
                       <span className="ml-2 text-xs font-normal text-fg-muted">({t('cash')})</span>
                     ) : null}
@@ -198,10 +207,19 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                     {t('collections')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {t('commission')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {t('otherIn')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
                     {t('expenses')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     {t('purchases')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {t('otherOut')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     {t('closing')}
@@ -217,7 +235,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                     <th scope="row" className="px-4 py-3 whitespace-nowrap">
                       {t('openingMonths')}
                     </th>
-                    <td colSpan={5} className="px-4 py-3 text-right tabular-nums">
+                    <td colSpan={8} className="px-4 py-3 text-right tabular-nums">
                       <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-1">
                         <span>
                           {t('in')} <Money value={openingFlows.in} />
@@ -244,10 +262,19 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                       <Money value={row.collections} />
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
+                      <Money value={row.commission} />
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      <Money value={row.otherIn} />
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
                       <Money value={row.expenses} />
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       <Money value={row.purchases} />
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      <Money value={row.otherOut} />
                     </td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums">
                       <Money value={row.closing} />

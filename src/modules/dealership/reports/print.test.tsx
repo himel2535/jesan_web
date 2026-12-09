@@ -369,9 +369,18 @@ describe('combined report', () => {
               commissionCount: 1,
               dueAtEnd: '67000.00',
               profit: {
+                sales: '72000.00',
                 cogs: '60000.00',
                 grossProfit: '12000.00',
+                expenses: '1200.00',
+                commission: '900.00',
                 netProfit: '11700.00',
+                cashFlowNet: '-35300.00',
+                bridge: {
+                  creditSales: '67000.00',
+                  stockBuildUp: '-20000.00',
+                  manualNet: '0.00',
+                },
                 costComplete: true,
               },
               cash: { opening: '0.00', in: '5000.00', out: '300.00', closing: '4700.00' },
@@ -380,8 +389,23 @@ describe('combined report', () => {
         ),
     });
     renderInBusiness(<CombinedReport slug="example-cement" businessId={BID} />, { me: owner });
-    expect(await screen.findByRole('heading', { name: 'Profit' })).toBeInTheDocument();
-    expect(screen.getByText('৳11,700')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Profit and cash, side by side' }),
+    ).toBeInTheDocument();
+    // Net profit, and the Accounts page's net cash flow beside it, so the two can be compared.
+    // Each appears twice: once in the profit block, once as a line of the reconciliation.
+    expect(screen.getAllByText('৳11,700')).toHaveLength(2);
+    expect(screen.getAllByText('-৳35,300')).toHaveLength(2);
+    // The cost-of-goods-sold tile is gone; its figure is now the working under gross profit.
+    expect(screen.queryByText('Cost of goods sold')).not.toBeInTheDocument();
+    expect(screen.getByText('Sales ৳72,000 − cost of goods sold ৳60,000')).toBeInTheDocument();
+    // And the whole difference between the two headline figures is spelled out.
+    expect(
+      screen.getByRole('heading', { name: 'From profit to cash: where the difference comes from' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('− Sold on credit')).toBeInTheDocument();
+    expect(screen.getByText('− Stock built up')).toBeInTheDocument();
+    expect(screen.getByText('− Manual entries')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Cash and bank' })).toBeInTheDocument();
     expect(screen.getByText('Customer due at the end')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Month by month' })).toBeInTheDocument();

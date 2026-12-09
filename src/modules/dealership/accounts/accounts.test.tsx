@@ -55,6 +55,24 @@ describe('Summary cards', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('names the net as cash flow and says on the card that it is not profit', async () => {
+    setupRoutes();
+    renderInBusiness(<AccountsView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    // The old labels were "Total income / Total expense / Net", which read as a profit and
+    // loss statement; this page measures cash, and a positive profit with a negative net cash
+    // flow is normal, not a contradiction.
+    expect(await screen.findByText('Net cash flow')).toBeInTheDocument();
+    expect(screen.getByText('Total money in')).toBeInTheDocument();
+    expect(screen.getByText('Total money out')).toBeInTheDocument();
+    expect(screen.queryByText('Total income')).toBeNull();
+    expect(
+      screen.getByText(/This is not profit; see Reports → Combined for profit/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Sales are not here/)).toBeInTheDocument();
+  });
+
   it('shows a negative net with a minus sign, not an advance badge', async () => {
     setupRoutes({
       [`GET ${B}/accounts/summary`]: () => json(200, NEGATIVE_SUMMARY),

@@ -39,6 +39,12 @@ test('record an expense → the cash book counts it → void it → the cash boo
 
   await manager.goto('/b/example-cement/cashbook');
   await expect(manager.getByText('৳2,500').first()).toBeVisible();
+  // The day table names every kind of money, commission included, and the tiles say how
+  // the totals are reached.
+  for (const column of ['Collections', 'Commission', 'Expenses', 'Purchases']) {
+    await expect(manager.getByRole('columnheader', { name: column, exact: true })).toBeVisible();
+  }
+  await expect(manager.getByText('Opening balance + total in − total out')).toBeVisible();
 
   await manager.goto('/b/example-cement/expenses');
   await expect(

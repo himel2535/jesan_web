@@ -348,7 +348,23 @@ export interface CombinedTotals {
   dueAtEnd?: string;
   /** Advances (negative balances, as a positive figure) at the end of `to`. Same gate as due. */
   advanceAtEnd?: string;
-  profit?: { cogs: string; grossProfit: string; netProfit: string; costComplete: boolean };
+  /**
+   * Every figure of the profit calculation, so the report can print the working instead of
+   * three bare numbers. `cashFlowNet` is the same money-in − money-out the Accounts page shows
+   * as its net, and `bridge` is the whole difference between that and `netProfit`:
+   * `netProfit − creditSales − stockBuildUp − manualNet === cashFlowNet`.
+   */
+  profit?: {
+    sales: string;
+    cogs: string;
+    grossProfit: string;
+    expenses: string;
+    commission: string;
+    netProfit: string;
+    cashFlowNet: string;
+    bridge: { creditSales: string; stockBuildUp: string; manualNet: string };
+    costComplete: boolean;
+  };
   cash?: { opening: string; in: string; out: string; closing: string };
 }
 

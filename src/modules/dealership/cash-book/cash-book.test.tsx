@@ -36,12 +36,29 @@ describe('<CashBookView>', () => {
       { me: meWith(OWNER_PERMISSIONS) },
     );
     expect(await screen.findByText('৳12,000')).toBeInTheDocument(); // opening balance
-    expect(screen.getAllByText('৳18,500').length).toBeGreaterThan(0); // closing balance
+    expect(screen.getAllByText('৳22,000').length).toBeGreaterThan(0); // closing balance
     const bankRow = screen.getByRole('row', { name: /Bank transfer/ });
     expect(bankRow).toHaveTextContent('৳3,500');
     const dayRow = screen.getByRole('row', { name: /17,800/ });
-    expect(dayRow).toHaveTextContent('৳18,500');
+    expect(dayRow).toHaveTextContent('৳22,000');
     await expectNoA11yViolations(container);
+  });
+
+  it('counts commission in the day row, the totals and the method breakdown', async () => {
+    mockApi({ [`GET ${B}/cash-book`]: () => json(200, cashBook()) });
+    renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    // Commission receipts used to be left out of the cash book entirely, while the typed
+    // opening-balance months added theirs: one figure, two rules.
+    expect(await screen.findByRole('columnheader', { name: 'Commission' })).toBeInTheDocument();
+    const dayRow = screen.getByRole('row', { name: /17,800/ });
+    expect(dayRow).toHaveTextContent('৳3,500');
+    // A receipt carries no method, so it is neither cash nor bank but still money in.
+    const noMethod = screen.getByRole('row', { name: /No method recorded/ });
+    expect(noMethod).toHaveTextContent('৳3,500');
+    expect(screen.getByText('Collections + commission + other in')).toBeInTheDocument();
+    expect(screen.getByText('Opening balance + total in − total out')).toBeInTheDocument();
   });
 
   it('shows the typed opening-balance months as their own row on the first page', async () => {

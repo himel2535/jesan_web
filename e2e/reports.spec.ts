@@ -170,8 +170,11 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
   ]) {
     await expect(main.getByRole('heading', { name })).toBeVisible();
   }
-  // Net profit is a real figure now, not a placeholder.
-  await expect(main.getByText('Total Net Profit')).toBeVisible();
+  // Net profit is a real figure now, not a placeholder, and it is named so it cannot be
+  // read as the cash figure on the Accounts page, which stands beside it.
+  await expect(main.getByText('Net profit (accrual)')).toBeVisible();
+  await expect(main.getByText('Sales − cost of goods sold − expenses + commission')).toBeVisible();
+  await expect(main.getByText('Net cash flow')).toBeVisible();
   await expect(main.getByText(/Awaiting/i)).toHaveCount(0);
 });
 

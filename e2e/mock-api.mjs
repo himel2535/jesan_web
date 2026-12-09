@@ -601,72 +601,86 @@ function cashBookCompute(from, to) {
   const purchaseTotal = (p) =>
     Number(sumMoneyStr(p.items.map((i) => lineTotal(i.quantity, i.unitPrice))));
 
-  const dayOf = (dateStr, kind) => {
-    let collectionsIn = 0;
-    let expensesOut = 0;
-    let purchasesOut = 0;
-    for (const c of activeC) if (c.collectionDate === dateStr) collectionsIn += Number(c.amount);
-    for (const e of activeE) if (e.expenseDate === dateStr) expensesOut += Number(e.amount);
-    for (const p of activeP) if (p.purchaseDate === dateStr) purchasesOut += purchaseTotal(p);
-    const inAmt = collectionsIn;
-    const outAmt = expensesOut + purchasesOut;
-    return kind === 'in'
-      ? inAmt
-      : kind === 'out'
-        ? outAmt
-        : { collectionsIn, expensesOut, purchasesOut };
-  };
+  // Every money movement, the way the API reads it: one row per ledger entry. Commission
+  // receipts carry no method, so they are money in with `method: null` (docs/API.md §13).
+  const rows = [
+    ...activeC.map((c) => ({
+      date: c.collectionDate,
+      type: 'collection',
+      method: c.method,
+      direction: 'in',
+      amount: Number(c.amount),
+    })),
+    ...commissionEntries.map((r) => ({
+      date: r.receivedDate,
+      type: 'commission_receipt',
+      method: null,
+      direction: 'in',
+      amount: Number(r.amount),
+    })),
+    ...activeE.map((e) => ({
+      date: e.expenseDate,
+      type: 'expense',
+      method: e.method,
+      direction: 'out',
+      amount: Number(e.amount),
+    })),
+    ...activeP.map((p) => ({
+      date: p.purchaseDate,
+      type: 'purchase',
+      method: 'cash',
+      direction: 'out',
+      amount: purchaseTotal(p),
+    })),
+  ];
+  const inRange = (row) => row.date >= from && row.date <= to;
+  const ranged = rows.filter(inRange);
+  const sum = (test) => ranged.filter(test).reduce((a, row) => a + row.amount, 0);
+  const typeTotal = (type, direction) =>
+    sum((row) => row.type === type && row.direction === direction);
 
-  const net = (dateTest) => {
-    let sum = 0;
-    for (const c of activeC) if (dateTest(c.collectionDate)) sum += Number(c.amount);
-    for (const e of activeE) if (dateTest(e.expenseDate)) sum -= Number(e.amount);
-    for (const p of activeP) if (dateTest(p.purchaseDate)) sum -= purchaseTotal(p);
-    return sum;
-  };
+  const openingBalance = rows
+    .filter((row) => row.date < from)
+    .reduce((a, row) => a + (row.direction === 'in' ? row.amount : -row.amount), 0);
 
-  const openingBalance = net((d) => d < from);
-  const allDates = new Set([
-    ...activeC.map((c) => c.collectionDate),
-    ...activeE.map((e) => e.expenseDate),
-    ...activeP.map((p) => p.purchaseDate),
-  ]);
-  const inRangeDates = [...allDates].filter((d) => d >= from && d <= to).sort();
-
+  const inRangeDates = [...new Set(ranged.map((row) => row.date))].sort();
   let running = openingBalance;
   const days = inRangeDates.map((date) => {
-    const { collectionsIn, expensesOut, purchasesOut } = dayOf(date, 'split');
+    const onDay = ranged.filter((row) => row.date === date);
+    const of = (type, direction) =>
+      onDay
+        .filter((row) => row.type === type && row.direction === direction)
+        .reduce((a, row) => a + row.amount, 0);
+    const named = ['collection', 'commission_receipt', 'expense', 'purchase'];
+    const other = (direction) =>
+      onDay
+        .filter((row) => row.direction === direction && !named.includes(row.type))
+        .reduce((a, row) => a + row.amount, 0);
+    const inAmt = onDay.filter((r) => r.direction === 'in').reduce((a, r) => a + r.amount, 0);
+    const outAmt = onDay.filter((r) => r.direction === 'out').reduce((a, r) => a + r.amount, 0);
     const opening = running;
-    const inAmt = collectionsIn;
-    const outAmt = expensesOut + purchasesOut;
     running = opening + inAmt - outAmt;
     return {
       date,
       opening: fixed(opening),
-      collections: fixed(collectionsIn),
-      expenses: fixed(expensesOut),
-      purchases: fixed(purchasesOut),
+      collections: fixed(of('collection', 'in')),
+      commission: fixed(of('commission_receipt', 'in')),
+      expenses: fixed(of('expense', 'out')),
+      purchases: fixed(of('purchase', 'out')),
+      otherIn: fixed(other('in')),
+      otherOut: fixed(other('out')),
       in: fixed(inAmt),
       out: fixed(outAmt),
       closing: fixed(running),
     };
   });
 
-  const totalCollections = inRangeDates.reduce((s, d) => s + dayOf(d, 'split').collectionsIn, 0);
-  const totalExpenses = inRangeDates.reduce((s, d) => s + dayOf(d, 'split').expensesOut, 0);
-  const totalPurchases = inRangeDates.reduce((s, d) => s + dayOf(d, 'split').purchasesOut, 0);
-  const byMethod = EXPENSE_METHODS.map((method) => {
-    let inAmt = 0;
-    let outAmt = 0;
-    for (const c of activeC)
-      if (c.method === method && c.collectionDate >= from && c.collectionDate <= to)
-        inAmt += Number(c.amount);
-    for (const e of activeE)
-      if (e.method === method && e.expenseDate >= from && e.expenseDate <= to)
-        outAmt += Number(e.amount);
-    if (method === 'cash')
-      for (const p of activeP)
-        if (p.purchaseDate >= from && p.purchaseDate <= to) outAmt += purchaseTotal(p);
+  const methodKeys = [...EXPENSE_METHODS];
+  if (ranged.some((row) => row.method === null)) methodKeys.push('unassigned');
+  const byMethod = methodKeys.map((method) => {
+    const mine = (row) => (row.method ?? 'unassigned') === method;
+    const inAmt = sum((row) => mine(row) && row.direction === 'in');
+    const outAmt = sum((row) => mine(row) && row.direction === 'out');
     return {
       method,
       isCash: CASH_METHOD_KEYS.includes(method),
@@ -676,22 +690,32 @@ function cashBookCompute(from, to) {
     };
   });
 
-  const closingBalance = running;
+  const totalIn = sum((row) => row.direction === 'in');
+  const totalOut = sum((row) => row.direction === 'out');
+  // Only rows whose method is a cash method: a receipt with no method is neither cash nor bank.
+  const isCashRow = (row) => row.method !== null && CASH_METHOD_KEYS.includes(row.method);
+  const cashIn = sum((row) => row.direction === 'in' && isCashRow(row));
+  const cashOut = sum((row) => row.direction === 'out' && isCashRow(row));
   return {
     from,
     to,
     openingBalance: fixed(openingBalance),
-    closingBalance: fixed(closingBalance),
+    // From the whole range, not the page's last running balance.
+    closingBalance: fixed(openingBalance + totalIn - totalOut),
     totals: {
-      collections: fixed(totalCollections),
-      expenses: fixed(totalExpenses),
-      purchases: fixed(totalPurchases),
-      in: fixed(totalCollections),
-      out: fixed(totalExpenses + totalPurchases),
-      net: fixed(totalCollections - totalExpenses - totalPurchases),
-      cashIn: byMethod.find((m) => m.method === 'cash')?.in ?? '0.00',
-      cashOut: byMethod.find((m) => m.method === 'cash')?.out ?? '0.00',
-      cashNet: byMethod.find((m) => m.method === 'cash')?.net ?? '0.00',
+      collections: fixed(typeTotal('collection', 'in')),
+      commission: fixed(typeTotal('commission_receipt', 'in')),
+      expenses: fixed(typeTotal('expense', 'out')),
+      purchases: fixed(typeTotal('purchase', 'out')),
+      supplierPayments: fixed(typeTotal('supplier_payment', 'out')),
+      manualIn: fixed(typeTotal('manual', 'in')),
+      manualOut: fixed(typeTotal('manual', 'out')),
+      in: fixed(totalIn),
+      out: fixed(totalOut),
+      net: fixed(totalIn - totalOut),
+      cashIn: fixed(cashIn),
+      cashOut: fixed(cashOut),
+      cashNet: fixed(cashIn - cashOut),
     },
     byMethod,
     days,
@@ -1503,7 +1527,18 @@ http
           body.currentStockValue = fixed(cogs);
           body.cogs = fixed(cogs);
           body.grossProfit = fixed(salesTotal - cogs);
-          body.netProfit = fixed(salesTotal - cogs - expenseTotal + commissionTotal);
+          const netProfit = salesTotal - cogs - expenseTotal + commissionTotal;
+          body.netProfit = fixed(netProfit);
+          // Profit to cash: three differences that account for the whole gap (docs/API.md).
+          const creditSales = salesTotal - collectionTotal;
+          const stockBuildUp = purchaseTotal - cogs;
+          const manualNet = 0;
+          body.cashFlowNet = fixed(netProfit - creditSales - stockBuildUp - manualNet);
+          body.bridge = {
+            creditSales: fixed(creditSales),
+            stockBuildUp: fixed(stockBuildUp),
+            manualNet: fixed(manualNet),
+          };
           body.uncostedQuantityDelivered = '0.000';
           body.uncostedQuantityOnHand = '0.000';
           body.uncostedDeliveryLines = 0;
@@ -3009,11 +3044,25 @@ http
           totals.advanceAtEnd = sum(customers, (c) => Math.max(-Number(c.currentBalance), 0));
         }
         if (has('profit.view')) {
-          // The mock has no cost of goods: the shape is what matters to the page.
+          // The mock has no cost of goods: the shape is what matters to the page. The bridge
+          // still adds up exactly, as the API guarantees (docs/API.md).
+          const netProfit = Number(salesAmount) - Number(expenseAmount);
+          const creditSales = Number(salesAmount) - Number(totals.collectionAmount);
+          const stockBuildUp = 0;
+          const manualNet = 0;
           totals.profit = {
+            sales: salesAmount,
             cogs: '0.00',
             grossProfit: salesAmount,
-            netProfit: fixed(Number(salesAmount) - Number(expenseAmount)),
+            expenses: expenseAmount,
+            commission: totals.commissionAmount ?? '0.00',
+            netProfit: fixed(netProfit),
+            cashFlowNet: fixed(netProfit - creditSales - stockBuildUp - manualNet),
+            bridge: {
+              creditSales: fixed(creditSales),
+              stockBuildUp: fixed(stockBuildUp),
+              manualNet: fixed(manualNet),
+            },
             costComplete: false,
           };
         }
