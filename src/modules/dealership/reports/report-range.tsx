@@ -17,13 +17,15 @@ import {
   fiscalYearOptions,
   fiscalYearShortLabel,
 } from '../fiscal-period';
+import { LIFETIME_FROM } from '../expenses/shared';
 import { dateParam, useBusinessDay, useSetFilters } from './shared';
 
 /**
- * The report's window: one day, one month, one fiscal year (July–June) or chosen dates. Day, month
- * and year each pick any one, with ‹ › to step back and forth, so "previous month" is one click.
+ * The report's window: one day, one month, one fiscal year (July–June), all time or chosen dates.
+ * Day, month and year each pick any one, with ‹ › to step back and forth, so "previous month" is
+ * one click. "All time" is the business's whole life: `LIFETIME_FROM` (as on the dashboard) to today.
  */
-export const REPORT_RANGES = ['day', 'month', 'fiscalYear', 'custom'] as const;
+export const REPORT_RANGES = ['day', 'month', 'fiscalYear', 'all', 'custom'] as const;
 export type ReportRange = (typeof REPORT_RANGES)[number];
 
 export interface ReportRangeState {
@@ -99,6 +101,7 @@ export function readReportRange(params: URLSearchParams, today: string): ReportR
         ? 'custom'
         : 'month';
   if (range === 'custom') return { range, from, to };
+  if (range === 'all') return { range, from: LIFETIME_FROM, to: today };
   if (range === 'day') {
     const date = dateParam(params, 'date') ?? today;
     return { range, from: date, to: date, date };
@@ -134,6 +137,7 @@ export function usePeriodLabel() {
     if (state.range === 'fiscalYear' && state.fiscalYear !== undefined) {
       return fiscalYearLabel(state.fiscalYear, locale);
     }
+    if (state.range === 'all') return t('range.allUntil', { date: day(state.to ?? '') });
     if (!state.from && !state.to) return t('range.allDates');
     if (state.from && state.to) {
       return state.from === state.to
@@ -185,16 +189,14 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
     });
 
   const choose = (range: ReportRange) => {
-    if (range === 'custom') go({ range, from: state.from, to: state.to });
+    // From "All time" a period opens on today's, not on the year 2000.
+    const lifetime = state.range === 'all';
+    const start = !lifetime && state.from && state.from <= today ? state.from : today;
+    if (range === 'all') go({ range });
+    else if (range === 'custom') go({ range, from: state.from, to: state.to });
     else if (range === 'day') go({ range, date: state.to && state.to <= today ? state.to : today });
-    else if (range === 'month') {
-      go({ range, month: (state.from && state.from <= today ? state.from : today).slice(0, 7) });
-    } else {
-      go({
-        range,
-        fiscalYear: fiscalYearOf(state.from && state.from <= today ? state.from : today),
-      });
-    }
+    else if (range === 'month') go({ range, month: start.slice(0, 7) });
+    else go({ range, fiscalYear: fiscalYearOf(start) });
   };
 
   const label = (htmlFor: string, text: string) => (
@@ -386,7 +388,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
           aria-live="polite"
         >
           <CalendarDays aria-hidden className="size-4 text-fg-muted" />
-          {state.range === 'day'
+          {state.range === 'day' || state.range === 'all'
             ? periodLabel(state)
             : t('range.window', {
                 from: formatDate(`${state.from}T00:00:00+06:00`, locale),

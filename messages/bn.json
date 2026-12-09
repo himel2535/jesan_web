@@ -1218,6 +1218,7 @@
         "day": "দিন",
         "month": "মাস",
         "fiscalYear": "অর্থবছর",
+        "all": "সব সময়",
         "custom": "নির্দিষ্ট তারিখ",
         "window": "{from} – {to}",
         "date": "তারিখ",
@@ -1228,6 +1229,7 @@
         "previous": "আগের",
         "next": "পরের",
         "allDates": "সব তারিখ",
+        "allUntil": "সব সময় ({date} পর্যন্ত)",
         "since": "{date} থেকে",
         "until": "{date} পর্যন্ত"
       },
@@ -1267,7 +1269,6 @@
       "dues": {
         "title": "বাকির রিপোর্ট",
         "columns": {
-          "currentBalance": "ব্যালেন্স",
           "dueAmount": "বাকি",
           "advanceAmount": "অগ্রিম"
         },
@@ -1373,6 +1374,8 @@
         "number": "নম্বর",
         "customer": "গ্রাহক",
         "supplier": "সরবরাহকারী",
+        "product": "পণ্য",
+        "unitPrice": "একক দাম",
         "method": "পদ্ধতি",
         "category": "ধরন",
         "note": "নোট",

@@ -1218,6 +1218,7 @@
         "day": "Day",
         "month": "Month",
         "fiscalYear": "Fiscal year",
+        "all": "All time",
         "custom": "Custom dates",
         "window": "{from} – {to}",
         "date": "Date",
@@ -1228,6 +1229,7 @@
         "previous": "Previous",
         "next": "Next",
         "allDates": "All dates",
+        "allUntil": "All time (to {date})",
         "since": "From {date}",
         "until": "Until {date}"
       },
@@ -1267,7 +1269,6 @@
       "dues": {
         "title": "Dues report",
         "columns": {
-          "currentBalance": "Balance",
           "dueAmount": "Due",
           "advanceAmount": "Advance"
         },
@@ -1373,6 +1374,8 @@
         "number": "No.",
         "customer": "Customer",
         "supplier": "Supplier",
+        "product": "Product",
+        "unitPrice": "Unit price",
         "method": "Method",
         "category": "Category",
         "note": "Note",

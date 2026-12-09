@@ -10,7 +10,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { useCommissionReport } from './api';
 import { Money } from '../master-data/shared/display';
 import { ReportPrintLink } from './print/sheet';
-import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { monthName, ReportRangeFilter, useReportRange } from './report-range';
 import {
   COMMISSION_REPORT_GROUP_BY,
@@ -47,7 +47,7 @@ export function CommissionReport({ slug, businessId }: { slug: string; businessI
       params,
       'groupBy',
       COMMISSION_REPORT_GROUP_BY,
-      defaultGroupBy<CommissionReportGroupBy>(range.range, 'date'),
+      'transaction',
     ),
     from: range.from,
     to: range.to,

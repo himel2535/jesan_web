@@ -16,7 +16,7 @@ import {
   useStockMovementsReport,
 } from '../api';
 import { monthName, usePeriodLabel, useReportRange } from '../report-range';
-import { defaultGroupBy, groupByParam, useBusinessDay, useKindLabel } from '../shared';
+import { groupByParam, useBusinessDay, useKindLabel } from '../shared';
 import {
   COLLECTIONS_GROUP_BY,
   COMMISSION_REPORT_GROUP_BY,
@@ -41,15 +41,11 @@ import { PrintTable, ReportSheet, SheetState, type PrintColumn } from './sheet';
  * The period and grouping a print was opened with: the same URL as the report page, so the sheet
  * is exactly what was on screen, only with every row (`all: true`).
  */
-function usePrintGrouping<T extends string>(allowed: readonly T[], fallback: T) {
+function usePrintGrouping<T extends string>(allowed: readonly T[]) {
   const params = useSearchParams();
   const range = useReportRange();
-  const groupBy = groupByParam<T>(
-    params,
-    'groupBy',
-    allowed,
-    defaultGroupBy<T>(range.range, fallback) as T,
-  );
+  // Like the page: one line per record unless another grouping was picked.
+  const groupBy = groupByParam<T>(params, 'groupBy', allowed, 'transaction' as T);
   return { range, groupBy };
 }
 
@@ -73,9 +69,9 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
   const nameOf = useNameOf();
   const groupName = useGroupName();
   const periodLabel = usePeriodLabel();
-  const { range, groupBy } = usePrintGrouping<SalesGroupBy>(SALES_GROUP_BY, 'date');
+  const { range, groupBy: asked } = usePrintGrouping<SalesGroupBy>(SALES_GROUP_BY);
   const query = useSalesReport(slug, businessId, {
-    groupBy,
+    groupBy: asked,
     from: range.from,
     to: range.to,
     page: 1,
@@ -85,6 +81,8 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
     return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
   }
   const data = query.data;
+  // What the API answered for, so the columns always fit the rows.
+  const groupBy = data.groupBy;
   const lines = groupBy === 'transaction';
   const columns: PrintColumn<SalesReportRow>[] = lines
     ? [
@@ -95,6 +93,11 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
           header: t('columns.customer'),
           cell: (row) => (row.customer ? nameOf(row.customer) : '—'),
         },
+        {
+          key: 'product',
+          header: t('columns.product'),
+          cell: (row) => (row.product ? nameOf(row.product) : '—'),
+        },
       ]
     : [
         {
@@ -103,20 +106,26 @@ export function SalesPrint({ slug, businessId }: { slug: string; businessId: str
           cell: (row) => groupName(groupBy, row.key, row.label),
         },
       ];
-  columns.push(
-    {
-      key: 'quantity',
-      header: ts('columns.quantity'),
+  columns.push({
+    key: 'quantity',
+    header: ts('columns.quantity'),
+    align: 'right',
+    cell: (row) => format.quantity(row.quantity),
+  });
+  if (lines) {
+    columns.push({
+      key: 'unitPrice',
+      header: t('columns.unitPrice'),
       align: 'right',
-      cell: (row) => format.quantity(row.quantity),
-    },
-    {
-      key: 'amount',
-      header: ts('columns.amount'),
-      align: 'right',
-      cell: (row) => <Money value={row.amount} />,
-    },
-  );
+      cell: (row) => (row.unitPrice === undefined ? '—' : <Money value={row.unitPrice} />),
+    });
+  }
+  columns.push({
+    key: 'amount',
+    header: ts('columns.amount'),
+    align: 'right',
+    cell: (row) => <Money value={row.amount} />,
+  });
   const footer = columns.map((column, index) =>
     index === 0
       ? t('common.total')
@@ -179,9 +188,9 @@ export function CollectionsPrint({ slug, businessId }: { slug: string; businessI
   const methodLabel = useMethodLabel();
   const groupName = useGroupName();
   const periodLabel = usePeriodLabel();
-  const { range, groupBy } = usePrintGrouping<CollectionsGroupBy>(COLLECTIONS_GROUP_BY, 'date');
+  const { range, groupBy: asked } = usePrintGrouping<CollectionsGroupBy>(COLLECTIONS_GROUP_BY);
   const query = useCollectionsReport(slug, businessId, {
-    groupBy,
+    groupBy: asked,
     from: range.from,
     to: range.to,
     page: 1,
@@ -191,6 +200,8 @@ export function CollectionsPrint({ slug, businessId }: { slug: string; businessI
     return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
   }
   const data = query.data;
+  // What the API answered for, so the columns always fit the rows.
+  const groupBy = data.groupBy;
   const columns: PrintColumn<CollectionsReportRow>[] =
     groupBy === 'transaction'
       ? [
@@ -273,12 +284,10 @@ export function ExpensesPrint({ slug, businessId }: { slug: string; businessId: 
   const methodLabel = useMethodLabel();
   const groupName = useGroupName();
   const periodLabel = usePeriodLabel();
-  const { range, groupBy } = usePrintGrouping<ExpensesReportGroupBy>(
-    EXPENSES_REPORT_GROUP_BY,
-    'category',
-  );
+  const { range, groupBy: asked } =
+    usePrintGrouping<ExpensesReportGroupBy>(EXPENSES_REPORT_GROUP_BY);
   const query = useExpensesReport(slug, businessId, {
-    groupBy,
+    groupBy: asked,
     from: range.from,
     to: range.to,
     all: true,
@@ -287,6 +296,8 @@ export function ExpensesPrint({ slug, businessId }: { slug: string; businessId: 
     return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
   }
   const data = query.data;
+  // What the API answered for, so the columns always fit the rows.
+  const groupBy = data.groupBy;
   const columns: PrintColumn<ExpensesReportRow>[] =
     groupBy === 'transaction'
       ? [
@@ -375,12 +386,10 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
   const nameOf = useNameOf();
   const groupName = useGroupName();
   const periodLabel = usePeriodLabel();
-  const { range, groupBy } = usePrintGrouping<PurchasesReportGroupBy>(
-    PURCHASES_REPORT_GROUP_BY,
-    'date',
-  );
+  const { range, groupBy: asked } =
+    usePrintGrouping<PurchasesReportGroupBy>(PURCHASES_REPORT_GROUP_BY);
   const query = usePurchasesReport(slug, businessId, {
-    groupBy,
+    groupBy: asked,
     from: range.from,
     to: range.to,
     page: 1,
@@ -390,6 +399,8 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
     return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
   }
   const data = query.data;
+  // What the API answered for, so the columns always fit the rows.
+  const groupBy = data.groupBy;
   // Cost is the API's to give: no `totalAmount`, no money column at all.
   const showAmount = data.totalAmount !== undefined;
   const columns: PrintColumn<PurchasesReportRow>[] =
@@ -398,9 +409,9 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
           { key: 'date', header: t('columns.date'), cell: (row) => day(row.date ?? '') },
           { key: 'code', header: t('columns.number'), cell: (row) => row.code },
           {
-            key: 'supplier',
-            header: t('columns.supplier'),
-            cell: (row) => (row.supplier ? nameOf(row.supplier) : '—'),
+            key: 'product',
+            header: t('columns.product'),
+            cell: (row) => (row.product ? nameOf(row.product) : '—'),
           },
         ]
       : [
@@ -422,6 +433,14 @@ export function PurchasesPrint({ slug, businessId }: { slug: string; businessId:
     align: 'right',
     cell: (row) => format.quantity(row.quantity),
   });
+  if (showAmount && groupBy === 'transaction') {
+    columns.push({
+      key: 'unitPrice',
+      header: t('columns.unitPrice'),
+      align: 'right',
+      cell: (row) => (row.unitPrice === undefined ? '—' : <Money value={row.unitPrice} />),
+    });
+  }
   if (showAmount) {
     columns.push({
       key: 'amount',
@@ -494,12 +513,11 @@ export function CommissionPrint({ slug, businessId }: { slug: string; businessId
   const day = useBusinessDay();
   const groupName = useGroupName();
   const periodLabel = usePeriodLabel();
-  const { range, groupBy } = usePrintGrouping<CommissionReportGroupBy>(
+  const { range, groupBy: asked } = usePrintGrouping<CommissionReportGroupBy>(
     COMMISSION_REPORT_GROUP_BY,
-    'date',
   );
   const query = useCommissionReport(slug, businessId, {
-    groupBy,
+    groupBy: asked,
     from: range.from,
     to: range.to,
     page: 1,
@@ -509,6 +527,8 @@ export function CommissionPrint({ slug, businessId }: { slug: string; businessId
     return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
   }
   const data = query.data;
+  // What the API answered for, so the columns always fit the rows.
+  const groupBy = data.groupBy;
   const columns: PrintColumn<CommissionReportRow>[] =
     groupBy === 'transaction'
       ? [

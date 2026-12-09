@@ -9,7 +9,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { useSalesReport } from './api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { ReportPrintLink } from './print/sheet';
-import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { ReportRangeFilter, useReportRange } from './report-range';
 import { SALES_GROUP_BY, type SalesGroupBy, type SalesReportRow } from './types';
 import {
@@ -41,12 +41,7 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
   const params = useSearchParams();
   const range = useReportRange();
   const filters = {
-    groupBy: groupByParam<SalesGroupBy>(
-      params,
-      'groupBy',
-      SALES_GROUP_BY,
-      defaultGroupBy<SalesGroupBy>(range.range, 'date'),
-    ),
+    groupBy: groupByParam<SalesGroupBy>(params, 'groupBy', SALES_GROUP_BY, 'transaction'),
     from: range.from,
     to: range.to,
     page: parsePageParam(params.get('page')),
@@ -90,6 +85,11 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
                   header: t('columns.customer'),
                   cell: (row) => (row.customer ? nameOf(row.customer) : '—'),
                 },
+                {
+                  key: 'product',
+                  header: t('columns.product'),
+                  cell: (row) => (row.product ? nameOf(row.product) : '—'),
+                },
               ]
             : [
                 {
@@ -99,20 +99,26 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
                   rowHeader: true,
                 },
               ];
-          columns.push(
-            {
-              key: 'quantity',
-              header: ts('columns.quantity'),
+          columns.push({
+            key: 'quantity',
+            header: ts('columns.quantity'),
+            align: 'right',
+            cell: (row) => format.quantity(row.quantity),
+          });
+          if (lines) {
+            columns.push({
+              key: 'unitPrice',
+              header: t('columns.unitPrice'),
               align: 'right',
-              cell: (row) => format.quantity(row.quantity),
-            },
-            {
-              key: 'amount',
-              header: ts('columns.amount'),
-              align: 'right',
-              cell: (row) => <Money value={row.amount} />,
-            },
-          );
+              cell: (row) => (row.unitPrice === undefined ? '—' : <Money value={row.unitPrice} />),
+            });
+          }
+          columns.push({
+            key: 'amount',
+            header: ts('columns.amount'),
+            align: 'right',
+            cell: (row) => <Money value={row.amount} />,
+          });
           return (
             <>
               <KpiGrid>
@@ -151,12 +157,15 @@ export function SalesReport({ slug, businessId }: { slug: string; businessId: st
                     columns={columns}
                     rows={data.items}
                     rowKey={(row) => row.key}
-                    footer={[
-                      t('common.total'),
-                      ...columns.slice(1, -2).map(() => null),
-                      format.quantity(data.totalQuantity),
-                      <Money key="amount" value={data.totalAmount} />,
-                    ]}
+                    footer={columns.map((column, index) =>
+                      index === 0 ? (
+                        t('common.total')
+                      ) : column.key === 'quantity' ? (
+                        format.quantity(data.totalQuantity)
+                      ) : column.key === 'amount' ? (
+                        <Money key="amount" value={data.totalAmount} />
+                      ) : null,
+                    )}
                   />
                   <Pagination totalItems={data.total} pageSize={data.pageSize || PAGE_SIZE} />
                 </>

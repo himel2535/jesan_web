@@ -10,7 +10,7 @@ import { useCollectionsReport } from './api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { useMethodLabel } from '../sales/shared';
 import { ReportPrintLink } from './print/sheet';
-import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { ReportRangeFilter, useReportRange } from './report-range';
 import {
   COLLECTIONS_GROUP_BY,
@@ -50,7 +50,7 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
       params,
       'groupBy',
       COLLECTIONS_GROUP_BY,
-      defaultGroupBy<CollectionsGroupBy>(range.range, 'date'),
+      'transaction',
     ),
     from: range.from,
     to: range.to,

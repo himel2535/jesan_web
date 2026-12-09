@@ -10,7 +10,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { usePurchasesReport } from './api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { ReportPrintLink } from './print/sheet';
-import { defaultGroupBy, groupByParam, useBusinessDay, useSetFilters } from './shared';
+import { groupByParam, useBusinessDay, useSetFilters } from './shared';
 import { monthName, ReportRangeFilter, useReportRange } from './report-range';
 import {
   PURCHASES_REPORT_GROUP_BY,
@@ -31,8 +31,10 @@ import {
 } from './ui/report-ui';
 
 /**
- * Active purchases, one line each or grouped by date, month, supplier or product (`report.view`
- * + `purchase.view`). The money column exists only when the API sends it (`product.cost.view`).
+ * Active purchases, one line per product of each purchase or grouped by date, month, supplier or
+ * product (`report.view` + `purchase.view`). The unit price and money columns exist only when the
+ * API sends them (`product.cost.view`). No supplier column on the lines: the owner reads supplier
+ * by grouping instead.
  */
 export function PurchasesReport({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.reports');
@@ -51,7 +53,7 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
       params,
       'groupBy',
       PURCHASES_REPORT_GROUP_BY,
-      defaultGroupBy<PurchasesReportGroupBy>(range.range, 'date'),
+      'transaction',
     ),
     from: range.from,
     to: range.to,
@@ -99,9 +101,9 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
                   mono: true,
                 },
                 {
-                  key: 'supplier',
-                  header: t('columns.supplier'),
-                  cell: (row) => (row.supplier ? nameOf(row.supplier) : '—'),
+                  key: 'product',
+                  header: t('columns.product'),
+                  cell: (row) => (row.product ? nameOf(row.product) : '—'),
                 },
               ]
             : [
@@ -124,6 +126,14 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
             align: 'right',
             cell: (row) => format.quantity(row.quantity),
           });
+          if (showAmount && lines) {
+            columns.push({
+              key: 'unitPrice',
+              header: t('columns.unitPrice'),
+              align: 'right',
+              cell: (row) => (row.unitPrice === undefined ? '—' : <Money value={row.unitPrice} />),
+            });
+          }
           if (showAmount) {
             columns.push({
               key: 'amount',
@@ -132,14 +142,17 @@ export function PurchasesReport({ slug, businessId }: { slug: string; businessId
               cell: (row) => (row.amount === undefined ? '—' : <Money value={row.amount} />),
             });
           }
-          const footer = [
-            t('common.total'),
-            ...(lines ? [null, null] : [format.number(data.totalCount)]),
-            format.quantity(data.totalQuantity),
-            ...(data.totalAmount !== undefined
-              ? [<Money key="amount" value={data.totalAmount} />]
-              : []),
-          ];
+          const footer = columns.map((column, index) =>
+            index === 0 ? (
+              t('common.total')
+            ) : column.key === 'count' ? (
+              format.number(data.totalCount)
+            ) : column.key === 'quantity' ? (
+              format.quantity(data.totalQuantity)
+            ) : column.key === 'amount' && data.totalAmount !== undefined ? (
+              <Money key="amount" value={data.totalAmount} />
+            ) : null,
+          );
           return (
             <>
               <KpiGrid>

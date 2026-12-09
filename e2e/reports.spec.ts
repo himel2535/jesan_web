@@ -18,16 +18,59 @@ async function as(browser: Browser, who: keyof typeof ACCOUNTS, next: string): P
   return page;
 }
 
+/**
+ * One purchase and one delivery of two products today, through the mock API with the owner's
+ * session, so the line reports have rows whatever ran before. Products and a customer no other
+ * spec counts on, done once per run.
+ */
+let seeded = false;
+async function buyAndDeliver(page: Page) {
+  if (seeded) return;
+  seeded = true;
+  const api = '/api/v1/b/example-cement';
+  const post = async (path: string, data: object) => {
+    const response = await page.request.post(`${api}/${path}`, { data });
+    expect(response.ok()).toBe(true);
+    return response.json() as Promise<{ id: string; items: { id: string }[] }>;
+  };
+  await post('purchases', {
+    items: [
+      { productId: 'p9', quantity: '100', unitPrice: '500' },
+      { productId: 'p10', quantity: '50', unitPrice: '520' },
+    ],
+  });
+  const customer = await post('customers', { nameEn: 'Report Lines Shop', phone: '01799900001' });
+  const order = await post('orders', {
+    customerId: customer.id,
+    deliveryWindow: 'today',
+    items: [
+      { productId: 'p9', quantity: '10', unitPrice: '600' },
+      { productId: 'p10', quantity: '5', unitPrice: '650' },
+    ],
+  });
+  await post('deliveries', {
+    orderId: order.id,
+    items: order.items.map((item) => ({ orderItemId: item.id, quantity: '1' })),
+  });
+}
+
 // The sidebar's "Reports" entry is gated by `reports.finance.view` (a separate, owner/finance-only
 // nav stub for a future profit report — see docs/API.md and DECISIONS.md), so these pages
 // are reached directly by URL here, same as a manager or accountant holding only `report.view`
 // would reach them in production.
 
-test('owner opens the sales report and switches groupBy', async ({ browser }) => {
+test('owner opens the sales report on each delivery line and switches groupBy', async ({
+  browser,
+}) => {
   const owner = await as(browser, 'owner', '/b/example-cement/reports/sales');
+  await buyAndDeliver(owner);
+  await owner.reload();
   await expect(owner.getByRole('heading', { name: 'Sales report' })).toBeVisible();
   const groupBy = owner.getByLabel('Group by');
-  await expect(groupBy).toHaveValue('date');
+  // Every report opens on one line per record ("Each delivery"), with product and unit price.
+  await expect(groupBy).toHaveValue('transaction');
+  await expect(owner.getByRole('columnheader', { name: 'Unit price' })).toBeVisible();
+  await expect(owner.getByRole('columnheader', { name: 'Product' })).toBeVisible();
   await groupBy.selectOption('customer');
   await expect(owner).toHaveURL(/groupBy=customer/);
   await expect(groupBy).toHaveValue('customer');
@@ -57,8 +100,24 @@ test('owner switches the sales report period: day, month, fiscal year and custom
   await expect(owner).toHaveURL(/range=custom/);
   await owner.getByLabel('From').fill('2025-07-01');
   await expect(owner).toHaveURL(/from=2025-07-01/);
+  await period.getByRole('button', { name: 'All time' }).click();
+  await expect(owner).toHaveURL(/range=all/);
+  await expect(owner.getByText(/^All time \(to /)).toBeVisible();
   await period.getByRole('button', { name: 'Month' }).click();
   await expect(owner).not.toHaveURL(/range=|from=/);
+});
+
+test('the purchase report lists each product line with its unit price, no supplier', async ({
+  browser,
+}) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/reports/purchases');
+  await buyAndDeliver(owner);
+  await owner.goto('/b/example-cement/reports/purchases?range=all');
+  await expect(owner.getByRole('heading', { name: 'Purchase report' })).toBeVisible();
+  await expect(owner.getByLabel('Group by')).toHaveValue('transaction');
+  await expect(owner.getByRole('columnheader', { name: 'Unit price' })).toBeVisible();
+  await expect(owner.getByRole('columnheader', { name: 'Product' })).toBeVisible();
+  await expect(owner.getByRole('columnheader', { name: 'Supplier' })).toHaveCount(0);
 });
 
 test('owner sees the dues report with the three aging columns', async ({ browser }) => {
@@ -67,6 +126,8 @@ test('owner sees the dues report with the three aging columns', async ({ browser
   await expect(owner.getByRole('columnheader', { name: '0-7 days' })).toBeVisible();
   await expect(owner.getByRole('columnheader', { name: '8-30 days' })).toBeVisible();
   await expect(owner.getByRole('columnheader', { name: '30+ days' })).toBeVisible();
+  // Due and advance only: the balance column is gone.
+  await expect(owner.getByRole('columnheader', { name: 'Balance' })).toHaveCount(0);
   // Seeded customers: C-00001 owes, C-00002 is in advance (both have a non-zero balance).
   const dueRow = owner.getByRole('row', { name: /C-00001/ });
   await expect(dueRow).toBeVisible();
