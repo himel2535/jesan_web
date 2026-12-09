@@ -28,6 +28,7 @@ import {
   ReportToolbar,
   usePreviousLabel,
   type ReportColumn,
+  openingCells,
 } from './ui/report-ui';
 
 type Row = CollectionsReportResponse['items'][number];
@@ -121,6 +122,13 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
             align: 'right',
             cell: (row) => <Money value={row.amount} />,
           });
+          // The typed opening-balance months: one row, on the first page only.
+          const opening =
+            data.opening && filters.page === 1
+              ? openingCells(columns, t('common.opening'), {
+                  amount: <Money value={data.opening.amount} />,
+                })
+              : null;
           return (
             <>
               <KpiGrid>
@@ -143,7 +151,7 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
                   />
                 ) : null}
               </KpiGrid>
-              {data.items.length === 0 ? (
+              {data.items.length === 0 && !opening ? (
                 <ReportEmpty />
               ) : (
                 <>
@@ -151,6 +159,7 @@ export function CollectionsReport({ slug, businessId }: { slug: string; business
                     columns={columns}
                     rows={data.items}
                     rowKey={(row) => row.key}
+                    opening={opening}
                     footer={[
                       t('common.total'),
                       ...columns.slice(1, -1).map(() => null),

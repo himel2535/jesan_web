@@ -2305,8 +2305,31 @@ http
         const to = f.to ?? today();
         const full = cashBookCompute(from, to);
         const dayPage = pageOf(full.days, page);
+        // Typed opening-balance months in the range: in the totals, on no day (docs/API.md).
+        const typed = openingBalances.filter((o) => {
+          const year = o.month >= 7 ? o.fiscalYear : o.fiscalYear + 1;
+          const start = `${String(year)}-${String(o.month).padStart(2, '0')}-01`;
+          return start >= from && start <= to;
+        });
+        const typedSum = (keys) =>
+          typed.reduce((a, o) => a + keys.reduce((b, k) => b + Number(o[k]), 0), 0);
+        const flowIn = typedSum(['collectionAmount', 'commissionAmount']);
+        const flowOut = typedSum(['purchaseAmount', 'expenseAmount']);
+        const openingFlows = typed.length
+          ? { in: fixed(flowIn), out: fixed(flowOut), net: fixed(flowIn - flowOut) }
+          : null;
+        if (openingFlows) {
+          full.totals = {
+            ...full.totals,
+            in: fixed(Number(full.totals.in) + flowIn),
+            out: fixed(Number(full.totals.out) + flowOut),
+            net: fixed(Number(full.totals.net) + flowIn - flowOut),
+          };
+          full.closingBalance = fixed(Number(full.closingBalance) + flowIn - flowOut);
+        }
         return send(res, 200, {
           ...full,
+          openingFlows,
           days: dayPage.items,
           page,
           pageSize: 10,
@@ -2314,6 +2337,43 @@ http
         });
       }
       // ---- Reports (docs/API.md §13) ----
+      /** Typed opening-balance months whose first day falls in [from, to]. */
+      const typedIn = (from, to) =>
+        openingBalances.filter((o) => {
+          const year = o.month >= 7 ? o.fiscalYear : o.fiscalYear + 1;
+          const start = `${String(year)}-${String(o.month).padStart(2, '0')}-01`;
+          return start >= from && start <= to;
+        });
+      const OPENING_FIELDS = {
+        sales: ['salesAmount', 'salesQuantity'],
+        collections: ['collectionAmount'],
+        expenses: ['expenseAmount'],
+        purchases: ['purchaseAmount', 'purchaseQuantity'],
+        commission: ['commissionAmount'],
+      };
+      /**
+       * The API's `opening` row (2026-12-09): the typed months go into the totals and into this one
+       * row, never into `items`. `null` when none (or `groupBy: 'month'`, where a typed month is
+       * its own month row there).
+       */
+      const withOpening = (kind, body) => {
+        const typed = body.groupBy === 'month' ? [] : typedIn(body.from, body.to);
+        if (typed.length === 0) return { ...body, opening: null };
+        const [amountKey, quantityKey] = OPENING_FIELDS[kind];
+        const total = (key) => typed.reduce((a, o) => a + Number(o[key]), 0);
+        const opening = {};
+        const out = { ...body, opening };
+        // No cost permission: no amount anywhere, the opening row included.
+        if (body.totalAmount !== undefined) {
+          opening.amount = fixed(total(amountKey));
+          out.totalAmount = fixed(Number(body.totalAmount) + total(amountKey));
+        }
+        if (quantityKey) {
+          opening.quantity = qtyString(total(quantityKey));
+          out.totalQuantity = qtyString(Number(body.totalQuantity) + total(quantityKey));
+        }
+        return out;
+      };
       const monthRange = (f) => {
         const monthStart = today().slice(0, 7) + '-01';
         return { from: f.from ?? monthStart, to: f.to ?? today() };
@@ -2411,16 +2471,20 @@ http
           );
           const pg = reportPage(lines);
           if (!pg) return;
-          return send(res, 200, {
-            from,
-            to,
-            groupBy,
-            totalQuantity,
-            totalAmount,
-            totalCount,
-            comparison,
-            ...pg,
-          });
+          return send(
+            res,
+            200,
+            withOpening('sales', {
+              from,
+              to,
+              groupBy,
+              totalQuantity,
+              totalAmount,
+              totalCount,
+              comparison,
+              ...pg,
+            }),
+          );
         }
         const byKey = new Map();
         if (groupBy === 'customer') {
@@ -2477,19 +2541,23 @@ http
         );
         const pg = reportPage(groups);
         if (!pg) return;
-        return send(res, 200, {
-          from,
-          to,
-          groupBy,
-          items: pg.items,
-          totalQuantity,
-          totalAmount,
-          totalCount,
-          comparison,
-          page: pg.page,
-          pageSize: pg.pageSize,
-          total: pg.total,
-        });
+        return send(
+          res,
+          200,
+          withOpening('sales', {
+            from,
+            to,
+            groupBy,
+            items: pg.items,
+            totalQuantity,
+            totalAmount,
+            totalCount,
+            comparison,
+            page: pg.page,
+            pageSize: pg.pageSize,
+            total: pg.total,
+          }),
+        );
       }
       if (rest === 'reports/collections' && req.method === 'GET') {
         if (!need('report.view')) return;
@@ -2514,7 +2582,19 @@ http
           }));
           const pg = reportPage(lines);
           if (!pg) return;
-          return send(res, 200, { from, to, groupBy, totalAmount, totalCount, comparison, ...pg });
+          return send(
+            res,
+            200,
+            withOpening('collections', {
+              from,
+              to,
+              groupBy,
+              totalAmount,
+              totalCount,
+              comparison,
+              ...pg,
+            }),
+          );
         }
         const byKey = new Map();
         for (const c of active) {
@@ -2534,18 +2614,22 @@ http
         );
         const pg = reportPage(groups);
         if (!pg) return;
-        return send(res, 200, {
-          from,
-          to,
-          groupBy,
-          items: pg.items,
-          totalAmount,
-          totalCount,
-          comparison,
-          page: pg.page,
-          pageSize: pg.pageSize,
-          total: pg.total,
-        });
+        return send(
+          res,
+          200,
+          withOpening('collections', {
+            from,
+            to,
+            groupBy,
+            items: pg.items,
+            totalAmount,
+            totalCount,
+            comparison,
+            page: pg.page,
+            pageSize: pg.pageSize,
+            total: pg.total,
+          }),
+        );
       }
       if (rest === 'reports/dues' && req.method === 'GET') {
         if (!need('report.view')) return;
@@ -2662,7 +2746,19 @@ http
           }));
           const pg = reportPage(lines);
           if (!pg) return;
-          return send(res, 200, { from, to, groupBy, totalAmount, totalCount, comparison, ...pg });
+          return send(
+            res,
+            200,
+            withOpening('expenses', {
+              from,
+              to,
+              groupBy,
+              totalAmount,
+              totalCount,
+              comparison,
+              ...pg,
+            }),
+          );
         }
         const byKey = new Map();
         for (const e of active) {
@@ -2681,7 +2777,19 @@ http
           .map(([key, b]) => ({ key, label: b.label, count: b.count, amount: fixed(b.amount) }))
           .sort((a, b) => Number(b.amount) - Number(a.amount));
         if (printAll && items.length > printLimit) return reportPage(items);
-        return send(res, 200, { from, to, groupBy, items, totalAmount, totalCount, comparison });
+        return send(
+          res,
+          200,
+          withOpening('expenses', {
+            from,
+            to,
+            groupBy,
+            items,
+            totalAmount,
+            totalCount,
+            comparison,
+          }),
+        );
       }
       const purchaseQty = (pu) => pu.items.reduce((a, i) => a + Number(i.quantity), 0);
       const purchaseAmount = (pu) =>
@@ -2780,14 +2888,18 @@ http
         const pg = reportPage(rows);
         if (!pg) return;
         const current = purchaseTotals(cost)({ from, to });
-        return send(res, 200, {
-          from,
-          to,
-          groupBy,
-          ...pg,
-          ...current,
-          comparison: compare(from, to, purchaseTotals(cost))(current),
-        });
+        return send(
+          res,
+          200,
+          withOpening('purchases', {
+            from,
+            to,
+            groupBy,
+            ...pg,
+            ...current,
+            comparison: compare(from, to, purchaseTotals(cost))(current),
+          }),
+        );
       }
       if (rest === 'reports/commission' && req.method === 'GET') {
         if (!need('report.view') || !need('commission.view')) return;
@@ -2823,14 +2935,18 @@ http
         }
         const pg = reportPage(rows);
         if (!pg) return;
-        return send(res, 200, {
-          from,
-          to,
-          groupBy,
-          ...pg,
-          ...commissionTotals({ from, to }),
-          comparison: compare(from, to, commissionTotals)(commissionTotals({ from, to })),
-        });
+        return send(
+          res,
+          200,
+          withOpening('commission', {
+            from,
+            to,
+            groupBy,
+            ...pg,
+            ...commissionTotals({ from, to }),
+            comparison: compare(from, to, commissionTotals)(commissionTotals({ from, to })),
+          }),
+        );
       }
       if (rest === 'reports/combined' && req.method === 'GET') {
         if (!need('report.view')) return;
@@ -2888,7 +3004,9 @@ http
           totals.commissionCount = coms.length;
         }
         if (has('customer.due.view')) {
+          // Due and advance apart: one customer's advance never cancels another's due.
           totals.dueAtEnd = sum(customers, (c) => Math.max(Number(c.currentBalance), 0));
+          totals.advanceAtEnd = sum(customers, (c) => Math.max(-Number(c.currentBalance), 0));
         }
         if (has('profit.view')) {
           // The mock has no cost of goods: the shape is what matters to the page.
@@ -3033,6 +3151,31 @@ http
             ].sort();
             const first = dates[0] ? keyOf(dates[0]) : out.rows.at(-1)?.key;
             out.rows = out.rows.filter((row) => row.key >= first);
+          }
+        }
+        // Typed opening-balance months: one `openingRow` (not with month detail), in the totals.
+        {
+          const typed = detail === 'month' ? [] : typedIn(from, to);
+          out.openingRow = null;
+          if (typed.length > 0) {
+            const total = (key) => typed.reduce((a, o) => a + Number(o[key]), 0);
+            const row = {
+              key: 'opening',
+              salesAmount: fixed(total('salesAmount')),
+              salesQuantity: qtyString(total('salesQuantity')),
+              collectionAmount: fixed(total('collectionAmount')),
+              expenseAmount: fixed(total('expenseAmount')),
+            };
+            if (has('purchase.view')) row.purchaseQuantity = qtyString(total('purchaseQuantity'));
+            if (has('product.cost.view')) row.purchaseAmount = fixed(total('purchaseAmount'));
+            if (has('commission.view')) row.commissionAmount = fixed(total('commissionAmount'));
+            out.openingRow = row;
+            for (const key of Object.keys(row)) {
+              if (key === 'key' || totals[key] === undefined) continue;
+              totals[key] = key.endsWith('Quantity')
+                ? qtyString(Number(totals[key]) + Number(row[key]))
+                : fixed(Number(totals[key]) + Number(row[key]));
+            }
           }
         }
         return send(res, 200, out);
@@ -3851,6 +3994,7 @@ http
             { type: 'expense', in: '0.00', out: '50000.00' },
             { type: 'purchase', in: '0.00', out: '120000.00' },
             { type: 'manual', in: '50000.00', out: '10000.00' },
+            { type: 'opening_balance', in: '0.00', out: '0.00' },
           ],
         });
       }
@@ -3923,24 +4067,15 @@ http
           createdAt: new Date().toISOString(),
         });
       }
+      // Turned off in jesan-api (2026-12-09): a purchase already records the money paid.
       if (rest === 'accounts/payments' && req.method === 'POST') {
         if (!need('payment.create')) return;
-        const ik = req.headers['idempotency-key'];
-        if (!ik) return err(res, 400, 'Idempotency key required', 'IDEMPOTENCY_KEY_REQUIRED');
-        return send(res, 201, {
-          id: 'le-pay-' + Date.now(),
-          type: 'supplier_payment',
-          direction: 'out',
-          amount: body.amount || '0.00',
-          method: body.method || 'cash',
-          referenceType: null,
-          referenceId: null,
-          entryDate: body.paymentDate || '2025-01-20',
-          note: body.note || null,
-          status: 'active',
-          createdBy: { id: 'u1', name: 'Admin' },
-          createdAt: new Date().toISOString(),
-        });
+        return err(
+          res,
+          403,
+          'Supplier payments are turned off: a purchase already records the money paid',
+          'SUPPLIER_PAYMENT_NOT_ALLOWED',
+        );
       }
 
       // ---- Opening balances: the months before the platform (docs/API.md §১৪-খ) ----
@@ -4041,6 +4176,8 @@ http
               expenseAmount: row?.expenseAmount ?? '0.00',
               commissionAmount: row?.commissionAmount ?? '0.00',
               dueAtEnd: row ? row.dueAmount : null,
+              // The owner types only the due: a typed month has no advance figure.
+              advanceAtEnd: null,
               // 0 + 140000 - 118000 - 22000: the seeded month adds up.
               dueCheck: null,
             };
@@ -4050,7 +4187,7 @@ http
           let v = hide(perms, m, ['purchaseAmount'], 'product.cost.view');
           v = hide(perms, v, ['purchaseQuantity'], 'purchase.view');
           v = hide(perms, v, ['commissionAmount'], 'commission.view');
-          return hide(perms, v, ['dueAtEnd', 'dueCheck'], 'customer.due.view');
+          return hide(perms, v, ['dueAtEnd', 'advanceAtEnd', 'dueCheck'], 'customer.due.view');
         });
         const sum = (key) => months.reduce((t, m) => t + Number(m[key]), 0);
         const money = (n) => n.toFixed(2);
@@ -4064,11 +4201,12 @@ http
           expenseAmount: money(sum('expenseAmount')),
           commissionAmount: money(sum('commissionAmount')),
           dueAtEnd: typed.length ? typed[typed.length - 1].dueAtEnd : null,
+          advanceAtEnd: null,
         };
         totals = hide(perms, totals, ['purchaseAmount'], 'product.cost.view');
         totals = hide(perms, totals, ['purchaseQuantity'], 'purchase.view');
         totals = hide(perms, totals, ['commissionAmount'], 'commission.view');
-        totals = hide(perms, totals, ['dueAtEnd'], 'customer.due.view');
+        totals = hide(perms, totals, ['dueAtEnd', 'advanceAtEnd'], 'customer.due.view');
         const before = monthsOf(fiscalYear - 1);
         const sumBefore = (key) => before.reduce((t, m) => t + Number(m[key]), 0);
         let previousTotals = {
@@ -4104,6 +4242,7 @@ http
             month: 7,
             typedDue: '22000.00',
             softwareDue: '20500.00',
+            softwareAdvance: '4000.00',
             difference: '1500.00',
           };
         }

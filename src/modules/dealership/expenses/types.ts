@@ -117,6 +117,11 @@ export interface CashBookResponse {
   closingBalance: string;
   totals: CashBookTotals;
   byMethod: CashBookMethodRow[];
+  /**
+   * The typed opening-balance months inside the range: in the totals but on no day (no day or
+   * method is known). Every page's `days` plus this = `totals.in`/`totals.out`. `null` when none.
+   */
+  openingFlows?: { in: string; out: string; net: string } | null;
   /** Only the days something happened, oldest first; paginated 10 per page. */
   days: CashBookDay[];
   page: number;

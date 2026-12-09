@@ -210,3 +210,21 @@ test('Bengali and dark theme: the dashboard renders without errors', async ({ pa
   await expect(page.getByRole('heading', { name: 'প্রধান তথ্য' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a window over a typed Opening Balance month shows it as its own row, adding up to the total', async ({
+  browser,
+}) => {
+  // The mock seeds July 2024 as a typed month (an earlier spec may edit its figures); no delivery
+  // is that old, so the opening row alone makes the total.
+  const page = await as(
+    browser,
+    'owner',
+    '/b/example-cement/reports/sales?groupBy=date&from=2024-07-01&to=2024-07-31',
+  );
+  const opening = page.getByRole('row', { name: /Opening Balance/ });
+  await expect(opening).toBeVisible();
+  const amount = (await opening.textContent())?.match(/৳[\d,]+/)?.[0];
+  expect(amount).toBeTruthy();
+  await expect(page.getByRole('row', { name: /Total/ })).toContainText(amount!);
+  await page.context().close();
+});

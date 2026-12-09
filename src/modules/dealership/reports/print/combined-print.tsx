@@ -55,6 +55,7 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
             rows={section.rows}
             rowKey={section.rowKey}
             footer={section.footer}
+            opening={section.opening}
           />
         </DocSection>
       ))}

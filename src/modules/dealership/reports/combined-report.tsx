@@ -119,7 +119,8 @@ function Body({ data }: { data: CombinedReportResponse }) {
   const parts = useCombinedParts(data);
   const previous = usePreviousLabel()(data.previous);
   const due = parts.figures.find((figure) => figure.key === 'due');
-  const main = parts.figures.filter((figure) => figure.key !== 'due');
+  const advance = parts.figures.find((figure) => figure.key === 'advance');
+  const main = parts.figures.filter((figure) => figure.key !== 'due' && figure.key !== 'advance');
 
   const card = (figure: CombinedFigure, look = LOOK[figure.key] ?? LOOK.sales!) => (
     <KpiCard
@@ -151,6 +152,9 @@ function Body({ data }: { data: CombinedReportResponse }) {
           negative={due.negative}
           tone="due"
         />
+      ) : null}
+      {advance ? (
+        <KpiCard hue="blue" icon={Wallet} label={advance.label} value={advance.value} />
       ) : null}
       {parts.profit ? (
         <ReportSection
@@ -194,7 +198,7 @@ function Body({ data }: { data: CombinedReportResponse }) {
 function TableSection({ section, empty }: { section: CombinedSection<never>; empty: string }) {
   return (
     <ReportSection title={section.title}>
-      {section.rows.length === 0 ? (
+      {section.rows.length === 0 && !section.opening ? (
         <ReportEmpty message={empty} />
       ) : (
         <ReportTable
@@ -202,6 +206,7 @@ function TableSection({ section, empty }: { section: CombinedSection<never>; emp
           rows={section.rows}
           rowKey={section.rowKey}
           footer={section.footer}
+          opening={section.opening}
         />
       )}
     </ReportSection>

@@ -308,6 +308,40 @@ describe('combined report', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('adds an opening row to each table and shows advance apart from due', async () => {
+    nav.search = 'range=day&date=2026-11-03';
+    const base = combined();
+    mockApi({
+      [`GET ${B}/reports/combined`]: () =>
+        json(
+          200,
+          combined({
+            totals: { ...base.totals, dueAtEnd: '8000.00', advanceAtEnd: '5000.00' },
+            openingRow: {
+              key: 'opening',
+              salesAmount: '11000.00',
+              salesQuantity: '20',
+              collectionAmount: '6000.00',
+              expenseAmount: '700.00',
+            },
+          }),
+        ),
+    });
+    renderInBusiness(<CombinedReport slug="example-cement" businessId={BID} />, { me: owner });
+    await screen.findByText('DEL-0001');
+    const openings = screen.getAllByRole('row', { name: /Opening Balance/ });
+    expect(openings).toHaveLength(3); // deliveries, collections, expenses
+    expect(openings[0]).toHaveTextContent('৳11,000');
+    expect(openings[1]).toHaveTextContent('৳6,000');
+    expect(openings[2]).toHaveTextContent('৳700');
+    expect(screen.getByText('Customer due at the end')).toBeInTheDocument();
+    // The advance card: its label and its own figure, apart from the due.
+    let card = screen.getByText('Customer advance at the end').parentElement;
+    while (card && !card.textContent?.includes('৳')) card = card.parentElement;
+    expect(card).toHaveTextContent('৳5,000');
+    expect(card).not.toHaveTextContent('৳8,000');
+  });
+
   it('shows profit, cash and due when the API sends them, and month rows for a year', async () => {
     nav.search = 'range=fiscalYear&fy=2025';
     mockApi({

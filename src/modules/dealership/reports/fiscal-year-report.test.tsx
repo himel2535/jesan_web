@@ -61,6 +61,31 @@ describe('<FiscalYearReport>', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows advances in their own column and on the hand-over, never netted against due', async () => {
+    const full = fiscalYearResponse();
+    mockApi({
+      [`GET ${B}/reports/fiscal-year`]: () =>
+        json(200, {
+          ...full,
+          months: full.months.map((m) =>
+            m.month === 9
+              ? { ...m, dueAtEnd: '8000.00', advanceAtEnd: '5000.00' }
+              : { ...m, advanceAtEnd: null },
+          ),
+          totals: { ...full.totals, dueAtEnd: '8000.00', advanceAtEnd: '5000.00' },
+          goLiveCheck: { ...full.goLiveCheck!, softwareAdvance: '4000.00' },
+        }),
+    });
+    show(OWNER_PERMISSIONS);
+    const september = await screen.findByRole('row', { name: /September 2026/ });
+    expect(screen.getByRole('columnheader', { name: 'Advance at month end' })).toBeInTheDocument();
+    expect(september).toHaveTextContent('৳8,000');
+    expect(september).toHaveTextContent('৳5,000');
+    expect(september).not.toHaveTextContent('৳3,000');
+    expect(screen.getByText('Software advance')).toBeInTheDocument();
+    expect(screen.getByText('৳4,000')).toBeInTheDocument();
+  });
+
   it('warns when the hand-over does not match, with both figures and the difference', async () => {
     mockApi({ [`GET ${B}/reports/fiscal-year`]: () => json(200, fiscalYearResponse()) });
     show(OWNER_PERMISSIONS);

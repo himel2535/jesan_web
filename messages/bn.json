@@ -197,6 +197,7 @@
       "PAYMENT_DATE_INVALID": "তারিখটি সঠিক নয়।",
       "PAYMENT_DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।",
       "PAYMENT_DATE_TOO_OLD": "৭ দিনের আগের তারিখ দেওয়া যাবে না।",
+      "SUPPLIER_PAYMENT_NOT_ALLOWED": "সরবরাহকারীর পেমেন্ট বন্ধ: কেনার সময়েই পরিশোধের টাকা খাতায় ওঠে।",
       "OPENING_BALANCE_NOT_FOUND": "এই মাসের শুরুর হিসাব পাওয়া যায়নি; তালিকা নতুন করে আনা হয়েছে।",
       "OPENING_BALANCE_DUPLICATE": "এই অর্থবছর ও মাসের একটা সারি আগেই আছে।",
       "FISCAL_YEAR_NOT_ALLOWED": "হয় ক্যালেন্ডার বছর, নয় অর্থবছর বাছুন; দুটো একসাথে নয়।",
@@ -1123,6 +1124,7 @@
       "expenses": "খরচ",
       "purchases": "কেনা",
       "closing": "শেষের",
+      "openingMonths": "শুরুর হিসাব (Opening Balance)",
       "emptyTitle": "এই সীমায় কিছু নেই",
       "emptyDescription": "আদায়, খরচ ও নগদ কেনা এখানে দিনভিত্তিক দেখা যাবে।",
       "filters": {
@@ -1211,7 +1213,8 @@
         "groupBy": "যেভাবে ভাগ",
         "total": "মোট",
         "emptyTitle": "এই সময়ে কিছু নেই",
-        "emptyDescription": "অন্য তারিখ-সীমা দেখুন।"
+        "emptyDescription": "অন্য তারিখ-সীমা দেখুন।",
+        "opening": "শুরুর হিসাব (Opening Balance)"
       },
       "range": {
         "label": "সময়কাল",
@@ -1358,6 +1361,7 @@
           "expenseAmount": "খরচ",
           "commissionAmount": "কমিশন",
           "dueAtEnd": "মাস শেষে বাকি",
+          "advanceAtEnd": "মাস শেষে অগ্রিম",
           "dueCheck": "যাচাই"
         },
         "goLive": {
@@ -1366,6 +1370,7 @@
           "body": "আপনার শেষ টাইপ করা মাস {month}-এর শেষে গ্রাহকদের কাছে যত পাওনা ছিল, সফটওয়্যারের গ্রাহক-ব্যালেন্সের সঙ্গে তার তুলনা।",
           "typedDue": "টাইপ করা বাকি",
           "softwareDue": "সফটওয়্যারের বাকি",
+          "softwareAdvance": "সফটওয়্যারের অগ্রিম",
           "difference": "ব্যবধান"
         }
       },
@@ -1442,7 +1447,8 @@
           "expenses": "খরচ",
           "commission": "কমিশন",
           "due": "শেষে গ্রাহকদের বাকি",
-          "records": "{count, plural, one {#টা লেনদেন} other {#টা লেনদেন}}"
+          "records": "{count, plural, one {#টা লেনদেন} other {#টা লেনদেন}}",
+          "advance": "শেষে গ্রাহকদের অগ্রিম"
         },
         "byMethod": "পদ্ধতি অনুযায়ী আদায়",
         "byCategory": "ধরন অনুযায়ী খরচ",

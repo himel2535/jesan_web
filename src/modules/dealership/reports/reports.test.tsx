@@ -11,7 +11,13 @@ import { DuesReport } from './dues-report';
 import { SalesReport } from './sales-report';
 import { readReportRange, shiftMonth } from './report-range';
 import { currentFiscalYearRange, fiscalYearOf } from '../fiscal-period';
-import { B, BID, duesReportResponse, salesReportResponse } from './fixtures';
+import {
+  B,
+  BID,
+  collectionsReportResponse,
+  duesReportResponse,
+  salesReportResponse,
+} from './fixtures';
 
 const nav = vi.hoisted(() => ({
   search: '',
@@ -61,6 +67,73 @@ describe('<SalesReport>', () => {
       '/b/example-cement/reports/sales?groupBy=customer',
       { scroll: false },
     );
+  });
+});
+
+describe('<SalesReport> opening balance row', () => {
+  const withOpening = () =>
+    salesReportResponse({
+      // 120000 of deliveries + the typed months = the total; the row makes it add up.
+      totalAmount: '140000.00',
+      totalQuantity: '230',
+      opening: { amount: '20000.00', quantity: '30' },
+    });
+
+  it('shows the typed months as one row above the others, so the rows add up to the total', async () => {
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, withOpening()) });
+    const { container } = renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    const row = await screen.findByRole('row', { name: /Opening Balance/ });
+    expect(row).toHaveTextContent('৳20,000');
+    expect(row).toHaveTextContent('30');
+    const rows = screen.getAllByRole('row');
+    // Header, then the opening row before the day rows.
+    expect(rows[1]).toBe(row);
+    expect(screen.getByRole('row', { name: /Total/ })).toHaveTextContent('৳1,40,000');
+    await expectNoA11yViolations(container);
+  });
+
+  it('is on the first page only', async () => {
+    nav.search = 'page=2';
+    mockApi({ [`GET ${B}/reports/sales`]: () => json(200, { ...withOpening(), page: 2 }) });
+    renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByRole('row', { name: /Total/ });
+    expect(screen.queryByRole('row', { name: /Opening Balance/ })).not.toBeInTheDocument();
+  });
+
+  it('shows no such row when the window holds no typed month', async () => {
+    mockApi({
+      [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse({ opening: null })),
+    });
+    renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByRole('row', { name: /Total/ });
+    expect(screen.queryByRole('row', { name: /Opening Balance/ })).not.toBeInTheDocument();
+  });
+
+  it('a window of typed months only still shows the table, not "nothing here"', async () => {
+    mockApi({
+      [`GET ${B}/reports/sales`]: () =>
+        json(
+          200,
+          salesReportResponse({
+            items: [],
+            total: 0,
+            totalAmount: '20000.00',
+            totalQuantity: '30',
+            opening: { amount: '20000.00', quantity: '30' },
+          }),
+        ),
+    });
+    renderInBusiness(<SalesReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    expect(await screen.findByRole('row', { name: /Opening Balance/ })).toBeInTheDocument();
+    expect(screen.queryByText('Nothing in this range')).not.toBeInTheDocument();
   });
 });
 
@@ -395,6 +468,28 @@ describe('<CollectionsReport>', () => {
     // The raw key never reaches the page; useMethodLabel resolves it (`dealership.sales.collections`).
     expect(await screen.findByText('bKash')).toBeInTheDocument();
     expect(screen.queryByText('bkash')).not.toBeInTheDocument();
+  });
+});
+
+describe('<CollectionsReport> opening balance row', () => {
+  it('puts a dash in the count column: counts are software records only', async () => {
+    mockApi({
+      [`GET ${B}/reports/collections`]: () =>
+        json(
+          200,
+          collectionsReportResponse({
+            totalAmount: '13500.00',
+            opening: { amount: '2000.00' },
+          }),
+        ),
+    });
+    renderInBusiness(<CollectionsReport slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    const row = await screen.findByRole('row', { name: /Opening Balance/ });
+    expect(row).toHaveTextContent('—');
+    expect(row).toHaveTextContent('৳2,000');
+    expect(screen.getByRole('row', { name: /Total/ })).toHaveTextContent('৳13,500');
   });
 });
 

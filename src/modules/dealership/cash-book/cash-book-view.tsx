@@ -57,6 +57,9 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   if (query.isPending) return <ListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const data = query.data;
+  // The typed opening-balance months in the range: counted in the totals but on no day, so one
+  // row of their own (first page only) lets the days add up to the totals.
+  const openingFlows = filters.page === 1 ? (data.openingFlows ?? null) : null;
 
   return (
     <div className="space-y-4">
@@ -171,7 +174,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         </div>
       ) : null}
 
-      {data.days.length === 0 ? (
+      {data.days.length === 0 && !openingFlows ? (
         <EmptyState icon={BookOpen} title={t('emptyTitle')} description={t('emptyDescription')} />
       ) : (
         <>
@@ -206,6 +209,29 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                 </tr>
               </thead>
               <tbody>
+                {openingFlows ? (
+                  <tr
+                    className="border-b border-border font-medium text-fg-muted italic"
+                    data-testid="cash-book-opening-row"
+                  >
+                    <th scope="row" className="px-4 py-3 whitespace-nowrap">
+                      {t('openingMonths')}
+                    </th>
+                    <td colSpan={5} className="px-4 py-3 text-right tabular-nums">
+                      <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-1">
+                        <span>
+                          {t('in')} <Money value={openingFlows.in} />
+                        </span>
+                        <span>
+                          {t('out')} <Money value={openingFlows.out} />
+                        </span>
+                        <span>
+                          {t('net')} <Money value={openingFlows.net} />
+                        </span>
+                      </span>
+                    </td>
+                  </tr>
+                ) : null}
                 {data.days.map((row) => (
                   <tr key={row.date} className="border-b border-border last:border-0">
                     <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
