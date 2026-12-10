@@ -17,9 +17,8 @@ import { useDefaultUnit } from '../commission/shared';
 import { useDashboardKpis } from './api';
 import type { KpiWindow } from './types';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { dayPeriods, monthYearPeriods } from './periods';
+import { dayPeriods, monthPeriods } from './periods';
 import { KpiTile, type TileHue } from './kpi-tile';
-import { MonthFilter, useMonthFilter } from './month-filter';
 
 export type Metric = 'collection' | 'sales' | 'salesQuantity' | 'purchaseQuantity';
 
@@ -70,7 +69,7 @@ const TITLE = {
   },
 } as const;
 
-const METRICS: readonly Metric[] = ['collection', 'sales', 'salesQuantity', 'purchaseQuantity'];
+const METRICS: readonly Metric[] = ['sales', 'salesQuantity', 'purchaseQuantity', 'collection'];
 
 function isForbidden(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403;
@@ -102,14 +101,9 @@ function MetricCard({
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
-  const month = useMonthFilter(today);
-
-  // The Today row has no pills (it mirrors the fiscal row): the owner asked for a
-  // single today window, so yesterday and All Time moved out — the Reports pages
-  // still carry them, and the month row carries the full month picker.
   const periods =
     scope === 'month'
-      ? monthYearPeriods(today, month.selection)
+      ? { current: monthPeriods(today, 'thisMonth').current }
       : scope === 'fiscal'
         ? { current: currentFiscalYearRange(today) }
         : dayPeriods(today, 'today');
@@ -158,7 +152,7 @@ function MetricCard({
       value={value}
       loading={current.loading}
       errorText={current.error && !isForbidden(current.error) ? t('loadError') : undefined}
-      pills={scope === 'month' ? <MonthFilter title={title} filter={month} hue={hue} fill /> : null}
+      pills={null}
     />
   );
 }
@@ -225,18 +219,18 @@ export function KpiSections({
   return (
     <div className="flex min-w-0 flex-col gap-1.5 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]">
       <Row
-        scope="month"
-        heading={t('monthly.title')}
-        icon={CalendarDays}
+        scope="day"
+        heading={t('daily.title')}
+        icon={Sun}
         slug={slug}
         businessId={businessId}
         today={today}
         unitName={unit.name}
       />
       <Row
-        scope="day"
-        heading={t('daily.title')}
-        icon={Sun}
+        scope="month"
+        heading={t('monthly.title')}
+        icon={CalendarDays}
         slug={slug}
         businessId={businessId}
         today={today}

@@ -1574,14 +1574,14 @@
         "sales": "মোট বিক্রয়",
         "salesQuantity": "বিক্রয়ের পরিমাণ",
         "purchaseQuantity": "কেনার পরিমাণ",
-        "todayCollection": "আজকের আদায়",
-        "todaySales": "আজকের বিক্রয়",
-        "todaySalesQuantity": "আজকের বিক্রয়ের পরিমাণ",
-        "todayPurchaseQuantity": "আজকের কেনার পরিমাণ",
-        "fiscalCollection": "অর্থবছরের আদায়",
-        "fiscalSales": "অর্থবছরের বিক্রয়",
-        "fiscalSalesQuantity": "অর্থবছরের বিক্রয়ের পরিমাণ",
-        "fiscalPurchaseQuantity": "অর্থবছরের কেনার পরিমাণ"
+        "todayCollection": "আদায়",
+        "todaySales": "বিক্রয়",
+        "todaySalesQuantity": "বিক্রয়ের পরিমাণ",
+        "todayPurchaseQuantity": "কেনার পরিমাণ",
+        "fiscalCollection": "আদায়",
+        "fiscalSales": "বিক্রয়",
+        "fiscalSalesQuantity": "বিক্রয়ের পরিমাণ",
+        "fiscalPurchaseQuantity": "কেনার পরিমাণ"
       },
       "period": {
         "thisMonth": "এই মাস",
@@ -1617,7 +1617,8 @@
       },
       "keyInfo": {
         "title": "প্রধান তথ্য",
-        "totalCommission": "মোট কমিশন",
+        "totalCost": "মোট খরচ",
+        "monthlyCost": "মাসিক খরচ",
         "monthlyCommission": "মাসিক কমিশন",
         "totalDue": "মোট বাকি",
         "thisFiscalYear": "(এই অর্থবছর)",

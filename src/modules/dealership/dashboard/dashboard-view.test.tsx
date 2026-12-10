@@ -187,58 +187,36 @@ describe('<DashboardView>', () => {
         `${B}/${parent}?from=${MONTH_START}&to=${TODAY}`,
       );
     }
-    const daily: [string, string][] = [
-      ["Today's Collection", 'collections'],
-      ["Today's Sales", 'reports/sales'],
-      ["Today's Sales Qty", 'reports/sales'],
-      ["Today's Purchase Qty", 'purchases'],
-    ];
-    for (const [name, parent] of daily) {
-      expect(screen.getByRole('link', { name: `${name}: open page` })).toHaveAttribute(
-        'href',
-        `${B}/${parent}?from=${TODAY}&to=${TODAY}`,
-      );
+    // Today and fiscal KPI cards share short labels; check by href pattern.
+    const allLinks = screen.getAllByRole('link', { name: /: open page$/ });
+    const dailyLinks = allLinks.filter((a) =>
+      a.getAttribute('href')?.includes(`from=${TODAY}&to=${TODAY}`),
+    );
+    expect(dailyLinks).toHaveLength(4);
+    for (const parent of ['collections', 'reports/sales', 'purchases']) {
+      expect(dailyLinks.find((a) => a.getAttribute('href')?.includes(parent))).toBeTruthy();
     }
-    // The fiscal-year row is fixed at 1 July to today, so the months the owner typed in Opening
-    // Balance are on the dashboard without touching a filter.
-    const fiscal: [string, string][] = [
-      ['Collection (fiscal year)', 'collections'],
-      ['Sales (fiscal year)', 'reports/sales'],
-      ['Sales Qty (fiscal year)', 'reports/sales'],
-      ['Purchase Qty (fiscal year)', 'purchases'],
-    ];
-    for (const [name, parent] of fiscal) {
-      expect(screen.getByRole('link', { name: `${name}: open page` })).toHaveAttribute(
-        'href',
-        `${B}/${parent}?from=${FY_START}&to=${TODAY}`,
-      );
+    const fiscalLinks = allLinks.filter((a) =>
+      a.getAttribute('href')?.includes(`from=${FY_START}&to=${TODAY}`),
+    );
+    expect(fiscalLinks).toHaveLength(4);
+    for (const parent of ['collections', 'reports/sales', 'purchases']) {
+      expect(fiscalLinks.find((a) => a.getAttribute('href')?.includes(parent))).toBeTruthy();
     }
-    // It has no pills of its own: the window is the fiscal year and nothing else.
-    expect(within(cardFor('Collection (fiscal year)')).queryByRole('button')).toBeNull();
+    // No pills on any KPI card now.
+    const fiscalSection = screen
+      .getByRole('heading', { name: /This Fiscal Year/ })
+      .closest('section') as HTMLElement;
+    expect(within(fiscalSection).queryByRole('button')).toBeNull();
   });
 
-  it('changes only its own card when a period pill is used, and never navigates', async () => {
+  it('monthly KPI cards have no period pills or dropdowns', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    const user = userEvent.setup();
     await screen.findByRole('link', { name: 'Total Collection: open page' });
-
     const collection = cardFor('Total Collection');
-    // The pills sit outside the navigation link, so using one is not a click
-    // on the card.
-    const allTime = within(collection).getByRole('button', { name: 'All Time' });
-    expect(collection.querySelector('a')?.contains(allTime)).toBe(false);
-
-    await user.click(allTime);
-    expect(collection.querySelector('a')).toHaveAttribute(
-      'href',
-      `${B}/collections?from=2000-01-01&to=${TODAY}`,
-    );
-    // Its neighbour is untouched: each card carries its own period.
-    expect(cardFor('Total Sales').querySelector('a')).toHaveAttribute(
-      'href',
-      `${B}/reports/sales?from=${MONTH_START}&to=${TODAY}`,
-    );
+    expect(within(collection).queryByRole('button', { name: 'All Time' })).toBeNull();
+    expect(within(collection).queryByRole('combobox')).toBeNull();
   });
 
   it('asks for the KPI figures once per row, not once per card and window', async () => {
@@ -261,7 +239,7 @@ describe('<DashboardView>', () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     await screen.findByRole('link', { name: 'Total Collection: open page' });
-    for (const name of ['Total Collection', 'Total Sales', "Today's Sales"]) {
+    for (const name of ['Total Collection', 'Total Sales']) {
       const card = cardFor(name);
       expect(within(card).queryByText(/vs Last Month|vs Yesterday/)).toBeNull();
       expect(card.textContent).not.toMatch(/[▲▼]/);
@@ -359,34 +337,14 @@ describe('<DashboardView>', () => {
     ).toBeInTheDocument();
   });
 
-  it('picks a month and year from the dropdowns and keeps All Time at the bottom', async () => {
+  it('monthly KPI cards link to the current month window (no user-selectable pills)', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    const user = userEvent.setup();
     await screen.findByRole('link', { name: 'Total Collection: open page' });
-
     const collection = cardFor('Total Collection');
-    expect(within(collection).queryByRole('button', { name: 'Last Month' })).toBeNull();
-    const month = within(collection).getByLabelText('Choose month for Total Collection');
-    const year = within(collection).getByLabelText('Choose year for Total Collection');
-    expect(collection.querySelector('a')?.contains(month)).toBe(false);
-    // Month, year and All Time sit together in the card's bottom row, not in its header.
-    const allTimeButton = within(collection).getByRole('button', { name: 'All Time' });
-    const row = month.closest('div') as HTMLElement;
-    expect(row.contains(year)).toBe(true);
-    expect(row.contains(allTimeButton)).toBe(true);
-
-    await user.click(year);
-    await user.click(await screen.findByRole('option', { name: '25' }));
-    await user.click(month);
-    await user.click(await screen.findByRole('option', { name: 'Feb' }));
     expect(collection.querySelector('a')).toHaveAttribute(
       'href',
-      `${B}/collections?from=2025-02-01&to=2025-02-28`,
-    );
-    expect(cardFor('Total Sales').querySelector('a')).toHaveAttribute(
-      'href',
-      `${B}/reports/sales?from=${MONTH_START}&to=${TODAY}`,
+      `${B}/collections?from=${MONTH_START}&to=${TODAY}`,
     );
   });
 
@@ -452,11 +410,10 @@ describe('<DashboardView>', () => {
     });
     await screen.findByRole('heading', { name: 'Financial Summary' });
     expect(screen.queryByRole('heading', { name: 'Commission Overview' })).toBeNull();
-    // Key Information drops its two commission rows but keeps the due.
     const keyInfo = screen
       .getByRole('heading', { name: 'Key Information' })
       .closest('section') as HTMLElement;
-    expect(within(keyInfo).queryByText('Total Commission')).toBeNull();
+    expect(within(keyInfo).queryByText('Monthly Commission')).toBeNull();
     expect(within(keyInfo).getByText('Total Due')).toBeInTheDocument();
   });
 
@@ -529,23 +486,13 @@ describe('<DashboardView>', () => {
     expect(within(panel).getByText('Collection')).toBeInTheDocument();
   });
 
-  it('shows the Today KPI row without any period pills (one window only)', async () => {
+  it('shows no period pills on any KPI card row', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    await screen.findByRole('link', { name: "Today's Collection: open page" });
-    // The fiscal-year row set the pattern: one window per row. Today follows it.
-    for (const name of [
-      "Today's Collection",
-      "Today's Sales",
-      "Today's Sales Qty",
-      "Today's Purchase Qty",
-    ]) {
-      expect(within(cardFor(name)).queryByRole('button')).toBeNull();
-    }
-    // The month row keeps its pills — only Today lost them.
-    expect(
-      within(cardFor('Total Collection')).getByRole('button', { name: 'All Time' }),
-    ).toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Total Collection: open page' });
+    // No pills on the monthly row either (pills were removed from all rows).
+    expect(within(cardFor('Total Collection')).queryByRole('button')).toBeNull();
+    expect(within(cardFor('Total Collection')).queryByRole('combobox')).toBeNull();
   });
 
   it('places the fiscal-year and this-month period tags next to the Key Information labels', async () => {
@@ -555,10 +502,11 @@ describe('<DashboardView>', () => {
       'section',
     ) as HTMLElement;
     const fyTag = await within(keyInfo).findByText('(This FY)');
-    const monthTag = await within(keyInfo).findByText('(This Month)');
-    // Each tag sits in the same paragraph as its label, so they read as one line.
-    expect(fyTag.closest('p')?.textContent).toContain('Total Commission');
-    expect(monthTag.closest('p')?.textContent).toContain('Monthly Commission');
+    const monthTags = await within(keyInfo).findAllByText('(This Month)');
+    expect(fyTag.closest('p')?.textContent).toContain('Total Cost');
+    expect(monthTags.some((el) => el.closest('p')?.textContent?.includes('Monthly Cost'))).toBe(
+      true,
+    );
   });
 
   it('shows the owner a purchase-target card with an edit button and no target yet', async () => {

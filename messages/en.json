@@ -1574,14 +1574,14 @@
         "sales": "Total Sales",
         "salesQuantity": "Sales Quantity",
         "purchaseQuantity": "Purchase Quantity",
-        "todayCollection": "Today's Collection",
-        "todaySales": "Today's Sales",
-        "todaySalesQuantity": "Today's Sales Qty",
-        "todayPurchaseQuantity": "Today's Purchase Qty",
-        "fiscalCollection": "Collection (fiscal year)",
-        "fiscalSales": "Sales (fiscal year)",
-        "fiscalSalesQuantity": "Sales Qty (fiscal year)",
-        "fiscalPurchaseQuantity": "Purchase Qty (fiscal year)"
+        "todayCollection": "Collection",
+        "todaySales": "Sales",
+        "todaySalesQuantity": "Sales Qty",
+        "todayPurchaseQuantity": "Purchase Qty",
+        "fiscalCollection": "Collection",
+        "fiscalSales": "Sales",
+        "fiscalSalesQuantity": "Sales Qty",
+        "fiscalPurchaseQuantity": "Purchase Qty"
       },
       "period": {
         "thisMonth": "This Month",
@@ -1617,7 +1617,8 @@
       },
       "keyInfo": {
         "title": "Key Information",
-        "totalCommission": "Total Commission",
+        "totalCost": "Total Cost",
+        "monthlyCost": "Monthly Cost",
         "monthlyCommission": "Monthly Commission",
         "totalDue": "Total Due",
         "thisFiscalYear": "(This FY)",
