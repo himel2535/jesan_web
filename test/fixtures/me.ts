@@ -18,6 +18,7 @@ export const OWNER_PERMISSIONS = [
   'customer.due.view',
   'customer.manage',
   'customer.view',
+  'dashboard.settings.manage',
   'delivery.create',
   'delivery.credit.override',
   'delivery.edit',

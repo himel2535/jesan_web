@@ -49,7 +49,10 @@ const kpiWindow = {
   purchaseQuantity: '980.000',
 };
 
-const routes = ({ withProfit = true }: { withProfit?: boolean } = {}) => ({
+const routes = ({
+  withProfit = true,
+  target = null as number | null,
+}: { withProfit?: boolean; target?: number | null } = {}) => ({
   [`GET ${B}/dashboard/kpis`]: () => json(200, { current: kpiWindow }),
   [`GET ${B}/reports/sales`]: () =>
     json(200, {
@@ -138,6 +141,7 @@ const routes = ({ withProfit = true }: { withProfit?: boolean } = {}) => ({
       items: [{ key: 'bag', nameEn: 'Bag', nameBn: 'বস্তা', decimals: 0 }],
     }),
   [`GET ${B}/change-requests/pending-count`]: () => json(200, { count: 3 }),
+  [`GET ${B}/dashboard/settings`]: () => json(200, { monthlyPurchaseTargetBags: target }),
 });
 
 const cardFor = (name: string) =>
@@ -498,5 +502,121 @@ describe('<DashboardView>', () => {
     const panel = heading.closest('section') as HTMLElement;
     await within(panel).findByText('Net profit (accrual)');
     expect(within(panel).queryByTestId('finance-cost-incomplete')).toBeNull();
+  });
+
+  it('hides the commission row in Financial Summary from a user without commission.view', async () => {
+    mockApi({
+      ...routes({ withProfit: false }),
+      // What the hardened backend sends a manager: commissionReceived is simply absent, not zero.
+      [`GET ${B}/dashboard/finance-summary`]: () =>
+        json(200, {
+          from: MONTH_START,
+          to: TODAY,
+          sales: '485200.00',
+          collection: '325750.00',
+          customerDue: '275000.00',
+          expenses: '95000.00',
+        }),
+    });
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, {
+      me: meWith(managerMe, MANAGER_PERMISSIONS),
+    });
+    const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
+    const panel = heading.closest('section') as HTMLElement;
+    await within(panel).findByText('Total Sales');
+    // The commission row and its label never appear; collection/due still do.
+    expect(within(panel).queryByText('Commission')).toBeNull();
+    expect(within(panel).getByText('Collection')).toBeInTheDocument();
+  });
+
+  it('shows the Today KPI row without any period pills (one window only)', async () => {
+    mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    await screen.findByRole('link', { name: "Today's Collection: open page" });
+    // The fiscal-year row set the pattern: one window per row. Today follows it.
+    for (const name of [
+      "Today's Collection",
+      "Today's Sales",
+      "Today's Sales Qty",
+      "Today's Purchase Qty",
+    ]) {
+      expect(within(cardFor(name)).queryByRole('button')).toBeNull();
+    }
+    // The month row keeps its pills — only Today lost them.
+    expect(
+      within(cardFor('Total Collection')).getByRole('button', { name: 'All Time' }),
+    ).toBeInTheDocument();
+  });
+
+  it('places the fiscal-year and this-month period tags next to the Key Information labels', async () => {
+    mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const keyInfo = (await screen.findByRole('heading', { name: 'Key Information' })).closest(
+      'section',
+    ) as HTMLElement;
+    const fyTag = await within(keyInfo).findByText('(This FY)');
+    const monthTag = await within(keyInfo).findByText('(This Month)');
+    // Each tag sits in the same paragraph as its label, so they read as one line.
+    expect(fyTag.closest('p')?.textContent).toContain('Total Commission');
+    expect(monthTag.closest('p')?.textContent).toContain('Monthly Commission');
+  });
+
+  it('shows the owner a purchase-target card with an edit button and no target yet', async () => {
+    mockApi(routes({ target: null }));
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(await within(cashFlow).findByText('Monthly Purchase Target')).toBeInTheDocument();
+    expect(await within(cashFlow).findByText('No target set yet')).toBeInTheDocument();
+    // The owner has dashboard.settings.manage, so the "Set target" control is there.
+    expect(await within(cashFlow).findByRole('button', { name: /Set target/ })).toBeInTheDocument();
+  });
+
+  it('shows a manager the purchase target read-only, with no edit button', async () => {
+    mockApi(routes({ withProfit: false, target: 40_000 }));
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, {
+      me: meWith(managerMe, MANAGER_PERMISSIONS),
+    });
+    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+      'section',
+    ) as HTMLElement;
+    await within(cashFlow).findByText('Monthly Purchase Target');
+    // Manager sees the progress but no pencil edit control (owner-only).
+    expect(within(cashFlow).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(within(cashFlow).queryByRole('button', { name: /Set target/ })).toBeNull();
+    // The target figure is still visible, read-only.
+    expect(within(cashFlow).getByText(/40,000/)).toBeInTheDocument();
+  });
+
+  it('shows "Sponsored by CodTox Ltd." at the bottom of the Cash Flow Snapshot', async () => {
+    mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(within(cashFlow).getByText(/Sponsored by CodTox Ltd\./)).toBeInTheDocument();
+    // The old loose "cash in hand" / "profit" notes no longer sit under the two figures.
+    expect(within(cashFlow).queryByText(/profit, not cash/i)).toBeNull();
+  });
+
+  it('owner edits the target and PUTs the value to /dashboard/settings', async () => {
+    const { calls } = mockApi({
+      ...routes({ target: null }),
+      [`PUT ${B}/dashboard/settings`]: () => json(200, { monthlyPurchaseTargetBags: 40_000 }),
+    });
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const user = userEvent.setup();
+    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+      'section',
+    ) as HTMLElement;
+    await user.click(await within(cashFlow).findByRole('button', { name: /Set target/ }));
+    const input = await within(cashFlow).findByPlaceholderText('e.g. 40,000');
+    await user.type(input, '40000');
+    await user.click(within(cashFlow).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      const put = calls.find((c) => c.method === 'PUT' && c.path === `${B}/dashboard/settings`);
+      expect(put?.body).toEqual({ monthlyPurchaseTargetBags: 40_000 });
+    });
   });
 });

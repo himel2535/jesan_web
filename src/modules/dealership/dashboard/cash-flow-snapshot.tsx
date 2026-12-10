@@ -1,26 +1,32 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Banknote, Info, Landmark, Users } from 'lucide-react';
+import { Banknote, Landmark, Users } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { useDashboardCashbook } from './api';
+import { PurchaseTargetCard } from './purchase-target-card';
+import { SponsorBadge } from './sponsor-badge';
 import type { DayRange } from './periods';
 
 /**
- * The reference's Cash Flow Snapshot: what is actually in hand, and what is
- * still owed. Cash and a receivable are deliberately the only two figures —
- * money held is not revenue, and money owed is not cash.
+ * The reference's Cash Flow Snapshot: what is actually in hand, what is still
+ * owed, and the owner's monthly purchase target with progress. Cash and the
+ * receivable are deliberately the only two money figures — money held is not
+ * revenue, and money owed is not cash. The informational notes that used to
+ * sit at the bottom moved out so the panel ends with a small sponsor credit.
  */
 export function CashFlowSnapshot({
   slug,
   businessId,
+  today,
   range,
   customerDue,
 }: {
   slug: string;
   businessId: string;
+  today: string;
   range: DayRange;
   customerDue: string | undefined;
 }) {
@@ -86,17 +92,9 @@ export function CashFlowSnapshot({
             </li>
           ))}
       </ul>
-      <div className="mt-auto flex flex-col gap-1.5">
-        {forbidden ? null : (
-          <p className="flex items-start gap-1.5 rounded-lg bg-[var(--dash-blue-card-bg)] p-2 text-[11px] text-[var(--dash-fg-muted)]">
-            <Info aria-hidden className="mt-px size-3.5 shrink-0 text-[var(--dash-primary)]" />
-            {t('cashFlow.cashInHandNote')}
-          </p>
-        )}
-        <p className="flex items-start gap-1.5 rounded-lg bg-[var(--dash-blue-card-bg)] p-2 text-[11px] text-[var(--dash-fg-muted)]">
-          <Info aria-hidden className="mt-px size-3.5 shrink-0 text-[var(--dash-primary)]" />
-          {t('cashFlow.netProfitNote')}
-        </p>
+      <PurchaseTargetCard slug={slug} businessId={businessId} today={today} />
+      <div className="mt-auto">
+        <SponsorBadge />
       </div>
     </section>
   );

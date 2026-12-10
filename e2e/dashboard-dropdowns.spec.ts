@@ -96,18 +96,15 @@ for (const lang of ['en', 'bn'] as const) {
       await expect(yearList).toBeHidden();
       await expect(card.first()).toHaveAttribute('href', /from=\d{4}-01-01/);
 
-      // KPI day card: Today / Yesterday.
+      // The Today row now shows one window only — no pills, like the fiscal year row — so the
+      // Today's Collection card has no period combobox to open.
       const dayCard = main.getByRole('link', {
         name: lang === 'en' ? "Today's Collection: open page" : /আজকের আদায়/,
       });
-      const day = main.getByRole('combobox', { name: text.period(text.todayCollection) });
-      const dayBefore = await dayCard.first().getAttribute('href');
-      await day.click();
-      const dayList = page.getByRole('listbox', { name: text.period(text.todayCollection) });
-      await expect(dayList.getByRole('option')).toHaveCount(2);
-      await dayList.getByRole('option', { name: text.yesterday }).click();
-      await expect(day).toHaveText(text.yesterday);
-      await expect(dayCard.first()).not.toHaveAttribute('href', dayBefore ?? '');
+      await expect(dayCard.first()).toBeVisible();
+      await expect(
+        main.getByRole('combobox', { name: text.period(text.todayCollection) }),
+      ).toHaveCount(0);
 
       // No KPI request ever carries a comparison window, and the list never made the page navigate.
       expect(kpiRequests.length).toBeGreaterThan(2);

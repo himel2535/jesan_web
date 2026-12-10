@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   Box,
@@ -18,11 +17,9 @@ import { useDefaultUnit } from '../commission/shared';
 import { useDashboardKpis } from './api';
 import type { KpiWindow } from './types';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { dayPeriods, monthYearPeriods, type DaySelection } from './periods';
+import { dayPeriods, monthYearPeriods } from './periods';
 import { KpiTile, type TileHue } from './kpi-tile';
-import { PeriodPills } from './period-pills';
 import { MonthFilter, useMonthFilter } from './month-filter';
-import { PillSelect } from './pill-select';
 
 export type Metric = 'collection' | 'sales' | 'salesQuantity' | 'purchaseQuantity';
 
@@ -106,16 +103,16 @@ function MetricCard({
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
   const month = useMonthFilter(today);
-  const [day, setDay] = useState<DaySelection>('today');
-  // The day dropdown keeps showing the last chosen day while "All Time" is on.
-  const [lastDay, setLastDay] = useState<'today' | 'yesterday'>('today');
 
+  // The Today row has no pills (it mirrors the fiscal row): the owner asked for a
+  // single today window, so yesterday and All Time moved out — the Reports pages
+  // still carry them, and the month row carries the full month picker.
   const periods =
     scope === 'month'
       ? monthYearPeriods(today, month.selection)
       : scope === 'fiscal'
         ? { current: currentFiscalYearRange(today) }
-        : dayPeriods(today, day);
+        : dayPeriods(today, 'today');
   // One request for all four figures. Cards with the same window share it.
   const kpis = useDashboardKpis(slug, businessId, periods.current);
   const current = {
@@ -161,37 +158,7 @@ function MetricCard({
       value={value}
       loading={current.loading}
       errorText={current.error && !isForbidden(current.error) ? t('loadError') : undefined}
-      pills={
-        scope === 'fiscal' ? null : scope === 'month' ? (
-          <MonthFilter title={title} filter={month} hue={hue} fill />
-        ) : (
-          <div className="flex flex-nowrap items-center justify-end gap-0.5 sm:w-full sm:gap-1">
-            <PillSelect
-              fill
-              label={t('periodFor', { title })}
-              value={lastDay}
-              options={[
-                { value: 'today' as const, label: t('period.today') },
-                { value: 'yesterday' as const, label: t('period.yesterday') },
-              ]}
-              onChange={(value) => {
-                setLastDay(value);
-                setDay(value);
-              }}
-            />
-            <PeriodPills
-              fill
-              label={t('periodFor', { title })}
-              value={day === 'lifetime' ? 'lifetime' : ''}
-              hue={hue}
-              options={[{ value: 'lifetime', label: t('period.allTime') }]}
-              onChange={() => {
-                setDay(day === 'lifetime' ? lastDay : 'lifetime');
-              }}
-            />
-          </div>
-        )
-      }
+      pills={scope === 'month' ? <MonthFilter title={title} filter={month} hue={hue} fill /> : null}
     />
   );
 }

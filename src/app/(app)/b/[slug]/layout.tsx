@@ -56,8 +56,14 @@ export default async function BusinessLayout({
 
   return (
     <BusinessProvider business={lookup.business}>
+      {/*
+        The sidebar brand is the platform group, not the current business: the
+        current business belongs in the topbar switcher (where it can be changed).
+        Showing the business name here duplicates that control and also hides the
+        group the owner built across businesses.
+      */}
       <AppShell
-        title={lookup.name}
+        title={t('common.groupName')}
         navItems={navItems}
         initialCollapsed={prefs.sidebarCollapsed}
         theme={prefs.theme}

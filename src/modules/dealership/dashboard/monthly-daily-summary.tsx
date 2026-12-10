@@ -12,7 +12,11 @@ import type { DayRange } from './periods';
 
 type Scope = 'thisMonth' | 'today';
 
-/** One block: a heading with its date, then the three figures side by side. */
+/**
+ * One block: a heading with its date, then the three figures stacked — label
+ * on the left, money on the right, one per row. In the narrower column this
+ * reads much better than the earlier side-by-side, which crowded the numbers.
+ */
 function Block({
   icon,
   tone,
@@ -46,26 +50,29 @@ function Block({
   ];
 
   return (
-    <div className={cn('flex min-w-0 items-start gap-2 rounded-lg p-2', tone)}>
-      <span
-        aria-hidden
-        className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-lg', badge)}
-      >
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
+    <div className={cn('flex min-w-0 flex-col gap-1 rounded-lg p-2', tone)}>
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden
+          className={cn(
+            'inline-flex size-7 shrink-0 items-center justify-center rounded-lg',
+            badge,
+          )}
+        >
+          {icon}
+        </span>
         <p className="truncate text-xs font-bold text-[var(--dash-fg)]">{heading}</p>
-        <dl className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs">
-          {figures.map((figure) => (
-            <div key={figure.key} className="flex min-w-0 items-baseline gap-1">
-              <dt className="text-[var(--dash-fg-muted)]">{figure.label}:</dt>
-              <dd className="font-semibold text-[var(--dash-fg)] tabular-nums">
-                {figure.value === undefined ? '—' : format.moneyRounded(figure.value)}
-              </dd>
-            </div>
-          ))}
-        </dl>
       </div>
+      <dl className="flex min-w-0 flex-col gap-0.5 text-xs">
+        {figures.map((figure) => (
+          <div key={figure.key} className="flex min-w-0 items-baseline justify-between gap-2">
+            <dt className="truncate text-[var(--dash-fg-muted)]">{figure.label}</dt>
+            <dd className="shrink-0 font-semibold text-[var(--dash-fg)] tabular-nums">
+              {figure.value === undefined ? '—' : format.moneyRounded(figure.value)}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

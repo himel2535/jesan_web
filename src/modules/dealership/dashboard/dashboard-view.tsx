@@ -78,10 +78,15 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
       </div>
 
       <div className="grid min-h-0 min-w-0 gap-[5px] lg:grid-cols-12 lg:overflow-hidden">
-        <div className="min-w-0 lg:col-span-5">
+        {/*
+          The owner asked for a wider Financial Summary and a narrower Monthly / Daily:
+          the profit figures and their formula need the room, while the small daily/monthly
+          box only has to list three figures. Cash Flow keeps its own column.
+        */}
+        <div className="min-w-0 lg:col-span-6">
           <FinancialSummary slug={slug} businessId={businessId} today={today} />
         </div>
-        <div className="min-w-0 lg:col-span-4">
+        <div className="min-w-0 lg:col-span-3">
           <MonthlyDailySummary
             slug={slug}
             businessId={businessId}
@@ -93,6 +98,7 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
           <CashFlowSnapshot
             slug={slug}
             businessId={businessId}
+            today={today}
             range={month}
             customerDue={summary.data?.customerDue}
           />

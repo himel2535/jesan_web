@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Jesan Enterprise",
+    "groupName": "Jesan Group",
     "loading": "Loading…",
     "close": "Close",
     "retry": "Try again",
@@ -1620,14 +1621,36 @@
         "monthlyCommission": "Monthly Commission",
         "totalDue": "Total Due",
         "thisFiscalYear": "(This FY)",
-        "thisMonth": "(This Month)"
+        "thisMonth": "(This Month)",
+        "thisFiscalYearShort": "(This FY)",
+        "thisMonthShort": "(This Month)"
       },
       "cashFlow": {
         "title": "Cash Flow Snapshot",
         "cashInHand": "Cash in Hand",
         "cashInHandNote": "Cash in Hand = cash + bank + money with no method, so the Opening Balance months you typed are counted too.",
         "customerDue": "Customer Due",
-        "netProfitNote": "Net Profit is calculated from Sales, COGS, Expenses and Commission."
+        "netProfitNote": "Net Profit is calculated from Sales, COGS, Expenses and Commission.",
+        "sponsor": "Sponsored by CodTox Ltd.",
+        "sponsorLogoAlt": "CodTox"
+      },
+      "target": {
+        "title": "Monthly Purchase Target",
+        "setLabel": "Set target ({unit})",
+        "placeholder": "e.g. 40,000",
+        "targetLabel": "Target",
+        "currentLabel": "Current",
+        "remainingLabel": "Remaining",
+        "progress": "{percent}% complete",
+        "achieved": "Target achieved",
+        "unset": "No target set yet",
+        "ownerOnlyNote": "Only the owner may set this target.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "edit": "Edit target",
+        "clear": "Clear target",
+        "invalid": "Target must be a whole number of bags.",
+        "saveError": "Could not save the target. Please try again."
       },
       "summary": {
         "title": "Financial Summary",
@@ -1862,7 +1885,8 @@
       "profit": "Profit",
       "change": "Correction requests",
       "delivery": "Deliveries",
-      "opening": "Opening balance"
+      "opening": "Opening balance",
+      "dashboard": "Dashboard"
     },
     "items": {
       "settings_view": "View settings",
@@ -1914,6 +1938,7 @@
       "commission_view": "View commission",
       "commission_manage": "Add and edit commission received",
       "profit_view": "View profit",
+      "dashboard_settings_manage": "Set the dashboard's monthly purchase target",
       "product_deactivate": "Deactivate or activate products and categories (with reason)",
       "customer_balance_edit": "Change opening due and credit limit after creation (with reason)",
       "customer_deactivate": "Deactivate or activate customers (with reason)",

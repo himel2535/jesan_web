@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "জিসান এন্টারপ্রাইজ",
+    "groupName": "জিসান গ্রুপ",
     "loading": "লোড হচ্ছে…",
     "close": "বন্ধ করুন",
     "retry": "আবার চেষ্টা করুন",
@@ -1620,14 +1621,36 @@
         "monthlyCommission": "মাসিক কমিশন",
         "totalDue": "মোট বাকি",
         "thisFiscalYear": "(এই অর্থবছর)",
-        "thisMonth": "(এই মাস)"
+        "thisMonth": "(এই মাস)",
+        "thisFiscalYearShort": "(এই অর্থবছর)",
+        "thisMonthShort": "(এই মাস)"
       },
       "cashFlow": {
         "title": "নগদ প্রবাহ",
         "cashInHand": "হাতে নগদ",
         "cashInHandNote": "হাতে নগদ = নগদ + ব্যাংক + পদ্ধতিহীন টাকা, তাই আপনার লেখা শুরুর হিসাবের মাসগুলোও এতে গোনা হয়।",
         "customerDue": "গ্রাহকের বাকি",
-        "netProfitNote": "নিট লাভ হিসাব হয় বিক্রয়, বিক্রিত পণ্যের ক্রয়মূল্য, খরচ ও কমিশন থেকে।"
+        "netProfitNote": "নিট লাভ হিসাব হয় বিক্রয়, বিক্রিত পণ্যের ক্রয়মূল্য, খরচ ও কমিশন থেকে।",
+        "sponsor": "পৃষ্ঠপোষকতায় CodTox Ltd.",
+        "sponsorLogoAlt": "CodTox"
+      },
+      "target": {
+        "title": "মাসিক কেনার লক্ষ্যমাত্রা",
+        "setLabel": "লক্ষ্য দিন ({unit})",
+        "placeholder": "যেমন ৪০,০০০",
+        "targetLabel": "লক্ষ্য",
+        "currentLabel": "এখন",
+        "remainingLabel": "বাকি",
+        "progress": "{percent}% পূর্ণ",
+        "achieved": "লক্ষ্য অর্জিত",
+        "unset": "এখনো কোনো লক্ষ্য নেই",
+        "ownerOnlyNote": "লক্ষ্য শুধু মালিক বসাতে পারেন।",
+        "save": "সংরক্ষণ",
+        "cancel": "বাতিল",
+        "edit": "লক্ষ্য বদলান",
+        "clear": "লক্ষ্য মুছুন",
+        "invalid": "লক্ষ্য পূর্ণসংখ্যা বস্তা হতে হবে।",
+        "saveError": "লক্ষ্য রাখা যায়নি। আবার চেষ্টা করুন।"
       },
       "summary": {
         "title": "আর্থিক সারসংক্ষেপ",
@@ -1862,7 +1885,8 @@
       "profit": "লাভ",
       "change": "সংশোধনের অনুরোধ",
       "delivery": "ডেলিভারি",
-      "opening": "শুরুর হিসাব"
+      "opening": "শুরুর হিসাব",
+      "dashboard": "ড্যাশবোর্ড"
     },
     "items": {
       "settings_view": "সেটিংস দেখা",
@@ -1914,6 +1938,7 @@
       "commission_view": "কমিশন দেখা",
       "commission_manage": "পাওয়া কমিশন যোগ ও সংশোধন",
       "profit_view": "লাভ দেখা",
+      "dashboard_settings_manage": "ড্যাশবোর্ডের মাসিক কেনা লক্ষ্য নির্ধারণ",
       "product_deactivate": "পণ্য ও ক্যাটাগরি নিষ্ক্রিয়/সক্রিয় (কারণসহ)",
       "customer_balance_edit": "তৈরির পরে শুরুর বাকি ও ক্রেডিট সীমা বদল (কারণসহ)",
       "customer_deactivate": "গ্রাহক নিষ্ক্রিয়/সক্রিয় (কারণসহ)",

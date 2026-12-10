@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { LayoutGrid, TrendingUp } from 'lucide-react';
+import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { useDashboardFinanceSummary } from './api';
@@ -44,6 +45,7 @@ export function FinancialSummary({
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
+  const canCommission = useCan('commission.view');
   const filter = useMonthFilter(today);
   const periods = monthYearPeriods(today, filter.selection);
   const current = useDashboardFinanceSummary(slug, businessId, periods.current);
@@ -74,12 +76,19 @@ export function FinancialSummary({
       value: data?.expenses,
       sign: '−' as const,
     },
-    {
-      key: 'commission',
-      label: t('summary.commission'),
-      value: data?.commissionReceived,
-      sign: '+' as const,
-    },
+    // Commission is owner-only (CLAUDE.md); the backend omits the field without
+    // `commission.view`, and this defensive `useCan` gate hides the row even if an
+    // older server still returns it.
+    ...(canCommission
+      ? [
+          {
+            key: 'commission' as const,
+            label: t('summary.commission'),
+            value: data?.commissionReceived,
+            sign: '+' as const,
+          },
+        ]
+      : []),
   ].filter((row) => row.value !== undefined);
 
   const infoRows = [
@@ -103,7 +112,7 @@ export function FinancialSummary({
         <MonthFilter title={t('summary.title')} filter={filter} tone="panel" withFiscalYear />
       </header>
 
-      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,185px)]">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <ul className="flex min-w-0 flex-col gap-1">
           {profitRows.map((row) => (
             <li key={row.key} className="flex min-w-0 items-baseline justify-between gap-2 text-sm">
@@ -145,7 +154,17 @@ export function FinancialSummary({
         </ul>
 
         {hasProfit && (
-          <div className="flex min-w-0 flex-col gap-2">
+          /*
+            Net profit and net cash flow are read as one pair (they answer two
+            questions about the same window), so they sit side by side at the same
+            size: on narrow widths they stack, on wider ones they share the row.
+          */
+          <div
+            className={cn(
+              'grid min-w-0 grid-cols-1 gap-2',
+              data.cashFlowNet !== undefined && 'sm:grid-cols-2',
+            )}
+          >
             <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-card-bg)] p-3 text-center">
               <span
                 aria-hidden
@@ -177,13 +196,12 @@ export function FinancialSummary({
                 </p>
               )}
             </div>
-            {/* The Accounts page's figure, right under the profit, so the two are read together. */}
             {data.cashFlowNet !== undefined && (
-              <div className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--dash-border)] p-2 text-center">
+              <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[var(--dash-border)] p-3 text-center">
                 <p className="text-xs font-semibold text-[var(--dash-fg)]">
                   {t('summary.cashFlowNet')}
                 </p>
-                <p className="text-base font-bold text-[var(--dash-fg)] tabular-nums">
+                <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
                   {format.moneyRounded(data.cashFlowNet)}
                 </p>
                 <p className="text-[11px] leading-snug text-[var(--dash-fg-muted)]">

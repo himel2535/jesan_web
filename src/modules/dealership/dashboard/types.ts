@@ -102,3 +102,12 @@ export interface KpiWindow {
 export interface KpisResponse {
   current: KpiWindow;
 }
+
+/**
+ * `GET /dashboard/settings` — the owner's dashboard preferences.
+ * `monthlyPurchaseTargetBags` is `null` when the owner has not set a target;
+ * the progress UI stays hidden then.
+ */
+export interface DashboardSettingsResponse {
+  monthlyPurchaseTargetBags: number | null;
+}
