@@ -6,6 +6,7 @@ import { apiError, json, mockApi, renderInBusiness } from '../../../../test/sett
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { OpeningBalancesSection } from './opening-balances-section';
 import { FULL_ROW, PAGE_FULL, PAGE_RESTRICTED } from './fixtures';
+import { fiscalYearResponse } from '../reports/fixtures';
 
 const B = '/b/example-cement';
 const BID = 'b1';
@@ -159,6 +160,101 @@ describe('Collection amount', () => {
       (call) => (call[0]?.queryKey as unknown[] | undefined)?.[2],
     );
     expect(refreshed).toEqual(expect.arrayContaining(['reportsCollections', 'reportsFiscalYear']));
+  });
+});
+
+describe('Customer due', () => {
+  it('is never an editable field in the create dialog', async () => {
+    mockApi({ [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL) });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByText('New entry'));
+    expect(screen.queryByLabelText('Customer due at month end')).not.toBeInTheDocument();
+  });
+
+  it('shows the computed due read-only in the edit dialog, not as an input', async () => {
+    mockApi({ [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL) });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByLabelText('Edit'));
+    expect(
+      screen.queryByRole('textbox', { name: 'Customer due at month end' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Customer due at month end').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('৳22,000').length).toBeGreaterThan(0);
+  });
+
+  it('is rejected (unknown field) if somehow sent in a create body', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`POST ${B}/opening-balances`]: () => json(201, FULL_ROW),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    await screen.findByText('July 2024');
+    fireEvent.click(screen.getByText('New entry'));
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
+    expect(body.dueAmount).toBeUndefined();
+  });
+});
+
+describe('Go-live reconciliation banner', () => {
+  it('shows a warning with both figures and the difference when they do not match', async () => {
+    mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`GET ${B}/reports/fiscal-year`]: () => json(200, fiscalYearResponse()),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    const title = await screen.findByText('Hand-over does not match');
+    const note = title.closest('[role="status"]') as HTMLElement;
+    expect(note).toHaveTextContent('৳35,000');
+    expect(note).toHaveTextContent('৳34,000');
+    expect(note).toHaveTextContent('৳1,000');
+    expect(screen.getByText('See full report')).toBeInTheDocument();
+  });
+
+  it('shows a success state when the typed and software due match', async () => {
+    mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`GET ${B}/reports/fiscal-year`]: () =>
+        json(
+          200,
+          fiscalYearResponse({
+            goLiveCheck: {
+              fiscalYear: 2024,
+              month: 8,
+              typedDue: '35000.00',
+              softwareDue: '35000.00',
+              difference: '0.00',
+            },
+          }),
+        ),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_AND_MANAGE),
+    });
+    expect(await screen.findByText('Hand-over matches')).toBeInTheDocument();
+  });
+
+  it('is absent without opening.balance.manage, even with report.view', async () => {
+    mockApi({
+      [`GET ${B}/opening-balances`]: () => json(200, PAGE_FULL),
+      [`GET ${B}/reports/fiscal-year`]: () => json(200, fiscalYearResponse()),
+    });
+    renderInBusiness(<OpeningBalancesSection slug="example-cement" businessId={BID} />, {
+      me: meWith(VIEW_ONLY),
+    });
+    await screen.findByText('July 2024');
+    expect(screen.queryByText(/Hand-over/)).not.toBeInTheDocument();
   });
 });
 

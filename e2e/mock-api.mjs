@@ -302,6 +302,7 @@ const openingBalances = [
     salesQuantity: '480',
     commissionAmount: '3500.00',
     expenseAmount: '9000.00',
+    // Server-computed (docs/API.md §১৪-খ); kept up to date by recomputeOpeningDue() below.
     dueAmount: '22000.00',
     collectionAmount: '118000.00',
     version: 1,
@@ -309,6 +310,23 @@ const openingBalances = [
     updatedAt: '2026-01-05T10:00:00Z',
   },
 ];
+/** Fiscal-month sort key: July starts the fiscal year, so it sorts before the January after it. */
+function openingPeriod(o) {
+  const calendarYear = o.month >= 7 ? o.fiscalYear : o.fiscalYear + 1;
+  return calendarYear * 100 + o.month;
+}
+/**
+ * `dueAmount` is never taken from the request; the server (and this mock) always computes it:
+ * chained from the earliest typed month (previous due + that month's sales − collection).
+ */
+function recomputeOpeningDue() {
+  const rows = [...openingBalances].sort((a, b) => openingPeriod(a) - openingPeriod(b));
+  let running = 0;
+  for (const row of rows) {
+    running = running + Number(row.salesAmount) - Number(row.collectionAmount);
+    row.dueAmount = running.toFixed(2);
+  }
+}
 const COST_FIELDS = ['lastPurchasePrice', 'lastPurchasedAt'];
 const idempotency = new Map();
 const CHANGE_FIELDS = {
@@ -4161,13 +4179,15 @@ http
           salesQuantity: body.salesQuantity || '0',
           commissionAmount: body.commissionAmount || '0.00',
           expenseAmount: body.expenseAmount || '0.00',
-          dueAmount: body.dueAmount || '0.00',
+          // dueAmount is never accepted from the body: computed below.
+          dueAmount: '0.00',
           collectionAmount: body.collectionAmount || '0.00',
           version: 1,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
         openingBalances.push(row);
+        recomputeOpeningDue();
         return send(res, 201, row);
       }
       r = rest.match(/^opening-balances\/([^/]+)$/);
@@ -4186,7 +4206,6 @@ http
           'salesQuantity',
           'commissionAmount',
           'expenseAmount',
-          'dueAmount',
           'collectionAmount',
         ];
         let changed = false;
@@ -4199,6 +4218,7 @@ http
         if (!changed) return err(res, 400, 'Nothing to change', 'NOTHING_TO_CHANGE');
         row.version += 1;
         row.updatedAt = new Date().toISOString();
+        recomputeOpeningDue();
         return send(res, 200, row);
       }
 
@@ -4286,13 +4306,15 @@ http
           change,
         };
         if (typed.length && perms.includes('customer.due.view')) {
+          const last = typed[typed.length - 1];
+          const softwareDue = 20500;
           body.goLiveCheck = {
-            fiscalYear,
-            month: 7,
-            typedDue: '22000.00',
-            softwareDue: '20500.00',
+            fiscalYear: last.fiscalYear,
+            month: last.month,
+            typedDue: last.dueAtEnd,
+            softwareDue: softwareDue.toFixed(2),
             softwareAdvance: '4000.00',
-            difference: '1500.00',
+            difference: (Number(last.dueAtEnd) - softwareDue).toFixed(2),
           };
         }
         return send(res, 200, body);

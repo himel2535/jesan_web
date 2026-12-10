@@ -9,6 +9,7 @@ import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
+import { Money } from '../master-data/shared/display';
 import { MoneyInput, ReasonInput, reasonError } from '../master-data/shared/fields';
 import { FormError } from '../master-data/shared/states';
 import { useCreateOpeningBalance, useUpdateOpeningBalance } from './api';
@@ -26,7 +27,6 @@ const AMOUNT_FIELDS = [
   { key: 'collectionAmount', kind: 'money' as const },
   { key: 'commissionAmount', kind: 'money' as const, permission: 'commission.view' },
   { key: 'expenseAmount', kind: 'money' as const },
-  { key: 'dueAmount', kind: 'money' as const, permission: 'customer.due.view' },
 ] as const;
 
 type FieldKey = (typeof AMOUNT_FIELDS)[number]['key'];
@@ -76,7 +76,6 @@ export function EntryDialog({
     collectionAmount: entry?.collectionAmount ?? '',
     commissionAmount: entry?.commissionAmount ?? '',
     expenseAmount: entry?.expenseAmount ?? '',
-    dueAmount: entry?.dueAmount ?? '',
   });
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -175,6 +174,12 @@ export function EntryDialog({
                 {monthLabel(entry.fiscalYear, entry.month, locale)}
               </span>
             </div>
+            {canSeeDue && entry.dueAmount !== undefined ? (
+              <div>
+                <span className="block text-fg-muted">{t('dueAmount')}</span>
+                <Money value={entry.dueAmount} className="font-medium" />
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">

@@ -28,10 +28,14 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   // Seeded data is in FY 2024; the dropdown defaults to the current fiscal year.
   await page.getByLabel('Fiscal year').selectOption('FY 2024 (Jul 2024 – Jun 2025)');
   await expect(page.getByRole('cell', { name: 'July 2024' })).toBeVisible();
-  // The owner sees the customer-due figure too (docs/API.md §১৪-খ).
+  // The owner sees the customer-due figure too (docs/API.md §১৪-খ), server-computed.
   await expect(page.getByRole('cell', { name: '৳22,000' })).toBeVisible();
   // ... and the cash collected that month, which counts as money in on Accounts and Cashbook.
   await expect(page.getByRole('cell', { name: '৳1,18,000' })).toBeVisible();
+
+  // The go-live reconciliation banner (reused from the Reports page, docs/API.md §১৪-খ `goLiveCheck`).
+  await expect(page.getByText('Hand-over does not match')).toBeVisible();
+  await expect(page.getByText('See full report')).toBeVisible();
 
   // Switching the fiscal year refreshes the list (seeded data is only in FY 2024).
   await page.getByLabel('Fiscal year').selectOption('FY 2023 (Jul 2023 – Jun 2024)');
@@ -39,8 +43,9 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   await page.getByLabel('Fiscal year').selectOption('FY 2024 (Jul 2024 – Jun 2025)');
   await expect(page.getByRole('cell', { name: 'July 2024' })).toBeVisible();
 
-  // Duplicate month → 409 shown without a field.
+  // Duplicate month → 409 shown without a field. Customer due is never a typed field here.
   await page.getByRole('button', { name: 'New entry' }).click();
+  await expect(page.getByLabel('Customer due at month end')).toHaveCount(0);
   await page.getByLabel('Sales amount').fill('10000.00');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(
@@ -48,8 +53,11 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   ).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
 
-  // Correct the existing month, with a mandatory reason.
+  // Correct the existing month, with a mandatory reason; the due is shown read-only, not editable.
   await page.getByRole('button', { name: 'Edit' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Customer due at month end')).toBeVisible();
+  await expect(page.getByLabel('Customer due at month end')).toHaveCount(0);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(
     page.getByText('Write why this is being changed (at least 3 characters).'),
@@ -59,4 +67,6 @@ test('owner sees the tab, switches fiscal year, creates and corrects an entry', 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('The entry was updated.')).toBeVisible();
   await expect(page.getByRole('cell', { name: '৳1,50,000' })).toBeVisible();
+  // The due recomputes server-side from the new sales figure (150000 - 118000 = 32000).
+  await expect(page.getByRole('cell', { name: '৳32,000' })).toBeVisible();
 });
