@@ -49,6 +49,7 @@ export function PurchaseTargetCard({
   const currentFloat = canSeePurchase ? Number(kpis.data?.current.purchaseQuantity ?? '0') : 0;
   const currentBags = Number.isFinite(currentFloat) ? Math.floor(currentFloat) : 0;
   const unitName = unit.name;
+  const [editing, setEditing] = useState(false);
 
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--dash-border)] p-2">
@@ -62,6 +63,17 @@ export function PurchaseTargetCard({
         <p className="min-w-0 truncate text-xs font-bold text-[var(--dash-fg)]">
           {t('target.title')}
         </p>
+        {canEdit && target !== null && !editing && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-[var(--dash-purple-accent)] hover:bg-[var(--dash-purple-icon-bg)]"
+            aria-label={t('target.edit')}
+            title={t('target.edit')}
+          >
+            <Pencil aria-hidden className="size-3.5" />
+          </button>
+        )}
       </div>
 
       {target === null ? (
@@ -77,10 +89,17 @@ export function PurchaseTargetCard({
           currentBags={currentBags}
           unitName={unitName}
           format={format}
-          canEdit={canEdit}
+          editing={editing}
           saving={update.isPending}
-          onSave={saveTarget}
-          onClear={clearTarget}
+          onSave={(value) => {
+            saveTarget(value);
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+          onClear={() => {
+            clearTarget();
+            setEditing(false);
+          }}
         />
       )}
       {update.isError && (
@@ -144,28 +163,29 @@ function UnsetState({
   );
 }
 
-/** With a target set: show progress; owners get pencil + clear controls. */
+/** With a target set: show progress; the edit control lives in the header above. */
 function SetState({
   target,
   currentBags,
   unitName,
   format,
-  canEdit,
+  editing,
   saving,
   onSave,
+  onCancel,
   onClear,
 }: {
   target: number;
   currentBags: number;
   unitName: string;
   format: ReturnType<typeof useFormat>;
-  canEdit: boolean;
+  editing: boolean;
   saving: boolean;
   onSave: (value: number) => void;
+  onCancel: () => void;
   onClear: () => void;
 }) {
   const t = useTranslations('dealership.dashboard');
-  const [editing, setEditing] = useState(false);
   const done = currentBags >= target;
   const percent = Math.min(100, Math.max(0, Math.round((currentBags / target) * 100)));
   const remainingBags = Math.max(0, target - currentBags);
@@ -176,15 +196,9 @@ function SetState({
         initial={target}
         unitName={unitName}
         saving={saving}
-        onSave={(value) => {
-          onSave(value);
-          setEditing(false);
-        }}
-        onCancel={() => setEditing(false)}
-        onClear={() => {
-          onClear();
-          setEditing(false);
-        }}
+        onSave={onSave}
+        onCancel={onCancel}
+        onClear={onClear}
       />
     );
   }
@@ -223,16 +237,6 @@ function SetState({
           {done ? t('target.achieved') : t('target.progress', { percent })}
         </p>
       </div>
-      {canEdit && (
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="inline-flex h-7 min-w-0 items-center justify-center gap-1 self-start rounded-lg px-2 text-[11px] font-semibold text-[var(--dash-purple-accent)] hover:bg-[var(--dash-purple-icon-bg)]"
-          aria-label={t('target.edit')}
-        >
-          <Pencil aria-hidden className="size-3" /> {t('target.edit')}
-        </button>
-      )}
     </div>
   );
 }

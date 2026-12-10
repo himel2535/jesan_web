@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { LayoutGrid, TrendingUp } from 'lucide-react';
+import { LayoutGrid, TrendingUp, Wallet } from 'lucide-react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -28,11 +28,11 @@ const DOT: Record<string, string> = {
  * because the reference lists them, but they are kept below a divider and
  * carry no sign, so they can never be mistaken for part of the sum.
  *
- * The net profit card spells out that sum, and under it sits the net cash flow
- * for the same window — the very figure the Accounts page shows. The two are
- * meant to differ (selling on credit and stock in the warehouse are the usual
- * reasons), and putting them one above the other, each with its own working,
- * is what stops one being read as a contradiction of the other.
+ * Beside the net profit card sits net cash flow for the same window — the
+ * very figure the Accounts page shows. The two are meant to differ (selling
+ * on credit and stock in the warehouse are the usual reasons); giving cash
+ * flow its own pastel tone, matched to the profit card's, keeps the pair
+ * reading as companions rather than as a contradiction of each other.
  */
 export function FinancialSummary({
   slug,
@@ -178,9 +178,6 @@ export function FinancialSummary({
               <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
                 {format.moneyRounded(data.netProfit ?? '0')}
               </p>
-              <p className="text-[11px] leading-snug text-[var(--dash-fg-muted)]">
-                {t('summary.netProfitFormula')}
-              </p>
               {growth !== null && (
                 <p
                   className={cn(
@@ -197,15 +194,18 @@ export function FinancialSummary({
               )}
             </div>
             {data.cashFlowNet !== undefined && (
-              <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[var(--dash-border)] p-3 text-center">
+              <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-card-bg)] p-3 text-center">
+                <span
+                  aria-hidden
+                  className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
+                >
+                  <Wallet className="size-4" />
+                </span>
                 <p className="text-xs font-semibold text-[var(--dash-fg)]">
                   {t('summary.cashFlowNet')}
                 </p>
                 <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
                   {format.moneyRounded(data.cashFlowNet)}
-                </p>
-                <p className="text-[11px] leading-snug text-[var(--dash-fg-muted)]">
-                  {t('summary.cashFlowNetNote')}
                 </p>
               </div>
             )}

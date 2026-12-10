@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Banknote, Landmark, Users } from 'lucide-react';
+import { Banknote, Landmark } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -11,24 +11,21 @@ import { SponsorBadge } from './sponsor-badge';
 import type { DayRange } from './periods';
 
 /**
- * The reference's Cash Flow Snapshot: what is actually in hand, what is still
- * owed, and the owner's monthly purchase target with progress. Cash and the
- * receivable are deliberately the only two money figures — money held is not
- * revenue, and money owed is not cash. The informational notes that used to
- * sit at the bottom moved out so the panel ends with a small sponsor credit.
+ * The reference's Cash Flow Snapshot: what is actually in hand, and the
+ * owner's monthly purchase target with progress. Customer due already has a
+ * home in Key Information, so it is not repeated here — the panel keeps to
+ * one money figure plus the target, and ends with a small sponsor credit.
  */
 export function CashFlowSnapshot({
   slug,
   businessId,
   today,
   range,
-  customerDue,
 }: {
   slug: string;
   businessId: string;
   today: string;
   range: DayRange;
-  customerDue: string | undefined;
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
@@ -43,14 +40,6 @@ export function CashFlowSnapshot({
       badge: 'bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]',
       label: t('cashFlow.cashInHand'),
       value: forbidden ? undefined : cashbook.data?.availableCashAndBank,
-    },
-    {
-      key: 'due',
-      icon: <Users aria-hidden className="size-4" />,
-      tone: 'bg-[var(--dash-blue-card-bg)]',
-      badge: 'bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]',
-      label: t('cashFlow.customerDue'),
-      value: customerDue,
     },
   ];
 

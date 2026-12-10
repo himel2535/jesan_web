@@ -113,13 +113,7 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
           />
         </div>
         <div className="min-w-0 lg:col-span-3">
-          <CashFlowSnapshot
-            slug={slug}
-            businessId={businessId}
-            today={today}
-            range={month}
-            customerDue={monthlySummary.data?.customerDue}
-          />
+          <CashFlowSnapshot slug={slug} businessId={businessId} today={today} range={month} />
         </div>
       </div>
     </div>
