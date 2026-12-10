@@ -127,6 +127,7 @@ const ALL: [string, string, boolean][] = [
   ['commission.view', 'dealership', true],
   ['commission.manage', 'dealership', true],
   ['profit.view', 'dealership', true],
+  ['dashboard.settings.manage', 'dealership', true],
 ];
 
 /** GET roles/permissions as in docs/API.md §8 (all 50 permissions, 4 roles). */

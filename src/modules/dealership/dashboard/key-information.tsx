@@ -14,14 +14,15 @@ function Row({
   icon,
   tone,
   label,
+  period,
   value,
-  note,
 }: {
   icon: ReactNode;
   tone: 'green' | 'blue' | 'red';
   label: string;
+  /** Short period tag shown next to the label, e.g. "(This FY)"; omit when none. */
+  period?: string;
   value: string | undefined;
-  note?: string;
 }) {
   const box = {
     green: 'bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]',
@@ -42,11 +43,13 @@ function Row({
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-xs text-[var(--dash-fg-muted)]">{label}</p>
+        <p className="flex min-w-0 items-baseline gap-1 truncate text-xs text-[var(--dash-fg-muted)]">
+          <span className="truncate">{label}</span>
+          {period && <span className="shrink-0 text-[11px] opacity-80">{period}</span>}
+        </p>
         <p className="truncate text-base font-bold text-[var(--dash-fg)] tabular-nums">
           {value ?? '—'}
         </p>
-        {note && <p className="truncate text-[11px] text-[var(--dash-fg-muted)]">{note}</p>}
       </div>
     </li>
   );
@@ -102,8 +105,8 @@ export function KeyInformation({
             icon={<PiggyBank aria-hidden className="size-4" />}
             tone="green"
             label={t('keyInfo.totalCommission')}
+            period={t('keyInfo.thisFiscalYearShort')}
             value={commission.data ? format.moneyRounded(commission.data.yearReceived) : undefined}
-            note={t('keyInfo.thisFiscalYear')}
           />
         )}
         {!forbidden && (
@@ -111,8 +114,8 @@ export function KeyInformation({
             icon={<Coins aria-hidden className="size-4" />}
             tone="blue"
             label={t('keyInfo.monthlyCommission')}
+            period={t('keyInfo.thisMonthShort')}
             value={thisMonth ? format.moneyRounded(thisMonth.received) : undefined}
-            note={t('keyInfo.thisMonth')}
           />
         )}
         <Row

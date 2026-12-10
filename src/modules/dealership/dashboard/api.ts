@@ -1,9 +1,10 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, type ApiGetter } from '@/core/api/client';
 import { dealershipKeys } from '../keys';
 import type {
   CashbookResponse,
   CommissionSeriesResponse,
+  DashboardSettingsResponse,
   FinanceSummaryResponse,
   KpisResponse,
   MonthlySeriesResponse,
@@ -144,4 +145,45 @@ export function dashboardKpisQuery(
 
 export function useDashboardKpis(slug: string, businessId: string, range: DashboardRange) {
   return useQuery(dashboardKpisQuery(slug, businessId, range));
+}
+
+/**
+ * The owner's dashboard preferences (today: the monthly purchase target).
+ * `report.view` is enough to read; a successful PUT needs `dashboard.settings.manage`.
+ */
+export function dashboardSettingsQuery(
+  slug: string,
+  businessId: string,
+  get: ApiGetter = apiFetch,
+) {
+  return {
+    queryKey: dealershipKeys.list(businessId, 'dashboardSettings', {}),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      get<DashboardSettingsResponse>(`${base(slug)}/settings`, { signal }),
+    // The target rarely moves; a longer stale window keeps the Cash Flow panel calm.
+    staleTime: 5 * 60_000,
+  };
+}
+
+export function useDashboardSettings(slug: string, businessId: string) {
+  return useQuery(dashboardSettingsQuery(slug, businessId));
+}
+
+/**
+ * `PUT /dashboard/settings` — owner-only. On success refreshes the settings query
+ * so the Cash Flow Snapshot picks up the new target without a page reload.
+ */
+export function useUpdateDashboardSettings(slug: string, businessId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { monthlyPurchaseTargetBags: number | null }) =>
+      apiFetch<DashboardSettingsResponse>(`${base(slug)}/settings`, {
+        method: 'PUT',
+        body,
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dealershipKeys.entity(businessId, 'dashboardSettings'),
+      }),
+  });
 }

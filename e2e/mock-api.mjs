@@ -74,6 +74,7 @@ const OWNER = [
   'change.approve',
   'opening.balance.view',
   'opening.balance.manage',
+  'dashboard.settings.manage',
 ];
 
 const role = (key, nameEn, nameBn) => ({ id: `r-${key}`, key, nameEn, nameBn });
@@ -253,6 +254,8 @@ let delay = { ms: 0, paths: null };
 const PRINT_LIMIT = 2000;
 let printLimit = PRINT_LIMIT;
 let currentDelay = 0;
+/** Owner-set monthly purchase target in bags (null = not set). `PUT /dashboard/settings` updates it. */
+let dashboardTarget = null;
 const send = (res, status, body, headers = {}) => {
   const write = () => {
     res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
@@ -1535,8 +1538,10 @@ http
           collection: fixed(collectionTotal),
           customerDue: fixed(due),
           expenses: fixed(expenseTotal),
-          commissionReceived: fixed(commissionTotal),
         };
+        if (perms.includes('commission.view')) {
+          body.commissionReceived = fixed(commissionTotal);
+        }
         if (perms.includes('profit.view')) {
           body.totalPurchase = fixed(purchaseTotal);
           body.currentStockQuantity = qtyString(
@@ -1680,6 +1685,32 @@ http
           totalReceived: sumMoneyStr(yearEntries.map((r) => r.amount)),
           entryCount: yearEntries.length,
         });
+      }
+      if (rest === 'dashboard/settings' && req.method === 'GET') {
+        if (!need('report.view')) return;
+        return send(res, 200, { monthlyPurchaseTargetBags: dashboardTarget });
+      }
+      if (rest === 'dashboard/settings' && req.method === 'PUT') {
+        if (!need('dashboard.settings.manage')) return;
+        const value = body?.monthlyPurchaseTargetBags;
+        if (value !== null) {
+          if (
+            typeof value !== 'number' ||
+            !Number.isInteger(value) ||
+            value < 1 ||
+            value > 9_999_999
+          ) {
+            return err(
+              res,
+              400,
+              'monthlyPurchaseTargetBags must be a whole number of bags between 1 and 9,999,999',
+              'VALIDATION_FAILED',
+              'monthlyPurchaseTargetBags',
+            );
+          }
+        }
+        dashboardTarget = value;
+        return send(res, 200, { monthlyPurchaseTargetBags: dashboardTarget });
       }
       if (rest === 'purchase-counters' && req.method === 'GET') {
         if (!need('commission.view')) return;
