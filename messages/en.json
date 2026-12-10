@@ -1654,7 +1654,7 @@
     "openingBalances": {
       "tab": "Opening Balance",
       "title": "Opening Balance",
-      "description": "Months the business traded before joining the platform. Nothing here is calculated: you enter each month's figures. Collection and commission count as money in, purchase and expense as money out; sales do not. The customer due is what customers owed at the end of that month, a snapshot that is never added up. A month counts in a date range only when the range includes the 1st of that month.",
+      "description": "Months the business traded before joining the platform. You enter each month's purchase, sales, collection and expense figures; the customer due is computed from them (previous month's due plus this month's sales minus collection), never typed. It is what customers owed at the end of that month, a snapshot that is never added up. A month counts in a date range only when the range includes the 1st of that month.",
       "fiscalYear": "Fiscal year",
       "selectFiscalYear": "Fiscal year",
       "month": "Month",
@@ -1674,7 +1674,8 @@
       "empty": "No entries for this fiscal year yet.",
       "readOnly": "View only: only the owner can add or change entries here.",
       "amountInvalid": "Enter an amount like 125000 or 125000.00.",
-      "quantityInvalid": "Enter a quantity like 500 or 500.250."
+      "quantityInvalid": "Enter a quantity like 500 or 500.250.",
+      "goLiveLink": "See full report"
     }
   },
   "settings": {

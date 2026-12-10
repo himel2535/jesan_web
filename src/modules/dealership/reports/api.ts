@@ -193,8 +193,16 @@ export function useDailySummary(slug: string, businessId: string) {
   });
 }
 
-/** The yearly update, July to June (`report.view`): always twelve rows, so no pagination. */
-export function useFiscalYearReport(slug: string, businessId: string, fiscalYear: number) {
+/**
+ * The yearly update, July to June (`report.view`): always twelve rows, so no pagination.
+ * `enabled` (default true) lets a caller skip the fetch when the viewer lacks `report.view`.
+ */
+export function useFiscalYearReport(
+  slug: string,
+  businessId: string,
+  fiscalYear: number,
+  enabled = true,
+) {
   const query = { fiscalYear };
   return useQuery({
     queryKey: dealershipKeys.list(businessId, 'reportsFiscalYear', query),
@@ -202,6 +210,7 @@ export function useFiscalYearReport(slug: string, businessId: string, fiscalYear
       apiFetch<FiscalYearReportResponse>(`${base(slug)}/reports/fiscal-year`, { query, signal }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+    enabled,
   });
 }
 

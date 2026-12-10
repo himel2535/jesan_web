@@ -1,12 +1,14 @@
 'use client';
 
 import { CalendarRange, Pencil, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import type { Locale } from '@/core/i18n/config';
 import { useFormat } from '@/core/i18n/use-format';
+import { sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
@@ -19,7 +21,88 @@ import { ListSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { useOpeningBalances } from './api';
 import { EntryDialog } from './entry-dialog';
 import { fiscalYearLabel, fiscalYearOf, fiscalYearOptions, monthLabel } from '../fiscal-period';
+import { useFiscalYearReport } from '../reports/api';
 import type { OpeningBalance } from './types';
+
+/**
+ * The go-live reconciliation: the last typed month's due against the software's own customer
+ * balances (docs/API.md §১৪-খ `goLiveCheck`). Reuses `reports/fiscal-year` (no new API call) and
+ * the same translations as the Reports page's own banner (`dealership.reports.fiscalYear.goLive`).
+ * Shown only to `opening.balance.manage` users who can also see `report.view`.
+ */
+function GoLiveBanner({
+  slug,
+  businessId,
+  fiscalYear,
+}: {
+  slug: string;
+  businessId: string;
+  fiscalYear: number;
+}) {
+  const t = useTranslations('dealership.reports.fiscalYear');
+  const tOwn = useTranslations('dealership.openingBalances');
+  const locale = useLocale() as Locale;
+  const canSeeReport = useCan('report.view');
+  const query = useFiscalYearReport(slug, businessId, fiscalYear, canSeeReport);
+  const goLive = canSeeReport ? query.data?.goLiveCheck : undefined;
+  if (!goLive) return null;
+  const gap = !sameMoney(goLive.difference, '0');
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        'rounded-card border px-4 py-3 text-sm',
+        gap ? 'border-warning text-warning' : 'border-success text-success',
+      )}
+    >
+      <p className="font-medium">{gap ? t('goLive.gapTitle') : t('goLive.okTitle')}</p>
+      <p className="mt-1 text-fg">
+        {t('goLive.body', { month: monthLabel(goLive.fiscalYear, goLive.month, locale) })}
+      </p>
+      <dl
+        className={cn(
+          'mt-2 grid gap-1 text-fg',
+          goLive.softwareAdvance !== undefined ? 'sm:grid-cols-4' : 'sm:grid-cols-3',
+        )}
+      >
+        <div>
+          <dt className="text-fg-muted">{t('goLive.typedDue')}</dt>
+          <dd>
+            <Money value={goLive.typedDue} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted">{t('goLive.softwareDue')}</dt>
+          <dd>
+            <Money value={goLive.softwareDue} />
+          </dd>
+        </div>
+        {goLive.softwareAdvance !== undefined ? (
+          <div>
+            <dt className="text-fg-muted">{t('goLive.softwareAdvance')}</dt>
+            <dd>
+              <Money value={goLive.softwareAdvance} />
+            </dd>
+          </div>
+        ) : null}
+        <div>
+          <dt className="text-fg-muted">{t('goLive.difference')}</dt>
+          <dd className="font-medium">
+            <Money value={goLive.difference} />
+          </dd>
+        </div>
+      </dl>
+      <Link
+        href={`/b/${slug}/reports/fiscal-year?fiscalYear=${fiscalYear}`}
+        prefetch={false}
+        className="mt-2 inline-block underline"
+      >
+        {tOwn('goLiveLink')}
+      </Link>
+    </div>
+  );
+}
 
 /** `?fiscalYear=` (default: the current fiscal year) and `?page=`. */
 function useFiscalYearParam() {
@@ -75,6 +158,10 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
   return (
     <div className="space-y-4">
       <p className="text-sm text-fg-muted">{t('description')}</p>
+
+      {canManage ? (
+        <GoLiveBanner slug={slug} businessId={businessId} fiscalYear={fiscalYear} />
+      ) : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-xs">
