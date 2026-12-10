@@ -141,22 +141,27 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
   await expect(main.getByRole('heading', { name: 'This Month', exact: true })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Today', exact: true, level: 2 })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'This Fiscal Year (Jul – today)' })).toBeVisible();
+  // Today and fiscal cards share short titles (section heading disambiguates).
+  // Monthly cards keep their longer "Total …" / "… Quantity" names.
   for (const name of [
-    'Total Collection: open page',
     'Total Sales: open page',
     'Sales Quantity: open page',
     'Purchase Quantity: open page',
-    "Today's Collection: open page",
-    "Today's Sales: open page",
-    "Today's Sales Qty: open page",
-    "Today's Purchase Qty: open page",
-    'Collection (fiscal year): open page',
-    'Sales (fiscal year): open page',
-    'Sales Qty (fiscal year): open page',
-    'Purchase Qty (fiscal year): open page',
+    'Total Collection: open page',
   ]) {
     await expect(main.getByRole('link', { name, exact: true })).toBeVisible();
   }
+  // Today and fiscal rows each have 4 cards with short names; we check at least one per row.
+  const today = main.getByRole('region', { name: 'Today', exact: true });
+  await expect(
+    today.getByRole('link', { name: 'Collection: open page', exact: true }),
+  ).toBeVisible();
+  await expect(today.getByRole('link', { name: 'Sales: open page', exact: true })).toBeVisible();
+  const fiscal = main.getByRole('region', { name: /Fiscal Year/ });
+  await expect(
+    fiscal.getByRole('link', { name: 'Collection: open page', exact: true }),
+  ).toBeVisible();
+  await expect(fiscal.getByRole('link', { name: 'Sales: open page', exact: true })).toBeVisible();
   await expect(main.getByText('Total Orders')).toHaveCount(0);
   await expect(main.getByRole('heading', { name: 'Example Cement' })).toHaveCount(0);
 
@@ -178,18 +183,17 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
   await expect(main.getByText(/Awaiting/i)).toHaveCount(0);
 });
 
-test('a KPI period pill changes only its own card and never navigates', async ({ browser }) => {
+test('no KPI card has period pills or dropdowns', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement');
   const main = owner.getByRole('main');
-  const card = main.getByRole('link', { name: 'Total Collection: open page', exact: true });
-  const before = await card.getAttribute('href');
-  await main
-    .getByRole('group', { name: 'Period for Total Collection' })
-    .getByRole('button', { name: 'All Time' })
-    .click();
-  await expect(owner).toHaveURL(/\/b\/example-cement$/);
-  await expect(card).not.toHaveAttribute('href', before ?? '');
-  await expect(card).toHaveAttribute('href', /from=2000-01-01/);
+  await expect(
+    main.getByRole('link', { name: 'Total Collection: open page', exact: true }),
+  ).toBeVisible();
+  for (const section of [/^Today$/, 'This Month', /Fiscal Year/]) {
+    const region = main.getByRole('region', { name: section });
+    await expect(region.getByRole('combobox')).toHaveCount(0);
+    await expect(region.getByRole('button', { name: 'All Time' })).toHaveCount(0);
+  }
 });
 
 test('Bengali and dark theme: the dashboard renders without errors', async ({ page }) => {

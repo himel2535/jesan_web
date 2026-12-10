@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, Coins, Info, PiggyBank } from 'lucide-react';
+import { AlertCircle, Coins, Info, Receipt } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
+import { sumMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
 import { useDashboardCommissionSeries } from './api';
 import { fiscalYearOf } from '../fiscal-period';
@@ -60,22 +61,32 @@ function Row({
  * to today), commission for this month, and what customers owe. Commission is owner-only, so without
  * that permission only the due is shown.
  */
+interface CostData {
+  totalPurchase?: string;
+  expenses: string;
+}
+
 export function KeyInformation({
   slug,
   businessId,
   today,
   customerDue,
   canSeeCommission,
+  canSeeCost,
+  monthlyCost,
+  fiscalCost,
 }: {
   slug: string;
   businessId: string;
   today: string;
   customerDue: string | undefined;
   canSeeCommission: boolean;
+  canSeeCost: boolean;
+  monthlyCost: CostData | undefined;
+  fiscalCost: CostData | undefined;
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
-  // The fiscal year's total comes from the server; the browser adds nothing up.
   const commission = useDashboardCommissionSeries(
     slug,
     businessId,
@@ -86,6 +97,15 @@ export function KeyInformation({
     !canSeeCommission || (commission.error instanceof ApiError && commission.error.status === 403);
 
   const thisMonth = commission.data?.months.find((row) => row.month === monthKeyOf(today));
+
+  const fiscalTotalCost =
+    canSeeCost && fiscalCost?.totalPurchase
+      ? sumMoney([fiscalCost.totalPurchase, fiscalCost.expenses])
+      : undefined;
+  const monthlyTotalCost =
+    canSeeCost && monthlyCost?.totalPurchase
+      ? sumMoney([monthlyCost.totalPurchase, monthlyCost.expenses])
+      : undefined;
 
   return (
     <section
@@ -100,15 +120,30 @@ export function KeyInformation({
         {t('keyInfo.title')}
       </h2>
       <ul className="flex flex-col gap-[5px]">
-        {!forbidden && (
+        {fiscalTotalCost != null && (
           <Row
-            icon={<PiggyBank aria-hidden className="size-4" />}
+            icon={<Receipt aria-hidden className="size-4" />}
             tone="green"
-            label={t('keyInfo.totalCommission')}
+            label={t('keyInfo.totalCost')}
             period={t('keyInfo.thisFiscalYearShort')}
-            value={commission.data ? format.moneyRounded(commission.data.yearReceived) : undefined}
+            value={format.moneyRounded(fiscalTotalCost)}
           />
         )}
+        {monthlyTotalCost != null && (
+          <Row
+            icon={<Receipt aria-hidden className="size-4" />}
+            tone="blue"
+            label={t('keyInfo.monthlyCost')}
+            period={t('keyInfo.thisMonthShort')}
+            value={format.moneyRounded(monthlyTotalCost)}
+          />
+        )}
+        <Row
+          icon={<AlertCircle aria-hidden className="size-4" />}
+          tone="red"
+          label={t('keyInfo.totalDue')}
+          value={customerDue === undefined ? undefined : format.moneyRounded(customerDue)}
+        />
         {!forbidden && (
           <Row
             icon={<Coins aria-hidden className="size-4" />}
@@ -118,12 +153,6 @@ export function KeyInformation({
             value={thisMonth ? format.moneyRounded(thisMonth.received) : undefined}
           />
         )}
-        <Row
-          icon={<AlertCircle aria-hidden className="size-4" />}
-          tone="red"
-          label={t('keyInfo.totalDue')}
-          value={customerDue === undefined ? undefined : format.moneyRounded(customerDue)}
-        />
       </ul>
     </section>
   );

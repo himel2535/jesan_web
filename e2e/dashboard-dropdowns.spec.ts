@@ -9,26 +9,18 @@ const TEXT = {
     emailLabel: 'Email or phone',
     passwordLabel: 'Password',
     signIn: 'Sign in',
-    collection: 'Total Collection',
-    todayCollection: "Today's Collection",
     summary: 'Financial Summary',
     month: (title: string) => `Choose month for ${title}`,
     year: (title: string) => `Choose year for ${title}`,
-    period: (title: string) => `Period for ${title}`,
-    yesterday: 'Yesterday',
   },
   bn: {
     cookie: 'bn',
     emailLabel: 'ইমেইল বা ফোন',
     passwordLabel: 'পাসওয়ার্ড',
     signIn: 'লগইন',
-    collection: 'মোট আদায়',
-    todayCollection: 'আজকের আদায়',
     summary: 'আর্থিক সারসংক্ষেপ',
     month: (title: string) => `${title}-এর মাস বাছুন`,
     year: (title: string) => `${title}-এর বছর বাছুন`,
-    period: (title: string) => `${title}-এর সময়কাল`,
-    yesterday: 'গতকাল',
   },
 } as const;
 
@@ -58,64 +50,20 @@ for (const lang of ['en', 'bn'] as const) {
       page,
     }) => {
       const text = TEXT[lang];
-      const kpiRequests: URL[] = [];
       const summaryRequests: URL[] = [];
       page.on('request', (request) => {
         const url = new URL(request.url());
-        if (url.pathname.endsWith('/dashboard/kpis')) kpiRequests.push(url);
         if (url.pathname.endsWith('/dashboard/finance-summary')) summaryRequests.push(url);
       });
       await openDashboard(page, lang, theme);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const main = page.getByRole('main');
-      const card = main.getByRole('link', {
-        name: lang === 'en' ? 'Total Collection: open page' : /মোট আদায়/,
-      });
 
-      // KPI card, month: a plain click shows a real list; picking an option changes the card.
-      const month = main.getByRole('combobox', { name: text.month(text.collection) });
-      await expect(month).toHaveAttribute('aria-expanded', 'false');
-      const hrefBefore = await card.first().getAttribute('href');
-      await month.click();
-      const monthList = page.getByRole('listbox', { name: text.month(text.collection) });
-      await expect(monthList).toBeVisible();
-      await expect(monthList.getByRole('option')).toHaveCount(12);
-      await shoot(page, `kpi-month-${lang}-${theme}`);
-      await monthList.getByRole('option').first().click();
-      await expect(monthList).toBeHidden();
-      await expect(card.first()).not.toHaveAttribute('href', hrefBefore ?? '');
-      await expect(card.first()).toHaveAttribute('href', /from=\d{4}-01-01&to=\d{4}-01-31/);
-      await expect(page).toHaveURL(/\/b\/example-cement$/);
-
-      // KPI card, year.
-      const year = main.getByRole('combobox', { name: text.year(text.collection) });
-      await year.click();
-      const yearList = page.getByRole('listbox', { name: text.year(text.collection) });
-      await expect(yearList.getByRole('option')).toHaveCount(4);
-      await yearList.getByRole('option').first().click();
-      await expect(yearList).toBeHidden();
-      await expect(card.first()).toHaveAttribute('href', /from=\d{4}-01-01/);
-
-      // The Today row now shows one window only — no pills, like the fiscal year row — so the
-      // Today's Collection card has no period combobox to open.
-      const dayCard = main.getByRole('link', {
-        name: lang === 'en' ? "Today's Collection: open page" : /আজকের আদায়/,
-      });
-      await expect(dayCard.first()).toBeVisible();
-      await expect(
-        main.getByRole('combobox', { name: text.period(text.todayCollection) }),
-      ).toHaveCount(0);
-
-      // No KPI request ever carries a comparison window, and the list never made the page navigate.
-      expect(kpiRequests.length).toBeGreaterThan(2);
-      for (const url of kpiRequests) {
-        expect(url.searchParams.has('prevFrom')).toBe(false);
-        expect(url.searchParams.has('prevTo')).toBe(false);
+      // KPI cards no longer have month/year dropdowns — verify none exist in KPI sections.
+      for (const section of [/^Today$/, lang === 'en' ? 'This Month' : 'এই মাস']) {
+        const region = main.getByRole('region', { name: section });
+        await expect(region.getByRole('combobox')).toHaveCount(0);
       }
-      const monthRequest = kpiRequests.find((url) =>
-        url.searchParams.get('from')?.endsWith('-01-01'),
-      );
-      expect(monthRequest?.searchParams.get('to')).toMatch(/-01-31$/);
 
       // Financial Summary: its list sits inside a scrolling panel but must not be clipped by it.
       const summaryMonth = main.getByRole('combobox', { name: text.month(text.summary) });
@@ -124,7 +72,6 @@ for (const lang of ['en', 'bn'] as const) {
       await expect(summaryList).toBeVisible();
       await expect(summaryList).toBeInViewport({ ratio: 1 });
       await shoot(page, `summary-month-${lang}-${theme}`);
-      // The last option is reachable by a real click, not hidden under another panel.
       await summaryList.getByRole('option').first().click();
       await expect(summaryList).toBeHidden();
       await expect
@@ -139,10 +86,8 @@ test('a list closes on Escape and on a click elsewhere, without picking anything
 }) => {
   await openDashboard(page, 'en', 'light');
   const main = page.getByRole('main');
-  const month = main.getByRole('combobox', { name: TEXT.en.month(TEXT.en.collection) });
-  const list = page.getByRole('listbox', { name: TEXT.en.month(TEXT.en.collection) });
-  const card = main.getByRole('link', { name: 'Total Collection: open page' });
-  const href = await card.getAttribute('href');
+  const month = main.getByRole('combobox', { name: TEXT.en.month(TEXT.en.summary) });
+  const list = page.getByRole('listbox', { name: TEXT.en.month(TEXT.en.summary) });
 
   await month.click();
   await expect(list).toBeVisible();
@@ -152,22 +97,19 @@ test('a list closes on Escape and on a click elsewhere, without picking anything
 
   await month.click();
   await expect(list).toBeVisible();
-  await main.getByRole('heading', { name: 'This Month', exact: true }).click();
+  await main.getByRole('heading', { name: 'Financial Summary', exact: true }).click();
   await expect(list).toBeHidden();
-  await expect(card).toHaveAttribute('href', href ?? '');
 });
 
 test('a list also opens and picks from the keyboard', async ({ page }) => {
   await openDashboard(page, 'en', 'light');
   const main = page.getByRole('main');
-  const month = main.getByRole('combobox', { name: TEXT.en.month(TEXT.en.collection) });
-  const card = main.getByRole('link', { name: 'Total Collection: open page' });
+  const month = main.getByRole('combobox', { name: TEXT.en.month(TEXT.en.summary) });
   await month.focus();
   await page.keyboard.press('ArrowDown');
-  const list = page.getByRole('listbox', { name: TEXT.en.month(TEXT.en.collection) });
+  const list = page.getByRole('listbox', { name: TEXT.en.month(TEXT.en.summary) });
   await expect(list).toBeVisible();
   await page.keyboard.press('Home');
   await page.keyboard.press('Enter');
   await expect(list).toBeHidden();
-  await expect(card).toHaveAttribute('href', /from=\d{4}-01-01/);
 });

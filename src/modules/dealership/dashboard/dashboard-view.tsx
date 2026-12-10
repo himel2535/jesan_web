@@ -10,6 +10,7 @@ import { KpiSections } from './kpi-sections';
 import { FinancialSummary } from './financial-summary';
 import { MonthlyDailySummary } from './monthly-daily-summary';
 import { useDashboardFinanceSummary } from './api';
+import { currentFiscalYearRange } from '../fiscal-period';
 import { monthPeriods } from './periods';
 
 /** Stands in for a chart panel while its code (recharts) loads. */
@@ -45,17 +46,17 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
   const canCommission = useCan('commission.view');
   const canCost = useCan('product.cost.view');
 
-  // One call feeds Key Information and the Cash Flow
-  // panel, so every one of them names the same customer due.
-  const summary = useDashboardFinanceSummary(slug, businessId, month);
+  const fiscalRange = currentFiscalYearRange(today);
+  const monthlySummary = useDashboardFinanceSummary(slug, businessId, month);
+  const fiscalSummary = useDashboardFinanceSummary(slug, businessId, fiscalRange);
 
   return (
-    <div className="dash-scope flex flex-col gap-[5px] lg:grid lg:h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="dash-scope flex flex-col gap-[5px] lg:grid lg:max-h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:grid-rows-[auto_minmax(180px,1fr)_minmax(180px,1.05fr)] lg:overflow-y-auto">
       <h1 className="sr-only">{t('title')}</h1>
 
       <KpiSections slug={slug} businessId={businessId} today={today} />
 
-      <div className="grid min-h-0 gap-[5px] lg:grid-cols-12 lg:overflow-hidden">
+      <div className="grid min-h-0 gap-[5px] lg:grid-cols-12">
         <div
           className={`min-h-[220px] min-w-0 lg:min-h-0 ${canCommission ? 'lg:col-span-5' : 'lg:col-span-9'}`}
         >
@@ -71,13 +72,30 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
             slug={slug}
             businessId={businessId}
             today={today}
-            customerDue={summary.data?.customerDue}
+            customerDue={monthlySummary.data?.customerDue}
             canSeeCommission={canCommission}
+            canSeeCost={canCost}
+            monthlyCost={
+              monthlySummary.data
+                ? {
+                    totalPurchase: monthlySummary.data.totalPurchase,
+                    expenses: monthlySummary.data.expenses,
+                  }
+                : undefined
+            }
+            fiscalCost={
+              fiscalSummary.data
+                ? {
+                    totalPurchase: fiscalSummary.data.totalPurchase,
+                    expenses: fiscalSummary.data.expenses,
+                  }
+                : undefined
+            }
           />
         </div>
       </div>
 
-      <div className="grid min-h-0 min-w-0 gap-[5px] lg:grid-cols-12 lg:overflow-hidden">
+      <div className="grid min-h-0 min-w-0 gap-[5px] lg:grid-cols-12">
         {/*
           The owner asked for a wider Financial Summary and a narrower Monthly / Daily:
           the profit figures and their formula need the room, while the small daily/monthly
@@ -100,7 +118,7 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
             businessId={businessId}
             today={today}
             range={month}
-            customerDue={summary.data?.customerDue}
+            customerDue={monthlySummary.data?.customerDue}
           />
         </div>
       </div>
