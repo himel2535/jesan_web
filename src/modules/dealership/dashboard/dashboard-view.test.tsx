@@ -354,12 +354,8 @@ describe('<DashboardView>', () => {
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
 
-    expect(await within(panel).findByText('Net profit (accrual)')).toBeInTheDocument();
+    expect(await within(panel).findByText('Net profit')).toBeInTheDocument();
     expect(within(panel).getByText('৳ 60,450')).toBeInTheDocument();
-    // The working is on the card, so the figure is never a number with no explanation.
-    expect(
-      within(panel).getByText('Sales − cost of goods sold − expenses + commission'),
-    ).toBeInTheDocument();
     // The four rows that make up the profit, and the two that do not.
     for (const row of ['Total Sales', 'Purchase Cost of Sales', 'Expenses', 'Commission']) {
       expect(within(panel).getByText(row)).toBeInTheDocument();
@@ -375,14 +371,17 @@ describe('<DashboardView>', () => {
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
-    // The Accounts page's own figure, right under the profit: the two are meant to differ, and
-    // the owner reading one as a contradiction of the other is what started all this.
+    // Beside the profit, in its own pastel tone so it is never read as a contradiction of it.
     expect(await within(panel).findByText('Net cash flow')).toBeInTheDocument();
+    // The explanatory notes under both cards were removed to save space; neither text remains.
     expect(
-      within(panel).getByText(
+      within(panel).queryByText('Sales − cost of goods sold − expenses + commission'),
+    ).toBeNull();
+    expect(
+      within(panel).queryByText(
         'Money in − money out. The figure on the Accounts page; this is not profit.',
       ),
-    ).toBeInTheDocument();
+    ).toBeNull();
   });
 
   it('hides cost and profit from a manager, who has no profit.view', async () => {
@@ -393,7 +392,7 @@ describe('<DashboardView>', () => {
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
     await within(panel).findByText('Total Sales');
-    expect(within(panel).queryByText('Net profit (accrual)')).toBeNull();
+    expect(within(panel).queryByText('Net profit')).toBeNull();
     expect(within(panel).queryByText('Purchase Cost of Sales')).toBeNull();
     // The rest of the summary is still there.
     expect(await within(panel).findByText('Total Sales')).toBeInTheDocument();
@@ -446,7 +445,7 @@ describe('<DashboardView>', () => {
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
-    expect(await within(panel).findByText('Net profit (accrual)')).toBeInTheDocument();
+    expect(await within(panel).findByText('Net profit')).toBeInTheDocument();
     expect(within(panel).getByTestId('finance-cost-incomplete')).toHaveTextContent(
       /no known purchase price/i,
     );
@@ -457,7 +456,7 @@ describe('<DashboardView>', () => {
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     const heading = await screen.findByRole('heading', { name: 'Financial Summary' });
     const panel = heading.closest('section') as HTMLElement;
-    await within(panel).findByText('Net profit (accrual)');
+    await within(panel).findByText('Net profit');
     expect(within(panel).queryByTestId('finance-cost-incomplete')).toBeNull();
   });
 
@@ -531,10 +530,32 @@ describe('<DashboardView>', () => {
     ) as HTMLElement;
     await within(cashFlow).findByText('Monthly Purchase Target');
     // Manager sees the progress but no pencil edit control (owner-only).
-    expect(within(cashFlow).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(within(cashFlow).queryByRole('button', { name: /Edit target/ })).toBeNull();
     expect(within(cashFlow).queryByRole('button', { name: /Set target/ })).toBeNull();
     // The target figure is still visible, read-only.
     expect(within(cashFlow).getByText(/40,000/)).toBeInTheDocument();
+  });
+
+  it('puts the owner’s "Edit target" control beside the "Monthly Purchase Target" heading, not below the progress bar', async () => {
+    mockApi(routes({ target: 40_000 }));
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+      'section',
+    ) as HTMLElement;
+    const heading = await within(cashFlow).findByText('Monthly Purchase Target');
+    const editButton = await within(cashFlow).findByRole('button', { name: /Edit target/ });
+    // Same row as the heading, not a separate line underneath it.
+    expect(editButton.closest('div')).toBe(heading.closest('div'));
+  });
+
+  it('no longer shows "Customer Due" inside the Cash Flow Snapshot (it already has a home in Key Information)', async () => {
+    mockApi(routes());
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+      'section',
+    ) as HTMLElement;
+    await within(cashFlow).findByText('Cash in Hand');
+    expect(within(cashFlow).queryByText('Customer Due')).toBeNull();
   });
 
   it('shows "Sponsored by CodTox Ltd." at the bottom of the Cash Flow Snapshot', async () => {
