@@ -69,11 +69,8 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
         )}
         <div className="min-h-[220px] min-w-0 lg:col-span-3 lg:min-h-0">
           <KeyInformation
-            slug={slug}
-            businessId={businessId}
-            today={today}
             customerDue={monthlySummary.data?.customerDue}
-            canSeeCommission={canCommission}
+            customerCreditLimit={monthlySummary.data?.customerCreditLimit}
             canSeeCost={canCost}
             monthlyCost={
               monthlySummary.data

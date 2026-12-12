@@ -180,6 +180,9 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
   await expect(main.getByText('Net profit')).toBeVisible();
   await expect(main.getByText('Net cash flow')).toBeVisible();
   await expect(main.getByText(/Awaiting/i)).toHaveCount(0);
+  // Key Information: the credit total replaced Monthly Commission.
+  await expect(main.getByText('Total Credit')).toBeVisible();
+  await expect(main.getByText('Monthly Commission')).toHaveCount(0);
 });
 
 test('no KPI card has period pills or dropdowns', async ({ browser }) => {

@@ -1539,6 +1539,13 @@ http
           customerDue: fixed(due),
           expenses: fixed(expenseTotal),
         };
+        if (perms.includes('customer.due.view')) {
+          body.customerCreditLimit = fixed(
+            customers
+              .filter((c) => c.isActive !== false && c.creditLimit != null)
+              .reduce((a, c) => a + Number(c.creditLimit), 0),
+          );
+        }
         if (perms.includes('commission.view')) {
           body.commissionReceived = fixed(commissionTotal);
         }
