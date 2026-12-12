@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Jesan Enterprise",
+    "appName": "Jesan Group",
     "groupName": "Jesan Group",
     "loading": "Loading…",
     "close": "Close",
@@ -295,7 +295,7 @@
     "retry": "Try again"
   },
   "dashboard": {
-    "title": "Enterprise Dashboard",
+    "title": "Jesan Group",
     "description": "Choose a business to open.",
     "emptyTitle": "No business yet",
     "emptyDescription": "You do not have access to any business. Ask the owner to give you access.",
@@ -338,7 +338,7 @@
     "currentWrong": "The current password is wrong."
   },
   "dealership": {
-    "typeName": "Dealership",
+    "typeName": "Distributor",
     "nav": {
       "dashboard": "Dashboard",
       "products": "Products & categories",
