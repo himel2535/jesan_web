@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 
 export interface BusinessCardProps {
   href: string;
+  /** Already translated card heading (the group brand, fixed text from the messages). */
+  heading: string;
+  /** The business's own name, from the API; shown below the type. */
   name: string;
   typeLabel: string;
   /** Already translated, e.g. "Your role: Manager" (translated on the server). */
@@ -14,9 +17,9 @@ export interface BusinessCardProps {
 
 /**
  * One business on the Enterprise Dashboard. The whole card is one link (one Tab stop); its text
- * (name, type, role) is the link's accessible name.
+ * (heading, type, name, role) is the link's accessible name.
  */
-export function BusinessCard({ href, name, typeLabel, roleText }: BusinessCardProps) {
+export function BusinessCard({ href, heading, name, typeLabel, roleText }: BusinessCardProps) {
   const router = useRouter();
   // The business dashboard is light: prefetch only when the user points at or focuses the card.
   const prefetch = () => router.prefetch(href);
@@ -34,8 +37,9 @@ export function BusinessCard({ href, name, typeLabel, roleText }: BusinessCardPr
           <Building2 aria-hidden className="size-5" />
         </span>
         <div className="min-w-0">
-          <h2 className="line-clamp-2 text-lg leading-snug font-semibold">{name}</h2>
+          <h2 className="truncate text-lg leading-snug font-semibold">{heading}</h2>
           <p className="text-sm text-fg-muted">{typeLabel}</p>
+          <p className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-fg">{name}</p>
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 text-sm">
