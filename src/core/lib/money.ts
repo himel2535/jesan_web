@@ -98,3 +98,14 @@ export function sumMoney(values: readonly string[]): string | null {
   }
   return centsToMoney(total);
 }
+
+/**
+ * Compares two money strings exactly (BigInt cents, no float): -1, 0 or 1; null if either is
+ * not a valid amount. For showing a signal only; the server owns every real money rule.
+ */
+export function compareMoney(a: string, b: string): -1 | 0 | 1 | null {
+  const diff = sumMoney([a, b.trim().startsWith('-') ? absoluteMoney(b) : `-${b.trim()}`]);
+  if (diff === null) return null;
+  if (diff === '0.00') return 0;
+  return diff.startsWith('-') ? -1 : 1;
+}

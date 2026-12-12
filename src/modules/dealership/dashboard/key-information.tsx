@@ -2,14 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, Coins, Info, Receipt } from 'lucide-react';
-import { ApiError } from '@/core/api/errors';
+import { AlertCircle, Info, Landmark, Receipt } from 'lucide-react';
 import { useFormat } from '@/core/i18n/use-format';
-import { sumMoney } from '@/core/lib/money';
+import { compareMoney, sumMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
-import { useDashboardCommissionSeries } from './api';
-import { fiscalYearOf } from '../fiscal-period';
-import { monthKeyOf } from './periods';
 
 function Row({
   icon,
@@ -17,6 +13,7 @@ function Row({
   label,
   period,
   value,
+  alert,
 }: {
   icon: ReactNode;
   tone: 'green' | 'blue' | 'red';
@@ -24,6 +21,8 @@ function Row({
   /** Short period tag shown next to the label, e.g. "(This FY)"; omit when none. */
   period?: string;
   value: string | undefined;
+  /** Accessible text for a red warning dot; omit for none. */
+  alert?: string;
 }) {
   const box = {
     green: 'bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]',
@@ -52,14 +51,22 @@ function Row({
           {value ?? '—'}
         </p>
       </div>
+      {alert && (
+        <span
+          role="img"
+          aria-label={alert}
+          title={alert}
+          className="ml-auto size-3 shrink-0 rounded-full bg-[var(--dash-danger)] ring-2 ring-[var(--dash-danger-soft)]"
+        />
+      )}
     </li>
   );
 }
 
 /**
- * The reference's Key Information panel: commission for this fiscal year (July
- * to today), commission for this month, and what customers owe. Commission is owner-only, so without
- * that permission only the due is shown.
+ * The reference's Key Information panel: cost, what customers owe, and the total of their
+ * credit limits. A red dot on Total Due warns when the due is above that total. The credit
+ * total needs `customer.due.view`; without it the row (and the dot) is absent.
  */
 interface CostData {
   totalPurchase?: string;
@@ -67,36 +74,24 @@ interface CostData {
 }
 
 export function KeyInformation({
-  slug,
-  businessId,
-  today,
   customerDue,
-  canSeeCommission,
+  customerCreditLimit,
   canSeeCost,
   monthlyCost,
   fiscalCost,
 }: {
-  slug: string;
-  businessId: string;
-  today: string;
   customerDue: string | undefined;
-  canSeeCommission: boolean;
+  customerCreditLimit: string | undefined;
   canSeeCost: boolean;
   monthlyCost: CostData | undefined;
   fiscalCost: CostData | undefined;
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
-  const commission = useDashboardCommissionSeries(
-    slug,
-    businessId,
-    fiscalYearOf(today),
-    canSeeCommission,
-  );
-  const forbidden =
-    !canSeeCommission || (commission.error instanceof ApiError && commission.error.status === 403);
-
-  const thisMonth = commission.data?.months.find((row) => row.month === monthKeyOf(today));
+  const dueAboveCredit =
+    customerDue !== undefined &&
+    customerCreditLimit !== undefined &&
+    compareMoney(customerDue, customerCreditLimit) === 1;
 
   const fiscalTotalCost =
     canSeeCost && fiscalCost?.totalPurchase
@@ -143,14 +138,14 @@ export function KeyInformation({
           tone="red"
           label={t('keyInfo.totalDue')}
           value={customerDue === undefined ? undefined : format.moneyRounded(customerDue)}
+          alert={dueAboveCredit ? t('keyInfo.dueAboveCredit') : undefined}
         />
-        {!forbidden && (
+        {customerCreditLimit !== undefined && (
           <Row
-            icon={<Coins aria-hidden className="size-4" />}
+            icon={<Landmark aria-hidden className="size-4" />}
             tone="blue"
-            label={t('keyInfo.monthlyCommission')}
-            period={t('keyInfo.thisMonthShort')}
-            value={thisMonth ? format.moneyRounded(thisMonth.received) : undefined}
+            label={t('keyInfo.totalCredit')}
+            value={format.moneyRounded(customerCreditLimit)}
           />
         )}
       </ul>

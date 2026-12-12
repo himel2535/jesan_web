@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { multiplyMoney, sumMoney } from './money';
+import { compareMoney, multiplyMoney, sumMoney } from './money';
 import { isPositiveQuantity, signedQuantity, sumQuantity } from './quantity';
 
 describe('display-only decimal math (BigInt, never Number)', () => {
@@ -36,5 +36,19 @@ describe('display-only decimal math (BigInt, never Number)', () => {
     expect(sumQuantity(['500', '200'])).toBe('700');
     expect(sumQuantity(['1.25', '2.5'])).toBe('3.75');
     expect(sumQuantity(['1.5', '1.5'])).toBe('3');
+  });
+});
+
+describe('compareMoney', () => {
+  it('compares exactly, ignoring trailing zeros', () => {
+    expect(compareMoney('275000.00', '250000')).toBe(1);
+    expect(compareMoney('250000', '250000.00')).toBe(0);
+    expect(compareMoney('0.10', '0.2')).toBe(-1);
+    expect(compareMoney('-5.00', '0')).toBe(-1);
+    expect(compareMoney('9007199254740993', '9007199254740992')).toBeNull(); // beyond API range
+  });
+  it('is null for anything that is not money', () => {
+    expect(compareMoney('abc', '1')).toBeNull();
+    expect(compareMoney('1', '')).toBeNull();
   });
 });

@@ -52,7 +52,8 @@ const kpiWindow = {
 const routes = ({
   withProfit = true,
   target = null as number | null,
-}: { withProfit?: boolean; target?: number | null } = {}) => ({
+  creditLimit = '400000.00' as string | null,
+}: { withProfit?: boolean; target?: number | null; creditLimit?: string | null } = {}) => ({
   [`GET ${B}/dashboard/kpis`]: () => json(200, { current: kpiWindow }),
   [`GET ${B}/reports/sales`]: () =>
     json(200, {
@@ -80,6 +81,8 @@ const routes = ({
       sales: '485200.00',
       collection: '325750.00',
       customerDue: '275000.00',
+      // Absent (not zero) for a user without customer.due.view.
+      ...(creditLimit === null ? {} : { customerCreditLimit: creditLimit }),
       expenses: '95000.00',
       commissionReceived: '125000.00',
       ...(withProfit
@@ -414,6 +417,48 @@ describe('<DashboardView>', () => {
       .closest('section') as HTMLElement;
     expect(within(keyInfo).queryByText('Monthly Commission')).toBeNull();
     expect(within(keyInfo).getByText('Total Due')).toBeInTheDocument();
+  });
+
+  describe('Key Information: Total Credit', () => {
+    const keyInfoOf = async (creditLimit: string | null, me = ownerMe) => {
+      mockApi(routes({ creditLimit }));
+      renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me });
+      const heading = await screen.findByRole('heading', { name: 'Key Information' });
+      return heading.closest('section') as HTMLElement;
+    };
+
+    it('no longer shows Monthly Commission, even to the owner', async () => {
+      const keyInfo = await keyInfoOf('400000.00');
+      await within(keyInfo).findByText('Total Due');
+      expect(within(keyInfo).queryByText('Monthly Commission')).toBeNull();
+    });
+
+    it('shows the total of every customer’s credit limit, with no warning while the due is within it', async () => {
+      const keyInfo = await keyInfoOf('400000.00');
+      expect(await within(keyInfo).findByText('Total Credit')).toBeInTheDocument();
+      expect(await within(keyInfo).findByText('৳ 4,00,000')).toBeInTheDocument();
+      expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
+    });
+
+    it('shows a red signal on Total Due when the due is above the total credit', async () => {
+      const keyInfo = await keyInfoOf('250000.00');
+      expect(
+        await within(keyInfo).findByRole('img', { name: 'Total Due is above Total Credit' }),
+      ).toBeInTheDocument();
+    });
+
+    it('shows no signal when due equals the total credit', async () => {
+      const keyInfo = await keyInfoOf('275000.00');
+      await within(keyInfo).findByText('Total Credit');
+      expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
+    });
+
+    it('leaves out the row and the signal when the API sends no credit total (no customer.due.view)', async () => {
+      const keyInfo = await keyInfoOf(null);
+      await within(keyInfo).findByText('Total Due');
+      expect(within(keyInfo).queryByText('Total Credit')).toBeNull();
+      expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
+    });
   });
 
   // Reverses the 2026-11-27 decision to hide this (DECISIONS.md): with the FIFO backfill still
