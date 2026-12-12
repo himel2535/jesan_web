@@ -296,6 +296,7 @@
   },
   "dashboard": {
     "title": "Jesan Group",
+    "cardHeading": "Jesan Enterprise",
     "description": "Choose a business to open.",
     "emptyTitle": "No business yet",
     "emptyDescription": "You do not have access to any business. Ask the owner to give you access.",

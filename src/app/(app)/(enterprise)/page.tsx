@@ -39,6 +39,7 @@ export default async function EnterpriseDashboardPage() {
               <li key={business.id}>
                 <BusinessCard
                   href={businessBasePath(business.slug)}
+                  heading={t('dashboard.cardHeading')}
                   name={localizedName(business, locale)}
                   typeLabel={manifest ? translate(`${manifest.namespace}.typeName`) : business.type}
                   roleText={t('dashboard.role', { role: localizedName(business.role, locale) })}

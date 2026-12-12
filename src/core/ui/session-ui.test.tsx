@@ -156,16 +156,23 @@ describe('<BusinessCard>', () => {
         <li>
           <BusinessCard
             href="/b/example-cement"
+            heading="Jesan Enterprise"
             name="Example Cement"
-            typeLabel="Dealership"
+            typeLabel="Distributor"
             roleText="Your role: Manager"
           />
         </li>
       </ul>,
     );
-    const link = screen.getByRole('link', { name: /Example Cement/ });
+    const link = screen.getByRole('link', { name: /Jesan Enterprise.*Example Cement/ });
     expect(link).toHaveAttribute('href', '/b/example-cement');
-    expect(within(link).getByText('Dealership')).toBeInTheDocument();
+    expect(within(link).getByRole('heading', { name: 'Jesan Enterprise' })).toBeInTheDocument();
+    expect(within(link).getByText('Distributor')).toBeInTheDocument();
+    expect(within(link).getByText('Example Cement')).toBeInTheDocument();
+    // Order on the card: heading, then type, then the business's own name.
+    const lines = (link.textContent ?? '').indexOf('Distributor');
+    expect(link.textContent?.indexOf('Jesan Enterprise')).toBeLessThan(lines);
+    expect(lines).toBeLessThan(link.textContent?.indexOf('Example Cement') ?? -1);
     expect(within(link).getByText('Your role: Manager')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
