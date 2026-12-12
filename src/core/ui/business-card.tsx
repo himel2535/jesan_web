@@ -34,7 +34,7 @@ export function BusinessCard({ href, name, typeLabel, roleText }: BusinessCardPr
           <Building2 aria-hidden className="size-5" />
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold">{name}</h2>
+          <h2 className="line-clamp-2 text-lg leading-snug font-semibold">{name}</h2>
           <p className="text-sm text-fg-muted">{typeLabel}</p>
         </div>
       </div>

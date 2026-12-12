@@ -872,3 +872,4 @@
 
 - **Dashboard Key Information (২০২৬-১২-১২):** "Monthly Commission" সারি সরানো (Commission Overview ও commission পেজ অপরিবর্তিত)। তার জায়গায় "Total Credit" = API-র `customerCreditLimit` (active গ্রাহকের credit limit-এর যোগ, `customer.due.view` ছাড়া আসে না, তখন সারিই নেই)। Total Due > Total Credit হলে Total Due সারিতে শুধু লাল ডট (`compareMoney`, BigInt; লেখা নেই, `aria-label` আছে)। মোট-বনাম-মোট তুলনা মালিকের নির্দেশে; সীমাহীন (`null`) গ্রাহকের বাকি due-তে থাকে, credit-এ নয়।
 - ২০২৬-১২-১২: ব্র্যান্ড নাম "Jesan Group" (appName, dashboard.title); ব্যবসার ধরনের লেবেল "Distributor"/"পরিবেশক"; ব্যবসার পূর্ণ নাম (Akij Cement Company Ltd.) কোডে নয়, API (backend seed) থেকে।
+- ২০২৬-১২-১২: ব্যবসা-কার্ডে নাম `truncate`-এর বদলে সর্বোচ্চ দুই লাইনে (`line-clamp-2`), যাতে "Akij Cement Company Ltd."-এর মতো লম্বা নাম কেটে না যায়।
