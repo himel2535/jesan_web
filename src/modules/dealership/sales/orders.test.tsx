@@ -11,7 +11,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
+import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { salesReportResponse } from '../reports/fixtures';
 import {
   B,
@@ -201,7 +201,7 @@ describe('<OrdersList>', () => {
     });
     expect(await screen.findByText('এখনো কোনো অর্ডার নেই')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'গ্রাহক' }));
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
+    await choose(/গ্রাহক/, /C-00001/);
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/sales?customerId=cu1', {
       scroll: false,
     });
@@ -210,10 +210,8 @@ describe('<OrdersList>', () => {
 
 /** Every form is tried with a whole-number unit and with a decimal one. */
 describe.each([WHOLE_UNIT, DECIMAL_UNIT])('<OrderForm> with $nameEn', (unit) => {
-  const addLine = async () =>
-    userEvent.click(await screen.findByRole('button', { name: /P-0001 Sample Product One/ }));
-  const pickCustomer = async () =>
-    userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
+  const addLine = async () => choose(/Add a product/, /P-0001 Sample Product One/);
+  const pickCustomer = async () => choose(/Customer/, /C-00001/);
 
   it(`sends strings, shows exact totals, one request per double click`, async () => {
     let resolve: (r: Response) => void = () => {};
@@ -231,13 +229,18 @@ describe.each([WHOLE_UNIT, DECIMAL_UNIT])('<OrderForm> with $nameEn', (unit) => 
     // Line total and order total are shown for checking only, computed on strings.
     const expected = unit === WHOLE_UNIT ? '৳56,500' : '৳5,933';
     expect(screen.getAllByText(expected).length).toBeGreaterThan(0);
-    await userEvent.selectOptions(screen.getByLabelText('Urgency'), 'today');
+    // Deliver within 5 days: the date is the order date + 5; the coarse window is one_week.
+    const days = screen.getByLabelText(/Deliver within/);
+    expect(days).toHaveValue('2');
+    await userEvent.clear(days);
+    await userEvent.type(days, '5');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
     const posts = calls.filter((c) => c.method === 'POST');
     expect(posts).toHaveLength(1);
     expect(posts[0]!.body).toEqual({
       customerId: 'cu1',
-      deliveryWindow: 'today',
+      deliveryWindow: 'one_week',
+      deliverBy: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       orderDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       items: [{ productId: 'p1', quantity: unit.good, unitPrice: '565' }],
     });
@@ -280,8 +283,8 @@ describe('<OrderForm> rules of its own', () => {
       [`POST ${B}/collections`]: () => json(201, { id: 'col9' }),
     });
     renderInBusiness(<OrderForm slug="example-cement" businessId={BID} />, { me: managerP });
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /P-0001/ }));
+    await choose(/Customer/, /C-00001/);
+    await choose(/Add a product/, /P-0001/);
     await userEvent.type(screen.getByLabelText('Quantity (Bag)'), '100');
     await userEvent.type(screen.getByLabelText('Unit price'), '565');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Take an advance now' }));
@@ -310,8 +313,8 @@ describe('<OrderForm> rules of its own', () => {
       [`POST ${B}/collections`]: () => apiError(400, 'COLLECTION_METHOD_UNKNOWN', 'method'),
     });
     renderInBusiness(<OrderForm slug="example-cement" businessId={BID} />, { me: managerP });
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /P-0001/ }));
+    await choose(/Customer/, /C-00001/);
+    await choose(/Add a product/, /P-0001/);
     await userEvent.type(screen.getByLabelText('Quantity (Bag)'), '100');
     await userEvent.type(screen.getByLabelText('Unit price'), '565');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Take an advance now' }));
@@ -325,7 +328,7 @@ describe('<OrderForm> rules of its own', () => {
   it('no advance section without collection.create', async () => {
     mockApi({ ...routes(WHOLE_UNIT) });
     renderInBusiness(<OrderForm slug="example-cement" businessId={BID} />, { me: salesmanP });
-    await screen.findByRole('button', { name: /C-00001/ });
+    await screen.findByRole('combobox', { name: /Customer/ });
     expect(screen.queryByRole('checkbox', { name: 'Take an advance now' })).not.toBeInTheDocument();
   });
 });

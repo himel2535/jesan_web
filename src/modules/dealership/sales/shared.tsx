@@ -1,19 +1,19 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '@/core/api/errors';
 import { localizedName } from '@/core/auth/types';
 import { businessToday } from '@/core/i18n/format';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { SearchSelect } from '@/core/ui/search-select';
 import { StatusPill } from '@/core/ui/detail-page';
-import { inputClass } from '@/core/ui/text-field';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { useCustomers, useUnits } from '../master-data/api';
+import { useInfiniteCustomers, useUnits } from '../master-data/api';
 import type { Customer } from '../master-data/types';
 import type { DocumentStatus, OrderDeliveryStatus, ProductRef } from './types';
 
@@ -144,13 +144,15 @@ export function ProductName({ product, name }: { product: ProductRef; name: stri
  * Same key, same params as the picker itself — one request, not two.
  */
 export function useWarmCustomerPicker(slug: string, businessId: string, active: 'true' | 'all') {
-  useCustomers(slug, businessId, { active });
+  useInfiniteCustomers(slug, businessId, { active });
 }
 
 /**
- * Search customers (name, code or phone, 300 ms debounce) and pick one. `active` decides
- * whether inactive customers can be chosen: new orders may not use them, but deliveries and
- * collections on their older orders may (docs/plans/step-5b.md decision 8).
+ * Pick a customer from a dropdown: opens on click, searches name, code or phone on the server
+ * (300 ms debounce) and loads ten more each time the list is scrolled to its end, so every
+ * customer is reachable. `active` decides whether inactive customers can be chosen: new orders
+ * may not use them, but deliveries and collections on their older orders may
+ * (docs/plans/step-5b.md decision 8).
  */
 export function CustomerPicker({
   slug,
@@ -166,70 +168,40 @@ export function CustomerPicker({
   onPick: (customer: Customer) => void;
 }) {
   const t = useTranslations('dealership.sales.pick');
-  const id = useId();
   const locale = useLocale();
-  const [text, setText] = useState('');
   const [search, setSearch] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(text.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [text]);
-  const query = useCustomers(slug, businessId, { search: search || undefined, active });
-  const items = query.data?.items ?? [];
+  const query = useInfiniteCustomers(slug, businessId, { search: search || undefined, active });
+  const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
 
   return (
-    <div className="space-y-2">
-      <label htmlFor={`${id}-search`} className="block text-sm font-medium text-fg">
-        {label}
-      </label>
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
-        />
-        <input
-          id={`${id}-search`}
-          type="search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t('searchCustomers')}
-          aria-describedby={`${id}-hint`}
-          autoComplete="off"
-          className={cn(inputClass, 'pl-9')}
-        />
-      </div>
-      <p id={`${id}-hint`} className="text-sm text-fg-muted">
-        {t('searchHint')}
-      </p>
-      <ul
-        aria-label={label}
-        aria-busy={query.isFetching}
-        className="max-h-64 space-y-1 overflow-y-auto rounded-card border border-border bg-surface p-1"
-      >
-        {query.isSuccess && items.length === 0 ? (
-          <li className="px-3 py-2 text-sm text-fg-muted">{t('noCustomers')}</li>
-        ) : null}
-        {items.map((c) => (
-          <li key={c.id}>
-            <button
-              type="button"
-              onClick={() => onPick(c)}
-              className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-surface-muted"
-            >
-              <span>
-                <span className="font-mono text-xs text-fg-muted">{c.code}</span>{' '}
-                <span className="font-medium">
-                  {localizedName({ nameEn: c.nameEn, nameBn: c.nameBn ?? c.nameEn }, locale)}
-                </span>
-              </span>
-              {c.isActive ? null : (
-                <span className="text-xs text-danger">{t('inactiveCustomer')}</span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <SearchSelect
+      label={label}
+      hint={t('searchHint')}
+      placeholder={t('chooseCustomer')}
+      searchPlaceholder={t('searchCustomers')}
+      items={items}
+      getKey={(c) => c.id}
+      onSelect={onPick}
+      onSearch={setSearch}
+      isLoading={query.isPending}
+      hasMore={Boolean(query.hasNextPage)}
+      isLoadingMore={query.isFetchingNextPage}
+      onLoadMore={() => void query.fetchNextPage()}
+      emptyText={t('noCustomers')}
+      loadingText={t('loading')}
+      renderItem={(c) => (
+        <span className="flex w-full items-center justify-between gap-3">
+          <span className="min-w-0">
+            <span className="font-mono text-xs text-fg-muted">{c.code}</span>{' '}
+            <span className="font-medium">
+              {localizedName({ nameEn: c.nameEn, nameBn: c.nameBn ?? c.nameEn }, locale)}
+            </span>
+            <span className="ml-2 text-fg-muted">{c.phone}</span>
+          </span>
+          {c.isActive ? null : <span className="text-xs text-danger">{t('inactiveCustomer')}</span>}
+        </span>
+      )}
+    />
   );
 }
 

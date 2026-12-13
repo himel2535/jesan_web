@@ -1,3 +1,4 @@
+import { pickOption } from './pick';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
@@ -86,13 +87,14 @@ test('order form: checkbox, its label, and a product already on the order', asyn
   await expectPointer(page.locator('label:has(> input[type="checkbox"])').first());
 
   // Pick a customer, then a product: the product is then on the order, so its row goes disabled.
-  await page.getByRole('searchbox', { name: 'Customer' }).fill('Sample Store One');
-  await page.getByRole('button', { name: /C-00001/ }).click();
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await page.getByRole('combobox', { name: 'Add a product' }).click();
   await page.getByRole('searchbox', { name: 'Add a product' }).fill('P-0001');
-  const product = page.getByRole('button', { name: /Sample PCC 01/ });
+  const product = page.getByRole('option', { name: /Sample PCC 01/ });
   await expectPointer(product);
   await product.click();
-  await expectNotAllowed(page.getByRole('button', { name: /Sample PCC 01/, disabled: true }));
+  await page.getByRole('combobox', { name: 'Add a product' }).click();
+  await expectNotAllowed(page.getByRole('option', { name: /Sample PCC 01/ }));
 });
 
 test('a disabled select says not-allowed', async ({ page }) => {

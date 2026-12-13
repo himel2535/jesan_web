@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { pickOption } from './pick';
 import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
@@ -30,8 +31,7 @@ test('purchase raises stock; manager asks to void; owner approves; stock goes ba
 }) => {
   const manager = await as(browser, 'manager', '/b/example-cement/purchases');
   await manager.getByRole('link', { name: 'New purchase' }).click();
-  await manager.getByRole('searchbox', { name: 'Add a product' }).fill('PCC 09');
-  await manager.getByRole('button', { name: /P-0009 Sample PCC 09/ }).click();
+  await pickOption(manager, 'Add a product', 'PCC 09', /P-0009 Sample PCC 09/);
   await manager.getByLabel('Quantity (Bag)').fill('100');
   await manager.getByLabel('Unit price').fill('520');
   await expect(manager.getByText('৳52,000').first()).toBeVisible();

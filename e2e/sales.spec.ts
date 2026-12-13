@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { pickOption } from './pick';
 import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
@@ -24,8 +25,7 @@ async function as(browser: Browser, who: keyof typeof ACCOUNTS, next: string): P
 /** Stock has to exist before anything can be delivered: buy some first. */
 async function buyStock(page: Page, product: RegExp, quantity: string) {
   await page.goto('/b/example-cement/purchases/new');
-  await page.getByRole('searchbox', { name: 'Add a product' }).fill(product.source.slice(8));
-  await page.getByRole('button', { name: product }).click();
+  await pickOption(page, 'Add a product', product.source.slice(8), product);
   await page.getByLabel('Quantity (Bag)').fill(quantity);
   await page.getByLabel('Unit price').fill('500');
   await page.getByRole('button', { name: 'Save purchase' }).click();
@@ -34,10 +34,8 @@ async function buyStock(page: Page, product: RegExp, quantity: string) {
 
 async function newOrder(page: Page, product: RegExp, quantity: string, price: string) {
   await page.goto('/b/example-cement/sales/new');
-  await page.getByRole('searchbox', { name: 'Customer' }).fill('Sample Store One');
-  await page.getByRole('button', { name: /C-00001/ }).click();
-  await page.getByRole('searchbox', { name: 'Add a product' }).fill(product.source.slice(8));
-  await page.getByRole('button', { name: product }).click();
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await pickOption(page, 'Add a product', product.source.slice(8), product);
   await page.getByLabel('Quantity (Bag)').fill(quantity);
   await page.getByLabel('Unit price').fill(price);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -67,8 +65,7 @@ test('order → partial delivery → collection → the ledger adds up', async (
 
   // Money collected against the order.
   await manager.goto('/b/example-cement/collections/new');
-  await manager.getByRole('searchbox', { name: 'Customer' }).fill('Sample Store One');
-  await manager.getByRole('button', { name: /C-00001/ }).click();
+  await pickOption(manager, 'Customer', 'Sample Store One', /C-00001/);
   await manager.getByLabel('Amount').fill('20000');
   await manager.getByLabel('Method').selectOption('bkash');
   await manager.getByRole('button', { name: 'Save', exact: true }).click();
@@ -98,8 +95,7 @@ test('a delivery above the stock is refused with the real numbers', async ({ bro
 
 test('collecting more than is due shows the balance as an advance', async ({ browser }) => {
   const manager = await as(browser, 'manager', '/b/example-cement/collections/new');
-  await manager.getByRole('searchbox', { name: 'Customer' }).fill('Advance Shop');
-  await manager.getByRole('button', { name: /C-00002/ }).click();
+  await pickOption(manager, 'Customer', 'Advance Shop', /C-00002/);
   await manager.getByLabel('Amount').fill('5000');
   await manager.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(manager.getByText('The collection was saved.')).toBeVisible();

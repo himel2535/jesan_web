@@ -53,3 +53,12 @@ export async function clickMoreItem(name: string | RegExp) {
     screen.queryByRole('button', { name }) ?? screen.getByRole('link', { name: name as string });
   await userEvent.click(item);
 }
+
+/**
+ * Picks an option in a `SearchSelect` dropdown: opens the combobox with that name, then clicks
+ * the option. The list is already loaded or on its way, so the option is awaited.
+ */
+export async function choose(combobox: RegExp | string, option: RegExp | string) {
+  await userEvent.click(await screen.findByRole('combobox', { name: combobox }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
+}

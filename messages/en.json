@@ -568,7 +568,16 @@
         "saving": "Saving…",
         "cancel": "Cancel",
         "created": "Purchase saved.",
-        "noCostPermission": "Entering a purchase needs permission to see purchase prices."
+        "noCostPermission": "Entering a purchase needs permission to see purchase prices.",
+        "chooseProduct": "Choose a product",
+        "loading": "Loading…",
+        "stepSupplier": "Supplier and date",
+        "stepSupplierHelp": "Choose who you bought from and the date of purchase.",
+        "stepProducts": "Add products",
+        "stepProductsHelp": "Choose a product, then type the quantity and the price you paid.",
+        "noLinesYet": "No product added yet. Choose one above.",
+        "stepExtra": "Reference and note",
+        "stepExtraHelp": "Optional. The supplier’s bill number or any note."
       },
       "detail": {
         "title": "Purchase {code}",
@@ -720,7 +729,9 @@
         "searchCustomers": "Name, code or phone",
         "searchHint": "Type at least part of the name, code or phone number.",
         "noCustomers": "No customer matches.",
-        "inactiveCustomer": "Inactive"
+        "inactiveCustomer": "Inactive",
+        "chooseCustomer": "Choose a customer",
+        "loading": "Loading…"
       },
       "filters": {
         "from": "From",
@@ -837,7 +848,24 @@
           "advanceHint": "Optional. It is recorded as a collection against this order, not allocated to it.",
           "created": "The order was saved.",
           "createdNoAdvance": "The order was saved, but the advance was not recorded: {reason} Take the collection again from here.",
-          "takeCollection": "Take a collection"
+          "takeCollection": "Take a collection",
+          "stepCustomer": "Choose the customer",
+          "stepCustomerHelp": "Start here. Search by name, code or phone, or scroll the list.",
+          "addCustomer": "Add a new customer",
+          "stepProducts": "Add products",
+          "stepProductsHelp": "Choose a product, then type the quantity and the price for this order.",
+          "noLinesYet": "No product added yet. Choose one above.",
+          "stepWhen": "Date and delivery",
+          "stepWhenHelp": "When the order is taken and how soon it must be delivered.",
+          "days": "Deliver within (days)",
+          "daysHint": "Type the number of days, for example 5.",
+          "promisedOn": "Promised by {date}",
+          "daysQuick": "Quick choice of days",
+          "daysToday": "Today",
+          "daysChip": "{count} days",
+          "daysInvalid": "Enter whole days from 0 to 365.",
+          "stepExtra": "Note and advance",
+          "stepExtraHelp": "Optional. Add a note, or take an advance now."
         },
         "detail": {
           "title": "Order {code}",

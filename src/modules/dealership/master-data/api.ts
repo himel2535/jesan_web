@@ -1,6 +1,12 @@
 'use client';
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { dealershipKeys } from '../keys';
@@ -93,6 +99,53 @@ export function useProducts(slug: string, businessId: string, params: ListParams
     queryFn: ({ signal }) =>
       apiFetch<Page<Product>>(`${base(slug)}/products`, { query: clean, signal }),
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Pick-lists that load the next page (10 rows, as the API sends) when scrolled to the end. The
+ * key sits under the same entity as the plain list, so a save that refreshes `products` or
+ * `customers` refreshes these too, and nothing else.
+ */
+function nextPage<T>(last: Page<T>) {
+  return last.page * last.pageSize < last.total ? last.page + 1 : undefined;
+}
+
+export function useInfiniteProducts(
+  slug: string,
+  businessId: string,
+  params: Omit<ListParams, 'page'>,
+) {
+  const clean = cleanParams(params);
+  delete clean.page;
+  return useInfiniteQuery({
+    queryKey: dealershipKeys.list(businessId, 'products', { ...clean, scroll: true }),
+    queryFn: ({ pageParam, signal }) =>
+      apiFetch<Page<Product>>(`${base(slug)}/products`, {
+        query: { ...clean, page: pageParam },
+        signal,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
+  });
+}
+
+export function useInfiniteCustomers(
+  slug: string,
+  businessId: string,
+  params: Omit<ListParams, 'page'>,
+) {
+  const clean = cleanParams(params);
+  delete clean.page;
+  return useInfiniteQuery({
+    queryKey: dealershipKeys.list(businessId, 'customers', { ...clean, scroll: true }),
+    queryFn: ({ pageParam, signal }) =>
+      apiFetch<Page<Customer>>(`${base(slug)}/customers`, {
+        query: { ...clean, page: pageParam },
+        signal,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
   });
 }
 

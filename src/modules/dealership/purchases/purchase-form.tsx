@@ -12,7 +12,7 @@ import { useFormat } from '@/core/i18n/use-format';
 import { MONEY_PATTERN, cleanMoneyInput, multiplyMoney, sumMoney } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormStep } from '@/core/ui/form-layout';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useSuppliers, useUnits } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
@@ -154,176 +154,194 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   return (
     <FormCard onSubmit={onSubmit}>
       <FormError message={formError} />
-      <FormPanel>
-        <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field
+      <FormStep
+        step={1}
+        tint="sky"
+        headingId={fid('supplier-heading')}
+        title={t('form.stepSupplier')}
+        help={t('form.stepSupplierHelp')}
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            id={fid('date')}
+            label={`${t('date')} *`}
+            hint={t('form.dateHint')}
+            error={errors.purchaseDate}
+          >
+            <input
               id={fid('date')}
-              label={t('date')}
-              hint={t('form.dateHint')}
-              error={errors.purchaseDate}
-            >
-              <input
-                id={fid('date')}
-                type="date"
-                required
-                max={today}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                aria-invalid={Boolean(errors.purchaseDate) || undefined}
-                aria-describedby={describedBy(fid('date'), {
-                  hint: true,
-                  error: Boolean(errors.purchaseDate),
-                })}
-                className={inputClass}
-              />
-            </Field>
-            <Field id={fid('supplier')} label={t('supplier')} error={errors.supplierId}>
-              <select
-                id={fid('supplier')}
-                value={chosenSupplier}
-                onChange={(e) => setSupplierId(e.target.value)}
-                aria-invalid={Boolean(errors.supplierId) || undefined}
-                aria-describedby={errors.supplierId ? `${fid('supplier')}-error` : undefined}
-                className={inputClass}
-              >
-                {(suppliers.data?.items ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.isPrincipal ? t('form.supplierPrincipal', { name: nameOf(s) }) : nameOf(s)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-        </FormSection>
-
-        <FormSection title={t('detail.items')} headingId={fid('lines')}>
-          {errors.lines ? (
-            <p className="text-sm font-medium text-danger" role="alert">
-              {errors.lines}
-            </p>
-          ) : null}
-          {lines.length > 0 ? (
-            <ul className="space-y-3">
-              {lines.map((line, i) => {
-                const name = nameOf(line.product);
-                const qtyError = errors[`items.${i}.quantity`];
-                const priceError = errors[`items.${i}.unitPrice`];
-                const productError = errors[`items.${i}.productId`];
-                return (
-                  <li
-                    key={line.product.id}
-                    className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm text-fg-muted">{t('form.product')}</p>
-                      <p className="font-medium">
-                        <span className="font-mono text-xs text-fg-muted">{line.product.code}</span>{' '}
-                        {name}
-                      </p>
-                      {productError ? (
-                        <p className="text-sm font-medium text-danger">{productError}</p>
-                      ) : null}
-                    </div>
-                    <Field
-                      id={fid(`q${i}`)}
-                      label={`${t('form.quantity')} (${unitName(line.product.unitKey)})`}
-                      error={qtyError}
-                    >
-                      <input
-                        id={fid(`q${i}`)}
-                        inputMode={decimalsOf(line.product.unitKey) > 0 ? 'decimal' : 'numeric'}
-                        autoComplete="off"
-                        value={line.quantity}
-                        onChange={(e) => setLine(i, { quantity: e.target.value })}
-                        aria-invalid={Boolean(qtyError) || undefined}
-                        aria-describedby={qtyError ? `${fid(`q${i}`)}-error` : undefined}
-                        className={inputClass}
-                      />
-                    </Field>
-                    <Field id={fid(`p${i}`)} label={t('form.unitPrice')} error={priceError}>
-                      <input
-                        id={fid(`p${i}`)}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        value={line.unitPrice}
-                        onChange={(e) => setLine(i, { unitPrice: e.target.value })}
-                        aria-invalid={Boolean(priceError) || undefined}
-                        aria-describedby={priceError ? `${fid(`p${i}`)}-error` : undefined}
-                        className={inputClass}
-                      />
-                    </Field>
-                    <div className="sm:text-right">
-                      <p className="text-sm text-fg-muted">{t('form.lineTotal')}</p>
-                      <p className="min-h-10 py-2 font-semibold tabular-nums" aria-live="polite">
-                        {lineTotals[i] !== null ? format.money(lineTotals[i]!) : '—'}
-                      </p>
-                    </div>
-                    <div className="sm:pt-6">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setLines((all) => all.filter((_, j) => j !== i))}
-                        aria-label={t('form.remove', { name })}
-                        disabled={pending}
-                      >
-                        <Trash2 aria-hidden className="size-4" />
-                      </Button>
-                    </div>
-                  </li>
-                );
+              type="date"
+              required
+              max={today}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-invalid={Boolean(errors.purchaseDate) || undefined}
+              aria-describedby={describedBy(fid('date'), {
+                hint: true,
+                error: Boolean(errors.purchaseDate),
               })}
-            </ul>
-          ) : null}
-
-          {lines.length < PURCHASE_LIMITS.lines ? (
-            <div>
-              <ProductPicker
-                slug={slug}
-                businessId={businessId}
-                label={t('form.addProduct')}
-                excludeIds={lines.map((l) => l.product.id)}
-                onPick={(product) => {
-                  setLines((all) => [...all, { product, quantity: '', unitPrice: '' }]);
-                  setErrors((e) => ({ ...e, lines: undefined }));
-                }}
-              />
-            </div>
-          ) : null}
-
-          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
-            <dt className="text-sm text-fg-muted">{t('form.totalQuantity')}</dt>
-            <dd className="font-semibold tabular-nums">
-              {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
-            </dd>
-            <dt className="text-sm text-fg-muted">{t('form.grandTotal')}</dt>
-            <dd className="text-lg font-bold tabular-nums">
-              {grandTotal !== null ? format.money(grandTotal) : '—'}
-            </dd>
-          </dl>
-        </FormSection>
-
-        <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextInput
-              id={fid('reference')}
-              label={t('supplierReference')}
-              hint={t('supplierReferenceHint')}
-              value={reference}
-              onChange={setReference}
-              error={errors.supplierReference}
-              maxLength={PURCHASE_LIMITS.supplierReference}
+              className={inputClass}
             />
-            <TextInput
-              id={fid('note')}
-              label={t('note')}
-              value={note}
-              onChange={setNote}
-              error={errors.note}
-              maxLength={PURCHASE_LIMITS.note}
+          </Field>
+          <Field id={fid('supplier')} label={`${t('supplier')} *`} error={errors.supplierId}>
+            <select
+              id={fid('supplier')}
+              value={chosenSupplier}
+              onChange={(e) => setSupplierId(e.target.value)}
+              aria-invalid={Boolean(errors.supplierId) || undefined}
+              aria-describedby={errors.supplierId ? `${fid('supplier')}-error` : undefined}
+              className={inputClass}
+            >
+              {(suppliers.data?.items ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.isPrincipal ? t('form.supplierPrincipal', { name: nameOf(s) }) : nameOf(s)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </FormStep>
+
+      <FormStep
+        step={2}
+        tint="mint"
+        headingId={fid('lines')}
+        title={t('form.stepProducts')}
+        help={t('form.stepProductsHelp')}
+      >
+        {lines.length < PURCHASE_LIMITS.lines ? (
+          <div>
+            <ProductPicker
+              slug={slug}
+              businessId={businessId}
+              label={t('form.addProduct')}
+              excludeIds={lines.map((l) => l.product.id)}
+              onPick={(product) => {
+                setLines((all) => [...all, { product, quantity: '', unitPrice: '' }]);
+                setErrors((e) => ({ ...e, lines: undefined }));
+              }}
             />
           </div>
-        </FormSection>
-      </FormPanel>
+        ) : null}
+        {errors.lines ? (
+          <p className="text-sm font-medium text-danger" role="alert">
+            {errors.lines}
+          </p>
+        ) : null}
+        {lines.length > 0 ? (
+          <ul className="space-y-3">
+            {lines.map((line, i) => {
+              const name = nameOf(line.product);
+              const qtyError = errors[`items.${i}.quantity`];
+              const priceError = errors[`items.${i}.unitPrice`];
+              const productError = errors[`items.${i}.productId`];
+              return (
+                <li
+                  key={line.product.id}
+                  className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-fg-muted">{t('form.product')}</p>
+                    <p className="font-medium">
+                      <span className="font-mono text-xs text-fg-muted">{line.product.code}</span>{' '}
+                      {name}
+                    </p>
+                    {productError ? (
+                      <p className="text-sm font-medium text-danger">{productError}</p>
+                    ) : null}
+                  </div>
+                  <Field
+                    id={fid(`q${i}`)}
+                    label={`${t('form.quantity')} (${unitName(line.product.unitKey)})`}
+                    error={qtyError}
+                  >
+                    <input
+                      id={fid(`q${i}`)}
+                      inputMode={decimalsOf(line.product.unitKey) > 0 ? 'decimal' : 'numeric'}
+                      autoComplete="off"
+                      value={line.quantity}
+                      onChange={(e) => setLine(i, { quantity: e.target.value })}
+                      aria-invalid={Boolean(qtyError) || undefined}
+                      aria-describedby={qtyError ? `${fid(`q${i}`)}-error` : undefined}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field id={fid(`p${i}`)} label={t('form.unitPrice')} error={priceError}>
+                    <input
+                      id={fid(`p${i}`)}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={line.unitPrice}
+                      onChange={(e) => setLine(i, { unitPrice: e.target.value })}
+                      aria-invalid={Boolean(priceError) || undefined}
+                      aria-describedby={priceError ? `${fid(`p${i}`)}-error` : undefined}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <div className="sm:text-right">
+                    <p className="text-sm text-fg-muted">{t('form.lineTotal')}</p>
+                    <p className="min-h-10 py-2 font-semibold tabular-nums" aria-live="polite">
+                      {lineTotals[i] !== null ? format.money(lineTotals[i]!) : '—'}
+                    </p>
+                  </div>
+                  <div className="sm:pt-6">
+                    <Button
+                      variant="ghost"
+                      onClick={() => setLines((all) => all.filter((_, j) => j !== i))}
+                      aria-label={t('form.remove', { name })}
+                      disabled={pending}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-fg-muted">
+            {t('form.noLinesYet')}
+          </p>
+        )}
+
+        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-4 sm:grid-cols-[1fr_auto] sm:items-baseline">
+          <dt className="text-sm text-fg-muted">{t('form.totalQuantity')}</dt>
+          <dd className="text-lg font-semibold tabular-nums sm:text-right">
+            {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
+          </dd>
+          <dt className="text-sm text-fg-muted">{t('form.grandTotal')}</dt>
+          <dd className="text-2xl font-bold tabular-nums sm:text-right">
+            {grandTotal !== null ? format.money(grandTotal) : '—'}
+          </dd>
+        </dl>
+      </FormStep>
+
+      <FormStep
+        step={3}
+        headingId={fid('extra')}
+        title={t('form.stepExtra')}
+        help={t('form.stepExtraHelp')}
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <TextInput
+            id={fid('reference')}
+            label={t('supplierReference')}
+            hint={t('supplierReferenceHint')}
+            value={reference}
+            onChange={setReference}
+            error={errors.supplierReference}
+            maxLength={PURCHASE_LIMITS.supplierReference}
+          />
+          <TextInput
+            id={fid('note')}
+            label={t('note')}
+            value={note}
+            onChange={setNote}
+            error={errors.note}
+            maxLength={PURCHASE_LIMITS.note}
+          />
+        </div>
+      </FormStep>
 
       <FormActions>
         <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>

@@ -22,6 +22,10 @@
   --danger: #b91c1c;
   --danger-fg: #ffffff;
   --focus: #2563eb;
+  --tint-sky: #e9f1fb;
+  --tint-mint: #e7f5ec;
+  --tint-peach: #fcf0e3;
+  --tint-lilac: #f0ebfa;
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
   --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.08);
 }
@@ -42,6 +46,10 @@
   --danger: #f87171;
   --danger-fg: #18181b;
   --focus: #60a5fa;
+  --tint-sky: #1d2a3d;
+  --tint-mint: #18302a;
+  --tint-peach: #3a2b1d;
+  --tint-lilac: #2a2441;
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
   --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.45);
 }
@@ -63,6 +71,10 @@
     --danger: #f87171;
     --danger-fg: #18181b;
     --focus: #60a5fa;
+    --tint-sky: #1d2a3d;
+    --tint-mint: #18302a;
+    --tint-peach: #3a2b1d;
+    --tint-lilac: #2a2441;
     --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
     --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.45);
   }
