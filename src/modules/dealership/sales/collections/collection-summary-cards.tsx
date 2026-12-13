@@ -1,6 +1,6 @@
 'use client';
 
-import { Wallet } from 'lucide-react';
+import { Truck, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/core/api/errors';
 import { useCollectionsSummaryAmounts } from '../api';
@@ -8,6 +8,11 @@ import { Money } from '../../master-data/shared/display';
 import { LoadError } from '../../master-data/shared/states';
 import { SummaryTile, SummaryTileGrid } from '../../dashboard/summary-tile';
 import type { SalesSummaryRanges } from '../shared';
+
+/** The vehicle fare of a window, or null when the API sent none. */
+function freight(report: { totalFreightAmount?: string }) {
+  return report.totalFreightAmount ?? null;
+}
 
 function isForbidden(error: unknown) {
   return error instanceof ApiError && error.status === 403;
@@ -90,6 +95,34 @@ export function CollectionsSummaryCards({
         label={t('thisFiscalYear')}
         value={<Money value={thisFiscalYear.data.totalAmount} />}
       />
+      {freight(total.data) !== null ? (
+        <>
+          <SummaryTile
+            hue="blue"
+            icon={<Truck aria-hidden className="size-3.5" />}
+            label={t('freightTotal')}
+            value={<Money value={freight(total.data) ?? '0'} />}
+          />
+          <SummaryTile
+            hue="green"
+            icon={<Truck aria-hidden className="size-3.5" />}
+            label={t('freightToday')}
+            value={<Money value={freight(today.data) ?? '0'} />}
+          />
+          <SummaryTile
+            hue="purple"
+            icon={<Truck aria-hidden className="size-3.5" />}
+            label={t('freightThisMonth')}
+            value={<Money value={freight(thisMonth.data) ?? '0'} />}
+          />
+          <SummaryTile
+            hue="orange"
+            icon={<Truck aria-hidden className="size-3.5" />}
+            label={t('freightThisFiscalYear')}
+            value={<Money value={freight(thisFiscalYear.data) ?? '0'} />}
+          />
+        </>
+      ) : null}
     </SummaryTileGrid>
   );
 }

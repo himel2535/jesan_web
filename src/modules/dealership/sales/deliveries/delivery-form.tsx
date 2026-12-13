@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { newIdempotencyKey } from '@/core/approvals/api';
 import { useErrorMessage } from '@/core/api/field-errors';
+import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
+import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
@@ -15,9 +17,9 @@ import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
 import { FormError, LoadError } from '../../master-data/shared/states';
-import { useCreateDelivery, useOrder } from '../api';
+import { useCollectionMethods, useCreateDelivery, useOrder } from '../api';
 import { FormSkeleton } from '../skeletons';
-import { ProductName, useSalesErrorMessage, useUnitInfo } from '../shared';
+import { ProductName, useMethodLabel, useSalesErrorMessage, useUnitInfo } from '../shared';
 import { SALES_LIMITS, type DeliveryInput } from '../types';
 import { PackageX } from 'lucide-react';
 
@@ -44,6 +46,10 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const units = useUnitInfo(slug, businessId);
   const order = useOrder(slug, businessId, orderId);
   const create = useCreateDelivery(slug, businessId);
+  // The fare taken at the door is a collection: only for those who may take one.
+  const canTakeFare = useCan('collection.create');
+  const methods = useCollectionMethods(slug, businessId, canTakeFare);
+  const methodLabel = useMethodLabel();
   const [idempotencyKey] = useState(newIdempotencyKey);
   const inFlight = useRef(false);
   const today = useMemo(() => businessToday(), []);
@@ -51,6 +57,8 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const [date, setDate] = useState(today);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [transport, setTransport] = useState('');
+  const [freight, setFreight] = useState('');
+  const [freightMethod, setFreightMethod] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,6 +66,9 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   if (!orderId) {
     return <EmptyState icon={PackageX} title={t('newTitle')} description={tf('orderRequired')} />;
   }
+  const chosenMethod =
+    freightMethod || (methods.data?.includes('cash') ? 'cash' : methods.data?.[0]) || '';
+
   if (order.isPending || units.isPending) return <FormSkeleton />;
   if (order.isError) return <LoadError error={order.error} onRetry={() => void order.refetch()} />;
 
@@ -85,6 +96,9 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
       // What is left is a plain decimal string on both sides: compare without floats.
       else if (moreThan(value, item.remainingQuantity)) found[key] = tf('tooLarge');
     }
+    const cleanFreight = canTakeFare ? cleanMoneyInput(freight) : '';
+    if (cleanFreight && (!MONEY_PATTERN.test(cleanFreight) || !/[1-9]/.test(cleanFreight)))
+      found.freightAmount = tf('freightAmountInvalid');
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length) return;
@@ -96,6 +110,10 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
     };
     if (transport.trim()) input.transportReference = transport.trim();
     if (note.trim()) input.note = note.trim();
+    if (cleanFreight) {
+      input.freightAmount = cleanFreight;
+      if (chosenMethod) input.freightMethod = chosenMethod;
+    }
 
     inFlight.current = true;
     try {
@@ -108,6 +126,8 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
         'deliveryDate',
         'transportReference',
         'note',
+        'freightAmount',
+        'freightMethod',
         'items',
         ...indexed.map((x) => x.key),
         ...indexed.map((x) => `items.${x.id}.quantity`),
@@ -258,6 +278,55 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
             />
           </div>
         </FormSection>
+
+        {canTakeFare ? (
+          <FormSection>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field
+                id={fid('freight')}
+                label={tf('freightAmount')}
+                hint={tf('freightAmountHint')}
+                error={errors.freightAmount}
+              >
+                <input
+                  id={fid('freight')}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={freight}
+                  onChange={(e) => setFreight(e.target.value)}
+                  aria-invalid={Boolean(errors.freightAmount) || undefined}
+                  aria-describedby={describedBy(fid('freight'), {
+                    hint: true,
+                    error: Boolean(errors.freightAmount),
+                  })}
+                  className={inputClass}
+                />
+              </Field>
+              <Field
+                id={fid('freightMethod')}
+                label={tf('freightMethod')}
+                error={errors.freightMethod}
+              >
+                <select
+                  id={fid('freightMethod')}
+                  value={chosenMethod}
+                  onChange={(e) => setFreightMethod(e.target.value)}
+                  aria-invalid={Boolean(errors.freightMethod) || undefined}
+                  aria-describedby={
+                    errors.freightMethod ? `${fid('freightMethod')}-error` : undefined
+                  }
+                  className={inputClass}
+                >
+                  {(methods.data ?? []).map((m) => (
+                    <option key={m} value={m}>
+                      {methodLabel(m)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </FormSection>
+        ) : null}
       </FormPanel>
 
       <FormActions>

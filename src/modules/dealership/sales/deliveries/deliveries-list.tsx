@@ -63,6 +63,8 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
 
   const items = query.data?.items ?? [];
   const showAmount = items.some((d) => 'totalAmount' in d);
+  // Only with `collection.view`: without it the API leaves the field out, so no column either.
+  const showFreight = items.some((d) => d.freightCollected !== undefined);
   const filtered = Boolean(
     filters.status || filters.customerId || filters.orderId || filters.from || filters.to,
   );
@@ -171,6 +173,11 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                           {tc('totalAmount')}
                         </th>
                       ) : null}
+                      {showFreight ? (
+                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                          {t('freightCollected')}
+                        </th>
+                      ) : null}
                       <th scope="col" className="px-4 py-3 font-medium">
                         {ts('status.label')}
                       </th>
@@ -215,6 +222,13 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                           {showAmount ? (
                             <td className="px-4 py-3 text-right">
                               {d.totalAmount !== undefined ? <Money value={d.totalAmount} /> : null}
+                            </td>
+                          ) : null}
+                          {showFreight ? (
+                            <td className="px-4 py-3 text-right">
+                              {d.freightCollected !== undefined ? (
+                                <Money value={d.freightCollected} />
+                              ) : null}
                             </td>
                           ) : null}
                           <td className="px-4 py-3">
@@ -263,6 +277,12 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                         <span>
                           <span className="text-fg-muted">{tc('totalAmount')}: </span>
                           <Money value={d.totalAmount} />
+                        </span>
+                      ) : null}
+                      {d.freightCollected !== undefined ? (
+                        <span>
+                          <span className="text-fg-muted">{t('freightCollected')}: </span>
+                          <Money value={d.freightCollected} />
                         </span>
                       ) : null}
                     </p>

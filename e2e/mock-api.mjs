@@ -867,6 +867,13 @@ function deliveryView(d, perms, full) {
     createdBy: d.createdBy,
     createdAt: d.createdAt,
   };
+  // The fare taken at the door: only for someone who may see collections.
+  if (perms.includes('collection.view'))
+    out.freightCollected = fixed(
+      collections
+        .filter((c) => c.deliveryId === d.id && c.status === 'active')
+        .reduce((a, c) => a + Number(c.freightAmount ?? 0), 0),
+    );
   // The flag is money-sensitive: only for someone who may see the due.
   if (perms.includes('customer.due.view')) out.creditLimitExceeded = d.creditLimitExceeded;
   if (!full) return out;
@@ -900,6 +907,10 @@ function collectionView(c) {
     collectionDate: c.collectionDate,
     method: c.method,
     amount: c.amount,
+    freightAmount: c.freightAmount ?? '0.00',
+    delivery: c.deliveryId
+      ? { id: c.deliveryId, code: deliveries.find((d) => d.id === c.deliveryId)?.code }
+      : null,
     reference: c.reference,
     note: c.note,
     status: c.status,
@@ -1984,6 +1995,15 @@ http
           };
         });
         const amount = sumMoneyStr(lines.map((i) => lineTotal(i.quantity, i.unitPrice)));
+        const fare = body.freightAmount ? String(body.freightAmount) : null;
+        if (fare) {
+          if (!perms.includes('collection.create'))
+            return err(res, 403, 'Not allowed', 'FREIGHT_AMOUNT_FORBIDDEN', 'freightAmount');
+          if (!/^\d{1,12}(\.\d{1,2})?$/.test(fare) || Number(fare) <= 0)
+            return err(res, 400, 'Amount is too small', 'AMOUNT_TOO_SMALL', 'freightAmount');
+          if (!COLLECTION_METHODS.includes(body.freightMethod ?? 'cash'))
+            return err(res, 400, 'Unknown method', 'COLLECTION_METHOD_UNKNOWN', 'freightMethod');
+        }
         const balanceAfter = fixed(addMoney(customer.currentBalance, amount));
         const overLimit =
           customer.creditLimit !== null && Number(balanceAfter) > Number(customer.creditLimit);
@@ -2043,6 +2063,39 @@ http
           null,
           me.user,
         );
+        if (fare) {
+          const cn = collections.length + 1;
+          const col = {
+            id: `col${cn}`,
+            code: `COL-${String(cn).padStart(4, '0')}`,
+            customerId: customer.id,
+            orderId: o.id,
+            deliveryId: d.id,
+            collectionDate: date,
+            method: body.freightMethod ?? 'cash',
+            amount: money(fare),
+            freightAmount: money(fare),
+            reference: null,
+            note: null,
+            status: 'active',
+            version: 1,
+            createdBy: { id: me.user.id, name: me.user.name },
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            voidedAt: null,
+            voidReason: null,
+            voidedBy: null,
+          };
+          collections.unshift(col);
+          ledgerAdd(
+            customer,
+            'collection',
+            fixed(-Number(col.amount)),
+            { type: 'collection', id: col.id, code: col.code },
+            null,
+            me.user,
+          );
+        }
         if (key) salesIdempotency.set(`${email}:${key}`, d);
         return send(res, 201, deliveryView(d, perms, true));
       }
@@ -2659,6 +2712,9 @@ http
           (c) => c.status === 'active' && c.collectionDate >= from && c.collectionDate <= to,
         );
         const totalAmount = fixed(active.reduce((a, c) => a + Number(c.amount), 0));
+        const totalFreightAmount = fixed(
+          active.reduce((a, c) => a + Number(c.freightAmount ?? 0), 0),
+        );
         const totalCount = active.length;
         const comparison = compare(from, to, collectionTotals)({ totalAmount, totalCount });
         if (groupBy === 'transaction') {
@@ -2681,6 +2737,7 @@ http
               to,
               groupBy,
               totalAmount,
+              totalFreightAmount,
               totalCount,
               comparison,
               ...pg,
@@ -2714,6 +2771,7 @@ http
             groupBy,
             items: pg.items,
             totalAmount,
+            totalFreightAmount,
             totalCount,
             comparison,
             page: pg.page,

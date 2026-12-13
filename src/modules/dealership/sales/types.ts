@@ -135,6 +135,8 @@ export interface DeliverySummary {
   totalAmount?: string;
   /** Only with `customer.due.view`; true means the credit limit was passed (warn mode). */
   creditLimitExceeded?: boolean;
+  /** Vehicle fare taken at this delivery. Only with `collection.view`. */
+  freightCollected?: string;
   status: DocumentStatus;
   createdBy: NamedRef;
   createdAt: string;
@@ -164,6 +166,9 @@ export interface DeliveryInput {
   deliveryDate?: string;
   transportReference?: string;
   note?: string;
+  /** Vehicle fare taken now: saved as a collection (needs `collection.create`). */
+  freightAmount?: string;
+  freightMethod?: string;
   items: { orderItemId: string; quantity: string }[];
 }
 
@@ -186,6 +191,10 @@ export interface Collection {
   /** A key of the business's own list (`GET collection-methods`), never a fixed name in code. */
   method: string;
   amount: string;
+  /** Vehicle fare in this collection: "0.00", or all of `amount` when taken at a delivery. */
+  freightAmount: string;
+  /** The delivery the fare was taken at; null for an ordinary collection. */
+  delivery: { id: string; code: string } | null;
   reference: string | null;
   note: string | null;
   status: DocumentStatus;

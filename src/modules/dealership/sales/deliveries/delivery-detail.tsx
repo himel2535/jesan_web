@@ -6,6 +6,7 @@ import {
   CircleDollarSign,
   ClipboardList,
   Hash,
+  HandCoins,
   StickyNote,
   Truck,
   User,
@@ -109,6 +110,15 @@ function DeliveryView({
       ),
     },
     { icon: <Truck />, label: t('transportReference'), value: d.transportReference ?? '—' },
+    ...(d.freightCollected !== undefined
+      ? [
+          {
+            icon: <HandCoins />,
+            label: t('freightCollected'),
+            value: <Money value={d.freightCollected} />,
+          },
+        ]
+      : []),
     { icon: <StickyNote />, label: tc('note'), value: d.note ?? '—' },
   ];
 

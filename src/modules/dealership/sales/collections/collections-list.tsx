@@ -224,6 +224,9 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                       <th scope="col" className="px-4 py-3 text-right font-medium">
                         {tc('amount')}
                       </th>
+                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                        {t('freightAmount')}
+                      </th>
                       {canSeeDue ? (
                         <th scope="col" className="px-4 py-3 text-right font-medium">
                           {tcust('currentBalance')}
@@ -264,6 +267,9 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                           <td className="px-4 py-3">{methodLabel(c.method)}</td>
                           <td className="px-4 py-3 text-right">
                             <Money value={c.amount} className="font-semibold" />
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Money value={c.freightAmount} />
                           </td>
                           {canSeeDue ? (
                             <td className="px-4 py-3 text-right">
@@ -315,6 +321,10 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                     <p className="mt-2 text-sm">
                       <span className="text-fg-muted">{tc('amount')}: </span>
                       <Money value={c.amount} className="font-semibold" />
+                    </p>
+                    <p className="mt-1 text-sm">
+                      <span className="text-fg-muted">{t('freightAmount')}: </span>
+                      <Money value={c.freightAmount} />
                     </p>
                     {canSeeDue ? (
                       <p className="mt-1 text-sm">
