@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 
 /**
  * The dashboard asks the API for its figures from the browser (the page itself is sent without
- * waiting for them, so the cards appear first and the numbers fill in). Every request costs a
- * round trip and a slot of the API's connection pool, so this fixes how many there are: a new
- * query on this page must be a conscious decision (raise the limit with a reason), not an
- * accident. Nothing may be asked twice.
+ * waiting for them, so the cards appear first and the numbers fill in), and it does so in ONE
+ * request (`dashboard/overview`) instead of a dozen. Every request costs a round trip and a slot of
+ * the API's connection pool, so this fixes how many there are: today the overview, the unit names
+ * and the approvals badge. A new query on this page must be a conscious decision (raise the limit
+ * with a reason), not an accident. Nothing may be asked twice, and no figure on its own.
  */
-const MOST_REQUESTS = 15;
+const MOST_REQUESTS = 4;
 
 test('the dashboard asks for each figure once, and for no more than it needs', async ({
   browser,
@@ -33,5 +34,8 @@ test('the dashboard asks for each figure once, and for no more than it needs', a
   await page.waitForLoadState('networkidle');
 
   expect(new Set(calls).size).toBe(calls.length);
+  expect(
+    calls.filter((call) => /dashboard\/(kpis|finance-summary|monthly-series|cashbook)/.test(call)),
+  ).toEqual([]);
   expect(calls.length).toBeLessThanOrEqual(MOST_REQUESTS);
 });

@@ -903,3 +903,11 @@
 - **LCP:** commission ও sales panel-এর ফ্রেম (শিরোনাম, legend, footer) এখন সরাসরি import; শুধু recharts-এর অংশ (`commission-lines.tsx`, `sales-bars.tsx`) `dynamic(ssr:false)`, ভেতরে একই মাপের placeholder। আগে পুরো panel recharts chunk-এর জন্য আটকে ছিল, আর footer-ই LCP element ছিল। mock-এ LCP ~৫০০ms (আগে ২–৩s+)।
 - **CLS:** সারি/ব্লক এখন অনুমতি দেখে (ডেটা এলে নয়) জায়গা নেয়, মান আসা পর্যন্ত `—`: Key Information-এর খরচ (`product.cost.view` ও `profit.view`) ও credit (`customer.due.view`), Financial Summary-র নিট মুনাফা ও ক্যাশ-ফ্লো (`profit.view`), আগের মাসের তুলনার লাইন (অদৃশ্য কিন্তু উচ্চতা ধরা)। KPI placeholder-এর উচ্চতা আসল সংখ্যার সমান (`1.5625rem`)। ৪ viewport × ২ ভাষায় ধীর mock-এ CLS ≤ ০.০০১ (আগে ০.০২ পর্যন্ত; মালিকের ০.৫০ আমি পুনরুৎপাদন করতে পারিনি, deploy-এর পর মালিক মাপবেন)।
 - `e2e/dashboard-requests.spec.ts`: dashboard-এর request সংখ্যার সীমা (এখন ১৫) ও "একই request দুবার নয়", নতুন query নীরবে যোগ হওয়া ঠেকাতে।
+
+## ২০২৬-১২-১৩ (৩): Dashboard এক `overview` অনুরোধে, খুচরা query অপেক্ষায়
+
+- **কারণ:** ১৫টা আলাদা অনুরোধ (API-র pool ১০, প্রতিটা ~৪০০ms)। API-তে `GET dashboard/overview` যোগ হয়েছে (docs/API.md)।
+- **ব্যবহার:** `useDashboardOverview` (`overview.ts`) এক অনুরোধে সব আনে এবং `fileParts` প্রতিটা অংশ **ওই অংশের নিজের query-key-তে** (`dashboardKpisQuery(...).queryKey` ইত্যাদি, একই factory) বসিয়ে দেয়। তাই কার্ডের নিজস্ব hook ডেটা তৈরি পায়, আর কোনো কার্ড/টেস্ট বদলাতে হয়নি। window ব্রাউজার নিজে পাঠায় (key-র সঙ্গে হুবহু), সার্ভারে নতুন করে বানানো হয় না।
+- **gate (`overview-gate.tsx`):** overview চলাকালীন (`isFetching`) dashboard-এর hook-গুলো `enabled: false`; শেষ হলে (সফল বা ব্যর্থ) ছাড়া পায়। ব্যর্থ হলে (`retry: false`, কোনো ত্রুটি দেখানো হয় না) কার্ডগুলো আগের মতো একটা একটা করে চায়, তাই পুরনো API-তেও পাতা চলে (deploy ক্রম নিরাপদ)। gate-এর বাইরে (অন্য পাতা) hook আগের মতো সঙ্গে সঙ্গে চলে।
+- **থেকে যা বাকি:** `product-units` (এককের নাম) ও সাইডবারের অপেক্ষমাণ-সংখ্যা আলাদা অনুরোধ; অনুমতি না থাকা অংশ (যেমন ক্যাশ-বই) পুরনো নিয়মে নিজে চেয়ে 403 পায়।
+- `e2e/dashboard-requests.spec.ts`-এর সীমা ১৫ → ৪, আর "কোনো অংশ আলাদা চায় না" যাচাই।

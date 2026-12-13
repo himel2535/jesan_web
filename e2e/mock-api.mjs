@@ -1447,6 +1447,71 @@ http
       const dashDeliveryAmount = (d) =>
         dashMoney(d.items.map((i) => lineTotal(i.quantity, i.unitPrice)));
       const dashDeliveryQty = (d) => d.items.reduce((a, i) => a + Number(i.quantity), 0);
+      // GET dashboard/overview: every part is what the endpoint of the same name answers, so the
+      // mock asks itself (same cookie) instead of keeping a second copy of the figures.
+      if (rest === 'dashboard/overview' && req.method === 'GET') {
+        if (!need('report.view')) return;
+        const q = Object.fromEntries(url.searchParams);
+        const pull = async (suffix) => {
+          const answer = await fetch(
+            `http://localhost:${PORT}/api/v1/b/example-cement/dashboard/${suffix}`,
+            { headers: { cookie: req.headers.cookie ?? '' } },
+          );
+          return answer.ok ? answer.json() : undefined;
+        };
+        const span = (a, b) => `from=${q[a]}&to=${q[b]}`;
+        const years = [Number(q.fiscalYear), Number(q.fiscalYear) - 1];
+        const delayNow = currentDelay;
+        currentDelay = 0;
+        Promise.all([
+          Promise.all(
+            [
+              ['dayFrom', 'dayTo'],
+              ['monthFrom', 'monthTo'],
+              ['fiscalFrom', 'fiscalTo'],
+            ].map(([a, b]) => pull(`kpis?${span(a, b)}`)),
+          ),
+          Promise.all(
+            [
+              ['dayFrom', 'dayTo'],
+              ['monthFrom', 'monthTo'],
+              ['prevFrom', 'prevTo'],
+              ['fiscalFrom', 'fiscalTo'],
+            ].map(([a, b]) => pull(`finance-summary?${span(a, b)}`)),
+          ),
+          Promise.all(years.map((y) => pull(`monthly-series?fiscalYear=${y}`))),
+          pull('settings'),
+          perms.includes('commission.view')
+            ? Promise.all(years.map((y) => pull(`commission-series?fiscalYear=${y}`)))
+            : undefined,
+          perms.includes('cashbook.view')
+            ? pull(`cashbook?${span('monthFrom', 'monthTo')}`)
+            : undefined,
+        ]).then(([kpis, finance, monthly, settings, commission, cashbook]) => {
+          currentDelay = delayNow;
+          send(res, 200, {
+            kpis: { day: kpis[0], month: kpis[1], fiscal: kpis[2] },
+            finance: {
+              day: finance[0],
+              month: finance[1],
+              previous: finance[2],
+              fiscal: finance[3],
+            },
+            monthlySeries: { thisFiscalYear: monthly[0], lastFiscalYear: monthly[1] },
+            settings,
+            ...(commission
+              ? {
+                  commissionSeries: {
+                    thisFiscalYear: commission[0],
+                    lastFiscalYear: commission[1],
+                  },
+                }
+              : {}),
+            ...(cashbook ? { cashbook } : {}),
+          });
+        });
+        return;
+      }
       if (rest === 'dashboard/cashbook' && req.method === 'GET') {
         if (!need('cashbook.view')) return;
         const f = Object.fromEntries(url.searchParams);
