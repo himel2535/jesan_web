@@ -3,12 +3,12 @@ import { expect, test } from '@playwright/test';
 /**
  * The dashboard asks the API for its figures from the browser (the page itself is sent without
  * waiting for them, so the cards appear first and the numbers fill in), and it does so in ONE
- * request (`dashboard/overview`) instead of a dozen. Every request costs a round trip and a slot of
- * the API's connection pool, so this fixes how many there are: today the overview, the unit names
+ * two requests (`dashboard/overview`, a cheap half and a heavy half, so the cheap figures never wait) instead of a dozen. Every request costs a round trip and a slot of
+ * the API's connection pool, so this fixes how many there are: today the two overview halves, the unit names
  * and the approvals badge. A new query on this page must be a conscious decision (raise the limit
  * with a reason), not an accident. Nothing may be asked twice, and no figure on its own.
  */
-const MOST_REQUESTS = 4;
+const MOST_REQUESTS = 5;
 
 test('the dashboard asks for each figure once, and for no more than it needs', async ({
   browser,

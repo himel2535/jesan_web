@@ -132,7 +132,7 @@ export function useDashboardFinanceSummary(
 ) {
   return useQuery({
     ...dashboardFinanceSummaryQuery(slug, businessId, range),
-    enabled: useOverviewReady(),
+    enabled: useOverviewReady('finance'),
   });
 }
 
