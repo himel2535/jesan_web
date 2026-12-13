@@ -10,6 +10,7 @@ import {
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { dealershipKeys } from '../keys';
+import { unitsQuery } from './units-query';
 import type {
   ActiveFilter,
   Category,
@@ -18,7 +19,6 @@ import type {
   Page,
   Product,
   Supplier,
-  UnitsResponse,
 } from './types';
 
 export { dealershipKeys };
@@ -38,11 +38,7 @@ function cleanParams(params: ListParams) {
 // ---- Units & categories ----
 
 export function useUnits(slug: string, businessId: string) {
-  return useQuery({
-    queryKey: dealershipKeys.entity(businessId, 'units'),
-    queryFn: ({ signal }) => apiFetch<UnitsResponse>(`${base(slug)}/product-units`, { signal }),
-    staleTime: 5 * 60_000, // business settings: rarely change
-  });
+  return useQuery(unitsQuery(slug, businessId));
 }
 
 export function useCategories(slug: string, businessId: string, active: ActiveFilter = 'true') {

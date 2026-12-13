@@ -6,8 +6,10 @@ import {
   dashboardFinanceSummaryQuery,
   dashboardKpisQuery,
   dashboardMonthlySeriesQuery,
+  dashboardSettingsQuery,
 } from './api';
-import { fiscalYearOf } from '../fiscal-period';
+import { currentFiscalYearRange, fiscalYearOf } from '../fiscal-period';
+import { unitsQuery } from '../master-data/units-query';
 import { dayPeriods, monthPeriods } from './periods';
 
 /** How long the page may wait for the API before it renders without the data and lets the browser fetch. */
@@ -44,6 +46,7 @@ export async function prefetchDashboard(
   const get = serverGetter;
   const month = monthPeriods(today, 'thisMonth');
   const day = dayPeriods(today, 'today');
+  const fiscalRange = currentFiscalYearRange(today);
   const fiscalYear = fiscalYearOf(today);
 
   /** Starts one factory-built query in the server's cache under the key the browser will use. */
@@ -61,11 +64,15 @@ export async function prefetchDashboard(
   const requests = [
     dashboardKpisQuery(slug, businessId, month.current, get),
     dashboardKpisQuery(slug, businessId, day.current, get),
+    dashboardKpisQuery(slug, businessId, fiscalRange, get),
     dashboardFinanceSummaryQuery(slug, businessId, month.current, get),
     dashboardFinanceSummaryQuery(slug, businessId, month.previous ?? month.current, get),
     dashboardFinanceSummaryQuery(slug, businessId, day.current, get),
+    dashboardFinanceSummaryQuery(slug, businessId, fiscalRange, get),
     dashboardMonthlySeriesQuery(slug, businessId, fiscalYear, get),
     dashboardMonthlySeriesQuery(slug, businessId, fiscalYear - 1, get),
+    dashboardSettingsQuery(slug, businessId, get),
+    unitsQuery(slug, businessId, get),
     ...(canCommission
       ? [
           dashboardCommissionSeriesQuery(slug, businessId, fiscalYear, get),
