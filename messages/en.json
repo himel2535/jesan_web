@@ -859,7 +859,6 @@
           "stepWhenHelp": "When the order is taken and how soon it must be delivered.",
           "days": "Deliver within (days)",
           "daysHint": "Type the number of days, for example 5.",
-          "promisedOn": "Promised by {date}",
           "daysQuick": "Quick choice of days",
           "daysToday": "Today",
           "daysChip": "{count} days",

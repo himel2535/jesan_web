@@ -232,6 +232,8 @@ describe.each([WHOLE_UNIT, DECIMAL_UNIT])('<OrderForm> with $nameEn', (unit) => 
     // Deliver within 5 days: the date is the order date + 5; the coarse window is one_week.
     const days = screen.getByLabelText(/Deliver within/);
     expect(days).toHaveValue('2');
+    // "Promised by" shows order date + 2 days in its own read-only box.
+    expect(screen.getByRole('status', { name: 'Promised by' })).not.toHaveTextContent('—');
     await userEvent.clear(days);
     await userEvent.type(days, '5');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));

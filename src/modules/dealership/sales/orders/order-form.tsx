@@ -228,8 +228,8 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1 basis-72">
+          <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0">
               {/* Only active customers: no new order for an inactive one (API §11). */}
               <CustomerPicker
                 slug={slug}
@@ -245,7 +245,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             {canAddCustomer ? (
               <Link
                 href={`/b/${encodeURIComponent(slug)}/customers/new`}
-                className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-muted"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-muted lg:mt-[1.625rem]"
               >
                 {tf('addCustomer')}
               </Link>
@@ -370,7 +370,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
       </FormStep>
 
       <FormStep step={3} headingId={fid('when')} title={tf('stepWhen')} help={tf('stepWhenHelp')}>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.7fr_1fr]">
           <Field
             id={fid('date')}
             label={`${t('orderDate')} *`}
@@ -392,17 +392,13 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
               className={inputClass}
             />
           </Field>
-          <div className="space-y-1.5 sm:col-span-1 lg:col-span-2">
-            <Field
-              id={fid('days')}
-              label={`${tf('days')} *`}
-              hint={
-                promised
-                  ? tf('promisedOn', { date: format.date(`${promised}T00:00:00+06:00`) })
-                  : tf('daysHint')
-              }
-              error={errors.deliverBy ?? errors.deliveryWindow ?? errors.days}
-            >
+          <Field
+            id={fid('days')}
+            label={`${tf('days')} *`}
+            hint={tf('daysHint')}
+            error={errors.deliverBy ?? errors.deliveryWindow ?? errors.days}
+          >
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 id={fid('days')}
                 inputMode="numeric"
@@ -414,25 +410,37 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                   hint: true,
                   error: Boolean(errors.days || errors.deliverBy || errors.deliveryWindow),
                 })}
-                className={cn(inputClass, 'max-w-40')}
+                className={cn(inputClass, 'w-24! flex-none')}
               />
-            </Field>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={tf('daysQuick')}>
-              {DELIVERY_DAY_CHIPS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setDays(String(n))}
-                  aria-pressed={days === String(n)}
-                  className={cn(
-                    'min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted',
-                    days === String(n) ? 'bg-primary text-primary-fg' : 'bg-surface',
-                  )}
-                >
-                  {n === 0 ? tf('daysToday') : tf('daysChip', { count: format.number(n) })}
-                </button>
-              ))}
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tf('daysQuick')}>
+                {DELIVERY_DAY_CHIPS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setDays(String(n))}
+                    aria-pressed={days === String(n)}
+                    className={cn(
+                      'min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted',
+                      days === String(n) ? 'bg-primary text-primary-fg' : 'bg-surface',
+                    )}
+                  >
+                    {n === 0 ? tf('daysToday') : tf('daysChip', { count: format.number(n) })}
+                  </button>
+                ))}
+              </div>
             </div>
+          </Field>
+          <div className="space-y-1.5">
+            <span id={fid('promised-label')} className="block text-sm font-medium text-fg">
+              {t('deliverBy')}
+            </span>
+            <output
+              aria-labelledby={fid('promised-label')}
+              aria-live="polite"
+              className="flex min-h-11 w-full items-center rounded-lg border border-border bg-surface-muted px-3 text-base font-semibold"
+            >
+              {promised ? format.date(`${promised}T00:00:00+06:00`) : '—'}
+            </output>
           </div>
         </div>
       </FormStep>
@@ -443,7 +451,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
         title={tf('stepExtra')}
         help={tf('stepExtraHelp')}
       >
-        <div className={canCollect ? 'grid gap-5 lg:grid-cols-2' : undefined}>
+        <div className={canCollect ? 'grid items-start gap-5 lg:grid-cols-2' : undefined}>
           <TextInput
             id={fid('note')}
             label={tc('note')}
@@ -453,8 +461,11 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             maxLength={SALES_LIMITS.note}
           />
           {canCollect ? (
-            <fieldset className="space-y-4 rounded-card border border-border bg-tint-peach p-5">
-              <legend className="px-1 text-sm font-semibold">{tf('advanceTitle')}</legend>
+            <fieldset className="space-y-3 rounded-card border border-border bg-tint-peach p-4">
+              <legend className="sr-only">{tf('advanceTitle')}</legend>
+              <p aria-hidden className="font-semibold">
+                {tf('advanceTitle')}
+              </p>
               <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
                 <input
                   type="checkbox"
