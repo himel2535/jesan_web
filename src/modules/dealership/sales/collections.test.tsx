@@ -10,7 +10,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
+import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { collectionsReportResponse } from '../reports/fixtures';
 import {
   B,
@@ -78,7 +78,7 @@ describe('<CollectionForm>', () => {
       <CollectionForm slug="example-cement" businessId={BID} />,
       { me: managerP },
     );
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
+    await choose(/Customer/, /C-00001/);
     // Every offered method comes from the response, labelled where a translation exists.
     const method = screen.getByLabelText('Method');
     expect(
@@ -108,7 +108,7 @@ describe('<CollectionForm>', () => {
       [`POST ${B}/collections`]: () => json(201, collection({ id: 'col9' })),
     });
     renderInBusiness(<CollectionForm slug="example-cement" businessId={BID} />, { me: managerP });
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
+    await choose(/Customer/, /C-00001/);
     expect(calls.find((c) => c.path === `${B}/customers`)!.url).toContain('active=all');
     await userEvent.type(screen.getByLabelText('Amount'), '5000');
     await userEvent.selectOptions(screen.getByLabelText('Against which order'), 'o1');
@@ -121,7 +121,7 @@ describe('<CollectionForm>', () => {
   it('refuses zero or malformed money; keeps what was typed', async () => {
     const { calls } = mockApi(routes);
     renderInBusiness(<CollectionForm slug="example-cement" businessId={BID} />, { me: managerP });
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
+    await choose(/Customer/, /C-00001/);
     const amount = screen.getByLabelText('Amount');
     await userEvent.type(amount, '0');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -163,7 +163,7 @@ describe('<CollectionForm>', () => {
       <CollectionForm slug="example-cement" businessId={BID} />,
       { me: managerP, locale: 'bn' },
     );
-    await userEvent.click(await screen.findByRole('button', { name: /C-00001/ }));
+    await choose(/গ্রাহক/, /C-00001/);
     await userEvent.type(screen.getByLabelText('টাকা'), '20000');
     await userEvent.click(screen.getByRole('button', { name: 'সেভ করুন' }));
     expect(await screen.findByText('দেওয়া আদায়ের পদ্ধতিগুলোর একটা বেছে নিন।')).toBeInTheDocument();

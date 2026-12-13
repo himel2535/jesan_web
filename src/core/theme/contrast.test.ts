@@ -44,6 +44,14 @@ const pairs: [string, string][] = [
   ['success', 'bg'],
   ['warning', 'bg'],
   ['danger', 'bg'],
+  ['fg', 'tint-sky'],
+  ['fg', 'tint-mint'],
+  ['fg', 'tint-peach'],
+  ['fg', 'tint-lilac'],
+  ['fg-muted', 'tint-sky'],
+  ['fg-muted', 'tint-mint'],
+  ['fg-muted', 'tint-peach'],
+  ['fg-muted', 'tint-lilac'],
 ];
 
 const themes = {

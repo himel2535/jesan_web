@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { pickOption } from './pick';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
 const ACCOUNTS = {
@@ -36,18 +37,15 @@ async function newCustomer(page: Page) {
 /** Buy stock, order it, deliver it: the invoice needs a real delivery behind it. */
 async function deliverSomething(page: Page, product: RegExp) {
   await page.goto('/b/example-cement/purchases/new');
-  await page.getByRole('searchbox', { name: 'Add a product' }).fill(product.source.slice(8));
-  await page.getByRole('button', { name: product }).click();
+  await pickOption(page, 'Add a product', product.source.slice(8), product);
   await page.getByLabel('Quantity (Bag)').fill('200');
   await page.getByLabel('Unit price').fill('500');
   await page.getByRole('button', { name: 'Save purchase' }).click();
   await expect(page.getByText('Purchase saved.')).toBeVisible();
 
   await page.goto('/b/example-cement/sales/new');
-  await page.getByRole('searchbox', { name: 'Customer' }).fill('Invoice Print Shop');
-  await page.getByRole('button', { name: /Invoice Print Shop/ }).click();
-  await page.getByRole('searchbox', { name: 'Add a product' }).fill(product.source.slice(8));
-  await page.getByRole('button', { name: product }).click();
+  await pickOption(page, 'Customer', 'Invoice Print Shop', /Invoice Print Shop/);
+  await pickOption(page, 'Add a product', product.source.slice(8), product);
   await page.getByLabel('Quantity (Bag)').fill('100');
   await page.getByLabel('Unit price').fill('565');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -98,8 +96,7 @@ test('an invoice prints the delivery and the money taken against its order', asy
 
   // Payment against that order, then the same invoice carries it.
   await manager.goto('/b/example-cement/collections/new');
-  await manager.getByRole('searchbox', { name: 'Customer' }).fill('Invoice Print Shop');
-  await manager.getByRole('button', { name: /Invoice Print Shop/ }).click();
+  await pickOption(manager, 'Customer', 'Invoice Print Shop', /Invoice Print Shop/);
   await manager.getByLabel('Amount').fill('15000');
   await manager.getByLabel('Method').selectOption('bkash');
   // Point the payment at the order this delivery came from.

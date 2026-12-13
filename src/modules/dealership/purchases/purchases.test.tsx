@@ -11,7 +11,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { currentFiscalYearRange } from '../fiscal-period';
-import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
+import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { PurchaseDetail } from './purchase-detail';
 import { PurchaseForm } from './purchase-form';
 import { PurchasesList } from './purchases-list';
@@ -230,7 +230,7 @@ describe('<PurchasesList>', () => {
     mockApi({ ...baseRoutes, [`GET ${B}/purchases`]: () => json(200, page([summary()])) });
     renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: managerP });
     await userEvent.click(await screen.findByRole('button', { name: 'Product' }));
-    await userEvent.click(await screen.findByRole('button', { name: /P-0003 Sample PCC/ }));
+    await choose(/Product/, /P-0003 Sample PCC/);
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/purchases?productId=p3', {
       scroll: false,
     });
@@ -277,7 +277,7 @@ describe('<PurchasesList>', () => {
 
 describe('<PurchaseForm>', () => {
   async function addLine(name: RegExp) {
-    await userEvent.click(await screen.findByRole('button', { name }));
+    await choose(/Add a product/, name);
   }
 
   it('lines, display totals (exact), principal supplier default; sends strings; one request with one key', async () => {
@@ -287,11 +287,16 @@ describe('<PurchaseForm>', () => {
       [`POST ${B}/purchases`]: () => new Promise<Response>((r) => (resolve = r)),
     });
     renderInBusiness(<PurchaseForm slug="example-cement" businessId={BID} />, { me: managerP });
-    expect(await screen.findByLabelText('Supplier')).toHaveValue('s1');
+    expect(await screen.findByLabelText(/^Supplier \*/)).toHaveValue('s1');
     await addLine(/P-0001 Sample OPC/);
     await addLine(/P-0003 Sample PCC/);
     // Already-added products cannot be added twice.
-    expect(screen.getByRole('button', { name: /P-0001 Sample OPC/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: /Add a product/ }));
+    expect(await screen.findByRole('option', { name: /P-0001 Sample OPC/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await userEvent.keyboard('{Escape}');
     const qty = screen.getAllByLabelText('Quantity (Bag)');
     const price = screen.getAllByLabelText('Unit price');
     await userEvent.type(qty[0]!, '৫০০');
@@ -372,7 +377,8 @@ describe('<PurchaseForm>', () => {
         locale: 'bn',
       },
     );
-    await addLine(/P-0001 Sample OPC/);
+    await userEvent.click(await screen.findByRole('combobox', { name: /পণ্য যোগ করুন/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /P-0001 Sample OPC/ }));
     const remove = screen.getByRole('button', { name: 'Sample OPC বাদ দিন' });
     remove.focus();
     await userEvent.keyboard('{Enter}');
