@@ -11,8 +11,10 @@ import { SalesCollectionChart } from './sales-collection-chart';
 import { FinancialSummary } from './financial-summary';
 import { MonthlyDailySummary } from './monthly-daily-summary';
 import { useDashboardFinanceSummary } from './api';
-import { currentFiscalYearRange } from '../fiscal-period';
-import { monthPeriods } from './periods';
+import { currentFiscalYearRange, fiscalYearOf } from '../fiscal-period';
+import { useDashboardOverview } from './overview';
+import { OverviewGate } from './overview-gate';
+import { dayPeriods, monthPeriods } from './periods';
 
 /**
  * The business dashboard, laid out as in the reference: a compact header, the
@@ -23,6 +25,25 @@ import { monthPeriods } from './periods';
  * inside itself rather than shrinking its text.
  */
 export function DashboardView({ slug, businessId }: { slug: string; businessId: string }) {
+  const today = businessToday();
+  const month = monthPeriods(today, 'thisMonth');
+  const overview = useDashboardOverview(slug, businessId, {
+    day: dayPeriods(today, 'today').current,
+    month: month.current,
+    previous: month.previous ?? month.current,
+    fiscal: currentFiscalYearRange(today),
+    fiscalYear: fiscalYearOf(today),
+  });
+  // The cards wait for the one overview request, then find their figures in place. If it fails
+  // they are released and ask one by one, as the page always did.
+  return (
+    <OverviewGate value={!overview.isFetching}>
+      <DashboardBody slug={slug} businessId={businessId} />
+    </OverviewGate>
+  );
+}
+
+function DashboardBody({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.dashboard');
   const today = businessToday();
   const month = monthPeriods(today, 'thisMonth').current;
