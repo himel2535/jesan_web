@@ -882,3 +882,11 @@
 - **ডেলিভারির সময় গাড়ি ভাড়া (২০২৬-১২-১৩):** মালিকের নির্দেশে ডেলিভারির ফর্মে "গাড়ি ভাড়া আদায়" ঘর ও পদ্ধতি (ডিফল্ট `cash`, তালিকা `GET collection-methods`); API আদায় বানায় (backend `docs/API.md` সিঙ্ক)। ঘর শুধু `collection.create` থাকলে, না থাকলে `collection-methods`-ও ডাকা হয় না। আদায়ের তালিকা/বিস্তারিতে `freightAmount` কলাম ও ডেলিভারির লিংক; সারাংশে ৪টা ভাড়ার কার্ড (`totalFreightAmount` থাকলে); ডেলিভারির তালিকা/বিস্তারিতে `freightCollected` (শুধু উত্তরে থাকলে)। ডেলিভারি তৈরির পর `COLLECTION_REFRESH`-ও রিফ্রেশ (বাতিল/সংশোধনে নয়)। "বাকি কত" ব্রাউজারে হিসাব নয়, সেভের পর API থেকে।
 - KPI: মাসিক/অর্থবছরের সংখ্যা আলাদা কার্ড নয়, মোট কার্ডের note-এ (কেনা ও বিক্রির মাসিক পরিমাণ, অর্ডার/ডেলিভারি ২ কার্ড); নতুন API call নেই (২০২৬-১২-১৩)।
 - **ইনপুট ঘরের রঙ (২০২৬-১২-১৩):** form-এর বাক্স ও ভেতরের ঘর দুটোই `surface` (সাদা) হওয়ায় ঘর আলাদা চেনা যেত না। নতুন টোকেন `--field` (ধূসর ভরাট) ও `--field-border` (৩:১-এর বেশি), শুধু `inputClass`-এ; সব form একসাথে ঠিক। কনট্রাস্ট টেস্টে জোড়া যোগ।
+
+## ২০২৬-১২-১৩: Dashboard দ্রুত লোড (প্রথম পর্ব)
+
+- **কারণ:** deploy করা সাইটে প্রতিটা API call ~৪৫০ms (দূরত্ব); dashboard পাতা `/auth/me` ও প্রথম ১২টা request-এর জন্য পরপর অপেক্ষা করে HTML পাঠাত, তাই সাদা পর্দা ২s+। অডিটে LCP উপাদান ছিল commission panel-এর পাদটীকা।
+- **বদল:** পাতার ডেটা-অংশ `<Suspense>`-এ (`DashboardData`), fallback `DashboardSkeleton` (একই grid ও মাপ, কোনো লেখা নেই)। shell ও skeleton সেশন জানার সঙ্গে সঙ্গে যায়; অঙ্ক একই response-এ পরে আসে। route-স্তরের `loading.tsx` নয়, কারণ আগের সিদ্ধান্তে একাধিক shape বদলের সমস্যা ছিল।
+- **prefetch বাড়ল:** fiscal-year `kpis` ও `finance-summary`, `dashboard/settings`, `product-units` (আগে এগুলো hydration-এর পরে ব্রাউজার ডাকত, waterfall)। `unitsQuery` factory `master-data/units-query.ts`-এ (`'use client'` ছাড়া, যাতে server ব্যবহার করতে পারে)।
+- **যা করা হয়নি:** pending query dehydrate করে অপেক্ষাহীন stream পরীক্ষা করা হয়েছিল; hydration-এ HTML (skeleton) আর প্রথম client render (ডেটা) না মেলায় React #418 ও 4টা e2e ব্যর্থ, তাই বাদ।
+- **মাপ (mock API, প্রতি call ১০০০ms):** document-এর প্রথম byte ~২০৩০ms → ~১০৩০ms; অঙ্ক সমেত LCP ~২.১–৩.৩s → ~২.৪s (স্থির); CLS ≤ ০.০৪।

@@ -34,8 +34,8 @@ describe('prefetchDashboard', () => {
       });
     }
     const paths = getter.mock.calls.map((call) => call[0] as string);
-    // The KPI rows cost one request each; commission and cash book are included for an owner.
-    expect(paths.filter((p) => p.endsWith('/kpis'))).toHaveLength(2);
+    // The KPI rows (today, this month, fiscal year) cost one request each; commission and cash book are included for an owner.
+    expect(paths.filter((p) => p.endsWith('/kpis'))).toHaveLength(3);
     // No comparison window is ever asked for.
     expect(getter.mock.calls.some((call) => JSON.stringify(call).includes('prevFrom'))).toBe(false);
     expect(paths.some((p) => p.endsWith('/commission-series'))).toBe(true);
