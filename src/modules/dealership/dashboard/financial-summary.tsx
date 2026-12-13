@@ -46,6 +46,9 @@ export function FinancialSummary({
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
   const canCommission = useCan('commission.view');
+  // Profit figures follow the permission, not the arrival of the data, so the block is in place
+  // from the first paint (as dashes) instead of pushing everything below it down later.
+  const canProfit = useCan('profit.view');
   const filter = useMonthFilter(today);
   const periods = monthYearPeriods(today, filter.selection);
   const current = useDashboardFinanceSummary(slug, businessId, periods.current);
@@ -153,18 +156,13 @@ export function FinancialSummary({
           </li>
         </ul>
 
-        {hasProfit && (
+        {canProfit && (
           /*
             Net profit and net cash flow are read as one pair (they answer two
             questions about the same window), so they sit side by side at the same
             size: on narrow widths they stack, on wider ones they share the row.
           */
-          <div
-            className={cn(
-              'grid min-w-0 grid-cols-1 gap-2',
-              data.cashFlowNet !== undefined && 'sm:grid-cols-2',
-            )}
-          >
+          <div className={cn('grid min-w-0 grid-cols-1 gap-2', 'sm:grid-cols-2')}>
             <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-card-bg)] p-3 text-center">
               <span
                 aria-hidden
@@ -176,39 +174,42 @@ export function FinancialSummary({
                 {t('summary.netProfit')}
               </p>
               <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
-                {format.moneyRounded(data.netProfit ?? '0')}
+                {data?.netProfit === undefined ? '—' : format.moneyRounded(data.netProfit)}
               </p>
-              {growth !== null && (
+              {periods.previous !== null && (
                 <p
                   className={cn(
                     'text-[11px] font-semibold',
-                    up ? 'text-[var(--dash-success)]' : 'text-[var(--dash-danger)]',
+                    growth === null
+                      ? 'invisible'
+                      : up
+                        ? 'text-[var(--dash-success)]'
+                        : 'text-[var(--dash-danger)]',
                   )}
                 >
+                  {/* Invisible until the comparison arrives, but the line already has its height. */}
                   <span aria-hidden>{up ? '▲' : '▼'}</span> {up ? '+' : ''}
-                  {growth.toFixed(1)}%{' '}
+                  {(growth ?? 0).toFixed(1)}%{' '}
                   <span className="font-normal text-[var(--dash-fg-muted)]">
                     {t('compare.vsLastMonth')}
                   </span>
                 </p>
               )}
             </div>
-            {data.cashFlowNet !== undefined && (
-              <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-card-bg)] p-3 text-center">
-                <span
-                  aria-hidden
-                  className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
-                >
-                  <Wallet className="size-4" />
-                </span>
-                <p className="text-xs font-semibold text-[var(--dash-fg)]">
-                  {t('summary.cashFlowNet')}
-                </p>
-                <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
-                  {format.moneyRounded(data.cashFlowNet)}
-                </p>
-              </div>
-            )}
+            <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-card-bg)] p-3 text-center">
+              <span
+                aria-hidden
+                className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
+              >
+                <Wallet className="size-4" />
+              </span>
+              <p className="text-xs font-semibold text-[var(--dash-fg)]">
+                {t('summary.cashFlowNet')}
+              </p>
+              <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
+                {data?.cashFlowNet === undefined ? '—' : format.moneyRounded(data.cashFlowNet)}
+              </p>
+            </div>
           </div>
         )}
       </div>

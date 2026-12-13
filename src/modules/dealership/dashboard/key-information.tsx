@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertCircle, Info, Landmark, Receipt } from 'lucide-react';
+import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { compareMoney, sumMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
@@ -82,12 +83,19 @@ export function KeyInformation({
 }: {
   customerDue: string | undefined;
   customerCreditLimit: string | undefined;
+  /** Cost rows are in the panel from the first paint (as `—`) for anyone who may see them. */
   canSeeCost: boolean;
   monthlyCost: CostData | undefined;
   fiscalCost: CostData | undefined;
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
+  // The rows follow the person's permissions, not the arrival of the data: a row that popped in
+  // later would push the others down. Until its figure is here it shows a dash.
+  const canSeeCredit = useCan('customer.due.view');
+  // The purchase total the cost rows add up comes only with `profit.view` (the API omits it).
+  const canSeeProfit = useCan('profit.view');
+  const showCost = canSeeCost && canSeeProfit;
   const dueAboveCredit =
     customerDue !== undefined &&
     customerCreditLimit !== undefined &&
@@ -115,22 +123,22 @@ export function KeyInformation({
         {t('keyInfo.title')}
       </h2>
       <ul className="flex flex-col gap-[5px]">
-        {fiscalTotalCost != null && (
+        {showCost && (
           <Row
             icon={<Receipt aria-hidden className="size-4" />}
             tone="green"
             label={t('keyInfo.totalCost')}
             period={t('keyInfo.thisFiscalYearShort')}
-            value={format.moneyRounded(fiscalTotalCost)}
+            value={fiscalTotalCost == null ? undefined : format.moneyRounded(fiscalTotalCost)}
           />
         )}
-        {monthlyTotalCost != null && (
+        {showCost && (
           <Row
             icon={<Receipt aria-hidden className="size-4" />}
             tone="blue"
             label={t('keyInfo.monthlyCost')}
             period={t('keyInfo.thisMonthShort')}
-            value={format.moneyRounded(monthlyTotalCost)}
+            value={monthlyTotalCost == null ? undefined : format.moneyRounded(monthlyTotalCost)}
           />
         )}
         <Row
@@ -140,12 +148,16 @@ export function KeyInformation({
           value={customerDue === undefined ? undefined : format.moneyRounded(customerDue)}
           alert={dueAboveCredit ? t('keyInfo.dueAboveCredit') : undefined}
         />
-        {customerCreditLimit !== undefined && (
+        {canSeeCredit && (
           <Row
             icon={<Landmark aria-hidden className="size-4" />}
             tone="blue"
             label={t('keyInfo.totalCredit')}
-            value={format.moneyRounded(customerCreditLimit)}
+            value={
+              customerCreditLimit === undefined
+                ? undefined
+                : format.moneyRounded(customerCreditLimit)
+            }
           />
         )}
       </ul>

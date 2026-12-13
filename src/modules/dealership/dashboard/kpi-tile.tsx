@@ -92,7 +92,8 @@ export function KpiTile({
 
       <div className="pointer-events-none flex min-w-0 flex-1 items-center justify-center text-center">
         {loading ? (
-          <div className="h-7 w-28 animate-pulse rounded bg-[var(--dash-border)]" />
+          // Same height as the figure it stands for (text-xl, leading-tight), so nothing moves.
+          <div className="h-[1.5625rem] w-28 animate-pulse rounded bg-[var(--dash-border)]" />
         ) : errorText ? (
           <p className="truncate text-sm text-[var(--dash-danger)]">{errorText}</p>
         ) : (
