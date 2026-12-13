@@ -10,7 +10,7 @@ export default async function NewDeliveryPage({ params }: { params: Promise<{ sl
   const t = await getTranslations('dealership.sales.deliveries');
   return (
     <>
-      <PageHeader title={t('newTitle')} />
+      <PageHeader title={t('newTitle')} description={t('newSubtitle')} />
       <DeliveryForm slug={slug} businessId={gate.business.id} />
     </>
   );

@@ -12,6 +12,7 @@ import { useFormat } from '@/core/i18n/use-format';
 import { MONEY_PATTERN, cleanMoneyInput, multiplyMoney, sumMoney } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
@@ -203,273 +204,277 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
   const pending = create.isPending || collect.isPending;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="max-w-4xl space-y-6">
+    <FormCard onSubmit={onSubmit}>
       <FormError message={formError} />
 
-      <section className="space-y-3" aria-labelledby={fid('customer-heading')}>
-        <h2 id={fid('customer-heading')} className="text-base font-semibold">
-          {tf('customer')}
-        </h2>
-        {customer ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="font-medium">
-              <span className="font-mono text-xs text-fg-muted">{customer.code}</span>{' '}
-              {nameOf(customer)}
+      <FormPanel>
+        <FormSection title={tf('customer')} headingId={fid('customer-heading')}>
+          {customer ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="font-medium">
+                <span className="font-mono text-xs text-fg-muted">{customer.code}</span>{' '}
+                {nameOf(customer)}
+              </p>
+              <Button variant="secondary" onClick={() => setCustomer(null)} disabled={pending}>
+                {tf('changeCustomer')}
+              </Button>
+            </div>
+          ) : (
+            <div>
+              {/* Only active customers: no new order for an inactive one (API §11). */}
+              <CustomerPicker
+                slug={slug}
+                businessId={businessId}
+                label={tf('customer')}
+                active="true"
+                onPick={(c) => {
+                  setCustomer(c);
+                  setErrors((e) => ({ ...e, customerId: undefined }));
+                }}
+              />
+            </div>
+          )}
+          {errors.customerId ? (
+            <p className="text-sm font-medium text-danger" role="alert">
+              {errors.customerId}
             </p>
-            <Button variant="secondary" onClick={() => setCustomer(null)} disabled={pending}>
-              {tf('changeCustomer')}
-            </Button>
-          </div>
-        ) : (
-          <div className="max-w-xl">
-            {/* Only active customers: no new order for an inactive one (API §11). */}
-            <CustomerPicker
-              slug={slug}
-              businessId={businessId}
-              label={tf('customer')}
-              active="true"
-              onPick={(c) => {
-                setCustomer(c);
-                setErrors((e) => ({ ...e, customerId: undefined }));
-              }}
-            />
-          </div>
-        )}
-        {errors.customerId ? (
-          <p className="text-sm font-medium text-danger" role="alert">
-            {errors.customerId}
-          </p>
-        ) : null}
-      </section>
+          ) : null}
+        </FormSection>
 
-      <div className="grid gap-5 sm:grid-cols-3">
-        <Field
-          id={fid('date')}
-          label={t('orderDate')}
-          hint={tf('dateHint')}
-          error={errors.orderDate}
-        >
-          <input
-            id={fid('date')}
-            type="date"
-            required
-            max={today}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-invalid={Boolean(errors.orderDate) || undefined}
-            aria-describedby={describedBy(fid('date'), {
-              hint: true,
-              error: Boolean(errors.orderDate),
-            })}
-            className={inputClass}
-          />
-        </Field>
-        <Field id={fid('window')} label={ts('window.label')} error={errors.deliveryWindow}>
-          <select
-            id={fid('window')}
-            value={window}
-            onChange={(e) => setWindow(e.target.value as DeliveryWindow)}
-            className={inputClass}
-          >
-            {DELIVERY_WINDOWS.map((w) => (
-              <option key={w} value={w}>
-                {ts(`window.${w}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id={fid('deliverBy')} label={t('deliverBy')} error={errors.deliverBy}>
-          <input
-            id={fid('deliverBy')}
-            type="date"
-            min={date}
-            value={deliverBy}
-            onChange={(e) => setDeliverBy(e.target.value)}
-            aria-invalid={Boolean(errors.deliverBy) || undefined}
-            aria-describedby={describedBy(fid('deliverBy'), { error: Boolean(errors.deliverBy) })}
-            className={inputClass}
-          />
-        </Field>
-      </div>
+        <FormSection>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field
+              id={fid('date')}
+              label={t('orderDate')}
+              hint={tf('dateHint')}
+              error={errors.orderDate}
+            >
+              <input
+                id={fid('date')}
+                type="date"
+                required
+                max={today}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={Boolean(errors.orderDate) || undefined}
+                aria-describedby={describedBy(fid('date'), {
+                  hint: true,
+                  error: Boolean(errors.orderDate),
+                })}
+                className={inputClass}
+              />
+            </Field>
+            <Field id={fid('window')} label={ts('window.label')} error={errors.deliveryWindow}>
+              <select
+                id={fid('window')}
+                value={window}
+                onChange={(e) => setWindow(e.target.value as DeliveryWindow)}
+                className={inputClass}
+              >
+                {DELIVERY_WINDOWS.map((w) => (
+                  <option key={w} value={w}>
+                    {ts(`window.${w}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id={fid('deliverBy')} label={t('deliverBy')} error={errors.deliverBy}>
+              <input
+                id={fid('deliverBy')}
+                type="date"
+                min={date}
+                value={deliverBy}
+                onChange={(e) => setDeliverBy(e.target.value)}
+                aria-invalid={Boolean(errors.deliverBy) || undefined}
+                aria-describedby={describedBy(fid('deliverBy'), {
+                  error: Boolean(errors.deliverBy),
+                })}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+        </FormSection>
 
-      <section className="space-y-3" aria-labelledby={fid('lines')}>
-        <h2 id={fid('lines')} className="text-base font-semibold">
-          {t('detail.items')}
-        </h2>
-        {errors.lines ? (
-          <p className="text-sm font-medium text-danger" role="alert">
-            {errors.lines}
-          </p>
-        ) : null}
-        {lines.length > 0 ? (
-          <ul className="space-y-3">
-            {lines.map((line, i) => {
-              const name = nameOf(line.product);
-              const decimals = units.decimalsOf(line.product.unitKey);
-              const qtyError = errors[`items.${i}.quantity`];
-              const priceError = errors[`items.${i}.unitPrice`];
-              return (
-                <li
-                  key={line.product.id}
-                  className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm text-fg-muted">{tc('product')}</p>
-                    <p className="font-medium">
-                      <ProductName
-                        product={{ ...line.product, nameBn: line.product.nameBn }}
-                        name={name}
-                      />
-                    </p>
-                  </div>
-                  <Field
-                    id={fid(`q${i}`)}
-                    label={tc('quantityWithUnit', { unit: units.nameOf(line.product.unitKey) })}
-                    error={qtyError}
+        <FormSection title={t('detail.items')} headingId={fid('lines')}>
+          {errors.lines ? (
+            <p className="text-sm font-medium text-danger" role="alert">
+              {errors.lines}
+            </p>
+          ) : null}
+          {lines.length > 0 ? (
+            <ul className="space-y-3">
+              {lines.map((line, i) => {
+                const name = nameOf(line.product);
+                const decimals = units.decimalsOf(line.product.unitKey);
+                const qtyError = errors[`items.${i}.quantity`];
+                const priceError = errors[`items.${i}.unitPrice`];
+                return (
+                  <li
+                    key={line.product.id}
+                    className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
                   >
-                    <input
+                    <div className="min-w-0">
+                      <p className="text-sm text-fg-muted">{tc('product')}</p>
+                      <p className="font-medium">
+                        <ProductName
+                          product={{ ...line.product, nameBn: line.product.nameBn }}
+                          name={name}
+                        />
+                      </p>
+                    </div>
+                    <Field
                       id={fid(`q${i}`)}
-                      inputMode={decimals > 0 ? 'decimal' : 'numeric'}
-                      autoComplete="off"
-                      value={line.quantity}
-                      onChange={(e) => setLine(i, { quantity: e.target.value })}
-                      aria-invalid={Boolean(qtyError) || undefined}
-                      aria-describedby={qtyError ? `${fid(`q${i}`)}-error` : undefined}
-                      className={inputClass}
-                    />
-                  </Field>
-                  <Field id={fid(`p${i}`)} label={tc('unitPrice')} error={priceError}>
-                    <input
-                      id={fid(`p${i}`)}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={line.unitPrice}
-                      onChange={(e) => setLine(i, { unitPrice: e.target.value })}
-                      aria-invalid={Boolean(priceError) || undefined}
-                      aria-describedby={priceError ? `${fid(`p${i}`)}-error` : undefined}
-                      className={inputClass}
-                    />
-                  </Field>
-                  <div className="sm:text-right">
-                    <p className="text-sm text-fg-muted">{tc('lineTotal')}</p>
-                    <p className="min-h-10 py-2 font-semibold tabular-nums" aria-live="polite">
-                      {lineTotals[i] !== null ? format.money(lineTotals[i]!) : '—'}
-                    </p>
-                  </div>
-                  <div className="sm:pt-6">
-                    <Button
-                      variant="ghost"
-                      onClick={() => setLines((all) => all.filter((_, j) => j !== i))}
-                      aria-label={tf('remove', { name })}
-                      disabled={pending}
+                      label={tc('quantityWithUnit', { unit: units.nameOf(line.product.unitKey) })}
+                      error={qtyError}
                     >
-                      <Trash2 aria-hidden className="size-4" />
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+                      <input
+                        id={fid(`q${i}`)}
+                        inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+                        autoComplete="off"
+                        value={line.quantity}
+                        onChange={(e) => setLine(i, { quantity: e.target.value })}
+                        aria-invalid={Boolean(qtyError) || undefined}
+                        aria-describedby={qtyError ? `${fid(`q${i}`)}-error` : undefined}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field id={fid(`p${i}`)} label={tc('unitPrice')} error={priceError}>
+                      <input
+                        id={fid(`p${i}`)}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={line.unitPrice}
+                        onChange={(e) => setLine(i, { unitPrice: e.target.value })}
+                        aria-invalid={Boolean(priceError) || undefined}
+                        aria-describedby={priceError ? `${fid(`p${i}`)}-error` : undefined}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <div className="sm:text-right">
+                      <p className="text-sm text-fg-muted">{tc('lineTotal')}</p>
+                      <p className="min-h-10 py-2 font-semibold tabular-nums" aria-live="polite">
+                        {lineTotals[i] !== null ? format.money(lineTotals[i]!) : '—'}
+                      </p>
+                    </div>
+                    <div className="sm:pt-6">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setLines((all) => all.filter((_, j) => j !== i))}
+                        aria-label={tf('remove', { name })}
+                        disabled={pending}
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
 
-        {lines.length < SALES_LIMITS.lines ? (
-          <div className="max-w-xl">
-            <ProductPicker
-              slug={slug}
-              businessId={businessId}
-              label={tf('addProduct')}
-              excludeIds={lines.map((l) => l.product.id)}
-              onPick={(product) => {
-                setLines((all) => [...all, { product, quantity: '', unitPrice: '' }]);
-                setErrors((e) => ({ ...e, lines: undefined }));
-              }}
-            />
-          </div>
-        ) : null}
-
-        <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
-          <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
-          <dd className="font-semibold tabular-nums">
-            {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
-          </dd>
-          <dt className="text-sm text-fg-muted">{tf('grandTotal')}</dt>
-          <dd className="text-lg font-bold tabular-nums">
-            {grandTotal !== null ? format.money(grandTotal) : '—'}
-          </dd>
-        </dl>
-      </section>
-
-      <TextInput
-        id={fid('note')}
-        label={tc('note')}
-        value={note}
-        onChange={setNote}
-        error={errors.note}
-        maxLength={SALES_LIMITS.note}
-      />
-
-      {canCollect ? (
-        <fieldset className="space-y-4 rounded-card border border-border p-4">
-          <legend className="px-1 text-sm font-semibold">{tf('advanceTitle')}</legend>
-          <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={takeAdvance}
-              onChange={(e) => setTakeAdvance(e.target.checked)}
-            />
-            {tf('advanceToggle')}
-          </label>
-          <p className="text-sm text-fg-muted">{tf('advanceHint')}</p>
-          {takeAdvance ? (
-            <div className="grid gap-5 sm:grid-cols-3">
-              <Field id={fid('amount')} label={tc('amount')} error={errors.amount}>
-                <input
-                  id={fid('amount')}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={advance}
-                  onChange={(e) => setAdvance(e.target.value)}
-                  aria-invalid={Boolean(errors.amount) || undefined}
-                  aria-describedby={errors.amount ? `${fid('amount')}-error` : undefined}
-                  className={inputClass}
-                />
-              </Field>
-              <Field id={fid('method')} label={tcol('method')} error={errors.method}>
-                <select
-                  id={fid('method')}
-                  value={chosenMethod}
-                  onChange={(e) => setMethod(e.target.value)}
-                  className={inputClass}
-                >
-                  {(methods.data ?? []).map((m) => (
-                    <option key={m} value={m}>
-                      {methodLabel(m)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <TextInput
-                id={fid('reference')}
-                label={tcol('reference')}
-                value={reference}
-                onChange={setReference}
-                error={errors.reference}
-                maxLength={SALES_LIMITS.reference}
+          {lines.length < SALES_LIMITS.lines ? (
+            <div>
+              <ProductPicker
+                slug={slug}
+                businessId={businessId}
+                label={tf('addProduct')}
+                excludeIds={lines.map((l) => l.product.id)}
+                onPick={(product) => {
+                  setLines((all) => [...all, { product, quantity: '', unitPrice: '' }]);
+                  setErrors((e) => ({ ...e, lines: undefined }));
+                }}
               />
             </div>
           ) : null}
-        </fieldset>
-      ) : null}
 
-      <div className="flex flex-wrap gap-2 pt-2">
+          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
+            <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
+            <dd className="font-semibold tabular-nums">
+              {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
+            </dd>
+            <dt className="text-sm text-fg-muted">{tf('grandTotal')}</dt>
+            <dd className="text-lg font-bold tabular-nums">
+              {grandTotal !== null ? format.money(grandTotal) : '—'}
+            </dd>
+          </dl>
+        </FormSection>
+
+        <FormSection>
+          <div className={canCollect ? 'grid gap-5 lg:grid-cols-2' : undefined}>
+            <TextInput
+              id={fid('note')}
+              label={tc('note')}
+              value={note}
+              onChange={setNote}
+              error={errors.note}
+              maxLength={SALES_LIMITS.note}
+            />
+
+            {canCollect ? (
+              <fieldset className="space-y-4 rounded-card border border-border p-4">
+                <legend className="px-1 text-sm font-semibold">{tf('advanceTitle')}</legend>
+                <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    className="size-5"
+                    checked={takeAdvance}
+                    onChange={(e) => setTakeAdvance(e.target.checked)}
+                  />
+                  {tf('advanceToggle')}
+                </label>
+                <p className="text-sm text-fg-muted">{tf('advanceHint')}</p>
+                {takeAdvance ? (
+                  <div className="grid gap-5 sm:grid-cols-3">
+                    <Field id={fid('amount')} label={tc('amount')} error={errors.amount}>
+                      <input
+                        id={fid('amount')}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={advance}
+                        onChange={(e) => setAdvance(e.target.value)}
+                        aria-invalid={Boolean(errors.amount) || undefined}
+                        aria-describedby={errors.amount ? `${fid('amount')}-error` : undefined}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field id={fid('method')} label={tcol('method')} error={errors.method}>
+                      <select
+                        id={fid('method')}
+                        value={chosenMethod}
+                        onChange={(e) => setMethod(e.target.value)}
+                        className={inputClass}
+                      >
+                        {(methods.data ?? []).map((m) => (
+                          <option key={m} value={m}>
+                            {methodLabel(m)}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <TextInput
+                      id={fid('reference')}
+                      label={tcol('reference')}
+                      value={reference}
+                      onChange={setReference}
+                      error={errors.reference}
+                      maxLength={SALES_LIMITS.reference}
+                    />
+                  </div>
+                ) : null}
+              </fieldset>
+            ) : null}
+          </div>
+        </FormSection>
+      </FormPanel>
+
+      <FormActions>
         <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>
           {pending ? tc('saving') : tc('save')}
         </Button>
         <Button variant="secondary" size="lg" onClick={() => router.back()} disabled={pending}>
           {tc('cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

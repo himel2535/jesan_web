@@ -874,3 +874,4 @@
 - ২০২৬-১২-১২: ব্র্যান্ড নাম "Jesan Group" (appName, dashboard.title); ব্যবসার ধরনের লেবেল "Distributor"/"পরিবেশক"; ব্যবসার পূর্ণ নাম (Akij Cement Company Ltd.) কোডে নয়, API (backend seed) থেকে।
 - ২০২৬-১২-১২: ব্যবসা-কার্ডে নাম `truncate`-এর বদলে সর্বোচ্চ দুই লাইনে (`line-clamp-2`), যাতে "Akij Cement Company Ltd."-এর মতো লম্বা নাম কেটে না যায়।
 - ২০২৬-১২-১২: ড্যাশবোর্ড কার্ডের শিরোনাম মালিকের নির্দেশে স্থির ব্র্যান্ড লেখা "Jesan Enterprise" (`dashboard.cardHeading`, messages থেকে); তার নিচে ধরন (Distributor), তারপর ব্যবসার নিজের নাম API থেকে।
+- ২০২৬-১২-১৩: ইনপুট ফর্ম পেজ (অর্ডার, কেনা, ডেলিভারি, আদায়, খরচ, গ্রাহক, পণ্য) পুরো প্রস্থের সমতল প্যানেলে (`FormCard`/`FormPanel`/`FormSection`/`FormActions`, `src/core/ui/form-layout.tsx`), `max-w-*` ছাড়া; Save/Cancel প্যানেলের নিচে। প্যানেলে blur নেই (glass শুধু Card/Sidebar/Modal; লম্বা ফর্মে ধীর), আইকন/ব্যানার নেই (মালিকের নির্দেশে minimal)। পাসওয়ার্ড বদলের ফর্ম অল্প ঘরের কারণে `max-w-xl`-এ সংকীর্ণ।

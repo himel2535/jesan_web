@@ -14,6 +14,7 @@ import {
 } from '@/core/lib/money';
 import { normalizePhone } from '@/core/lib/phone';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { useSaveCustomer, type CustomerInput } from '../api';
 import { Balance } from '../shared/display';
 import {
@@ -193,90 +194,102 @@ export function CustomerForm({
   );
 
   return (
-    <form noValidate onSubmit={onSubmit} className="max-w-2xl space-y-5">
+    <FormCard onSubmit={onSubmit}>
       <FormError message={serverError} />
       <Notice>{sent}</Notice>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextInput
-          id={`${id}-en`}
-          label={t('common.nameEn')}
-          value={values.nameEn}
-          onChange={set('nameEn')}
-          error={errors.nameEn}
-          maxLength={LIMITS.name}
-          required
-        />
-        <TextInput
-          id={`${id}-bn`}
-          label={t('common.nameBn')}
-          value={values.nameBn}
-          onChange={set('nameBn')}
-          error={errors.nameBn}
-          maxLength={LIMITS.name}
-        />
-      </div>
-      <TextInput
-        id={`${id}-phone`}
-        label={t('common.phone')}
-        hint={t('customers.phoneHint')}
-        value={values.phone}
-        onChange={set('phone')}
-        error={errors.phone}
-        type="tel"
-        inputMode="tel"
-        maxLength={LIMITS.phone}
-        required
-      />
-      <TextInput
-        id={`${id}-address`}
-        label={t('common.address')}
-        value={values.address}
-        onChange={set('address')}
-        error={errors.address}
-        maxLength={LIMITS.address}
-      />
-      <TextInput
-        id={`${id}-area`}
-        label={t('common.area')}
-        value={values.area}
-        onChange={set('area')}
-        error={errors.area}
-        maxLength={LIMITS.area}
-      />
+      <FormPanel>
+        <FormSection>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextInput
+              id={`${id}-en`}
+              label={t('common.nameEn')}
+              value={values.nameEn}
+              onChange={set('nameEn')}
+              error={errors.nameEn}
+              maxLength={LIMITS.name}
+              required
+            />
+            <TextInput
+              id={`${id}-bn`}
+              label={t('common.nameBn')}
+              value={values.nameBn}
+              onChange={set('nameBn')}
+              error={errors.nameBn}
+              maxLength={LIMITS.name}
+            />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextInput
+              id={`${id}-phone`}
+              label={t('common.phone')}
+              hint={t('customers.phoneHint')}
+              value={values.phone}
+              onChange={set('phone')}
+              error={errors.phone}
+              type="tel"
+              inputMode="tel"
+              maxLength={LIMITS.phone}
+              required
+            />
+            <TextInput
+              id={`${id}-area`}
+              label={t('common.area')}
+              value={values.area}
+              onChange={set('area')}
+              error={errors.area}
+              maxLength={LIMITS.area}
+            />
+          </div>
+          <TextInput
+            id={`${id}-address`}
+            label={t('common.address')}
+            value={values.address}
+            onChange={set('address')}
+            error={errors.address}
+            maxLength={LIMITS.address}
+          />
+        </FormSection>
 
-      {showDue ? (
-        isEdit ? (
-          <SensitiveSection
-            editable={canEditBalance}
-            requestSlot={
-              requestTarget ? (
-                <RequestChangeButton slug={slug} target={requestTarget} onSent={setSent} />
-              ) : null
-            }
-          >
-            {dueFields(!canEditBalance)}
-            {canEditBalance && balanceChanged ? (
-              <ReasonInput
-                id={`${id}-reason`}
-                value={values.reason}
-                onChange={set('reason')}
-                error={errors.reason}
-              />
+        {showDue || (isEdit && requestTarget) ? (
+          <FormSection>
+            {showDue ? (
+              isEdit ? (
+                <SensitiveSection
+                  editable={canEditBalance}
+                  requestSlot={
+                    requestTarget ? (
+                      <RequestChangeButton slug={slug} target={requestTarget} onSent={setSent} />
+                    ) : null
+                  }
+                >
+                  {dueFields(!canEditBalance)}
+                  {canEditBalance && balanceChanged ? (
+                    <ReasonInput
+                      id={`${id}-reason`}
+                      value={values.reason}
+                      onChange={set('reason')}
+                      error={errors.reason}
+                    />
+                  ) : null}
+                </SensitiveSection>
+              ) : (
+                dueFields(false)
+              )
+            ) : isEdit && requestTarget ? (
+              <SensitiveSection
+                editable={false}
+                requestSlot={
+                  <RequestChangeButton slug={slug} target={requestTarget} onSent={setSent} />
+                }
+              >
+                {null}
+              </SensitiveSection>
             ) : null}
-          </SensitiveSection>
-        ) : (
-          dueFields(false)
-        )
-      ) : isEdit && requestTarget ? (
-        <SensitiveSection
-          editable={false}
-          requestSlot={<RequestChangeButton slug={slug} target={requestTarget} onSent={setSent} />}
-        >
-          {null}
-        </SensitiveSection>
-      ) : null}
+          </FormSection>
+        ) : null}
+      </FormPanel>
 
-      <div className="flex flex-wrap gap-2 pt-2">
+      <FormActions>
         <Button type="submit" size="lg" disabled={save.isPending} aria-busy={save.isPending}>
           {save.isPending ? t('common.saving') : isEdit ? t('common.save') : t('common.create')}
         </Button>
@@ -288,7 +301,7 @@ export function CustomerForm({
         >
           {t('common.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

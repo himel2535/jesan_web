@@ -11,7 +11,7 @@ export default async function NewPurchasePage({ params }: { params: Promise<{ sl
   const t = await getTranslations('dealership.purchases');
   return (
     <>
-      <PageHeader title={t('newTitle')} />
+      <PageHeader title={t('newTitle')} description={t('newSubtitle')} />
       <PurchaseForm slug={slug} businessId={gate.business.id} />
     </>
   );

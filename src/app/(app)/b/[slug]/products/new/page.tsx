@@ -10,7 +10,7 @@ export default async function NewProductPage({ params }: { params: Promise<{ slu
   const t = await getTranslations('dealership.products');
   return (
     <>
-      <PageHeader title={t('newTitle')} />
+      <PageHeader title={t('newTitle')} description={t('newSubtitle')} />
       <ProductForm slug={slug} businessId={gate.business.id} />
     </>
   );
