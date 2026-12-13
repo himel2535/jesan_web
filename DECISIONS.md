@@ -895,3 +895,11 @@
 
 - মালিক জানিয়েছেন Render ও Neon Singapore-এ। Vercel-এর ডিফল্ট region আমেরিকা (iad1), তাই server-এর `/auth/me` ও dashboard prefetch প্রতিটা মহাদেশ পার হচ্ছিল। `vercel.json`-এ `regions: ["sin1"]` দেওয়া হলো, তিনটাই এক জায়গায়।
 - `e2e/dashboard-requests.spec.ts`: dashboard-এর কোনো নতুন query prefetch ছাড়া যোগ হলে (ব্রাউজারে ফের round trip) টেস্ট ব্যর্থ হয়।
+
+## ২০২৬-১২-১৩ (২): Dashboard-এ আবার "ফ্রেম আগে, সংখ্যা পরে"; skeleton ও server prefetch বাদ
+
+- **মালিকের মাপ ও মত (deploy করা সাইটে):** পর্ব ১-এর পর LCP ৪.১১s, কিন্তু CLS ০.৪৬ → ০.৫০ (খারাপ)। পুরো-পাতার ফাঁকা skeleton ইউজার-বান্ধব নয়; আগের আচরণ (কার্ড, লেবেল, বাক্স আগে, সংখ্যা পরে) ভালো ছিল। **আগের (২০২৬-১২-১৩) "Suspense + DashboardSkeleton" সিদ্ধান্ত বাতিল।**
+- **server prefetch সরানো (`prefetch.ts` মোছা):** Network tab-এ দেখা গেল ১২টা request একসঙ্গে গেলে (pool ১০, প্রতিটা `finance-summary` ~১৪ query) ১s budget-এ শেষ হয় না: HTML ১s আটকে থাকত, তবু ব্রাউজার অর্ধেক আবার চাইত। এখন page `DashboardView` সরাসরি পাঠায়, API-র জন্য কোনো অপেক্ষা নেই।
+- **LCP:** commission ও sales panel-এর ফ্রেম (শিরোনাম, legend, footer) এখন সরাসরি import; শুধু recharts-এর অংশ (`commission-lines.tsx`, `sales-bars.tsx`) `dynamic(ssr:false)`, ভেতরে একই মাপের placeholder। আগে পুরো panel recharts chunk-এর জন্য আটকে ছিল, আর footer-ই LCP element ছিল। mock-এ LCP ~৫০০ms (আগে ২–৩s+)।
+- **CLS:** সারি/ব্লক এখন অনুমতি দেখে (ডেটা এলে নয়) জায়গা নেয়, মান আসা পর্যন্ত `—`: Key Information-এর খরচ (`product.cost.view` ও `profit.view`) ও credit (`customer.due.view`), Financial Summary-র নিট মুনাফা ও ক্যাশ-ফ্লো (`profit.view`), আগের মাসের তুলনার লাইন (অদৃশ্য কিন্তু উচ্চতা ধরা)। KPI placeholder-এর উচ্চতা আসল সংখ্যার সমান (`1.5625rem`)। ৪ viewport × ২ ভাষায় ধীর mock-এ CLS ≤ ০.০০১ (আগে ০.০২ পর্যন্ত; মালিকের ০.৫০ আমি পুনরুৎপাদন করতে পারিনি, deploy-এর পর মালিক মাপবেন)।
+- `e2e/dashboard-requests.spec.ts`: dashboard-এর request সংখ্যার সীমা (এখন ১৫) ও "একই request দুবার নয়", নতুন query নীরবে যোগ হওয়া ঠেকাতে।

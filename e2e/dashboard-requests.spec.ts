@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * The dashboard's first requests are made on the server (prefetchDashboard) and travel with the
- * page, so the browser itself should ask for almost nothing after it loads. This guards against a
- * query being added to the page without also being prefetched, which would put a new round trip
- * (and a waterfall behind the JavaScript) back on the first paint.
+ * The dashboard asks the API for its figures from the browser (the page itself is sent without
+ * waiting for them, so the cards appear first and the numbers fill in). Every request costs a
+ * round trip and a slot of the API's connection pool, so this fixes how many there are: a new
+ * query on this page must be a conscious decision (raise the limit with a reason), not an
+ * accident. Nothing may be asked twice.
  */
-test('the dashboard comes with its data: the browser asks for almost nothing itself', async ({
+const MOST_REQUESTS = 15;
+
+test('the dashboard asks for each figure once, and for no more than it needs', async ({
   browser,
 }) => {
   const context = await browser.newContext();
@@ -21,7 +24,7 @@ test('the dashboard comes with its data: the browser asks for almost nothing its
   const calls: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.pathname.startsWith('/api/v1/')) calls.push(url.pathname.replace('/api/v1', ''));
+    if (url.pathname.startsWith('/api/v1/')) calls.push(`${url.pathname}${url.search}`);
   });
   await page.reload();
   await expect(
@@ -29,8 +32,6 @@ test('the dashboard comes with its data: the browser asks for almost nothing its
   ).toBeVisible();
   await page.waitForLoadState('networkidle');
 
-  // Allowed: the sidebar's approvals badge. Nothing of the dashboard's own data.
-  const dashboardCalls = calls.filter((path) => /\/(dashboard|product-units)\b/.test(path));
-  expect(dashboardCalls).toEqual([]);
-  expect(calls.length).toBeLessThanOrEqual(3);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(MOST_REQUESTS);
 });

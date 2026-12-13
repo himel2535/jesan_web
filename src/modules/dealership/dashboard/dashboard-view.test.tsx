@@ -453,8 +453,17 @@ describe('<DashboardView>', () => {
       expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
     });
 
-    it('leaves out the row and the signal when the API sends no credit total (no customer.due.view)', async () => {
+    it('holds the row from the first paint, as a dash, until the credit total arrives', async () => {
       const keyInfo = await keyInfoOf(null);
+      expect(await within(keyInfo).findByText('Total Credit')).toBeInTheDocument();
+    });
+
+    it('leaves out the row and the signal without customer.due.view', async () => {
+      const without = meWith(
+        ownerMe,
+        ownerMe.businesses[0]!.permissions.filter((key) => key !== 'customer.due.view'),
+      );
+      const keyInfo = await keyInfoOf(null, without);
       await within(keyInfo).findByText('Total Due');
       expect(within(keyInfo).queryByText('Total Credit')).toBeNull();
       expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();

@@ -1,15 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { fiscalMonthKeys, fiscalYearOf } from '../fiscal-period';
@@ -17,6 +9,17 @@ import { monthKeyOf } from './periods';
 import { useDashboardCommissionSeries } from './api';
 import type { CommissionSeriesResponse } from './types';
 import { Info } from 'lucide-react';
+
+/** Takes the place of the lines while recharts loads, so the box keeps its size. */
+function ChartPlaceholder() {
+  return <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />;
+}
+
+// recharts loads after the panel itself, which (title, note) paints with the first HTML.
+const CommissionLines = dynamic(() => import('./commission-lines').then((m) => m.CommissionLines), {
+  ssr: false,
+  loading: ChartPlaceholder,
+});
 
 /**
  * The commission chart's twelve points, July to June: this fiscal year's months that have started
@@ -80,57 +83,19 @@ export function CommissionPanel({
       <div className="flex min-h-0 flex-1 flex-col gap-2">
         <div className="h-[220px] min-h-0 min-w-0 lg:h-auto lg:flex-1">
           {thisFy.isPending || lastFy.isPending ? (
-            <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />
+            <ChartPlaceholder />
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chart} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--dash-border)" />
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  interval="preserveStartEnd"
-                  minTickGap={6}
-                  tick={{ fontSize: 11, fill: 'var(--dash-fg-muted)' }}
-                />
-                <YAxis
-                  width={44}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: 'var(--dash-fg-muted)' }}
-                  tickFormatter={(value: number) =>
-                    format.number(value, { notation: 'compact', maximumFractionDigits: 1 })
-                  }
-                />
-                <Tooltip
-                  formatter={(value, name) => [
-                    value === null || value === undefined ? '—' : format.money(String(value)),
-                    name === 'current'
-                      ? t('commission.thisFiscalYearLegend')
-                      : t('commission.lastFiscalYearLegend'),
-                  ]}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="current"
-                  name="current"
-                  dot={false}
-                  strokeWidth={2}
-                  className="stroke-[var(--dash-chart-collection)]"
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="previous"
-                  name="previous"
-                  dot={false}
-                  strokeWidth={2}
-                  strokeDasharray="4 3"
-                  className="stroke-[var(--dash-chart-purchase)]"
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+            <CommissionLines
+              points={chart}
+              currentLabel={t('commission.thisFiscalYearLegend')}
+              previousLabel={t('commission.lastFiscalYearLegend')}
+              axisLabel={(value) =>
+                format.number(value, { notation: 'compact', maximumFractionDigits: 1 })
+              }
+              tooltipValue={(value) =>
+                value === null || value === undefined ? '—' : format.money(String(value))
+              }
+            />
           )}
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import dynamic from 'next/dynamic';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { useCan } from '@/core/auth/can';
@@ -23,6 +23,18 @@ interface Point {
   purchase: number | null;
   raw: { collection: string | null; sales: string | null; purchase: string | null };
 }
+
+/** Takes the place of the bars while recharts loads, so the box keeps its size. */
+function ChartPlaceholder() {
+  return <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />;
+}
+
+// recharts is the heaviest part of this page. The panel around it (title, legend, range pills)
+// is part of the page itself, so it paints with the first HTML; only the bars load afterwards.
+const SalesBars = dynamic(() => import('./sales-bars').then((m) => m.SalesBars), {
+  ssr: false,
+  loading: ChartPlaceholder,
+});
 
 const SERIES = [
   {
@@ -164,55 +176,22 @@ export function SalesCollectionChart({
         {failed ? (
           <p className="text-sm text-[var(--dash-danger)]">{t('loadError')}</p>
         ) : loading ? (
-          <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />
+          <ChartPlaceholder />
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={points}
-              barGap={2}
-              barCategoryGap="22%"
-              margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
-            >
-              <CartesianGrid vertical={false} stroke="var(--dash-border)" />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: 'var(--dash-fg-muted)' }}
-                interval="preserveStartEnd"
-                minTickGap={6}
-              />
-              <YAxis
-                width={44}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: 'var(--dash-fg-muted)' }}
-                tickFormatter={(value: number) =>
-                  format.number(value, { notation: 'compact', maximumFractionDigits: 1 })
-                }
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--dash-border)', opacity: 0.4 }}
-                formatter={(value, name) => {
-                  const label = SERIES.find((s) => s.key === name);
-                  return [
-                    value === null || value === undefined ? '—' : format.money(String(value)),
-                    label ? t(label.label) : String(name),
-                  ];
-                }}
-              />
-              {SERIES.filter((s) => s.key !== 'purchase' || hasPurchase).map((s) => (
-                <Bar
-                  key={s.key}
-                  dataKey={s.key}
-                  name={s.key}
-                  className={s.className}
-                  radius={[3, 3, 0, 0]}
-                  isAnimationActive={false}
-                />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
+          <SalesBars
+            points={points}
+            series={SERIES.filter((s) => s.key !== 'purchase' || hasPurchase).map((s) => ({
+              key: s.key,
+              label: t(s.label),
+              className: s.className,
+            }))}
+            axisLabel={(value) =>
+              format.number(value, { notation: 'compact', maximumFractionDigits: 1 })
+            }
+            tooltipValue={(value) =>
+              value === null || value === undefined ? '—' : format.money(String(value))
+            }
+          />
         )}
       </div>
     </section>
