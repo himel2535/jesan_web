@@ -1463,13 +1463,16 @@ http
         const years = [Number(q.fiscalYear), Number(q.fiscalYear) - 1];
         const delayNow = currentDelay;
         currentDelay = 0;
+        // `part=core` leaves the finance summaries out, `part=finance` is only them.
+        const core = q.part !== 'finance';
+        const heavy = q.part !== 'core';
         Promise.all([
           Promise.all(
             [
               ['dayFrom', 'dayTo'],
               ['monthFrom', 'monthTo'],
               ['fiscalFrom', 'fiscalTo'],
-            ].map(([a, b]) => pull(`kpis?${span(a, b)}`)),
+            ].map(([a, b]) => (core ? pull(`kpis?${span(a, b)}`) : undefined)),
           ),
           Promise.all(
             [
@@ -1477,28 +1480,36 @@ http
               ['monthFrom', 'monthTo'],
               ['prevFrom', 'prevTo'],
               ['fiscalFrom', 'fiscalTo'],
-            ].map(([a, b]) => pull(`finance-summary?${span(a, b)}`)),
+            ].map(([a, b]) => (heavy ? pull(`finance-summary?${span(a, b)}`) : undefined)),
           ),
-          Promise.all(years.map((y) => pull(`monthly-series?fiscalYear=${y}`))),
-          pull('settings'),
-          perms.includes('commission.view')
+          Promise.all(
+            years.map((y) => (core ? pull(`monthly-series?fiscalYear=${y}`) : undefined)),
+          ),
+          core ? pull('settings') : undefined,
+          core && perms.includes('commission.view')
             ? Promise.all(years.map((y) => pull(`commission-series?fiscalYear=${y}`)))
             : undefined,
-          perms.includes('cashbook.view')
+          core && perms.includes('cashbook.view')
             ? pull(`cashbook?${span('monthFrom', 'monthTo')}`)
             : undefined,
         ]).then(([kpis, finance, monthly, settings, commission, cashbook]) => {
           currentDelay = delayNow;
           send(res, 200, {
-            kpis: { day: kpis[0], month: kpis[1], fiscal: kpis[2] },
-            finance: {
-              day: finance[0],
-              month: finance[1],
-              previous: finance[2],
-              fiscal: finance[3],
-            },
-            monthlySeries: { thisFiscalYear: monthly[0], lastFiscalYear: monthly[1] },
-            settings,
+            ...(core ? { kpis: { day: kpis[0], month: kpis[1], fiscal: kpis[2] } } : {}),
+            ...(heavy
+              ? {
+                  finance: {
+                    day: finance[0],
+                    month: finance[1],
+                    previous: finance[2],
+                    fiscal: finance[3],
+                  },
+                }
+              : {}),
+            ...(core
+              ? { monthlySeries: { thisFiscalYear: monthly[0], lastFiscalYear: monthly[1] } }
+              : {}),
+            ...(core ? { settings } : {}),
             ...(commission
               ? {
                   commissionSeries: {

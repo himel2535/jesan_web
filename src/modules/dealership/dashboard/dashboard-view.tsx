@@ -34,10 +34,12 @@ export function DashboardView({ slug, businessId }: { slug: string; businessId: 
     fiscal: currentFiscalYearRange(today),
     fiscalYear: fiscalYearOf(today),
   });
-  // The cards wait for the one overview request, then find their figures in place. If it fails
-  // they are released and ask one by one, as the page always did.
+  // Each card waits for its half of the overview, then finds its figures in place. If a half
+  // fails its cards are released and ask one by one, as the page always did.
   return (
-    <OverviewGate value={!overview.isFetching}>
+    <OverviewGate
+      value={{ core: !overview.core.isFetching, finance: !overview.finance.isFetching }}
+    >
       <DashboardBody slug={slug} businessId={businessId} />
     </OverviewGate>
   );

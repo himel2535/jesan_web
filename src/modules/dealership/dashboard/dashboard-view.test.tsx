@@ -167,7 +167,10 @@ const withOverview = (base: ReturnType<typeof routes>) => {
       const q = new URL(url, 'http://test').searchParams;
       const range = (from: string, to: string) => `?from=${q.get(from)}&to=${q.get(to)}`;
       const year = (n: number) => `?fiscalYear=${String(Number(q.get('fiscalYear')) - n)}`;
-      return json(200, {
+      const wanted = q.get('part');
+      const core = wanted !== 'finance';
+      const heavy = wanted !== 'core';
+      const full = {
         kpis: {
           day: await part('kpis', range('dayFrom', 'dayTo')),
           month: await part('kpis', range('monthFrom', 'monthTo')),
@@ -189,13 +192,15 @@ const withOverview = (base: ReturnType<typeof routes>) => {
           lastFiscalYear: await part('commission-series', year(1)),
         },
         cashbook: await part('cashbook', range('monthFrom', 'monthTo')),
-      });
+      };
+      const { finance, ...rest } = full;
+      return json(200, { ...(core ? rest : {}), ...(heavy ? { finance } : {}) });
     },
   };
 };
 
 describe('<DashboardView> overview', () => {
-  it('asks for the whole first paint in one request and then for no figure on its own', async () => {
+  it('asks for the first paint in two halves and then for no figure on its own', async () => {
     const { calls } = mockApi(withOverview(routes()));
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     // The figures are on screen, taken from that one answer.
@@ -204,7 +209,8 @@ describe('<DashboardView> overview', () => {
     // Give any stray request the time to show itself.
     await new Promise((resolve) => setTimeout(resolve, 50));
     const paths = calls.map((call) => call.path);
-    expect(paths.filter((p) => p === `${B}/dashboard/overview`)).toHaveLength(1);
+    // Two halves, started together: the cheap one and the heavy one.
+    expect(paths.filter((p) => p === `${B}/dashboard/overview`)).toHaveLength(2);
     for (const separate of [
       'kpis',
       'finance-summary',
@@ -217,6 +223,27 @@ describe('<DashboardView> overview', () => {
     }
   });
 
+  it('shows the cheap figures while the heavy finance half is still on its way', async () => {
+    const base = withOverview(routes());
+    const finance = base[`GET ${B}/dashboard/overview`] as (a: {
+      url: string;
+    }) => Promise<Response>;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    mockApi({
+      ...base,
+      [`GET ${B}/dashboard/overview`]: async ({ url }: { url: string }) => {
+        if (new URL(url, 'http://test').searchParams.get('part') === 'finance') await held;
+        return finance({ url });
+      },
+    });
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    expect(await within(cardFor('Total Collection')).findByText('৳ 3,25,750')).toBeInTheDocument();
+    expect(screen.queryAllByText('৳ 2,75,000')).toHaveLength(0);
+    release();
+    expect((await screen.findAllByText('৳ 2,75,000')).length).toBeGreaterThan(0);
+  });
+
   it('falls back to the separate requests when the overview fails', async () => {
     const { calls } = mockApi({
       ...routes(),
@@ -226,7 +253,8 @@ describe('<DashboardView> overview', () => {
     expect(await within(cardFor('Total Collection')).findByText('৳ 3,25,750')).toBeInTheDocument();
     const paths = calls.map((call) => call.path);
     // One try, not retried, and the cards still got their figures themselves.
-    expect(paths.filter((p) => p === `${B}/dashboard/overview`)).toHaveLength(1);
+    // Two halves, started together: the cheap one and the heavy one.
+    expect(paths.filter((p) => p === `${B}/dashboard/overview`)).toHaveLength(2);
     expect(paths).toContain(`${B}/dashboard/kpis`);
   });
 });

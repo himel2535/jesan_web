@@ -23,15 +23,15 @@ import type {
 
 /** `GET dashboard/overview`: each part is the body of the endpoint of the same name. */
 export interface DashboardOverviewResponse {
-  kpis: { day: KpisResponse; month: KpisResponse; fiscal: KpisResponse };
-  finance: {
+  kpis?: { day: KpisResponse; month: KpisResponse; fiscal: KpisResponse };
+  finance?: {
     day: FinanceSummaryResponse;
     month: FinanceSummaryResponse;
     previous: FinanceSummaryResponse;
     fiscal: FinanceSummaryResponse;
   };
-  monthlySeries: { thisFiscalYear: MonthlySeriesResponse; lastFiscalYear: MonthlySeriesResponse };
-  settings: DashboardSettingsResponse;
+  monthlySeries?: { thisFiscalYear: MonthlySeriesResponse; lastFiscalYear: MonthlySeriesResponse };
+  settings?: DashboardSettingsResponse;
   /** Only with `commission.view`. */
   commissionSeries?: {
     thisFiscalYear: CommissionSeriesResponse;
@@ -65,22 +65,28 @@ function fileParts(
 ): void {
   const put = (query: { queryKey: readonly unknown[] }, value: unknown) =>
     queryClient.setQueryData(query.queryKey, value);
-  put(dashboardKpisQuery(slug, businessId, windows.day), data.kpis.day);
-  put(dashboardKpisQuery(slug, businessId, windows.month), data.kpis.month);
-  put(dashboardKpisQuery(slug, businessId, windows.fiscal), data.kpis.fiscal);
-  put(dashboardFinanceSummaryQuery(slug, businessId, windows.day), data.finance.day);
-  put(dashboardFinanceSummaryQuery(slug, businessId, windows.month), data.finance.month);
-  put(dashboardFinanceSummaryQuery(slug, businessId, windows.previous), data.finance.previous);
-  put(dashboardFinanceSummaryQuery(slug, businessId, windows.fiscal), data.finance.fiscal);
-  put(
-    dashboardMonthlySeriesQuery(slug, businessId, windows.fiscalYear),
-    data.monthlySeries.thisFiscalYear,
-  );
-  put(
-    dashboardMonthlySeriesQuery(slug, businessId, windows.fiscalYear - 1),
-    data.monthlySeries.lastFiscalYear,
-  );
-  put(dashboardSettingsQuery(slug, businessId), data.settings);
+  if (data.kpis) {
+    put(dashboardKpisQuery(slug, businessId, windows.day), data.kpis.day);
+    put(dashboardKpisQuery(slug, businessId, windows.month), data.kpis.month);
+    put(dashboardKpisQuery(slug, businessId, windows.fiscal), data.kpis.fiscal);
+  }
+  if (data.finance) {
+    put(dashboardFinanceSummaryQuery(slug, businessId, windows.day), data.finance.day);
+    put(dashboardFinanceSummaryQuery(slug, businessId, windows.month), data.finance.month);
+    put(dashboardFinanceSummaryQuery(slug, businessId, windows.previous), data.finance.previous);
+    put(dashboardFinanceSummaryQuery(slug, businessId, windows.fiscal), data.finance.fiscal);
+  }
+  if (data.monthlySeries) {
+    put(
+      dashboardMonthlySeriesQuery(slug, businessId, windows.fiscalYear),
+      data.monthlySeries.thisFiscalYear,
+    );
+    put(
+      dashboardMonthlySeriesQuery(slug, businessId, windows.fiscalYear - 1),
+      data.monthlySeries.lastFiscalYear,
+    );
+  }
+  if (data.settings) put(dashboardSettingsQuery(slug, businessId), data.settings);
   if (data.commissionSeries) {
     put(
       dashboardCommissionSeriesQuery(slug, businessId, windows.fiscalYear),
@@ -95,9 +101,11 @@ function fileParts(
 }
 
 /**
- * One request for the whole first paint instead of a dozen. A failure is not retried and not
- * shown: the individual queries are released (see `OverviewGate`) and ask for themselves, which
- * is exactly how the page worked before this endpoint existed.
+ * Two requests for the first paint, started together: `core` (cheap: KPIs, charts, cash book,
+ * settings) and `finance` (heavy: the four finance summaries). The cheap figures appear as soon as
+ * their half answers, without waiting for the heavy one. A failure is not retried and not shown:
+ * that half's individual queries are released (see `OverviewGate`) and ask for themselves, which is
+ * exactly how the page worked before this endpoint existed.
  */
 export function useDashboardOverview(slug: string, businessId: string, windows: OverviewWindows) {
   const queryClient = useQueryClient();
@@ -112,12 +120,12 @@ export function useDashboardOverview(slug: string, businessId: string, windows: 
     fiscalTo: windows.fiscal.to,
     fiscalYear: windows.fiscalYear,
   };
-  return useQuery({
-    queryKey: dealershipKeys.list(businessId, 'dashboardOverview', query),
-    queryFn: async ({ signal }) => {
+  const half = (part: 'core' | 'finance') => ({
+    queryKey: dealershipKeys.list(businessId, 'dashboardOverview', { ...query, part }),
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const data = await apiFetch<DashboardOverviewResponse>(
         `/b/${encodeURIComponent(slug)}/dashboard/overview`,
-        { query, signal },
+        { query: { ...query, part }, signal },
       );
       fileParts(queryClient, slug, businessId, windows, data);
       return data;
@@ -125,4 +133,5 @@ export function useDashboardOverview(slug: string, businessId: string, windows: 
     staleTime: 60_000,
     retry: false,
   });
+  return { core: useQuery(half('core')), finance: useQuery(half('finance')) };
 }
