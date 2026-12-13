@@ -8,6 +8,7 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../master-data/shared/display';
 import { TextInput } from '../master-data/shared/fields';
@@ -98,95 +99,99 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
   const pending = create.isPending;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="max-w-3xl space-y-6">
+    <FormCard onSubmit={onSubmit}>
       <FormError message={formError} />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id={fid('date')} label={t('expenseDate')} error={errors.expenseDate}>
-          <input
-            id={fid('date')}
-            type="date"
-            max={today}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-invalid={Boolean(errors.expenseDate) || undefined}
-            aria-describedby={describedBy(fid('date'), { error: Boolean(errors.expenseDate) })}
-            className={inputClass}
-          />
-        </Field>
-        <Field id={fid('category')} label={t('category')} error={errors.categoryId}>
-          <select
-            id={fid('category')}
-            value={chosenCategory}
-            onChange={(e) => setCategoryId(e.target.value)}
-            aria-invalid={Boolean(errors.categoryId) || undefined}
-            aria-describedby={errors.categoryId ? `${fid('category')}-error` : undefined}
-            className={inputClass}
-          >
-            {(categories.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {nameOf(c)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id={fid('method')} label={t('method')} error={errors.method}>
-          <select
-            id={fid('method')}
-            value={chosenMethod}
-            onChange={(e) => setMethod(e.target.value)}
-            aria-invalid={Boolean(errors.method) || undefined}
-            aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
-            className={inputClass}
-          >
-            {(methods.data ?? []).map((m) => (
-              <option key={m} value={m}>
-                {methodLabel(m)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id={fid('amount')} label={tx('amount')} error={errors.amount}>
-          <input
-            id={fid('amount')}
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            aria-invalid={Boolean(errors.amount) || undefined}
-            aria-describedby={describedBy(fid('amount'), { error: Boolean(errors.amount) })}
-            className={inputClass}
-          />
-        </Field>
-        <TextInput
-          id={fid('note')}
-          label={tx('note')}
-          hint={t('noteHint')}
-          value={note}
-          onChange={setNote}
-          error={errors.note}
-          maxLength={EXPENSE_LIMITS.note}
-        />
-        <TextInput
-          id={fid('proofNote')}
-          label={t('proofNote')}
-          hint={t('proofNoteHint')}
-          value={proofNote}
-          onChange={setProofNote}
-          error={errors.proofNote}
-          maxLength={EXPENSE_LIMITS.proofNote}
-        />
-      </div>
+      <FormPanel>
+        <FormSection>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Field id={fid('date')} label={t('expenseDate')} error={errors.expenseDate}>
+              <input
+                id={fid('date')}
+                type="date"
+                max={today}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={Boolean(errors.expenseDate) || undefined}
+                aria-describedby={describedBy(fid('date'), { error: Boolean(errors.expenseDate) })}
+                className={inputClass}
+              />
+            </Field>
+            <Field id={fid('category')} label={t('category')} error={errors.categoryId}>
+              <select
+                id={fid('category')}
+                value={chosenCategory}
+                onChange={(e) => setCategoryId(e.target.value)}
+                aria-invalid={Boolean(errors.categoryId) || undefined}
+                aria-describedby={errors.categoryId ? `${fid('category')}-error` : undefined}
+                className={inputClass}
+              >
+                {(categories.data ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {nameOf(c)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id={fid('method')} label={t('method')} error={errors.method}>
+              <select
+                id={fid('method')}
+                value={chosenMethod}
+                onChange={(e) => setMethod(e.target.value)}
+                aria-invalid={Boolean(errors.method) || undefined}
+                aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
+                className={inputClass}
+              >
+                {(methods.data ?? []).map((m) => (
+                  <option key={m} value={m}>
+                    {methodLabel(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id={fid('amount')} label={tx('amount')} error={errors.amount}>
+              <input
+                id={fid('amount')}
+                inputMode="numeric"
+                autoComplete="off"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                aria-invalid={Boolean(errors.amount) || undefined}
+                aria-describedby={describedBy(fid('amount'), { error: Boolean(errors.amount) })}
+                className={inputClass}
+              />
+            </Field>
+            <TextInput
+              id={fid('note')}
+              label={tx('note')}
+              hint={t('noteHint')}
+              value={note}
+              onChange={setNote}
+              error={errors.note}
+              maxLength={EXPENSE_LIMITS.note}
+            />
+            <TextInput
+              id={fid('proofNote')}
+              label={t('proofNote')}
+              hint={t('proofNoteHint')}
+              value={proofNote}
+              onChange={setProofNote}
+              error={errors.proofNote}
+              maxLength={EXPENSE_LIMITS.proofNote}
+            />
+          </div>
+        </FormSection>
+      </FormPanel>
 
-      <div className="flex flex-wrap gap-2 pt-2">
+      <FormActions>
         <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>
           {pending ? tc('saving') : tc('save')}
         </Button>
         <Button variant="secondary" size="lg" onClick={() => router.back()} disabled={pending}>
           {tc('cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

@@ -9,6 +9,7 @@ import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { EmptyState } from '@/core/ui/empty-state';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
@@ -130,138 +131,144 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const pending = create.isPending;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="max-w-4xl space-y-6">
+    <FormCard onSubmit={onSubmit}>
       <FormError message={formError} />
-      <p className="text-sm text-fg-muted">{tf('intro')}</p>
-      <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
-        <dt className="text-sm text-fg-muted">{tc('order')}</dt>
-        <dd className="font-mono font-medium">{o.code}</dd>
-        <dt className="text-sm text-fg-muted">{tc('customer')}</dt>
-        <dd className="font-medium">{nameOf(o.customer)}</dd>
-      </dl>
+      <FormPanel>
+        <FormSection description={tf('intro')}>
+          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
+            <dt className="text-sm text-fg-muted">{tc('order')}</dt>
+            <dd className="font-mono font-medium">{o.code}</dd>
+            <dt className="text-sm text-fg-muted">{tc('customer')}</dt>
+            <dd className="font-medium">{nameOf(o.customer)}</dd>
+          </dl>
 
-      <Field id={fid('date')} label={t('deliveryDate')} error={errors.deliveryDate}>
-        <input
-          id={fid('date')}
-          type="date"
-          required
-          max={today}
-          min={o.orderDate}
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          aria-invalid={Boolean(errors.deliveryDate) || undefined}
-          aria-describedby={describedBy(fid('date'), { error: Boolean(errors.deliveryDate) })}
-          className={inputClass}
-        />
-      </Field>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Field id={fid('date')} label={t('deliveryDate')} error={errors.deliveryDate}>
+              <input
+                id={fid('date')}
+                type="date"
+                required
+                max={today}
+                min={o.orderDate}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={Boolean(errors.deliveryDate) || undefined}
+                aria-describedby={describedBy(fid('date'), { error: Boolean(errors.deliveryDate) })}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+        </FormSection>
 
-      <section className="space-y-3" aria-labelledby={fid('lines')}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={fid('lines')} className="text-base font-semibold">
-            {to('detail.items')}
-          </h2>
-          {open.length > 0 ? (
-            <Button
-              variant="secondary"
-              onClick={() =>
-                setQuantities(Object.fromEntries(open.map((i) => [i.id, i.remainingQuantity])))
-              }
-              disabled={pending}
-            >
-              {tf('fillAll')}
-            </Button>
+        <FormSection title={to('detail.items')} headingId={fid('lines')}>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {open.length > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  setQuantities(Object.fromEntries(open.map((i) => [i.id, i.remainingQuantity])))
+                }
+                disabled={pending}
+              >
+                {tf('fillAll')}
+              </Button>
+            ) : null}
+          </div>
+          {errors.items ? (
+            <p className="text-sm font-medium text-danger" role="alert">
+              {errors.items}
+            </p>
           ) : null}
-        </div>
-        {errors.items ? (
-          <p className="text-sm font-medium text-danger" role="alert">
-            {errors.items}
-          </p>
-        ) : null}
-        {open.length === 0 ? (
-          <p className="text-sm text-fg-muted">{tf('nothingLeft')}</p>
-        ) : (
-          <ul className="space-y-3">
-            {open.map((item, i) => {
-              const key = `items.${item.id}.quantity`;
-              const decimals = units.decimalsOf(item.product.unitKey);
-              return (
-                <li
-                  key={item.id}
-                  className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)] sm:items-start"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm text-fg-muted">{tc('product')}</p>
-                    <p className="font-medium">
-                      <ProductName product={item.product} name={nameOf(item.product)} />
-                    </p>
-                  </div>
-                  <div className="sm:text-right">
-                    <p className="text-sm text-fg-muted">{tf('remaining')}</p>
-                    <p className="py-2 font-semibold tabular-nums">
-                      {format.quantity(item.remainingQuantity)}{' '}
-                      <span className="text-xs font-normal text-fg-muted">
-                        {units.nameOf(item.product.unitKey)}
-                      </span>
-                    </p>
-                  </div>
-                  <Field
-                    id={fid(`q${i}`)}
-                    label={tc('quantityWithUnit', { unit: units.nameOf(item.product.unitKey) })}
-                    error={errors[key]}
+          {open.length === 0 ? (
+            <p className="text-sm text-fg-muted">{tf('nothingLeft')}</p>
+          ) : (
+            <ul className="space-y-3">
+              {open.map((item, i) => {
+                const key = `items.${item.id}.quantity`;
+                const decimals = units.decimalsOf(item.product.unitKey);
+                return (
+                  <li
+                    key={item.id}
+                    className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)] sm:items-start"
                   >
-                    <input
+                    <div className="min-w-0">
+                      <p className="text-sm text-fg-muted">{tc('product')}</p>
+                      <p className="font-medium">
+                        <ProductName product={item.product} name={nameOf(item.product)} />
+                      </p>
+                    </div>
+                    <div className="sm:text-right">
+                      <p className="text-sm text-fg-muted">{tf('remaining')}</p>
+                      <p className="py-2 font-semibold tabular-nums">
+                        {format.quantity(item.remainingQuantity)}{' '}
+                        <span className="text-xs font-normal text-fg-muted">
+                          {units.nameOf(item.product.unitKey)}
+                        </span>
+                      </p>
+                    </div>
+                    <Field
                       id={fid(`q${i}`)}
-                      inputMode={decimals > 0 ? 'decimal' : 'numeric'}
-                      autoComplete="off"
-                      value={quantities[item.id] ?? ''}
-                      onChange={(e) => setQuantities((q) => ({ ...q, [item.id]: e.target.value }))}
-                      aria-invalid={Boolean(errors[key]) || undefined}
-                      aria-describedby={errors[key] ? `${fid(`q${i}`)}-error` : undefined}
-                      className={inputClass}
-                    />
-                  </Field>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
-          <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
-          <dd className="font-semibold tabular-nums" aria-live="polite">
-            {totalQuantity !== null && typed.length > 0 ? format.quantity(totalQuantity) : '—'}
-          </dd>
-        </dl>
-      </section>
+                      label={tc('quantityWithUnit', { unit: units.nameOf(item.product.unitKey) })}
+                      error={errors[key]}
+                    >
+                      <input
+                        id={fid(`q${i}`)}
+                        inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+                        autoComplete="off"
+                        value={quantities[item.id] ?? ''}
+                        onChange={(e) =>
+                          setQuantities((q) => ({ ...q, [item.id]: e.target.value }))
+                        }
+                        aria-invalid={Boolean(errors[key]) || undefined}
+                        aria-describedby={errors[key] ? `${fid(`q${i}`)}-error` : undefined}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
+            <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
+            <dd className="font-semibold tabular-nums" aria-live="polite">
+              {totalQuantity !== null && typed.length > 0 ? format.quantity(totalQuantity) : '—'}
+            </dd>
+          </dl>
+        </FormSection>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextInput
-          id={fid('transport')}
-          label={t('transportReference')}
-          hint={t('transportReferenceHint')}
-          value={transport}
-          onChange={setTransport}
-          error={errors.transportReference}
-          maxLength={SALES_LIMITS.transportReference}
-        />
-        <TextInput
-          id={fid('note')}
-          label={tc('note')}
-          value={note}
-          onChange={setNote}
-          error={errors.note}
-          maxLength={SALES_LIMITS.note}
-        />
-      </div>
+        <FormSection>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextInput
+              id={fid('transport')}
+              label={t('transportReference')}
+              hint={t('transportReferenceHint')}
+              value={transport}
+              onChange={setTransport}
+              error={errors.transportReference}
+              maxLength={SALES_LIMITS.transportReference}
+            />
+            <TextInput
+              id={fid('note')}
+              label={tc('note')}
+              value={note}
+              onChange={setNote}
+              error={errors.note}
+              maxLength={SALES_LIMITS.note}
+            />
+          </div>
+        </FormSection>
+      </FormPanel>
 
-      <div className="flex flex-wrap gap-2 pt-2">
+      <FormActions>
         <Button type="submit" size="lg" disabled={pending || open.length === 0} aria-busy={pending}>
           {pending ? tc('saving') : tc('save')}
         </Button>
         <Button variant="secondary" size="lg" onClick={() => router.back()} disabled={pending}>
           {tc('cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }
 

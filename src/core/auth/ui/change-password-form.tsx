@@ -7,6 +7,7 @@ import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { PasswordInput } from '@/core/ui/password-input';
 import { Field, describedBy } from '@/core/ui/text-field';
 import {
@@ -115,7 +116,7 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="max-w-md space-y-5">
+    <FormCard onSubmit={onSubmit} className="max-w-xl">
       <div role="status" aria-live="polite">
         {result === 'success' ? (
           <p className="flex items-center gap-2 rounded-lg border border-success px-3 py-2 text-sm font-medium text-success">
@@ -131,12 +132,18 @@ export function ChangePasswordForm() {
           </p>
         ) : null}
       </div>
-      {field('current', t('current'), 'current-password')}
-      {field('new', t('new'), 'new-password', t('rules'))}
-      {field('confirm', t('confirm'), 'new-password')}
-      <Button type="submit" size="lg" disabled={saving} aria-busy={saving}>
-        {saving ? t('saving') : t('submit')}
-      </Button>
-    </form>
+      <FormPanel>
+        <FormSection>
+          {field('current', t('current'), 'current-password')}
+          {field('new', t('new'), 'new-password', t('rules'))}
+          {field('confirm', t('confirm'), 'new-password')}
+        </FormSection>
+      </FormPanel>
+      <FormActions>
+        <Button type="submit" size="lg" disabled={saving} aria-busy={saving}>
+          {saving ? t('saving') : t('submit')}
+        </Button>
+      </FormActions>
+    </FormCard>
   );
 }

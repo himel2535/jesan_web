@@ -7,6 +7,7 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { localizedName } from '@/core/auth/types';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { Field, inputClass } from '@/core/ui/text-field';
 import { useCategories, useSaveProduct, useUnits, type ProductInput } from '../api';
 import { SensitiveSection, TextInput } from '../shared/fields';
@@ -135,7 +136,7 @@ export function ProductForm({
 
   return (
     <>
-      <form noValidate onSubmit={onSubmit} className="max-w-2xl space-y-5">
+      <FormCard onSubmit={onSubmit}>
         <FormError
           message={
             serverError ?? (noCategory && !canManage ? t('products.noActiveCategory') : null)
@@ -143,87 +144,103 @@ export function ProductForm({
         />
         <Notice>{sent}</Notice>
 
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <Field id={`${id}-category`} label={t('products.category')} error={errors.categoryId}>
-              <select
-                id={`${id}-category`}
-                value={values.categoryId}
-                onChange={(e) => set('categoryId')(e.target.value)}
+        <FormPanel>
+          <FormSection>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <Field
+                    id={`${id}-category`}
+                    label={t('products.category')}
+                    error={errors.categoryId}
+                  >
+                    <select
+                      id={`${id}-category`}
+                      value={values.categoryId}
+                      onChange={(e) => set('categoryId')(e.target.value)}
+                      required
+                      aria-invalid={Boolean(errors.categoryId) || undefined}
+                      aria-describedby={errors.categoryId ? `${id}-category-error` : undefined}
+                      className={inputClass}
+                    >
+                      <option value="" disabled>
+                        {t('products.category')}
+                      </option>
+                      {categoryOptions.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {localizedName(c, locale)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                {canManage ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => setCreatingCategory(true)}
+                    className="mt-7"
+                  >
+                    {t('categories.newInline')}
+                  </Button>
+                ) : null}
+              </div>
+
+              <Field id={`${id}-unit`} label={t('products.unit')} error={errors.unitKey}>
+                <select
+                  id={`${id}-unit`}
+                  value={unitKey}
+                  onChange={(e) => set('unitKey')(e.target.value)}
+                  aria-invalid={Boolean(errors.unitKey) || undefined}
+                  aria-describedby={errors.unitKey ? `${id}-unit-error` : undefined}
+                  className={inputClass}
+                >
+                  {(units.data?.items ?? []).map((u) => (
+                    <option key={u.key} value={u.key}>
+                      {localizedName(u, locale)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextInput
+                id={`${id}-en`}
+                label={t('common.nameEn')}
+                value={values.nameEn}
+                onChange={set('nameEn')}
+                error={errors.nameEn}
+                maxLength={LIMITS.name}
                 required
-                aria-invalid={Boolean(errors.categoryId) || undefined}
-                aria-describedby={errors.categoryId ? `${id}-category-error` : undefined}
-                className={inputClass}
+              />
+              <TextInput
+                id={`${id}-bn`}
+                label={t('common.nameBn')}
+                value={values.nameBn}
+                onChange={set('nameBn')}
+                error={errors.nameBn}
+                maxLength={LIMITS.name}
+                required
+              />
+            </div>
+          </FormSection>
+
+          {/* Staff who may only ASK to deactivate get the request button here (owner-level box). */}
+          {isEdit && requestTarget ? (
+            <FormSection>
+              <SensitiveSection
+                editable={false}
+                requestSlot={
+                  <RequestChangeButton slug={slug} target={requestTarget} onSent={setSent} />
+                }
               >
-                <option value="" disabled>
-                  {t('products.category')}
-                </option>
-                {categoryOptions.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {localizedName(c, locale)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          {canManage ? (
-            <Button variant="secondary" onClick={() => setCreatingCategory(true)} className="mt-7">
-              {t('categories.newInline')}
-            </Button>
+                {null}
+              </SensitiveSection>
+            </FormSection>
           ) : null}
-        </div>
+        </FormPanel>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextInput
-            id={`${id}-en`}
-            label={t('common.nameEn')}
-            value={values.nameEn}
-            onChange={set('nameEn')}
-            error={errors.nameEn}
-            maxLength={LIMITS.name}
-            required
-          />
-          <TextInput
-            id={`${id}-bn`}
-            label={t('common.nameBn')}
-            value={values.nameBn}
-            onChange={set('nameBn')}
-            error={errors.nameBn}
-            maxLength={LIMITS.name}
-            required
-          />
-        </div>
-
-        <Field id={`${id}-unit`} label={t('products.unit')} error={errors.unitKey}>
-          <select
-            id={`${id}-unit`}
-            value={unitKey}
-            onChange={(e) => set('unitKey')(e.target.value)}
-            aria-invalid={Boolean(errors.unitKey) || undefined}
-            aria-describedby={errors.unitKey ? `${id}-unit-error` : undefined}
-            className={inputClass}
-          >
-            {(units.data?.items ?? []).map((u) => (
-              <option key={u.key} value={u.key}>
-                {localizedName(u, locale)}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        {/* Staff who may only ASK to deactivate get the request button here (owner-level box). */}
-        {isEdit && requestTarget ? (
-          <SensitiveSection
-            editable={false}
-            requestSlot={
-              <RequestChangeButton slug={slug} target={requestTarget} onSent={setSent} />
-            }
-          >
-            {null}
-          </SensitiveSection>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2 pt-2">
+        <FormActions>
           <Button
             type="submit"
             size="lg"
@@ -240,8 +257,8 @@ export function ProductForm({
           >
             {t('common.cancel')}
           </Button>
-        </div>
-      </form>
+        </FormActions>
+      </FormCard>
       {creatingCategory ? (
         <CategoryDialog
           category={null}

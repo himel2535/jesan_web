@@ -9,6 +9,7 @@ import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useCustomer } from '../../master-data/api';
 import { Balance, useNameOf } from '../../master-data/shared/display';
@@ -134,159 +135,165 @@ export function CollectionForm({
   const pending = create.isPending;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="max-w-3xl space-y-6">
+    <FormCard onSubmit={onSubmit}>
       <FormError message={formError} />
 
-      <section className="space-y-3" aria-labelledby={fid('customer-heading')}>
-        <h2 id={fid('customer-heading')} className="text-base font-semibold">
-          {tc('customer')}
-        </h2>
-        {customer ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="font-medium">
-              <span className="font-mono text-xs text-fg-muted">{customer.code}</span>{' '}
-              {nameOf(customer)}
-            </p>
-            {customerId ? null : (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setPicked(null);
-                  setOrderId('');
-                  router.replace(`/b/${encodeURIComponent(slug)}/collections/new`);
+      <FormPanel>
+        <FormSection title={tc('customer')} headingId={fid('customer-heading')}>
+          {customer ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="font-medium">
+                <span className="font-mono text-xs text-fg-muted">{customer.code}</span>{' '}
+                {nameOf(customer)}
+              </p>
+              {customerId ? null : (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPicked(null);
+                    setOrderId('');
+                    router.replace(`/b/${encodeURIComponent(slug)}/collections/new`);
+                  }}
+                  disabled={pending}
+                >
+                  {tf('changeCustomer')}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div>
+              {/* Inactive customers may still pay off an older order (API §11). */}
+              <CustomerPicker
+                slug={slug}
+                businessId={businessId}
+                label={tc('customer')}
+                active="all"
+                onPick={(c) => {
+                  setPicked(c);
+                  setErrors((e) => ({ ...e, customerId: undefined }));
                 }}
-                disabled={pending}
+              />
+            </div>
+          )}
+          {errors.customerId ? (
+            <p className="text-sm font-medium text-danger" role="alert">
+              {errors.customerId}
+            </p>
+          ) : null}
+          {customer && canSeeDue && customer.currentBalance !== undefined ? (
+            <p className="text-sm text-fg-muted">
+              {tcust('currentBalance')}: <Balance value={customer.currentBalance} />
+            </p>
+          ) : null}
+        </FormSection>
+
+        <FormSection>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Field
+              id={fid('amount')}
+              label={tc('amount')}
+              hint={t('advance')}
+              error={errors.amount}
+            >
+              <input
+                id={fid('amount')}
+                inputMode="numeric"
+                autoComplete="off"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                aria-invalid={Boolean(errors.amount) || undefined}
+                aria-describedby={describedBy(fid('amount'), {
+                  hint: true,
+                  error: Boolean(errors.amount),
+                })}
+                className={inputClass}
+              />
+            </Field>
+            <Field id={fid('method')} label={t('method')} error={errors.method}>
+              <select
+                id={fid('method')}
+                value={chosenMethod}
+                onChange={(e) => setMethod(e.target.value)}
+                aria-invalid={Boolean(errors.method) || undefined}
+                aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
+                className={inputClass}
               >
-                {tf('changeCustomer')}
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="max-w-xl">
-            {/* Inactive customers may still pay off an older order (API §11). */}
-            <CustomerPicker
-              slug={slug}
-              businessId={businessId}
-              label={tc('customer')}
-              active="all"
-              onPick={(c) => {
-                setPicked(c);
-                setErrors((e) => ({ ...e, customerId: undefined }));
-              }}
+                {(methods.data ?? []).map((m) => (
+                  <option key={m} value={m}>
+                    {methodLabel(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id={fid('date')} label={t('collectionDate')} error={errors.collectionDate}>
+              <input
+                id={fid('date')}
+                type="date"
+                max={today}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={Boolean(errors.collectionDate) || undefined}
+                aria-describedby={describedBy(fid('date'), {
+                  error: Boolean(errors.collectionDate),
+                })}
+                className={inputClass}
+              />
+            </Field>
+            <Field
+              id={fid('order')}
+              label={t('againstOrder')}
+              hint={t('againstOrderHint')}
+              error={errors.orderId}
+            >
+              <select
+                id={fid('order')}
+                value={orderId}
+                onChange={(e) => setOrderId(e.target.value)}
+                disabled={!customer}
+                aria-describedby={describedBy(fid('order'), {
+                  hint: true,
+                  error: Boolean(errors.orderId),
+                })}
+                className={inputClass}
+              >
+                <option value="">{t('againstOrderNone')}</option>
+                {(orders.data?.items ?? []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.code}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <TextInput
+              id={fid('reference')}
+              label={t('reference')}
+              hint={t('referenceHint')}
+              value={reference}
+              onChange={setReference}
+              error={errors.reference}
+              maxLength={SALES_LIMITS.reference}
+            />
+            <TextInput
+              id={fid('note')}
+              label={tc('note')}
+              value={note}
+              onChange={setNote}
+              error={errors.note}
+              maxLength={SALES_LIMITS.note}
             />
           </div>
-        )}
-        {errors.customerId ? (
-          <p className="text-sm font-medium text-danger" role="alert">
-            {errors.customerId}
-          </p>
-        ) : null}
-        {customer && canSeeDue && customer.currentBalance !== undefined ? (
-          <p className="text-sm text-fg-muted">
-            {tcust('currentBalance')}: <Balance value={customer.currentBalance} />
-          </p>
-        ) : null}
-      </section>
+        </FormSection>
+      </FormPanel>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id={fid('amount')} label={tc('amount')} hint={t('advance')} error={errors.amount}>
-          <input
-            id={fid('amount')}
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            aria-invalid={Boolean(errors.amount) || undefined}
-            aria-describedby={describedBy(fid('amount'), {
-              hint: true,
-              error: Boolean(errors.amount),
-            })}
-            className={inputClass}
-          />
-        </Field>
-        <Field id={fid('method')} label={t('method')} error={errors.method}>
-          <select
-            id={fid('method')}
-            value={chosenMethod}
-            onChange={(e) => setMethod(e.target.value)}
-            aria-invalid={Boolean(errors.method) || undefined}
-            aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
-            className={inputClass}
-          >
-            {(methods.data ?? []).map((m) => (
-              <option key={m} value={m}>
-                {methodLabel(m)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id={fid('date')} label={t('collectionDate')} error={errors.collectionDate}>
-          <input
-            id={fid('date')}
-            type="date"
-            max={today}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-invalid={Boolean(errors.collectionDate) || undefined}
-            aria-describedby={describedBy(fid('date'), {
-              error: Boolean(errors.collectionDate),
-            })}
-            className={inputClass}
-          />
-        </Field>
-        <Field
-          id={fid('order')}
-          label={t('againstOrder')}
-          hint={t('againstOrderHint')}
-          error={errors.orderId}
-        >
-          <select
-            id={fid('order')}
-            value={orderId}
-            onChange={(e) => setOrderId(e.target.value)}
-            disabled={!customer}
-            aria-describedby={describedBy(fid('order'), {
-              hint: true,
-              error: Boolean(errors.orderId),
-            })}
-            className={inputClass}
-          >
-            <option value="">{t('againstOrderNone')}</option>
-            {(orders.data?.items ?? []).map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.code}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <TextInput
-          id={fid('reference')}
-          label={t('reference')}
-          hint={t('referenceHint')}
-          value={reference}
-          onChange={setReference}
-          error={errors.reference}
-          maxLength={SALES_LIMITS.reference}
-        />
-        <TextInput
-          id={fid('note')}
-          label={tc('note')}
-          value={note}
-          onChange={setNote}
-          error={errors.note}
-          maxLength={SALES_LIMITS.note}
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-2 pt-2">
+      <FormActions>
         <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>
           {pending ? tc('saving') : tc('save')}
         </Button>
         <Button variant="secondary" size="lg" onClick={() => router.back()} disabled={pending}>
           {tc('cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

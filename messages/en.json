@@ -452,7 +452,8 @@
       "lastPurchasedAt": "Last purchased",
       "neverPurchased": "Not purchased yet",
       "currentStock": "Current stock",
-      "stockHistory": "Stock history"
+      "stockHistory": "Stock history",
+      "newSubtitle": "Add a new product."
     },
     "categories": {
       "title": "Categories",
@@ -489,7 +490,8 @@
       "advance": "Advance",
       "emptyTitle": "No customers yet",
       "emptyDescription": "Customers you add will appear here.",
-      "totalCount": "Total customers"
+      "totalCount": "Total customers",
+      "newSubtitle": "Add a new customer."
     },
     "suppliers": {
       "title": "Supplier",
@@ -599,7 +601,8 @@
       },
       "stockInsufficient": "Not enough stock: only {available} available.",
       "notFoundTitle": "Purchase not found",
-      "notFoundDescription": "This purchase does not exist in this business."
+      "notFoundDescription": "This purchase does not exist in this business.",
+      "newSubtitle": "Record goods bought from a supplier."
     },
     "stock": {
       "title": "Stock",
@@ -864,7 +867,8 @@
           "save": "Save the correction",
           "saving": "Saving…",
           "done": "The order was corrected."
-        }
+        },
+        "newSubtitle": "Create a new order for your customer."
       },
       "deliveries": {
         "title": "Deliveries",
@@ -906,7 +910,8 @@
           "intro": "Only what you change is sent. Stock, the order and the ledger follow the difference.",
           "save": "Save the correction",
           "done": "The delivery was corrected."
-        }
+        },
+        "newSubtitle": "Record what was delivered against an order."
       },
       "collections": {
         "title": "Collections",
@@ -963,7 +968,8 @@
           "thisMonth": "This Month's Collection",
           "thisFiscalYear": "This FY's Collection",
           "total": "Total Collection Amount"
-        }
+        },
+        "newSubtitle": "Record money received from a customer."
       },
       "ledger": {
         "title": "Ledger",
@@ -1107,7 +1113,8 @@
         "thisMonth": "This Month's Expenses",
         "thisFiscalYear": "This FY's Expenses",
         "previousMonth": "Previous Month's Expenses"
-      }
+      },
+      "newSubtitle": "Record a business expense."
     },
     "cashBook": {
       "title": "Cash book",

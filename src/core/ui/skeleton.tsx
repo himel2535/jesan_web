@@ -73,13 +73,15 @@ export function DetailSkeleton({ lines = 3 }: { lines?: number }) {
 /** The form pages: a few fields, a line area and the buttons. */
 export function FormSkeleton() {
   return (
-    <div aria-busy="true" className="max-w-4xl space-y-5">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
+    <div aria-busy="true" className="space-y-5">
+      <div className="space-y-5 rounded-card border border-border p-5 sm:p-6">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+        <Skeleton className="h-40 w-full" />
       </div>
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-11 w-40" />
+      <Skeleton className="h-12 w-40" />
     </div>
   );
 }
