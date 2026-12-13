@@ -33,8 +33,8 @@ function TileSkeleton({ count }: { count: number }) {
 
 export function SalesSummaryCardsSkeleton() {
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      <TileSkeleton count={4} />
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <TileSkeleton count={6} />
     </SummaryTileGrid>
   );
 }
@@ -78,7 +78,7 @@ export function SalesSummaryCards({
   }
 
   return (
-    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       {salesForbidden ? null : salesPending ? (
         <TileSkeleton count={4} />
       ) : salesError ? (
@@ -104,6 +104,9 @@ export function SalesSummaryCards({
             icon={<Wallet aria-hidden className="size-3.5" />}
             label={t('thisMonthSales')}
             value={<Money value={sales.thisMonth.data.totalAmount} />}
+            note={t('quantityNote', {
+              quantity: format.quantity(sales.thisMonth.data.totalQuantity),
+            })}
           />
           <SummaryTile
             hue="orange"
@@ -121,7 +124,7 @@ export function SalesSummaryCards({
       ) : null}
 
       {orderForbidden ? null : orderPending ? (
-        <TileSkeleton count={3} />
+        <TileSkeleton count={1} />
       ) : orderError ? (
         <div className="col-span-full">
           <LoadError
@@ -134,26 +137,18 @@ export function SalesSummaryCards({
           <SummaryTile
             hue="orange"
             icon={<ClipboardList aria-hidden className="size-3.5" />}
-            label={t('totalOrders')}
+            label={t('orders')}
             value={format.number(orders.total.data.total)}
-          />
-          <SummaryTile
-            hue="blue"
-            icon={<ClipboardList aria-hidden className="size-3.5" />}
-            label={t('thisMonthOrders')}
-            value={format.number(orders.thisMonth.data.total)}
-          />
-          <SummaryTile
-            hue="green"
-            icon={<ClipboardList aria-hidden className="size-3.5" />}
-            label={t('thisFiscalYearOrders')}
-            value={format.number(orders.thisFiscalYear.data.total)}
+            note={t('periodNote', {
+              month: format.number(orders.thisMonth.data.total),
+              fiscalYear: format.number(orders.thisFiscalYear.data.total),
+            })}
           />
         </>
       ) : null}
 
       {deliveryForbidden ? null : deliveryPending ? (
-        <TileSkeleton count={3} />
+        <TileSkeleton count={1} />
       ) : deliveryError ? (
         <div className="col-span-full">
           <LoadError
@@ -166,20 +161,12 @@ export function SalesSummaryCards({
           <SummaryTile
             hue="green"
             icon={<Truck aria-hidden className="size-3.5" />}
-            label={t('totalDeliveries')}
+            label={t('deliveries')}
             value={format.number(deliveries.total.data.total)}
-          />
-          <SummaryTile
-            hue="purple"
-            icon={<Truck aria-hidden className="size-3.5" />}
-            label={t('thisMonthDeliveries')}
-            value={format.number(deliveries.thisMonth.data.total)}
-          />
-          <SummaryTile
-            hue="orange"
-            icon={<Truck aria-hidden className="size-3.5" />}
-            label={t('thisFiscalYearDeliveries')}
-            value={format.number(deliveries.thisFiscalYear.data.total)}
+            note={t('periodNote', {
+              month: format.number(deliveries.thisMonth.data.total),
+              fiscalYear: format.number(deliveries.thisFiscalYear.data.total),
+            })}
           />
         </>
       ) : null}

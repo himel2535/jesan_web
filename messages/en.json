@@ -537,7 +537,8 @@
         "totalQuantity": "Total quantity",
         "today": "Today's purchases",
         "thisMonth": "This month's purchases",
-        "thisFiscalYear": "This FY's purchases"
+        "thisFiscalYear": "This FY's purchases",
+        "thisMonthQuantity": "This month: {quantity}"
       },
       "emptyTitle": "No purchases yet",
       "emptyDescription": "Purchases will appear here once entered.",
@@ -1051,12 +1052,10 @@
         "thisMonthSales": "This Month's Sales",
         "thisFiscalYearSales": "This FY's Sales",
         "totalSales": "Total Sales",
-        "totalOrders": "Total Orders",
-        "thisMonthOrders": "This Month's Orders",
-        "thisFiscalYearOrders": "This FY's Orders",
-        "totalDeliveries": "Total Deliveries",
-        "thisMonthDeliveries": "This Month's Deliveries",
-        "thisFiscalYearDeliveries": "This FY's Deliveries",
+        "orders": "Total Orders",
+        "deliveries": "Total Deliveries",
+        "periodNote": "This month: {month} · This FY: {fiscalYear}",
+        "quantityNote": "Quantity: {quantity}",
         "todayDeliveries": "Today's Deliveries",
         "pendingOrders": "Pending Orders"
       }

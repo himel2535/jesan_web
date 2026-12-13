@@ -254,6 +254,7 @@ describe('<PurchasesList>', () => {
       expect(await screen.findByText(label)).toBeInTheDocument();
     }
     expect(screen.getAllByText('700')).not.toHaveLength(0);
+    expect(screen.getByText('This month: 700')).toBeInTheDocument();
     expect(screen.queryByText(/৳/)).not.toBeInTheDocument();
   });
 

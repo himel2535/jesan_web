@@ -79,6 +79,7 @@ export function PurchasesSummaryCards({
         icon={<Box aria-hidden className="size-3.5" />}
         label={t('totalQuantity')}
         value={format.quantity(total.data.totalQuantity)}
+        note={t('thisMonthQuantity', { quantity: format.quantity(thisMonth.data.totalQuantity) })}
       />
       <SummaryTile
         hue="purple"
