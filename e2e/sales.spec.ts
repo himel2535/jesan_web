@@ -183,3 +183,24 @@ test('Bengali and dark theme: the new pages render without errors', async ({ pag
   ).toHaveAttribute('aria-current', 'page');
   expect(errors).toEqual([]);
 });
+
+test('the vehicle fare taken at delivery is a collection with its own column and total', async ({
+  browser,
+}) => {
+  const manager = await as(browser, 'manager', '/b/example-cement/sales');
+  await buyStock(manager, /P-0001 Sample PCC 01/, '500');
+  await newOrder(manager, /P-0001 Sample PCC 01/, '100', '560');
+
+  await manager.getByRole('link', { name: 'Deliver', exact: true }).click();
+  await manager.getByLabel('Quantity (Bag)').fill('100');
+  await manager.getByLabel('Vehicle fare collected').fill('6000');
+  await manager.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(manager.getByText('The delivery was saved.')).toBeVisible();
+  // The delivery shows what was taken for the vehicle.
+  await expect(manager.getByText('Vehicle fare collected')).toBeVisible();
+
+  // It is a collection: its own column, and the total over all customers.
+  await manager.goto('/b/example-cement/collections');
+  await expect(manager.getByRole('columnheader', { name: 'Vehicle fare' })).toBeVisible();
+  await expect(manager.getByRole('row', { name: /COL-/ }).first()).toContainText('৳6,000');
+});

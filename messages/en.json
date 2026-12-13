@@ -202,7 +202,8 @@
       "OPENING_BALANCE_NOT_FOUND": "This month's opening balance was not found; the list has been refreshed.",
       "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists.",
       "FISCAL_YEAR_NOT_ALLOWED": "Choose either a calendar year or a fiscal year, not both.",
-      "REPORT_TOO_LARGE": "This report has too many rows for one print. Choose a shorter period."
+      "REPORT_TOO_LARGE": "This report has too many rows for one print. Choose a shorter period.",
+      "FREIGHT_AMOUNT_FORBIDDEN": "You are not allowed to take a collection at delivery."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -915,7 +916,11 @@
           "noLines": "Enter a quantity on at least one line.",
           "tooLarge": "More than is left on this line.",
           "created": "The delivery was saved.",
-          "nothingLeft": "Everything on this order has been delivered."
+          "nothingLeft": "Everything on this order has been delivered.",
+          "freightAmount": "Vehicle fare collected",
+          "freightAmountHint": "Money taken from the customer now, as part of what they owe for the goods. It is saved as a collection and lowers their due.",
+          "freightMethod": "Payment method",
+          "freightAmountInvalid": "Enter a whole Taka amount above zero, like 6000 (no paisa)."
         },
         "detail": {
           "title": "Delivery {code}",
@@ -930,7 +935,8 @@
           "title": "Void delivery {code}?",
           "body": "The goods go back into stock and the customer’s due goes down, dated today.",
           "confirm": "Void the delivery",
-          "done": "The delivery was voided."
+          "done": "The delivery was voided.",
+          "freightNote": "The vehicle fare taken at this delivery stays as its own collection. Void that collection separately if the money is returned."
         },
         "correct": {
           "title": "Correct delivery {code}",
@@ -938,7 +944,8 @@
           "save": "Save the correction",
           "done": "The delivery was corrected."
         },
-        "newSubtitle": "Record what was delivered against an order."
+        "newSubtitle": "Record what was delivered against an order.",
+        "freightCollected": "Vehicle fare collected"
       },
       "collections": {
         "title": "Collections",
@@ -994,9 +1001,15 @@
           "today": "Today's Collection",
           "thisMonth": "This Month's Collection",
           "thisFiscalYear": "This FY's Collection",
-          "total": "Total Collection Amount"
+          "total": "Total Collection Amount",
+          "freightTotal": "Total Vehicle Fare Collected",
+          "freightToday": "Today's Vehicle Fare",
+          "freightThisMonth": "This Month's Vehicle Fare",
+          "freightThisFiscalYear": "This FY's Vehicle Fare"
         },
-        "newSubtitle": "Record money received from a customer."
+        "newSubtitle": "Record money received from a customer.",
+        "freightAmount": "Vehicle fare",
+        "deliveryOf": "Delivery"
       },
       "ledger": {
         "title": "Ledger",

@@ -185,6 +185,10 @@ function VoidDeliveryDialog({
     >
       <div className="space-y-4">
         <p>{t('body')}</p>
+        {/* The fare taken at the door is its own collection: it is not returned by this. */}
+        {delivery.freightCollected && /[1-9]/.test(delivery.freightCollected) ? (
+          <p>{t('freightNote')}</p>
+        ) : null}
         <ReasonInput
           id={`${id}-reason`}
           value={reason}

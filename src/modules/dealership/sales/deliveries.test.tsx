@@ -65,6 +65,7 @@ const routes = (unit: UnitFixture) => ({
   [`GET ${B}/products`]: () => json(200, page([productRecord(unit)])),
   [`GET ${B}/customers`]: () => json(200, page([customerRecord()])),
   [`GET ${B}/orders/o1`]: () => json(200, order(unit)),
+  [`GET ${B}/collection-methods`]: () => json(200, { items: ['cash', 'bkash', 'cheque'] }),
 });
 
 describe('moreThan (decimal strings, no floats)', () => {
@@ -113,6 +114,73 @@ describe.each([WHOLE_UNIT, DECIMAL_UNIT])('<DeliveryForm> with $nameEn', (unit) 
       await screen.findByText('Enter a quantity above zero that fits the unit’s rule.'),
     ).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+  });
+});
+
+describe('<DeliveryForm> vehicle fare', () => {
+  it('sends the fare and the chosen method, and refreshes the collections too', async () => {
+    const { calls } = mockApi({
+      ...routes(WHOLE_UNIT),
+      [`POST ${B}/deliveries`]: () => json(201, delivery(WHOLE_UNIT, { id: 'd9' })),
+    });
+    renderInBusiness(<DeliveryForm slug="example-cement" businessId={BID} />, { me: managerP });
+    await userEvent.type(await screen.findByLabelText(`Quantity (${WHOLE_UNIT.nameEn})`), '25');
+    const method = screen.getByLabelText('Payment method');
+    expect(method).toHaveValue('cash'); // the default
+    await userEvent.selectOptions(method, 'bkash');
+    await userEvent.type(screen.getByLabelText('Vehicle fare collected'), '6000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.body).toMatchObject({
+      freightAmount: '6000',
+      freightMethod: 'bkash',
+      items: [{ orderItemId: 'oi1', quantity: '25' }],
+    });
+  });
+
+  it('sends nothing for the fare when the box is left empty; a bad amount is refused', async () => {
+    const { calls } = mockApi({
+      ...routes(WHOLE_UNIT),
+      [`POST ${B}/deliveries`]: () => json(201, delivery(WHOLE_UNIT, { id: 'd9' })),
+    });
+    renderInBusiness(<DeliveryForm slug="example-cement" businessId={BID} />, { me: managerP });
+    await userEvent.type(await screen.findByLabelText(`Quantity (${WHOLE_UNIT.nameEn})`), '25');
+    const fare = screen.getByLabelText('Vehicle fare collected');
+    await userEvent.type(fare, '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('Enter a whole Taka amount above zero, like 6000 (no paisa).'),
+    ).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    await userEvent.clear(fare);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.body).not.toHaveProperty('freightAmount');
+    expect(post.body).not.toHaveProperty('freightMethod');
+  });
+
+  it('has no fare box (and never asks for the methods) without collection.create', async () => {
+    const { calls } = mockApi(routes(WHOLE_UNIT));
+    renderInBusiness(<DeliveryForm slug="example-cement" businessId={BID} />, {
+      me: meWith(['delivery.create', 'order.view.all', 'product.view', 'customer.view']),
+    });
+    await screen.findByLabelText(`Quantity (${WHOLE_UNIT.nameEn})`);
+    expect(screen.queryByLabelText('Vehicle fare collected')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.path === `${B}/collection-methods`)).toBe(false);
+  });
+
+  it('shows a fare error from the API under the box', async () => {
+    mockApi({
+      ...routes(WHOLE_UNIT),
+      [`POST ${B}/deliveries`]: () => apiError(403, 'FREIGHT_AMOUNT_FORBIDDEN', 'freightAmount'),
+    });
+    renderInBusiness(<DeliveryForm slug="example-cement" businessId={BID} />, { me: managerP });
+    await userEvent.type(await screen.findByLabelText(`Quantity (${WHOLE_UNIT.nameEn})`), '25');
+    await userEvent.type(screen.getByLabelText('Vehicle fare collected'), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('You are not allowed to take a collection at delivery.'),
+    ).toBeInTheDocument();
   });
 });
 
@@ -237,10 +305,36 @@ describe('<DeliveriesList>', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows the fare collected, and no fare column when the API sends none', async () => {
+    nav.search = '';
+    const withFare = deliverySummary({ freightCollected: '6000.00' });
+    const without = deliverySummary({ id: 'd2', code: 'DEL-0002' });
+    delete without.freightCollected;
+    let rows = [withFare];
+    mockApi({
+      ...routes(WHOLE_UNIT),
+      [`GET ${B}/deliveries`]: () => json(200, page(rows)),
+    });
+    const first = renderInBusiness(<DeliveriesList slug="example-cement" businessId={BID} />, {
+      me: managerP,
+    });
+    const row = (await screen.findByRole('rowheader', { name: 'DEL-0001' })).closest('tr')!;
+    expect(screen.getByRole('columnheader', { name: 'Vehicle fare collected' })).toBeVisible();
+    expect(row).toHaveTextContent('৳6,000');
+    first.unmount();
+    rows = [without];
+    renderInBusiness(<DeliveriesList slug="example-cement" businessId={BID} />, { me: managerP });
+    await screen.findByRole('rowheader', { name: 'DEL-0002' });
+    expect(
+      screen.queryByRole('columnheader', { name: 'Vehicle fare collected' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('no total column when the API sends no amount', async () => {
     nav.search = '';
     const summary = deliverySummary();
     delete summary.totalAmount;
+    delete summary.freightCollected;
     mockApi({
       ...routes(WHOLE_UNIT),
       [`GET ${B}/deliveries`]: () => json(200, page([summary])),

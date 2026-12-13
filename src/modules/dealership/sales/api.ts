@@ -197,7 +197,8 @@ export function useCreateDelivery(slug: string, businessId: string) {
         body: input,
         headers: { 'Idempotency-Key': idempotencyKey },
       }),
-    onSuccess: () => refresh(DELIVERY_REFRESH),
+    // A fare taken at the door is a new collection too: only creating touches `collections`.
+    onSuccess: () => refresh([...new Set([...DELIVERY_REFRESH, ...COLLECTION_REFRESH])]),
   });
 }
 

@@ -113,6 +113,8 @@ export interface CollectionsReportResponse extends Page<CollectionsReportRow> {
   to: string;
   groupBy: CollectionsGroupBy;
   totalAmount: string;
+  /** Of the total, the vehicle fare taken at deliveries. */
+  totalFreightAmount?: string;
   totalCount?: number;
   comparison?: AmountCountComparison;
   opening?: OpeningRow | null;

@@ -113,8 +113,9 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 - আংশিক ডেলিভারি চলে। `details` থাকা ত্রুটি আসল সংখ্যাসহ দেখাও: `DELIVERY_QUANTITY_TOO_LARGE` (`remaining`), `STOCK_INSUFFICIENT` (`available`), `CREDIT_LIMIT_EXCEEDED` (`creditLimit`, `balanceAfter`)।
 - অর্ডার বাতিলে আদায় আপনা থেকে ফেরত যায় না (অগ্রিম গ্রাহকের জমা); dialog-এ তা লেখা থাকে। নিষ্ক্রিয় গ্রাহকের পুরনো অর্ডারে ডেলিভারি ও আদায় চলে, নতুন অর্ডার নয়। বিক্রয়কর্মী ডেলিভারির তালিকা দেখেন না, শুধু নিজের অর্ডারের ভেতরে।
 - আদায়ের পদ্ধতি `GET collection-methods` থেকে (`useMethodLabel`), অর্ডার শুধু রেফারেন্স — বরাদ্দ নয়। পাওনার বেশি আদায়ে বাধা নেই।
+- **গাড়ি ভাড়া (২০২৬-১২-১৩):** ডেলিভারির ফর্মে ঐচ্ছিক "গাড়ি ভাড়া আদায়" ঘর + পদ্ধতি (ডিফল্ট নগদ), শুধু `collection.create` থাকলে; API একই transaction-এ আদায় বানায় (পুরোটাই ভাড়া, `freightAmount`, ব্যালেন্স কমে, বাড়তি চার্জ নয়)। আদায়ের তালিকায় "গাড়ি ভাড়া" কলাম, সারাংশে `totalFreightAmount`, ডেলিভারিতে `freightCollected` (শুধু `collection.view`; না থাকলে কলামও নেই)। ডেলিভারি বাতিলে এই আদায় ফেরে না, dialog-এ লেখা।
 - খাতায় সারি-ভিত্তিক চলমান ব্যালেন্স নেই (API-তে `balance_after` নেই); সারাংশে এখনকার ব্যালেন্স, ঋণাত্মক হলে "অগ্রিম"।
-- সেভের পর রিফ্রেশ: অর্ডার তৈরি → `orders`, `customers`; অর্ডার বদল/বাতিল → `orders`, `deliveries`, `customers`, `ledger`; ডেলিভারি → `deliveries`, `orders`, `stock`, `customers`, `ledger`; আদায় → `collections`, `customers`, `ledger`।
+- সেভের পর রিফ্রেশ: অর্ডার তৈরি → `orders`, `customers`; অর্ডার বদল/বাতিল → `orders`, `deliveries`, `customers`, `ledger`; ডেলিভারি → `deliveries`, `orders`, `stock`, `customers`, `ledger` (ডেলিভারি তৈরিতে গাড়ি ভাড়ার আদায় হলে `COLLECTION_REFRESH`-ও); আদায় → `collections`, `customers`, `ledger`।
 
 **অনুমোদন ও সংশোধনের অনুরোধ (`src/core/approvals`)**
 

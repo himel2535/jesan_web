@@ -193,6 +193,34 @@ describe('<CollectionsList>', () => {
     expect(calls.some((c) => c.path === `${B}/collection-methods`)).toBe(true);
   });
 
+  it('has its own Vehicle fare column: the fare of a delivery collection, 0 for an ordinary one', async () => {
+    mockApi({
+      ...routes,
+      [`GET ${B}/collections`]: () =>
+        json(
+          200,
+          page([
+            collection(),
+            collection({
+              id: 'col2',
+              code: 'COL-0002',
+              amount: '6000.00',
+              freightAmount: '6000.00',
+              delivery: { id: 'd1', code: 'DEL-0001' },
+            }),
+          ]),
+        ),
+    });
+    renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, {
+      me: managerP,
+    });
+    expect(await screen.findByRole('columnheader', { name: 'Vehicle fare' })).toBeVisible();
+    const fare = (await screen.findByRole('rowheader', { name: 'COL-0002' })).closest('tr')!;
+    expect(fare).toHaveTextContent('৳6,000৳6,000');
+    const plain = screen.getByRole('rowheader', { name: 'COL-0001' }).closest('tr')!;
+    expect(plain).toHaveTextContent('৳20,000৳0');
+  });
+
   it('no "Take a collection" without collection.create', async () => {
     mockApi({ ...routes, [`GET ${B}/collections`]: () => json(200, page([collection()])) });
     renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, {
@@ -234,6 +262,23 @@ describe('<CollectionsList>', () => {
     ).toContainEqual(expect.stringContaining(`from=${fy.from}&to=${fy.to}`));
   });
 
+  it('shows the vehicle fare totals from the same reports when the API sends them', async () => {
+    mockApi({
+      ...routes,
+      [`GET ${B}/collections`]: () => json(200, page([collection()])),
+      [`GET ${B}/reports/collections`]: () =>
+        json(
+          200,
+          collectionsReportResponse({ totalAmount: '11500.00', totalFreightAmount: '2500.00' }),
+        ),
+    });
+    renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, { me: ownerP });
+    await screen.findByRole('rowheader', { name: 'COL-0001' });
+    expect(await screen.findByText('Total Vehicle Fare Collected')).toBeInTheDocument();
+    expect(screen.getByText("Today's Vehicle Fare")).toBeInTheDocument();
+    expect(screen.getAllByText('৳2,500')).toHaveLength(4);
+  });
+
   it('hides the KPI cards without report.view; the list itself still works', async () => {
     mockApi({
       ...routes,
@@ -265,6 +310,24 @@ describe('<CollectionDetail>', () => {
   const detailRoutes = (c = collection()) => ({
     ...routes,
     [`GET ${B}/collections/col1`]: () => json(200, c),
+  });
+
+  it('shows the fare and links to the delivery it was taken at', async () => {
+    mockApi(
+      detailRoutes(
+        collection({
+          amount: '6000.00',
+          freightAmount: '6000.00',
+          delivery: { id: 'd1', code: 'DEL-0001' },
+        }),
+      ),
+    );
+    renderInBusiness(<CollectionDetail slug="example-cement" businessId={BID} id="col1" />, {
+      me: managerP,
+    });
+    const link = await screen.findByRole('link', { name: 'DEL-0001' });
+    expect(link).toHaveAttribute('href', '/b/example-cement/deliveries/d1');
+    expect(screen.getByText('Vehicle fare')).toBeInTheDocument();
   });
 
   it('owner voids with a reason; refreshes collections, customers, the ledger and accounts', async () => {

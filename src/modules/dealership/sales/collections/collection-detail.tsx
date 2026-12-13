@@ -6,7 +6,9 @@ import {
   CreditCard,
   FileText,
   HandCoins,
+  PackageCheck,
   StickyNote,
+  Truck,
   User,
   Wallet,
 } from 'lucide-react';
@@ -107,6 +109,26 @@ function CollectionView({
         </Link>
       ) : (
         t('againstOrderNone')
+      ),
+    },
+    {
+      icon: <Truck />,
+      label: t('freightAmount'),
+      value: <Money value={c.freightAmount} />,
+    },
+    {
+      icon: <PackageCheck />,
+      label: t('deliveryOf'),
+      value: c.delivery ? (
+        <Link
+          href={`${base}/deliveries/${c.delivery.id}`}
+          prefetch={false}
+          className={`font-mono ${linkClass}`}
+        >
+          {c.delivery.code}
+        </Link>
+      ) : (
+        '—'
       ),
     },
     { icon: <FileText />, label: t('reference'), value: c.reference ?? '—' },
