@@ -349,8 +349,8 @@ Response: **204**, body নেই।
     {
       "id": "01a1e5eb-5eaa-7284-8da2-132c3b0a60c1",
       "slug": "akij-cement",
-      "nameEn": "Akij Cement Company Ltd.",
-      "nameBn": "আকিজ সিমেন্ট কোম্পানি লিমিটেড",
+      "nameEn": "Akij Cement",
+      "nameBn": "আকিজ সিমেন্ট",
       "type": "dealership",
       "role": {
         "id": "01a1e5eb-5ea6-7ded-b2b8-34910b19362a",
@@ -432,8 +432,8 @@ Response: **204**, body নেই।
     {
       "id": "01a1e5eb-5eaa-7284-8da2-132c3b0a60c1",
       "slug": "akij-cement",
-      "nameEn": "Akij Cement Company Ltd.",
-      "nameBn": "আকিজ সিমেন্ট কোম্পানি লিমিটেড",
+      "nameEn": "Akij Cement",
+      "nameBn": "আকিজ সিমেন্ট",
       "type": "dealership",
       "role": {
         "id": "01a1e5eb-5ea8-7ae4-aa8c-ede97af2b5e4",
@@ -1429,9 +1429,7 @@ Akij থেকে নগদে কেনা, স্টক আর মাসিক
 ```
 
 - `orderItemId` = অর্ডারের লাইনের `id`। একটা ডেলিভারি একটাই অর্ডারের।
-- `transportReference` ঐচ্ছিক (৬৪ অক্ষর): পরিবহনের ট্রিপ বা ট্রাকের নম্বর (শুধু লেখা, টাকা নয়)।
-- `freightAmount` ঐচ্ছিক (টাকার স্ট্রিং, শূন্যের বেশি) ও `freightMethod` (ঐচ্ছিক, `GET collection-methods`-এর একটা; না দিলে `cash`): ডেলিভারির সময় গ্রাহকের কাছ থেকে নেওয়া গাড়ি ভাড়া (২০২৬-১২-১৩, মালিকের সিদ্ধান্ত)। ডেলিভারির **একই transaction-এ** একটা আদায় (`collections`) তৈরি হয়: `amount` = `freightAmount`, `freightAmount` = পুরো টাকা, `order` = এই অর্ডার, `delivery` = এই ডেলিভারি, তারিখ = ডেলিভারির তারিখ। এটা বিক্রির পাওনার **ভেতরেই** পড়ে (বাড়তি চার্জ নয়): ৫৬,০০০-এর ডেলিভারিতে ৬,০০০ নিলে গ্রাহকের ব্যালেন্স ৫০,০০০। দিতে হলে `collection.create` লাগে, নইলে 403 `FREIGHT_AMOUNT_FORBIDDEN`। ক্রেডিট-সীমার পরীক্ষা শুধু ডেলিভারির মোট ধরে (ভাড়া বাদ দিয়ে নয়)। ডেলিভারি বাতিলে এই আদায় আপনা থেকে বাতিল হয় না: আলাদা `POST collections/:id/void`।
-- ডেলিভারির উত্তরে (তালিকা ও একক) `freightCollected` (টাকার স্ট্রিং, `"0.00"` যদি কিছু না নেওয়া হয়): এই ডেলিভারির সক্রিয় আদায়গুলোর ভাড়ার যোগ। শুধু `collection.view` থাকলে আসে, নইলে ঘরটাই থাকে না।
+- `transportReference` ঐচ্ছিক (৬৪ অক্ষর): পরিবহনের ট্রিপ বা ট্রাকের নম্বর। ভাড়া গ্রাহকের কাছ থেকে নেওয়া হয় না।
 
 উত্তর 201:
 
@@ -1529,8 +1527,6 @@ Akij থেকে নগদে কেনা, স্টক আর মাসিক
   "collectionDate": "2026-11-19",
   "method": "bkash",
   "amount": "20000.00",
-  "freightAmount": "0.00",
-  "delivery": null,
   "reference": "TRX8XK2QW",
   "note": null,
   "status": "active",
@@ -1547,8 +1543,6 @@ Akij থেকে নগদে কেনা, স্টক আর মাসিক
 `GET collection-methods` (`collection.create`): `{ "items": ["cash", "bkash", "nagad", "bank", "cheque"] }`। তালিকা ব্যবসার Settings (`collectionMethods`) থেকে আসে।
 
 `GET collections?customerId=&orderId=&method=&status=&from=&to=&page=` ও `GET collections/:id`: অনুমতি `collection.view` (ম্যানেজার, হিসাবরক্ষক); ১০টা করে, নতুন আগে।
-
-**গাড়ি ভাড়ার ঘর (২০২৬-১২-১৩):** প্রতিটা আদায়ে `freightAmount` (টাকার স্ট্রিং) ও `delivery` (`{ id, code }` বা `null`)। সাধারণ আদায়ে `"0.00"` ও `null`। ডেলিভারির সময় নেওয়া আদায়ে `freightAmount` = `amount` (DB CHECK), `delivery` ওই ডেলিভারি। `POST collections`-এ ভাড়া বসানো যায় না। `PATCH collections/:id`-এ `amount` বদলালে ভাড়ার আদায়ের `freightAmount`ও নতুন `amount`-এর সমান হয়। `GET reports/collections`-এ `totalFreightAmount`: সময়ের সক্রিয় আদায়ের ভাড়ার যোগ (`totalAmount`-এর অংশ; বাতিল বাদ)।
 
 **অগ্রিম ফেরত:** অর্ডার বাতিল হলে আদায় আপনা থেকে বদলায় না; অগ্রিম গ্রাহকের জমা (ঋণাত্মক ব্যালেন্স) হিসেবে থাকে। টাকা ফেরত দিলে সেই আদায় বাতিল করুন (`POST collections/:id/void`)। এতে খাতায় উল্টো লাইন বসে, বাতিলের দিনের তারিখে।
 
@@ -2314,13 +2308,12 @@ netProfit − bridge.creditSales − bridge.stockBuildUp − bridge.manualNet = 
 - **কমিশন আলাদা আয়**: বিক্রয়ে মেশে না, শুধু পাওয়া কমিশন (`commission_receipt`) একবার যোগ হয়।
 - **opening-balances-এর মাসগুলো** (`[from, to]`-এর ভেতরে পড়লে): `salesAmount`→`sales`, `purchaseAmount`→`totalPurchase`, `expenseAmount`→`expenses`, `commissionAmount`→`commissionReceived`। এই মাসগুলোর কোনো ডেলিভারি-লাইন বা FIFO খরচ নেই, তাই তাদের অংশের লাভ আনুমানিক: `sales − purchase` (ওই মাসের নিজের কেনার টাকাকে cost ধরে), আসল `cogs` দিয়ে না। `costComplete` শুধু আসল ডেলিভারি-লাইনের সম্পূর্णতা দেখায়, এই আনুমানিক অংশ নয়। `collectionAmount` `collection`-এ যুক্ত হয় (লাভে নয়), `purchaseQuantity` `purchaseQuantity`-তে। **`customerDue`-তে টাইপ করা `dueAmount` কখনো যোগ হয় না**: `dueAmount` মাস-শেষের স্ন্যাপশট, যোগ করলে একই বাকি বারবার গোনা হতো; `customerDue` শুধু active গ্রাহকদের এখনকার ব্যালেন্সের যোগফল (প্রতিটা গ্রাহক শুরু করেন নিজের `openingBalance` নিয়ে)।
 
-`cogs`, `grossProfit`, `netProfit`, `cashFlowNet`, `bridge`, `totalPurchase`, `currentStockValue`, `openingStockValue`, `closingStockValue`, `uncostedQuantityDelivered`, `uncostedQuantityOnHand`, `uncostedDeliveryLines`, `productsWithUnknownCostStock`, `costComplete` শুধু `profit.view` (owner-only) থাকলে উত্তরে আসে; `purchaseQuantity` শুধু `purchase.view` থাকলে; **`customerCreditLimit` শুধু `customer.due.view` থাকলে** (নতুন ২০২৬-১২-১২); **`commissionReceived` শুধু `commission.view` (owner-only) থাকলে** (সংশোধন ২০২৬-১২-১০: আগে সব `report.view` ইউজার কমিশনের অঙ্কটা দেখতেন, যা CLAUDE.md-র নিয়ম — "কমিশন owner-only" — ভাঙত)। না থাকলে ঘরগুলো থাকেই না, বাকি সারসংক্ষেপ আসে।
+`cogs`, `grossProfit`, `netProfit`, `cashFlowNet`, `bridge`, `totalPurchase`, `currentStockValue`, `openingStockValue`, `closingStockValue`, `uncostedQuantityDelivered`, `uncostedQuantityOnHand`, `uncostedDeliveryLines`, `productsWithUnknownCostStock`, `costComplete` শুধু `profit.view` (owner-only) থাকলে উত্তরে আসে; `purchaseQuantity` শুধু `purchase.view` থাকলে; **`commissionReceived` শুধু `commission.view` (owner-only) থাকলে** (সংশোধন ২০২৬-১২-১০: আগে সব `report.view` ইউজার কমিশনের অঙ্কটা দেখতেন, যা CLAUDE.md-র নিয়ম — "কমিশন owner-only" — ভাঙত)। না থাকলে ঘরগুলো থাকেই না, বাকি সারসংক্ষেপ আসে।
 
 ```json
 {
   "from": "2026-11-01", "to": "2026-11-27",
   "sales": "485200.00", "collection": "325750.00", "customerDue": "275000.00",
-  "customerCreditLimit": "400000.00",
   "expenses": "95000.00", "commissionReceived": "125000.00",
   "totalPurchase": "310000.00", "purchaseQuantity": "540.000",
   "currentStockQuantity": "980.000", "currentStockValue": "588000.00",
@@ -2334,7 +2327,6 @@ netProfit − bridge.creditSales − bridge.stockBuildUp − bridge.manualNet = 
 }
 ```
 
-- **`customerCreditLimit`** = সব *active* গ্রাহকের `creditLimit`-এর যোগফল, `customerDue`-র একই ভিত্তি; `creditLimit: null` (সীমা নেই) যোগে ০। `customerDue` এখনকার ব্যালেন্স, তাই এটাও সময়-সীমার নয়। dashboard এ দুটো তুলনা করে: `customerDue > customerCreditLimit` হলে লাল সংকেত। সীমাহীন গ্রাহকের বাকি `customerDue`-তে থাকে কিন্তু এই যোগে নয়।
 - **মজুদের হিসাব মেলে**: `শুরুর মূল্য + এই সময়ে কেনা − cogs ± সমন্বয় = শেষ মূল্য`। এক মাসের শেষ পরের মাসের শুরু; মাস বদলালে খরচ শূন্য হয় না। `openingStock*` মানে `from`-এর আগের দিনের শেষ, `closingStock*` মানে `to`-এর শেষ। `*StockQuantity` সব স্টকের (stock movements থেকে); `*StockValue` শুধু জানা-দামের ব্যাচের (দাম অজানা বস্তার মূল্য বসে না)।
 - **`costComplete: false`** মানে এই সময়ে এমন বস্তা ডেলিভারি হয়েছে যার ক্রয়মূল্য জানা নেই (দাম ছাড়া স্টক সমন্বয়ে ঢোকা, বা ব্যাচ-ব্যবস্থার আগের স্টক)। তখন `cogs` অসম্পূর্ণ, `grossProfit`/`netProfit` বেশি দেখাচ্ছে — যাচাই-করা নয়। `uncostedQuantityDelivered` (বস্তা) ও `uncostedDeliveryLines` (লাইন) দেখায় কতটা। frontend তখন সতর্কতা দেখায়; শূন্য `cogs`-কে যাচাই-করা ফল বলে দেখায় না। কোনো দাম বানিয়ে বসানো হয় না।
 
@@ -2656,9 +2648,8 @@ query string-এর ভুলও (`?page=0`) একই রূপে আসে, `
 | `ORDER_ITEM_DUPLICATE` | 400 | `items.<n>.orderItemId` | একই অর্ডার-লাইন এক ডেলিভারিতে দুবার |
 | `DELIVERY_QUANTITY_TOO_LARGE` | 400 | `items.<n>.quantity` / `items.<id>.quantity` | অর্ডার-লাইনের বাকির বেশি; `details.remaining` |
 | `ORDER_QUANTITY_TOO_SMALL` | 400 | `items.<id>.quantity` | অর্ডারের বস্তা ডেলিভারি-হওয়ার নিচে নামানো |
-| `COLLECTION_METHOD_UNKNOWN` | 400 | `method` / `freightMethod` | পদ্ধতি ব্যবসার তালিকায় নেই (ডেলিভারির ভাড়ায় `freightMethod`) |
-| `FREIGHT_AMOUNT_FORBIDDEN` | 403 | `freightAmount` | ডেলিভারিতে ভাড়া দেওয়া হয়েছে অথচ `collection.create` নেই |
-| `AMOUNT_TOO_SMALL` / `AMOUNT_INVALID` | 400 | `amount` / `freightAmount` | আদায়ের টাকা শূন্য (ডেলিভারির ভাড়ায় `freightAmount`) / সংশোধনে টাকার রূপ ভুল |
+| `COLLECTION_METHOD_UNKNOWN` | 400 | `method` | পদ্ধতি ব্যবসার তালিকায় নেই |
+| `AMOUNT_TOO_SMALL` / `AMOUNT_INVALID` | 400 | `amount` | আদায়ের টাকা শূন্য / সংশোধনে টাকার রূপ ভুল |
 | `TRANSPORT_REFERENCE_INVALID` / `REFERENCE_INVALID` | 400 | অনুরোধের ঘর | লেখা খুব লম্বা |
 | `CREDIT_LIMIT_EXCEEDED` | 409 | `items` | block মোডে ক্রেডিট সীমা পার; `details`: `creditLimit`, `balanceAfter` |
 | `ORDER_ALREADY_VOID` | 409 | - | বাতিল অর্ডারে ডেলিভারি, সংশোধন বা বাতিল |

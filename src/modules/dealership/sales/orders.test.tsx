@@ -112,7 +112,7 @@ describe('<OrdersList>', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('manager: all ten KPI cards, from three independent report/order/delivery calls', async () => {
+  it('manager: six KPI cards, from three independent report/order/delivery calls', async () => {
     const api = mockApi({
       ...routes(WHOLE_UNIT),
       [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
@@ -124,13 +124,15 @@ describe('<OrdersList>', () => {
     expect(tile("Today's Sales").getByText('৳1,20,000')).toBeInTheDocument();
     expect(tile("This Month's Sales").getByText('৳1,20,000')).toBeInTheDocument();
     expect(tile('Total Sales').getByText('৳1,20,000')).toBeInTheDocument();
-    expect(tile('Total Orders').getByText('1')).toBeInTheDocument();
-    expect(tile("This Month's Orders").getByText('1')).toBeInTheDocument();
-    expect(tile('Total Deliveries').getByText('0')).toBeInTheDocument();
-    expect(tile("This Month's Deliveries").getByText('0')).toBeInTheDocument();
     expect(tile("This FY's Sales").getByText('৳1,20,000')).toBeInTheDocument();
-    expect(tile("This FY's Orders").getByText('1')).toBeInTheDocument();
-    expect(tile("This FY's Deliveries").getByText('0')).toBeInTheDocument();
+    expect(tile("This Month's Sales").getByText(/^Quantity: /)).toBeInTheDocument();
+    const orders = tile('Total Orders');
+    expect(orders.getByText('1')).toBeInTheDocument();
+    expect(orders.getByText('This month: 1 · This FY: 1')).toBeInTheDocument();
+    const deliveries = tile('Total Deliveries');
+    expect(deliveries.getByText('0')).toBeInTheDocument();
+    expect(deliveries.getByText('This month: 0 · This FY: 0')).toBeInTheDocument();
+    expect(screen.queryByText("This Month's Orders")).not.toBeInTheDocument();
     // Each fiscal-year card asks its own endpoint for 1 July of this fiscal year to today.
     const fy = currentFiscalYearRange();
     for (const endpoint of ['reports/sales', 'orders', 'deliveries']) {

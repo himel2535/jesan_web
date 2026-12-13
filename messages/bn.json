@@ -537,7 +537,8 @@
         "totalQuantity": "মোট পরিমাণ",
         "today": "আজকের কেনা",
         "thisMonth": "এই মাসের কেনা",
-        "thisFiscalYear": "এই অর্থবছরের কেনা"
+        "thisFiscalYear": "এই অর্থবছরের কেনা",
+        "thisMonthQuantity": "এই মাস: {quantity}"
       },
       "emptyTitle": "এখনো কোনো কেনা নেই",
       "emptyDescription": "কেনা লিখলে এখানে দেখা যাবে।",
@@ -1051,12 +1052,10 @@
         "thisMonthSales": "এই মাসের বিক্রি",
         "thisFiscalYearSales": "এই অর্থবছরের বিক্রি",
         "totalSales": "সর্বমোট বিক্রি",
-        "totalOrders": "সর্বমোট অর্ডার",
-        "thisMonthOrders": "এই মাসের অর্ডার",
-        "thisFiscalYearOrders": "এই অর্থবছরের অর্ডার",
-        "totalDeliveries": "সর্বমোট ডেলিভারি",
-        "thisMonthDeliveries": "এই মাসের ডেলিভারি",
-        "thisFiscalYearDeliveries": "এই অর্থবছরের ডেলিভারি",
+        "orders": "সর্বমোট অর্ডার",
+        "deliveries": "সর্বমোট ডেলিভারি",
+        "periodNote": "এই মাস: {month} · এই অর্থবছর: {fiscalYear}",
+        "quantityNote": "পরিমাণ: {quantity}",
         "todayDeliveries": "আজকের ডেলিভারি",
         "pendingOrders": "বাকি অর্ডার"
       }
