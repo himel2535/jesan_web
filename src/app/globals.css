@@ -8,6 +8,8 @@
   --color-surface-glass: var(--surface-glass);
   --color-surface-muted: var(--surface-muted);
   --color-border: var(--border);
+  --color-field: var(--field);
+  --color-field-border: var(--field-border);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-primary: var(--primary);
