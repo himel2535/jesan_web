@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, type ApiGetter } from '@/core/api/client';
 import { dealershipKeys } from '../keys';
+import { useOverviewReady } from './overview-gate';
 import type {
   CashbookResponse,
   CommissionSeriesResponse,
@@ -78,11 +79,17 @@ export function dashboardCommissionSeriesQuery(
 }
 
 export function useDashboardCashbook(slug: string, businessId: string, range: DashboardRange) {
-  return useQuery(dashboardCashbookQuery(slug, businessId, range));
+  return useQuery({
+    ...dashboardCashbookQuery(slug, businessId, range),
+    enabled: useOverviewReady(),
+  });
 }
 
 export function useDashboardMonthlySeries(slug: string, businessId: string, fiscalYear: number) {
-  return useQuery(dashboardMonthlySeriesQuery(slug, businessId, fiscalYear));
+  return useQuery({
+    ...dashboardMonthlySeriesQuery(slug, businessId, fiscalYear),
+    enabled: useOverviewReady(),
+  });
 }
 
 /** Owner-only: pass `enabled = false` for users without `commission.view`, so no request is sent. */
@@ -92,7 +99,11 @@ export function useDashboardCommissionSeries(
   fiscalYear: number,
   enabled = true,
 ) {
-  return useQuery({ ...dashboardCommissionSeriesQuery(slug, businessId, fiscalYear), enabled });
+  const ready = useOverviewReady();
+  return useQuery({
+    ...dashboardCommissionSeriesQuery(slug, businessId, fiscalYear),
+    enabled: enabled && ready,
+  });
 }
 
 /** The whole Financial Summary for one window, in a single call (`report.view`). */
@@ -119,7 +130,10 @@ export function useDashboardFinanceSummary(
   businessId: string,
   range: DashboardRange,
 ) {
-  return useQuery(dashboardFinanceSummaryQuery(slug, businessId, range));
+  return useQuery({
+    ...dashboardFinanceSummaryQuery(slug, businessId, range),
+    enabled: useOverviewReady(),
+  });
 }
 
 /**
@@ -144,7 +158,7 @@ export function dashboardKpisQuery(
 }
 
 export function useDashboardKpis(slug: string, businessId: string, range: DashboardRange) {
-  return useQuery(dashboardKpisQuery(slug, businessId, range));
+  return useQuery({ ...dashboardKpisQuery(slug, businessId, range), enabled: useOverviewReady() });
 }
 
 /**
@@ -166,7 +180,7 @@ export function dashboardSettingsQuery(
 }
 
 export function useDashboardSettings(slug: string, businessId: string) {
-  return useQuery(dashboardSettingsQuery(slug, businessId));
+  return useQuery({ ...dashboardSettingsQuery(slug, businessId), enabled: useOverviewReady() });
 }
 
 /**

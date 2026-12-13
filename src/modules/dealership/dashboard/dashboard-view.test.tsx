@@ -150,6 +150,87 @@ const routes = ({
 const cardFor = (name: string) =>
   screen.getByRole('link', { name: `${name}: open page` }).closest('article') as HTMLElement;
 
+/**
+ * `GET dashboard/overview` built from the separate routes, so a part is by construction the body of
+ * its own endpoint for the window named in the query (as the API guarantees).
+ */
+const withOverview = (base: ReturnType<typeof routes>) => {
+  const part = async (route: string, url: string) =>
+    (
+      await (
+        base[`GET ${B}/dashboard/${route}` as keyof typeof base] as (a: { url: string }) => Response
+      )({ url })
+    ).json();
+  return {
+    ...base,
+    [`GET ${B}/dashboard/overview`]: async ({ url }: { url: string }) => {
+      const q = new URL(url, 'http://test').searchParams;
+      const range = (from: string, to: string) => `?from=${q.get(from)}&to=${q.get(to)}`;
+      const year = (n: number) => `?fiscalYear=${String(Number(q.get('fiscalYear')) - n)}`;
+      return json(200, {
+        kpis: {
+          day: await part('kpis', range('dayFrom', 'dayTo')),
+          month: await part('kpis', range('monthFrom', 'monthTo')),
+          fiscal: await part('kpis', range('fiscalFrom', 'fiscalTo')),
+        },
+        finance: {
+          day: await part('finance-summary', range('dayFrom', 'dayTo')),
+          month: await part('finance-summary', range('monthFrom', 'monthTo')),
+          previous: await part('finance-summary', range('prevFrom', 'prevTo')),
+          fiscal: await part('finance-summary', range('fiscalFrom', 'fiscalTo')),
+        },
+        monthlySeries: {
+          thisFiscalYear: await part('monthly-series', year(0)),
+          lastFiscalYear: await part('monthly-series', year(1)),
+        },
+        settings: await part('settings', ''),
+        commissionSeries: {
+          thisFiscalYear: await part('commission-series', year(0)),
+          lastFiscalYear: await part('commission-series', year(1)),
+        },
+        cashbook: await part('cashbook', range('monthFrom', 'monthTo')),
+      });
+    },
+  };
+};
+
+describe('<DashboardView> overview', () => {
+  it('asks for the whole first paint in one request and then for no figure on its own', async () => {
+    const { calls } = mockApi(withOverview(routes()));
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    // The figures are on screen, taken from that one answer.
+    expect(await within(cardFor('Total Collection')).findByText('৳ 3,25,750')).toBeInTheDocument();
+    expect(await screen.findByText('৳ 3,50,000')).toBeInTheDocument();
+    // Give any stray request the time to show itself.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const paths = calls.map((call) => call.path);
+    expect(paths.filter((p) => p === `${B}/dashboard/overview`)).toHaveLength(1);
+    for (const separate of [
+      'kpis',
+      'finance-summary',
+      'monthly-series',
+      'commission-series',
+      'cashbook',
+      'settings',
+    ]) {
+      expect(paths).not.toContain(`${B}/dashboard/${separate}`);
+    }
+  });
+
+  it('falls back to the separate requests when the overview fails', async () => {
+    const { calls } = mockApi({
+      ...routes(),
+      [`GET ${B}/dashboard/overview`]: () => json(500, { code: 'INTERNAL_ERROR' }),
+    });
+    renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
+    expect(await within(cardFor('Total Collection')).findByText('৳ 3,25,750')).toBeInTheDocument();
+    const paths = calls.map((call) => call.path);
+    // One try, not retried, and the cards still got their figures themselves.
+    expect(paths.filter((p) => p === `${B}/dashboard/overview`)).toHaveLength(1);
+    expect(paths).toContain(`${B}/dashboard/kpis`);
+  });
+});
+
 describe('<DashboardView>', () => {
   it('renders every panel of the reference and passes an accessibility check', async () => {
     mockApi(routes());
@@ -226,13 +307,19 @@ describe('<DashboardView>', () => {
     const { calls } = mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     await screen.findByRole('link', { name: 'Total Collection: open page' });
+    // The overview is refused here (404), so the cards ask one by one, as before it existed.
+    await waitFor(() =>
+      expect(calls.filter((call) => call.path === `${B}/dashboard/kpis`)).toHaveLength(3),
+    );
     const paths = calls.map((call) => call.path);
     // This Month, Today and the fiscal year: one request each, for that row's window only.
     expect(paths.filter((p) => p === `${B}/dashboard/kpis`)).toHaveLength(3);
-    // Nothing is compared with last month or yesterday, so nothing is asked for.
-    expect(calls.some((call) => call.url.includes('prevFrom') || call.url.includes('prevTo'))).toBe(
-      false,
-    );
+    // Nothing is compared with last month or yesterday, so no KPI request names a window to compare.
+    expect(
+      calls
+        .filter((call) => call.path === `${B}/dashboard/kpis`)
+        .some((call) => call.url.includes('prevFrom') || call.url.includes('prevTo')),
+    ).toBe(false);
     expect(paths).not.toContain(`${B}/reports/sales`);
     expect(paths).not.toContain(`${B}/reports/collections`);
     expect(paths).not.toContain(`${B}/purchases/summary`);
