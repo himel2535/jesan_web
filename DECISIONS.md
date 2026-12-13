@@ -890,3 +890,8 @@
 - **prefetch বাড়ল:** fiscal-year `kpis` ও `finance-summary`, `dashboard/settings`, `product-units` (আগে এগুলো hydration-এর পরে ব্রাউজার ডাকত, waterfall)। `unitsQuery` factory `master-data/units-query.ts`-এ (`'use client'` ছাড়া, যাতে server ব্যবহার করতে পারে)।
 - **যা করা হয়নি:** pending query dehydrate করে অপেক্ষাহীন stream পরীক্ষা করা হয়েছিল; hydration-এ HTML (skeleton) আর প্রথম client render (ডেটা) না মেলায় React #418 ও 4টা e2e ব্যর্থ, তাই বাদ।
 - **মাপ (mock API, প্রতি call ১০০০ms):** document-এর প্রথম byte ~২০৩০ms → ~১০৩০ms; অঙ্ক সমেত LCP ~২.১–৩.৩s → ~২.৪s (স্থির); CLS ≤ ০.০৪।
+
+## ২০২৬-১২-১৩: Vercel function region = Singapore (`vercel.json`)
+
+- মালিক জানিয়েছেন Render ও Neon Singapore-এ। Vercel-এর ডিফল্ট region আমেরিকা (iad1), তাই server-এর `/auth/me` ও dashboard prefetch প্রতিটা মহাদেশ পার হচ্ছিল। `vercel.json`-এ `regions: ["sin1"]` দেওয়া হলো, তিনটাই এক জায়গায়।
+- `e2e/dashboard-requests.spec.ts`: dashboard-এর কোনো নতুন query prefetch ছাড়া যোগ হলে (ব্রাউজারে ফের round trip) টেস্ট ব্যর্থ হয়।
