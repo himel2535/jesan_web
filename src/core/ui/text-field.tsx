@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const inputClass =
-  'block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-base text-fg placeholder:text-fg-muted aria-[invalid=true]:border-danger';
+  'block min-h-11 w-full rounded-lg border border-field-border bg-field px-3 text-base text-fg placeholder:text-fg-muted aria-[invalid=true]:border-danger';
 
 /**
  * Label + control + hint + error, wired for screen readers: the control gets

@@ -36,6 +36,9 @@ const pairs: [string, string][] = [
   ['fg', 'surface-muted'],
   ['fg-muted', 'bg'],
   ['fg-muted', 'surface'],
+  ['fg', 'field'],
+  ['fg-muted', 'field'],
+  ['danger', 'field'],
   ['primary-fg', 'primary'],
   ['danger-fg', 'danger'],
   ['success', 'surface'],
@@ -62,6 +65,12 @@ const themes = {
 describe.each(Object.entries(themes))('%s theme contrast', (_name, tokens) => {
   it.each(pairs)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
     expect(contrast(tokens[text]!, tokens[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('input border and fill stand out from the panel they sit in (3:1, non-text)', () => {
+    expect(contrast(tokens['field-border']!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens['field-border']!, tokens.field!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens.field!, tokens.surface!)).toBeGreaterThanOrEqual(1.05);
   });
 
   it('focus ring is visible against the background (3:1, non-text)', () => {
