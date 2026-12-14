@@ -106,6 +106,8 @@ export function business(overrides: Partial<MeBusiness> = {}): MeBusiness {
     nameEn: 'Example Cement',
     nameBn: 'উদাহরণ সিমেন্ট',
     type: 'dealership',
+    principalSupplier: null,
+    cardHeading: null,
     role: { id: 'r2', key: 'manager', nameEn: 'Manager', nameBn: 'ম্যানেজার' },
     permissions: MANAGER_PERMISSIONS,
     ...overrides,

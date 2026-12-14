@@ -917,3 +917,9 @@
 
 - `next.config.ts` সব উত্তরে CSP (`frame-ancestors 'none'`, `object-src 'none'`, `connect-src 'self'`, `form-action 'self'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` দেয়। `script-src`-এ `'unsafe-inline'` রাখা হয়েছে: Next.js hydration-এর inline script লেখে, nonce নিলে প্রতিটা পেজ প্রতি অনুরোধে render করতে হবে (পারফরম্যান্স ও ক্যাশ নষ্ট)। ফন্ট `next/font` দিয়ে নিজের সাইট থেকেই আসে।
 - `APP_ORIGIN` production-এ বাধ্যতামূলক করা হয়নি (চালু সাইট ভাঙতে পারে); README-তে "দিন" বলা আছে। `/auth/resume`-এ `Sec-Fetch-Site` বাধা দেওয়া হয়নি: বাইরের লিঙ্ক (WhatsApp) থেকে এসে access cookie-র মেয়াদ গেলে ব্যবহারকারী অকারণে লগইন পাতায় যেত; ঝুঁকি শুধু জোর করে refresh ঘোরানো (ক্ষতি নেই)।
+
+## Enterprise Dashboard-এর কার্ডে ব্যবসাভেদে শিরোনাম (২০২৬-১২-১৪)
+
+- `GET /auth/me`-এর প্রতিটা ব্যবসায় এখন `principalSupplier` ও `cardHeading` (`{nameEn, nameBn} | null`) আসে (jesan_api PR #59)। `MeBusiness`-এ দুটো যোগ হলো।
+- `(enterprise)/page.tsx`: কার্ডের heading = `business.cardHeading` থাকলে তার নাম, না হলে আগের ডিফল্ট অনুবাদ (`dashboard.cardHeading`, "Jesan Enterprise") — অপরিবর্তিত থাকা ব্যবসার (Akij) জন্য হুবহু আগের মতোই দেখাবে। name = `business.principalSupplier` থাকলে তার নাম, না হলে ব্যবসার নিজের নাম (আগের আচরণ)।
+- কোনো migration/schema বদল নেই (backend-এর `config` JSON-ভিত্তিক); frontend-এও শুধু optional field, তাই পুরনো `GET /auth/me` উত্তরেও (ফিল্ড অনুপস্থিত থাকলেও, যেহেতু `| null` টাইপ) ভাঙবে না — যদিও backend সবসময় `null` পাঠাবে বলে আশা করা হচ্ছে, deploy-ক্রম নিয়ে চিন্তার দরকার নেই।

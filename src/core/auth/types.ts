@@ -22,6 +22,10 @@ export interface MeBusiness extends LocalizedName {
   id: string;
   slug: string;
   type: string;
+  /** The manufacturer/principal this business line distributes for, when its Settings name one. */
+  principalSupplier: LocalizedName | null;
+  /** Overrides the Enterprise Dashboard card's generic heading for this one business. */
+  cardHeading: LocalizedName | null;
   role: MeRole;
   /** Permission keys in this business, alphabetical. UI hint only — the API enforces them. */
   permissions: string[];
