@@ -923,3 +923,10 @@
 - `GET /auth/me`-এর প্রতিটা ব্যবসায় এখন `principalSupplier` ও `cardHeading` (`{nameEn, nameBn} | null`) আসে (jesan_api PR #59)। `MeBusiness`-এ দুটো যোগ হলো।
 - `(enterprise)/page.tsx`: কার্ডের heading = `business.cardHeading` থাকলে তার নাম, না হলে আগের ডিফল্ট অনুবাদ (`dashboard.cardHeading`, "Jesan Enterprise") — অপরিবর্তিত থাকা ব্যবসার (Akij) জন্য হুবহু আগের মতোই দেখাবে। name = `business.principalSupplier` থাকলে তার নাম, না হলে ব্যবসার নিজের নাম (আগের আচরণ)।
 - কোনো migration/schema বদল নেই (backend-এর `config` JSON-ভিত্তিক); frontend-এও শুধু optional field, তাই পুরনো `GET /auth/me` উত্তরেও (ফিল্ড অনুপস্থিত থাকলেও, যেহেতু `| null` টাইপ) ভাঙবে না — যদিও backend সবসময় `null` পাঠাবে বলে আশা করা হচ্ছে, deploy-ক্রম নিয়ে চিন্তার দরকার নেই।
+
+## Enterprise Dashboard redesign — মালিক-অনুমোদিত ব্যতিক্রম (২০২৬-১২-১৪)
+
+- মক-আপ অনুযায়ী কার্ড redesign (`src/core/ui/business-card.tsx`, `(enterprise)/page.tsx`): hue accent (`src/core/ui/dash-hues.ts`, ইতিমধ্যে contrast-test করা `--dash-{blue,green,purple,orange}-*` token, `kpi-tile.tsx`-এর মতোই কিন্তু core-এ, যাতে core module import না করে), generic by-type description (`dashboard.cardDescription`), round arrow বাটন।
+- **Akij/BSRM-ROD/Unique Cement-এর জন্য নির্দিষ্ট লোগো ছবি** (`src/app/(app)/(enterprise)/business-logo.ts`) ব্যবসার `nameEn`-এর সাথে keyword-match করে বসানো হয়েছে — মালিকের সরাসরি অনুমোদনে, যদিও এটা "ব্যবসার নাম কোডে নয়" নিয়মের সচেতন ব্যতিক্রম। আসল business `slug` এই repo থেকে জানা যায় না বলে নাম-ভিত্তিক মিল ব্যবহার করা হয়েছে; মিল না পেলে generic initials badge দেখায় (ভাঙে না)। ছবি তিনটা (`public/dashboard/logos/{akij,bsrm-rod,unique-cement}.png`) মালিক ফাইল হিসেবে দিলে বসবে এতক্ষণ `existsSync` দিয়ে না থাকলে initials badge-এই পড়ে।
+- **"Jesan Footware · Coming Soon" কার্ডটা পুরোপুরি হার্ডকোড** (নাম, টাইপ, বর্ণনা — `dashboard.comingSoon.*`) — মালিকের সরাসরি অনুমোদনে, কোনো API/ডেটা নেই এর পেছনে, non-interactive (কোনো href নেই)।
+- **"Add More Business" কার্ড** static/অকার্যকর (কোনো href/action নয়) — business-তৈরির API এলে পরে সক্রিয় করতে হবে। TODO: backend-এ business-creation endpoint এলে এটাকে আসল flow-এ যুক্ত করা।

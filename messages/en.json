@@ -297,11 +297,23 @@
   },
   "dashboard": {
     "title": "Jesan Group",
+    "tagline": "One Group. Multiple Businesses.",
     "cardHeading": "Jesan Enterprise",
-    "description": "Choose a business to open.",
+    "description": "Choose a business to open and manage its operations.",
+    "cardDescription": "Manage your {type} business operations.",
     "emptyTitle": "No business yet",
     "emptyDescription": "You do not have access to any business. Ask the owner to give you access.",
-    "role": "Your role: {role}"
+    "role": "Your role: {role}",
+    "addBusiness": {
+      "title": "Add More Business",
+      "description": "Connect another business under Jesan Group."
+    },
+    "comingSoon": {
+      "badge": "Coming Soon",
+      "name": "Jesan Footware",
+      "typeLabel": "Factory Business",
+      "description": "Manage your footwear factory business with Jesan Group."
+    }
   },
   "business": {
     "forbiddenTitle": "No access",
