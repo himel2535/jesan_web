@@ -20,7 +20,6 @@ export interface BusinessCardProps {
    */
   name: string;
   typeLabel: string;
-  description: string;
   /** Already translated, e.g. "Your role: Manager" (translated on the server). */
   roleText: string;
   /** Cycled by position, not tied to any one business (DASH_HUES has no "per business" meaning). */
@@ -38,7 +37,6 @@ export function BusinessCard({
   heading,
   name,
   typeLabel,
-  description,
   roleText,
   hue,
   logoSrc,
@@ -61,7 +59,7 @@ export function BusinessCard({
       onMouseEnter={prefetch}
       onFocus={prefetch}
       className={cn(
-        'group flex min-h-44 flex-col justify-between gap-4 rounded-card border-l-4 glass p-5 text-fg transition-shadow hover:shadow-card',
+        'group flex min-h-40 flex-col justify-between gap-4 rounded-card border-l-4 glass p-5 text-fg transition-shadow hover:shadow-card',
         DASH_HUE_CLASSES[hue].border,
       )}
     >
@@ -93,7 +91,6 @@ export function BusinessCard({
           <p className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-fg">{name}</p>
         </div>
       </div>
-      <p className="line-clamp-2 text-sm text-fg-muted">{description}</p>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="text-fg-muted">{roleText}</span>
         <span

@@ -39,3 +39,13 @@ export interface Me {
 export function localizedName(item: LocalizedName, locale: string): string {
   return locale === 'bn' ? item.nameBn : item.nameEn;
 }
+
+/**
+ * The company/brand name a business is recognized by: its `principalSupplier` when it names one
+ * (the manufacturer it distributes for), else the business's own name.
+ */
+export function businessDisplayName(business: MeBusiness, locale: string): string {
+  return business.principalSupplier
+    ? localizedName(business.principalSupplier, locale)
+    : localizedName(business, locale);
+}

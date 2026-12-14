@@ -1,7 +1,7 @@
 import { Building2, Footprints, Plus } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { requireSession } from '@/core/auth/session';
-import { localizedName } from '@/core/auth/types';
+import { businessDisplayName, localizedName } from '@/core/auth/types';
 import { businessBasePath } from '@/core/module-system/business-nav';
 import { BusinessCard } from '@/core/ui/business-card';
 import { hueForIndex } from '@/core/ui/dash-hues';
@@ -67,20 +67,15 @@ export default async function EnterpriseDashboardPage() {
                       ? localizedName(business.cardHeading, locale)
                       : t('dashboard.cardHeading')
                   }
-                  name={
-                    business.principalSupplier
-                      ? localizedName(business.principalSupplier, locale)
-                      : localizedName(business, locale)
-                  }
+                  name={businessDisplayName(business, locale)}
                   typeLabel={typeLabel}
-                  description={t('dashboard.cardDescription', { type: typeLabel })}
                   roleText={t('dashboard.role', { role: localizedName(business.role, locale) })}
                 />
               </li>
             );
           })}
           <li>
-            <div className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--dash-border)] p-5 text-center text-[var(--dash-fg-muted)]">
+            <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--dash-border)] p-5 text-center text-[var(--dash-fg-muted)]">
               <span className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--dash-border)]">
                 <Plus aria-hidden className="size-5" />
               </span>
@@ -91,7 +86,7 @@ export default async function EnterpriseDashboardPage() {
             </div>
           </li>
           <li>
-            <div className="flex min-h-44 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-5">
+            <div className="flex min-h-40 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-5">
               <span className="w-fit rounded-full bg-[var(--dash-purple-card-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--dash-purple-accent)]">
                 {t('dashboard.comingSoon.badge')}
               </span>

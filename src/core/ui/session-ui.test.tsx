@@ -147,6 +147,29 @@ describe('<BusinessSwitcher>', () => {
     await userEvent.click(document.body);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('shows the principal supplier name when the business names one, else its own name', async () => {
+    const withSupplier: Me = {
+      ...managerMe,
+      businesses: [
+        managerMe.businesses[0]!,
+        {
+          ...managerMe.businesses[1]!,
+          principalSupplier: { nameEn: 'BSRM Steels Ltd', nameBn: 'বিএসআরএম স্টিলস লিমিটেড' },
+        },
+      ],
+    };
+    inBusiness(withSupplier, <BusinessSwitcher />);
+    await userEvent.click(screen.getByRole('button', { name: 'Switch business' }));
+    expect(screen.getByRole('link', { name: 'Example Cement' })).toHaveAttribute(
+      'href',
+      '/b/example-cement',
+    );
+    expect(screen.getByRole('link', { name: 'BSRM Steels Ltd' })).toHaveAttribute(
+      'href',
+      '/b/example-rod',
+    );
+  });
 });
 
 describe('<BusinessCard>', () => {
@@ -159,7 +182,6 @@ describe('<BusinessCard>', () => {
             heading="Jesan Enterprise"
             name="Example Cement"
             typeLabel="Distributor"
-            description="Manage your Distributor business operations."
             roleText="Your role: Manager"
             hue="blue"
           />

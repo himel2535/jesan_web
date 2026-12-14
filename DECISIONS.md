@@ -930,3 +930,9 @@
 - **Akij/BSRM-ROD/Unique Cement-এর জন্য নির্দিষ্ট লোগো ছবি** (`src/app/(app)/(enterprise)/business-logo.ts`) ব্যবসার `nameEn`-এর সাথে keyword-match করে বসানো হয়েছে — মালিকের সরাসরি অনুমোদনে, যদিও এটা "ব্যবসার নাম কোডে নয়" নিয়মের সচেতন ব্যতিক্রম। আসল business `slug` এই repo থেকে জানা যায় না বলে নাম-ভিত্তিক মিল ব্যবহার করা হয়েছে; মিল না পেলে generic initials badge দেখায় (ভাঙে না)। ছবি তিনটা (`public/dashboard/logos/{akij,bsrm-rod,unique-cement}.png`) মালিক ফাইল হিসেবে দিলে বসবে এতক্ষণ `existsSync` দিয়ে না থাকলে initials badge-এই পড়ে।
 - **"Jesan Footware · Coming Soon" কার্ডটা পুরোপুরি হার্ডকোড** (নাম, টাইপ, বর্ণনা — `dashboard.comingSoon.*`) — মালিকের সরাসরি অনুমোদনে, কোনো API/ডেটা নেই এর পেছনে, non-interactive (কোনো href নেই)।
 - **"Add More Business" কার্ড** static/অকার্যকর (কোনো href/action নয়) — business-তৈরির API এলে পরে সক্রিয় করতে হবে। TODO: backend-এ business-creation endpoint এলে এটাকে আসল flow-এ যুক্ত করা।
+
+## Enterprise Dashboard: card description সরানো, switcher-এ company name (২০২৬-১২-১৪, আগেরটার সংশোধন)
+
+- মালিক চাননি কার্ডে generic "Manage your {type} business operations." লাইন — সরিয়ে ফেলা হলো (`BusinessCard`-এর `description` prop, `dashboard.cardDescription` key সম্পূর্ণ বাদ)।
+- Topbar-এর business switcher (`business-switcher.tsx`) আগে শুধু ব্যবসার নিজের নাম দেখাত; এখন Enterprise Dashboard কার্ডের সাথে একই precedence ব্যবহার করে: `principalSupplier` থাকলে তার নাম, না হলে ব্যবসার নিজের নাম — নতুন shared helper `businessDisplayName()` (`src/core/auth/types.ts`), দুই জায়গাতেই (`business-switcher.tsx`, `(enterprise)/page.tsx`) reuse করা।
+- Akij-এর জন্য এটা ঠিকমতো কাজ করতে `jesan_api`-তে (PR #60) তার `principalSupplier`-ও পূর্ণ কোম্পানির নামে বদলানো হয়েছে (আগে ছোট নাম "Akij Cement" ছিল, যা switcher-এ ভুল দেখাত)। ইনভয়েস/রিসিট-এর issuer name (`sales/print/shared.tsx`) অপরিবর্তিত — ওটা ব্যবসার নিজের আইনি নাম হওয়াই ঠিক।
