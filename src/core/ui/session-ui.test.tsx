@@ -159,7 +159,9 @@ describe('<BusinessCard>', () => {
             heading="Jesan Enterprise"
             name="Example Cement"
             typeLabel="Distributor"
+            description="Manage your Distributor business operations."
             roleText="Your role: Manager"
+            hue="blue"
           />
         </li>
       </ul>,
