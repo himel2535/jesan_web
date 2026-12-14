@@ -84,6 +84,8 @@ const business = (r, permissions) => ({
   nameEn: 'Example Cement',
   nameBn: 'উদাহরণ সিমেন্ট',
   type: 'dealership',
+  principalSupplier: null,
+  cardHeading: null,
   role: r,
   permissions: [...permissions].sort(),
 });

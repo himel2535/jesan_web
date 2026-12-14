@@ -6,9 +6,15 @@ import { useRouter } from 'next/navigation';
 
 export interface BusinessCardProps {
   href: string;
-  /** Already translated card heading (the group brand, fixed text from the messages). */
+  /**
+   * The trading entity operating this business: its own `cardHeading` from the
+   * API when it has one, else the app's default brand text.
+   */
   heading: string;
-  /** The business's own name, from the API; shown below the type. */
+  /**
+   * The manufacturer/principal this business distributes for (its
+   * `principalSupplier`), or the business's own name when it names none.
+   */
   name: string;
   typeLabel: string;
   /** Already translated, e.g. "Your role: Manager" (translated on the server). */
