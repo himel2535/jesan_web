@@ -4,7 +4,7 @@ import { Building2, Check, ChevronDown, LayoutGrid } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCurrentBusiness, useSession } from '@/core/auth/session-context';
-import { localizedName } from '@/core/auth/types';
+import { businessDisplayName } from '@/core/auth/types';
 import { businessBasePath } from '@/core/module-system/business-nav';
 import { cn } from './cn';
 import { Dropdown } from './dropdown';
@@ -15,7 +15,7 @@ export function BusinessSwitcher() {
   const locale = useLocale();
   const { businesses } = useSession();
   const current = useCurrentBusiness();
-  const currentName = current ? localizedName(current, locale) : t('allBusinesses');
+  const currentName = current ? businessDisplayName(current, locale) : t('allBusinesses');
 
   return (
     <Dropdown
@@ -58,7 +58,7 @@ export function BusinessSwitcher() {
                   )}
                 >
                   <Building2 aria-hidden className="size-4 text-fg-muted" />
-                  <span className="flex-1 truncate">{localizedName(business, locale)}</span>
+                  <span className="flex-1 truncate">{businessDisplayName(business, locale)}</span>
                   {isCurrent ? <Check aria-hidden className="size-4" /> : null}
                 </Link>
               </li>
