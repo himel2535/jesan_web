@@ -912,3 +912,8 @@
 - **থেকে যা বাকি:** `product-units` (এককের নাম) ও সাইডবারের অপেক্ষমাণ-সংখ্যা আলাদা অনুরোধ; অনুমতি না থাকা অংশ (যেমন ক্যাশ-বই) পুরনো নিয়মে নিজে চেয়ে 403 পায়।
 - `e2e/dashboard-requests.spec.ts`-এর সীমা ১৫ → ৪, আর "কোনো অংশ আলাদা চায় না" যাচাই।
 - **Dashboard-এর overview দুই ভাগে, সমান্তরালে (২০২৬-১২-১৩):** মাপে দেখা গেল ধীরতা একটা অনুরোধের ~১০৯ query-র সারিতে (pool ১০), আর ভারী `finance` হালকা সংখ্যা আটকে রাখছিল। তাই `part=core` ও `part=finance` একসঙ্গে শুরু; প্রতিটা কার্ড নিজের ভাগ এলেই ভরে (`OverviewGate` এখন `{core, finance}`)। কোনো ভাগ ব্যর্থ হলে সেই ভাগের কার্ড আগের মতো আলাদা call-এ ফেরে। **ডিপ্লয়ের ক্রম: আগে API (`part` না চিনলে 400), পরে web।**
+
+## Security headers (২০২৬-১২-১৪, অডিটের পর)
+
+- `next.config.ts` সব উত্তরে CSP (`frame-ancestors 'none'`, `object-src 'none'`, `connect-src 'self'`, `form-action 'self'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` দেয়। `script-src`-এ `'unsafe-inline'` রাখা হয়েছে: Next.js hydration-এর inline script লেখে, nonce নিলে প্রতিটা পেজ প্রতি অনুরোধে render করতে হবে (পারফরম্যান্স ও ক্যাশ নষ্ট)। ফন্ট `next/font` দিয়ে নিজের সাইট থেকেই আসে।
+- `APP_ORIGIN` production-এ বাধ্যতামূলক করা হয়নি (চালু সাইট ভাঙতে পারে); README-তে "দিন" বলা আছে। `/auth/resume`-এ `Sec-Fetch-Site` বাধা দেওয়া হয়নি: বাইরের লিঙ্ক (WhatsApp) থেকে এসে access cookie-র মেয়াদ গেলে ব্যবহারকারী অকারণে লগইন পাতায় যেত; ঝুঁকি শুধু জোর করে refresh ঘোরানো (ক্ষতি নেই)।
