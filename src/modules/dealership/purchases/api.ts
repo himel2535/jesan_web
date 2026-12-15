@@ -18,10 +18,15 @@ import type {
   PurchaseSummary,
   PurchaseTotals,
   PurchaseTotalsFilters,
+  SupplierPayment,
+  SupplierPaymentFilters,
+  SupplierPaymentInput,
+  SupplierPaymentPatch,
 } from './types';
 import type { PurchaseSummaryRanges } from './shared';
 
-const base = (slug: string) => `/b/${encodeURIComponent(slug)}/purchases`;
+const bizBase = (slug: string) => `/b/${encodeURIComponent(slug)}`;
+const base = (slug: string) => `${bizBase(slug)}/purchases`;
 
 /** A purchase changes stock and the products' last purchase price: refresh exactly those. */
 export const PURCHASE_REFRESH = [
@@ -29,6 +34,8 @@ export const PURCHASE_REFRESH = [
   'purchasesSummary',
   'stock',
   'products',
+  'suppliers',
+  'supplierLedger',
   'reportsPurchases',
   'reportsCombined',
   // The dashboard's bags-bought card, financial summary and purchase series.
@@ -62,6 +69,18 @@ export function usePurchases(slug: string, businessId: string, filters: Purchase
     queryKey: dealershipKeys.list(businessId, 'purchases', clean),
     queryFn: ({ signal }) => apiFetch<Page<PurchaseSummary>>(base(slug), { query: clean, signal }),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useSupplierPaymentMethods(slug: string, businessId: string, enabled = true) {
+  return useQuery({
+    queryKey: dealershipKeys.entity(businessId, 'supplierPaymentMethods'),
+    queryFn: ({ signal }) =>
+      apiFetch<{ items: string[] }>(`${bizBase(slug)}/supplier-payment-methods`, { signal }).then(
+        (r) => r.items,
+      ),
+    staleTime: 5 * 60_000,
+    enabled,
   });
 }
 
@@ -142,4 +161,108 @@ export function usePurchasesSummary(
     ],
   });
   return { total, today, thisMonth, thisFiscalYear };
+}
+
+// ---- Supplier payments ----
+
+/** Only the supplier's balance and ledger move; nothing about stock or purchases itself. */
+export const SUPPLIER_PAYMENT_REFRESH = [
+  'supplierPayments',
+  'suppliers',
+  'supplierLedger',
+] as const;
+
+function useRefreshSupplierPayments(businessId: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      SUPPLIER_PAYMENT_REFRESH.map((entity) =>
+        queryClient.invalidateQueries({ queryKey: dealershipKeys.entity(businessId, entity) }),
+      ),
+    );
+}
+
+const SUPPLIER_PAYMENT_FILTER_KEYS = [
+  'supplierId',
+  'purchaseId',
+  'method',
+  'status',
+  'from',
+  'to',
+] as const;
+
+function cleanSupplierPaymentFilters(f: SupplierPaymentFilters) {
+  const out: Record<string, string | number> = { page: f.page };
+  for (const key of SUPPLIER_PAYMENT_FILTER_KEYS) {
+    const v = f[key];
+    if (v) out[key] = v;
+  }
+  return out;
+}
+
+export function useSupplierPayments(
+  slug: string,
+  businessId: string,
+  filters: SupplierPaymentFilters,
+) {
+  const query = cleanSupplierPaymentFilters(filters);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'supplierPayments', query),
+    queryFn: ({ signal }) =>
+      apiFetch<Page<SupplierPayment>>(`${bizBase(slug)}/supplier-payments`, { query, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSupplierPayment(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'supplierPayments', id),
+    queryFn: ({ signal }) =>
+      apiFetch<SupplierPayment>(`${bizBase(slug)}/supplier-payments/${encodeURIComponent(id)}`, {
+        signal,
+      }),
+  });
+}
+
+export function useCreateSupplierPayment(slug: string, businessId: string) {
+  const refresh = useRefreshSupplierPayments(businessId);
+  return useMutation({
+    mutationFn: ({
+      input,
+      idempotencyKey,
+    }: {
+      input: SupplierPaymentInput;
+      idempotencyKey: string;
+    }) =>
+      apiFetch<SupplierPayment>(`${bizBase(slug)}/supplier-payments`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    onSuccess: () => refresh(),
+  });
+}
+
+export function useCorrectSupplierPayment(slug: string, businessId: string) {
+  const refresh = useRefreshSupplierPayments(businessId);
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: SupplierPaymentPatch }) =>
+      apiFetch<SupplierPayment>(`${bizBase(slug)}/supplier-payments/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: patch,
+      }),
+    onSuccess: () => refresh(),
+  });
+}
+
+export function useVoidSupplierPayment(slug: string, businessId: string) {
+  const refresh = useRefreshSupplierPayments(businessId);
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiFetch<SupplierPayment>(
+        `${bizBase(slug)}/supplier-payments/${encodeURIComponent(id)}/void`,
+        { method: 'POST', body: { reason } },
+      ),
+    onSuccess: () => refresh(),
+  });
 }

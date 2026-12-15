@@ -19,6 +19,7 @@ import type {
   Page,
   Product,
   Supplier,
+  SupplierLedgerPage,
 } from './types';
 
 export { dealershipKeys };
@@ -227,7 +228,7 @@ export function useSaveCustomer(slug: string, businessId: string) {
   });
 }
 
-// ---- Suppliers (read only) ----
+// ---- Suppliers ----
 
 export function useSuppliers(slug: string, businessId: string, params: ListParams) {
   const clean = cleanParams(params);
@@ -239,10 +240,82 @@ export function useSuppliers(slug: string, businessId: string, params: ListParam
   });
 }
 
+export function useInfiniteSuppliers(
+  slug: string,
+  businessId: string,
+  params: Omit<ListParams, 'page'>,
+) {
+  const clean = cleanParams(params);
+  delete clean.page;
+  return useInfiniteQuery({
+    queryKey: dealershipKeys.list(businessId, 'suppliers', { ...clean, scroll: true }),
+    queryFn: ({ pageParam, signal }) =>
+      apiFetch<Page<Supplier>>(`${base(slug)}/suppliers`, {
+        query: { ...clean, page: pageParam },
+        signal,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
+  });
+}
+
 export function useSupplier(slug: string, businessId: string, id: string) {
   return useQuery({
     queryKey: dealershipKeys.detail(businessId, 'suppliers', id),
     queryFn: ({ signal }) =>
       apiFetch<Supplier>(`${base(slug)}/suppliers/${encodeURIComponent(id)}`, { signal }),
+  });
+}
+
+export type SupplierInput = {
+  nameEn?: string;
+  nameBn?: string;
+  phone?: string | null;
+  address?: string | null;
+  openingBalance?: string;
+  creditLimit?: string | null;
+  isActive?: boolean;
+  reason?: string;
+};
+
+export function useSaveSupplier(slug: string, businessId: string) {
+  const invalidate = useInvalidate(businessId);
+  const refresh = () => invalidate('suppliers');
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: SupplierInput }) =>
+      id
+        ? apiFetch<Supplier>(`${base(slug)}/suppliers/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body,
+          })
+        : apiFetch<Supplier>(`${base(slug)}/suppliers`, { method: 'POST', body }),
+    onSuccess: refresh,
+    onError: refreshOn404(refresh),
+  });
+}
+
+export interface SupplierLedgerFilters {
+  from?: string;
+  to?: string;
+  page?: number;
+}
+
+export function useSupplierLedger(
+  slug: string,
+  businessId: string,
+  supplierId: string,
+  filters: SupplierLedgerFilters,
+) {
+  const query: Record<string, string | number> = { page: filters.page ?? 1 };
+  if (filters.from) query.from = filters.from;
+  if (filters.to) query.to = filters.to;
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'supplierLedger', { supplierId, ...query }),
+    queryFn: ({ signal }) =>
+      apiFetch<SupplierLedgerPage>(
+        `${base(slug)}/suppliers/${encodeURIComponent(supplierId)}/ledger`,
+        { query, signal },
+      ),
+    placeholderData: keepPreviousData,
   });
 }

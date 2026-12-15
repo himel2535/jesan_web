@@ -1,70 +1,277 @@
-import { screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { managerMe } from '../../../../../test/fixtures/me';
-import { json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
-import { expectNoA11yViolations } from '../../../../../test/utils';
-import { SupplierDetail, SuppliersList } from './suppliers';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Me } from '@/core/auth/types';
+import { OWNER_PERMISSIONS, business, managerMe } from '../../../../../test/fixtures/me';
+import { apiError, json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
+import { clickMoreItem, expectNoA11yViolations } from '../../../../../test/utils';
+import type { Supplier } from '../types';
+import { SupplierDetail } from './supplier-detail';
+import { SupplierForm } from './supplier-form';
+import { SuppliersList } from './suppliers-list';
 
+const nav = vi.hoisted(() => ({ search: '', replace: vi.fn(), push: vi.fn(), back: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({
+    replace: nav.replace,
+    push: nav.push,
+    back: nav.back,
+    prefetch: vi.fn(),
+    refresh: vi.fn(),
+  }),
   usePathname: () => '/b/example-cement/suppliers',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(nav.search),
 }));
+beforeEach(() => {
+  nav.search = '';
+  nav.replace.mockReset();
+  nav.push.mockReset();
+});
 afterEach(() => vi.unstubAllGlobals());
 
+const BID = 'b1';
 const B = '/b/example-cement';
-const supplier = {
-  id: 's1',
-  code: 'S-001',
-  nameEn: 'Example Supplier',
-  nameBn: 'উদাহরণ সরবরাহকারী',
-  phone: null,
-  address: null,
-  isPrincipal: true,
-  isActive: true,
-};
+const meWith = (permissions: string[]): Me => ({
+  ...managerMe,
+  businesses: [business({ permissions })],
+});
+const ownerMe = meWith(OWNER_PERMISSIONS);
 
-describe('suppliers (view only)', () => {
-  it('lists with the principal badge, no search box, no add button', async () => {
-    const { calls } = mockApi({
-      [`GET ${B}/suppliers`]: () =>
-        json(200, { items: [supplier], page: 1, pageSize: 10, total: 1 }),
+function supplier(overrides: Partial<Supplier> = {}, withDue = true): Supplier {
+  const s: Supplier = {
+    id: 's1',
+    code: 'S-001',
+    nameEn: 'Akij Cement',
+    nameBn: 'আকিজ সিমেন্ট',
+    phone: null,
+    address: null,
+    isPrincipal: true,
+    openingBalance: '0.00',
+    currentBalance: '94000.00',
+    purchasedAmount: '394000.00',
+    paidAmount: '300000.00',
+    creditLimit: null,
+    isActive: true,
+    createdAt: '2026-11-17T08:38:04.236Z',
+    updatedAt: '2026-11-17T08:38:04.236Z',
+    ...overrides,
+  };
+  if (!withDue) {
+    delete s.openingBalance;
+    delete s.currentBalance;
+    delete s.purchasedAmount;
+    delete s.paidAmount;
+    delete s.creditLimit;
+  }
+  return s;
+}
+const page = (items: Supplier[], total = items.length) => ({ items, page: 1, pageSize: 10, total });
+
+describe('<SuppliersList>', () => {
+  it('manager (supplier.due.view): due column, "no limit", principal badge, add button, search box', async () => {
+    mockApi({ [`GET ${B}/suppliers`]: () => json(200, page([supplier()])) });
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, { me: managerMe });
+    expect(await screen.findByRole('columnheader', { name: 'Current due' })).toBeInTheDocument();
+    const row = screen.getByRole('rowheader', { name: /Akij Cement/ }).closest('tr')!;
+    expect(row).toHaveTextContent('৳94,000');
+    expect(row).toHaveTextContent('No limit');
+    expect(screen.getByText('Principal supplier')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New supplier' })).toBeInTheDocument();
+  });
+
+  it('view only (no supplier.due.view, no supplier.manage): no due column, no add button', async () => {
+    mockApi({ [`GET ${B}/suppliers`]: () => json(200, page([supplier({}, false)])) });
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, {
+      me: meWith(['supplier.view']),
     });
-    const { container } = renderInBusiness(
-      <SuppliersList slug="example-cement" businessId="b1" />,
+    await screen.findByRole('rowheader', { name: /Akij Cement/ });
+    expect(screen.queryByRole('columnheader', { name: 'Current due' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /New/ })).not.toBeInTheDocument();
+  });
+
+  it('search by name, phone or code goes to the API from the URL; paging', async () => {
+    nav.search = 'search=akij&page=2';
+    const { calls } = mockApi({
+      [`GET ${B}/suppliers`]: () => json(200, { ...page([supplier()], 12), page: 2 }),
+    });
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, { me: managerMe });
+    await screen.findByRole('rowheader', { name: /Akij Cement/ });
+    expect(calls[0]!.url).toBe('/api/v1/b/example-cement/suppliers?search=akij&page=2');
+  });
+});
+
+describe('<SupplierForm> create', () => {
+  it('manager: name required; opening due (negative = advance) and credit limit sent as strings', async () => {
+    const { calls } = mockApi({
+      [`POST ${B}/suppliers`]: () => json(201, supplier({ id: 's9' })),
+    });
+    renderInBusiness(<SupplierForm slug="example-cement" businessId={BID} />, { me: managerMe });
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.getByLabelText('Name (English)')).toHaveAccessibleDescription(
+      /This field is required/,
+    );
+    expect(calls).toHaveLength(0);
+
+    await userEvent.type(screen.getByLabelText('Name (English)'), 'BSRM Steel');
+    await userEvent.type(screen.getByLabelText('Opening due'), '-5000');
+    expect(screen.getByText('Advance')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Credit limit'), '5,00,000');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(calls[0]!.body).toEqual({
+      nameEn: 'BSRM Steel',
+      openingBalance: '-5000',
+      creditLimit: '500000',
+    });
+    expect(nav.push).toHaveBeenCalledWith('/b/example-cement/suppliers/s9?saved=created');
+  });
+});
+
+describe('<SupplierForm> edit', () => {
+  it('manager (no supplier.balance.edit): balances read-only, no request button (no entityType support)', async () => {
+    const { calls } = mockApi({ [`PATCH ${B}/suppliers/s1`]: () => json(200, supplier()) });
+    renderInBusiness(
+      <SupplierForm slug="example-cement" businessId={BID} supplier={supplier()} />,
       { me: managerMe },
     );
-    expect(await screen.findByRole('link', { name: /^Example Supplier/ })).toHaveAttribute(
+    expect(screen.getByText('Changing these needs owner-level permission.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Opening due')).toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: 'Request a correction' })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Phone'), '01700000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(calls[0]!.body).toEqual({ phone: '01700000000' });
+  });
+
+  it('owner: changing the credit limit needs a reason', async () => {
+    const { calls } = mockApi({ [`PATCH ${B}/suppliers/s1`]: () => json(200, supplier()) });
+    renderInBusiness(
+      <SupplierForm
+        slug="example-cement"
+        businessId={BID}
+        supplier={supplier({ creditLimit: '50000.00' })}
+      />,
+      { me: ownerMe },
+    );
+    await userEvent.clear(screen.getByLabelText('Credit limit'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByLabelText('Reason for the change')).toHaveAccessibleDescription(/Write why/);
+    expect(calls).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText('Reason for the change'), 'limit removed by owner');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(calls[0]!.body).toEqual({ creditLimit: null, reason: 'limit removed by owner' });
+  });
+});
+
+describe('<SupplierDetail>', () => {
+  it('view only: no due rows; no deactivate button', async () => {
+    mockApi({ [`GET ${B}/suppliers/s1`]: () => json(200, supplier({}, false)) });
+    renderInBusiness(<SupplierDetail slug="example-cement" businessId={BID} id="s1" />, {
+      me: meWith(['supplier.view']),
+    });
+    await screen.findByRole('heading', { name: 'Akij Cement' });
+    expect(screen.queryByText('Current due')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Actions for Akij Cement' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('owner: pay the supplier opens a modal and shows a notice; only this entry refreshed', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/suppliers/s1`]: () => json(200, supplier()),
+      [`GET ${B}/supplier-payment-methods`]: () => json(200, { items: ['cash', 'bkash'] }),
+      [`POST ${B}/supplier-payments`]: () => json(201, { id: 'sp9' }),
+    });
+    const { invalidate } = renderInBusiness(
+      <SupplierDetail slug="example-cement" businessId={BID} id="s1" />,
+      { me: ownerMe },
+    );
+    await screen.findByRole('heading', { name: 'Akij Cement' });
+    expect(screen.getByText('৳94,000')).toHaveClass('font-semibold');
+
+    await clickMoreItem('Pay a supplier');
+    const dialog = screen.getByRole('dialog', { name: 'Pay a supplier' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '20000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('The payment was saved.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ supplierId: 's1' });
+    expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toContainEqual([
+      'dealership',
+      BID,
+      'suppliers',
+    ]);
+  });
+
+  it('owner deactivates with reason; only suppliers refreshed', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/suppliers/s1`]: () => json(200, supplier()),
+      [`PATCH ${B}/suppliers/s1`]: () => json(200, supplier({ isActive: false })),
+    });
+    const { invalidate } = renderInBusiness(
+      <SupplierDetail slug="example-cement" businessId={BID} id="s1" />,
+      { me: ownerMe },
+    );
+    await clickMoreItem('Deactivate');
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Reason for the change'), 'no longer used');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+    expect(await screen.findByText('Status saved.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      isActive: false,
+      reason: 'no longer used',
+    });
+    expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
+      ['dealership', BID, 'suppliers'],
+    ]);
+  });
+});
+
+describe('row Details and Actions (suppliers)', () => {
+  const routes = { [`GET ${B}/suppliers`]: () => json(200, page([supplier()])) };
+
+  it('manager (supplier.manage, no supplier.deactivate): Details link and an Actions menu with Edit only', async () => {
+    mockApi(routes);
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, { me: managerMe });
+    expect(await screen.findByRole('link', { name: 'Details of Akij Cement' })).toHaveAttribute(
       'href',
       `${B}/suppliers/s1`,
     );
-    expect(screen.getByRole('link', { name: 'Details of Example Supplier' })).toHaveAttribute(
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Akij Cement' }));
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
-      `${B}/suppliers/s1`,
+      `${B}/suppliers/s1/edit`,
     );
-    expect(screen.getByText('Principal supplier')).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /New/ })).not.toBeInTheDocument();
-    expect(calls[0]!.url).toBe('/api/v1/b/example-cement/suppliers?page=1');
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
+  });
+
+  it('view only: no Actions menu', async () => {
+    mockApi(routes);
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, {
+      me: meWith(['supplier.view']),
+    });
+    await screen.findByRole('link', { name: 'Details of Akij Cement' });
+    expect(
+      screen.queryByRole('button', { name: 'Actions for Akij Cement' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is in Bengali and has no basic a11y violations', async () => {
+    mockApi(routes);
+    const { container } = renderInBusiness(
+      <SuppliersList slug="example-cement" businessId={BID} />,
+      { me: ownerMe, locale: 'bn' },
+    );
+    await screen.findByRole('rowheader', { name: /Akij Cement/ });
     await expectNoA11yViolations(container);
   });
+});
 
-  it('detail page in Bengali', async () => {
-    mockApi({ [`GET ${B}/suppliers/s1`]: () => json(200, supplier) });
-    renderInBusiness(<SupplierDetail slug="example-cement" businessId="b1" id="s1" />, {
-      me: managerMe,
-      locale: 'bn',
-    });
-    expect(await screen.findByRole('heading', { name: 'উদাহরণ সরবরাহকারী' })).toBeInTheDocument();
-    expect(screen.getByText('প্রধান সরবরাহকারী')).toBeInTheDocument();
-  });
-
-  it('404 → not found message, no retry', async () => {
-    mockApi({});
-    renderInBusiness(<SupplierDetail slug="example-cement" businessId="b1" id="nope" />, {
-      me: managerMe,
-    });
-    expect(await screen.findByText(/was not found/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+describe('API error codes in the supplier form', () => {
+  it('server-side name too long shown above the form', async () => {
+    mockApi({ [`POST ${B}/suppliers`]: () => apiError(400, 'NAME_EN_TOO_LONG') });
+    renderInBusiness(<SupplierForm slug="example-cement" businessId={BID} />, { me: managerMe });
+    await userEvent.type(screen.getByLabelText('Name (English)'), 'A very long name');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 });

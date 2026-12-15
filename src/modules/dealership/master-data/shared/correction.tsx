@@ -3,7 +3,7 @@
 import { RequestChangeButton, type RequestTarget } from '@/core/approvals/request-dialog';
 import { useCan } from '@/core/auth/can';
 import { hasDueFields } from '../customers/customers-list';
-import type { Category, Customer, Product } from '../types';
+import type { Category, Customer, Product, Supplier } from '../types';
 import { useNameOf } from './display';
 import { SensitiveSection } from './fields';
 
@@ -59,6 +59,15 @@ export function useCustomerRequestTarget(c: Customer | undefined): RequestTarget
       : [],
     status: canDeactivate ? undefined : { currentlyActive: c.isActive },
   });
+}
+
+/**
+ * The backend's change-request `entityType` list (docs/API.md §12) has no `supplier` row yet, so
+ * there is nothing to request: a non-owner who can't edit the balance just sees it read-only,
+ * with no "request a correction" button (DECISIONS.md).
+ */
+export function useSupplierRequestTarget(_s: Supplier | undefined): RequestTarget | null {
+  return null;
 }
 
 export function useCategoryRequestTarget(): (c: Category) => RequestTarget | null {

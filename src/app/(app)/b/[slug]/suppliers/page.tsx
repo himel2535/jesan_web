@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
-import { SuppliersList } from '@/modules/dealership/master-data/suppliers/suppliers';
+import { SuppliersList } from '@/modules/dealership/master-data/suppliers/suppliers-list';
 import { PageHeader } from '@/core/ui/page-header';
 
 export default async function SuppliersPage({ params }: { params: Promise<{ slug: string }> }) {
