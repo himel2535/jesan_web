@@ -28,6 +28,10 @@ const MANAGER = [
   'settings.view',
   'stock.adjust',
   'stock.view',
+  'supplier.due.view',
+  'supplier.manage',
+  'supplier.payment.create',
+  'supplier.payment.view',
   'supplier.view',
   'users.view',
   'change.request',
@@ -48,6 +52,10 @@ const OWNER = [
   'product.deactivate',
   'customer.balance.edit',
   'customer.deactivate',
+  'supplier.balance.edit',
+  'supplier.deactivate',
+  'supplier.payment.edit',
+  'supplier.payment.void',
   'settings.manage',
   'users.manage',
   'roles.manage',
@@ -214,9 +222,17 @@ const suppliers = [
     phone: null,
     address: null,
     isPrincipal: true,
+    openingBalance: '0.00',
+    currentBalance: '0.00',
+    purchasedAmount: '0.00',
+    paidAmount: '0.00',
+    creditLimit: null,
     isActive: true,
+    createdAt: now,
+    updatedAt: now,
   },
 ];
+const supplierPayments = [];
 
 const access = new Map();
 const refresh = new Map();
@@ -480,7 +496,9 @@ function purchaseSummary(pu, perms) {
     code: pu.code,
     purchaseDate: pu.purchaseDate,
     supplier: supplierRef(suppliers.find((x) => x.id === pu.supplierId)),
-    paymentMethod: 'cash',
+    paymentMethod: pu.paymentMethod ?? 'cash',
+    paidAmount:
+      pu.paidAmount ?? sumMoneyStr(pu.items.map((i) => lineTotal(i.quantity, i.unitPrice))),
     itemCount: pu.items.length,
     totalQuantity: qtyString(pu.items.reduce((a, i) => a + Number(i.quantity), 0)),
     totalAmount: sumMoneyStr(pu.items.map((i) => lineTotal(i.quantity, i.unitPrice))),
@@ -489,7 +507,10 @@ function purchaseSummary(pu, perms) {
     createdBy: pu.createdBy,
     createdAt: pu.createdAt,
   };
-  if (!perms.includes('product.cost.view')) delete out.totalAmount;
+  if (!perms.includes('product.cost.view')) {
+    delete out.totalAmount;
+    delete out.paidAmount;
+  }
   return out;
 }
 
@@ -1239,6 +1260,8 @@ http
           purchaseDate: date,
           supplierId: supplier.id,
           status: 'active',
+          paymentMethod: body.paymentMethod || 'cash',
+          paidAmount: body.paidAmount !== undefined ? money(body.paidAmount) : undefined,
           supplierReference: body.supplierReference ?? null,
           note: body.note ?? null,
           version: 1,
@@ -4214,10 +4237,142 @@ http
             : err(res, 404, 'Customer not found', 'CUSTOMER_NOT_FOUND'))
         );
       }
-      if (rest === 'suppliers' && req.method === 'GET')
-        return need('supplier.view') && send(res, 200, pageOf(suppliers.filter(activeOk), page));
+      const supplierDueFields = [
+        'openingBalance',
+        'currentBalance',
+        'purchasedAmount',
+        'paidAmount',
+        'creditLimit',
+      ];
+      if (rest === 'suppliers' && req.method === 'GET') {
+        if (!need('supplier.view')) return;
+        const list = suppliers.filter(
+          (s) => activeOk(s) && match(search, s.nameEn, s.nameBn, s.code),
+        );
+        return send(res, 200, {
+          ...pageOf(list, page),
+          items: pageOf(list, page).items.map((s) =>
+            hide(perms, s, supplierDueFields, 'supplier.due.view'),
+          ),
+        });
+      }
+      if (rest === 'suppliers' && req.method === 'POST') {
+        if (!need('supplier.manage')) return;
+        if (
+          ('openingBalance' in body || 'creditLimit' in body) &&
+          !perms.includes('supplier.due.view')
+        )
+          return err(res, 403, 'Access denied');
+        const n = suppliers.length + 1;
+        const s = {
+          id: `s${n}`,
+          code: `S-${String(n).padStart(3, '0')}`,
+          nameEn: body.nameEn,
+          nameBn: body.nameBn ?? null,
+          phone: body.phone ?? null,
+          address: body.address ?? null,
+          isPrincipal: false,
+          openingBalance: body.openingBalance
+            ? `${body.openingBalance}`.includes('.')
+              ? body.openingBalance
+              : `${body.openingBalance}.00`
+            : '0.00',
+          currentBalance: '0.00',
+          purchasedAmount: '0.00',
+          paidAmount: '0.00',
+          creditLimit: body.creditLimit ?? null,
+          isActive: true,
+          createdAt: now,
+          updatedAt: now,
+        };
+        s.currentBalance = s.openingBalance;
+        suppliers.push(s);
+        return send(res, 201, hide(perms, s, supplierDueFields, 'supplier.due.view'));
+      }
+      r = rest.match(/^suppliers\/([^/]+)\/ledger$/);
+      if (r && req.method === 'GET') {
+        const s = suppliers.find((x) => x.id === r[1]);
+        if (!need('supplier.due.view')) return;
+        if (!s) return err(res, 404, 'Supplier not found', 'SUPPLIER_NOT_FOUND');
+        return send(res, 200, {
+          supplier: {
+            id: s.id,
+            code: s.code,
+            nameEn: s.nameEn,
+            nameBn: s.nameBn,
+            openingBalance: s.openingBalance,
+            purchasedAmount: s.purchasedAmount,
+            paidAmount: s.paidAmount,
+            currentBalance: s.currentBalance,
+            creditLimit: s.creditLimit,
+          },
+          items: [],
+          page: 1,
+          pageSize: 10,
+          total: 0,
+        });
+      }
       r = rest.match(/^suppliers\/([^/]+)$/);
-      if (r) return need('supplier.view') && send(res, 200, suppliers[0]);
+      if (r && req.method === 'PATCH') {
+        const s = suppliers.find((x) => x.id === r[1]);
+        if (!s) return err(res, 404, 'Supplier not found', 'SUPPLIER_NOT_FOUND');
+        if (!need('supplier.manage')) return;
+        for (const k of ['nameEn', 'nameBn', 'phone', 'address']) if (k in body) s[k] = body[k];
+        if ('isActive' in body) {
+          if (!perms.includes('supplier.deactivate')) return err(res, 403, 'Access denied');
+          s.isActive = body.isActive;
+        }
+        if ('openingBalance' in body || 'creditLimit' in body) {
+          if (!perms.includes('supplier.balance.edit')) return err(res, 403, 'Access denied');
+          if ('openingBalance' in body) s.openingBalance = body.openingBalance;
+          if ('creditLimit' in body) s.creditLimit = body.creditLimit;
+        }
+        s.updatedAt = new Date().toISOString();
+        return send(res, 200, hide(perms, s, supplierDueFields, 'supplier.due.view'));
+      }
+      r = rest.match(/^suppliers\/([^/]+)$/);
+      if (r && req.method === 'GET') {
+        const s = suppliers.find((x) => x.id === r[1]);
+        return (
+          need('supplier.view') &&
+          (s
+            ? send(res, 200, hide(perms, s, supplierDueFields, 'supplier.due.view'))
+            : err(res, 404, 'Supplier not found', 'SUPPLIER_NOT_FOUND'))
+        );
+      }
+      if (rest === 'supplier-payment-methods' && req.method === 'GET')
+        return (
+          need('supplier.payment.create') &&
+          send(res, 200, { items: ['cash', 'bkash', 'nagad', 'bank', 'cheque'] })
+        );
+      if (rest === 'supplier-payments' && req.method === 'POST') {
+        if (!need('supplier.payment.create')) return;
+        const s = suppliers.find((x) => x.id === body.supplierId);
+        if (!s) return err(res, 404, 'Supplier not found', 'SUPPLIER_NOT_FOUND', 'supplierId');
+        const n = supplierPayments.length + 1;
+        const amount = `${body.amount}`.includes('.') ? body.amount : `${body.amount}.00`;
+        const sp = {
+          id: `sp${n}`,
+          code: `SPAY-${String(n).padStart(4, '0')}`,
+          supplier: { id: s.id, code: s.code, nameEn: s.nameEn, nameBn: s.nameBn },
+          purchase: null,
+          paymentDate: body.paymentDate || now.slice(0, 10),
+          method: body.method,
+          amount,
+          reference: body.reference ?? null,
+          note: body.note ?? null,
+          status: 'active',
+          version: 1,
+          createdBy: { id: 'u1', name: 'Mock User' },
+          createdAt: now,
+          voidedAt: null,
+          voidReason: null,
+          voidedBy: null,
+          updatedAt: now,
+        };
+        supplierPayments.push(sp);
+        return send(res, 201, sp);
+      }
 
       // ---- Accounts ----
       if (rest === 'accounts/summary' && req.method === 'GET') {

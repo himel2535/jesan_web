@@ -21,6 +21,8 @@ export interface PurchaseSummary {
   purchaseDate: string;
   supplier: SupplierRef;
   paymentMethod: string;
+  /** Absent without `product.cost.view`. */
+  paidAmount?: string;
   itemCount: number;
   totalQuantity: string;
   /** Absent without `product.cost.view`. */
@@ -64,6 +66,10 @@ export interface PurchaseInput {
   supplierId?: string;
   note?: string;
   supplierReference?: string;
+  /** Not given = fully paid (cash, as before). `"0"` = fully on credit. Anything between = partial. */
+  paidAmount?: string;
+  /** Not given = `"cash"`. Only used when `paidAmount` is above zero. */
+  paymentMethod?: string;
   items: { productId: string; quantity: string; unitPrice: string }[];
 }
 
@@ -71,6 +77,8 @@ export interface PurchasePatch {
   purchaseDate?: string;
   note?: string;
   supplierReference?: string;
+  paidAmount?: string;
+  paymentMethod?: string;
   items?: { id: string; quantity?: string; unitPrice?: string }[];
   reason?: string;
 }
@@ -90,3 +98,58 @@ export interface PurchaseTotals {
   /** Absent without `product.cost.view`. */
   totalAmount?: string;
 }
+
+export type SupplierPaymentStatus = 'active' | 'void';
+
+export interface SupplierPayment {
+  id: string;
+  code: string;
+  supplier: SupplierRef;
+  /** Reference only (no allocation); null when none was given. */
+  purchase: { id: string; code: string } | null;
+  paymentDate: string;
+  /** A key of the business's own list (`GET supplier-payment-methods`), never a fixed name in code. */
+  method: string;
+  amount: string;
+  reference: string | null;
+  note: string | null;
+  status: SupplierPaymentStatus;
+  version: number;
+  createdBy: NamedRef;
+  createdAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: NamedRef | null;
+  updatedAt: string;
+}
+
+export interface SupplierPaymentFilters {
+  supplierId?: string;
+  purchaseId?: string;
+  method?: string;
+  status?: SupplierPaymentStatus;
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export interface SupplierPaymentInput {
+  supplierId: string;
+  purchaseId?: string;
+  method: string;
+  amount: string;
+  paymentDate?: string;
+  reference?: string;
+  note?: string;
+}
+
+export interface SupplierPaymentPatch {
+  paymentDate?: string;
+  method?: string;
+  amount?: string;
+  reference?: string;
+  note?: string;
+  reason?: string;
+}
+
+export const SUPPLIER_PAYMENT_LIMITS = { reference: 64, note: 500 } as const;

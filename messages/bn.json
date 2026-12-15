@@ -507,10 +507,23 @@
     },
     "suppliers": {
       "title": "সরবরাহকারী",
-      "description": "{business}-এর সরবরাহকারী (ব্যবসার settings থেকে; শুধু দেখা)।",
+      "description": "{business}-এর সরবরাহকারী: এখানেই তৈরি করা যায়, কত কেনা হলো ও কত পরিশোধ হলো তার হিসাবসহ।",
       "principal": "প্রধান সরবরাহকারী",
       "emptyTitle": "কোনো সরবরাহকারী নেই",
-      "emptyDescription": "সরবরাহকারী ব্যবসার settings থেকে আসে।"
+      "emptyDescription": "সরবরাহকারী ব্যবসার settings থেকে আসে।",
+      "searchPlaceholder": "নাম, ফোন বা কোড",
+      "new": "নতুন সরবরাহকারী",
+      "newTitle": "নতুন সরবরাহকারী",
+      "newSubtitle": "একজন নতুন সরবরাহকারী যোগ করুন।",
+      "editTitle": "{name} সম্পাদনা",
+      "currentBalance": "বর্তমান বাকি",
+      "openingBalance": "শুরুর বাকি",
+      "openingBalanceHint": "ঋণাত্মক মানে আমরা সরবরাহকারীকে অগ্রিম দেনা।",
+      "creditLimit": "ক্রেডিট সীমা",
+      "creditLimitHint": "সীমা না থাকলে খালি রাখুন। শুধু তথ্যের জন্য: কোনো কেনাকে আটকায় না।",
+      "noLimit": "সীমা নেই",
+      "purchasedAmount": "কেনা হয়েছে",
+      "paidAmount": "পরিশোধ হয়েছে"
     },
     "purchases": {
       "title": "কেনা",
@@ -590,7 +603,17 @@
         "stepProductsHelp": "পণ্য বেছে নিয়ে পরিমাণ ও কেনা-দাম লিখুন।",
         "noLinesYet": "এখনো কোনো পণ্য যোগ হয়নি। উপরে থেকে বেছে নিন।",
         "stepExtra": "রেফারেন্স ও নোট",
-        "stepExtraHelp": "ঐচ্ছিক। সরবরাহকারীর বিল নম্বর বা কোনো নোট।"
+        "stepExtraHelp": "ঐচ্ছিক। সরবরাহকারীর বিল নম্বর বা কোনো নোট।",
+        "stepPayment": "পেমেন্ট",
+        "stepPaymentHelp": "নগদ, বাকি, অথবা আংশিক নগদ ও আংশিক বাকি।",
+        "payment": {
+          "full": "পুরো নগদ",
+          "credit": "পুরো বাকি",
+          "partial": "আংশিক নগদ, আংশিক বাকি"
+        },
+        "paidAmount": "এখন পরিশোধ",
+        "paidAmountInvalid": "মোটের চেয়ে কম, শূন্যের বেশি পূর্ণ টাকার পরিমাণ লিখুন।",
+        "paymentMethod": "পেমেন্ট পদ্ধতি"
       },
       "detail": {
         "title": "কেনা {code}",
@@ -624,7 +647,53 @@
       "stockInsufficient": "যথেষ্ট স্টক নেই: আছে মাত্র {available}।",
       "notFoundTitle": "কেনা পাওয়া যায়নি",
       "notFoundDescription": "এই ব্যবসায় এমন কোনো কেনা নেই।",
-      "newSubtitle": "সরবরাহকারীর কাছ থেকে কেনা মালের হিসাব লিখুন।"
+      "newSubtitle": "সরবরাহকারীর কাছ থেকে কেনা মালের হিসাব লিখুন।",
+      "methodNames": {
+        "cash": "নগদ",
+        "bkash": "বিকাশ",
+        "nagad": "নগদ (Nagad)",
+        "bank": "ব্যাংক স্থানান্তর",
+        "cheque": "চেক"
+      },
+      "payments": {
+        "new": "সরবরাহকারীকে পেমেন্ট",
+        "newTitle": "সরবরাহকারীকে পেমেন্ট",
+        "method": "পদ্ধতি",
+        "methodRequired": "একটা পদ্ধতি বেছে নিন।",
+        "paymentDate": "পেমেন্টের তারিখ",
+        "reference": "রেফারেন্স",
+        "referenceHint": "লেনদেন আইডি, চেক নম্বর।",
+        "amountInvalid": "শূন্যের বেশি পূর্ণ টাকার পরিমাণ লিখুন, যেমন ৫৭০ (পয়সা ছাড়া)।",
+        "created": "পেমেন্ট সংরক্ষণ হয়েছে।",
+        "advance": "বাকির চেয়ে বেশি দেওয়া যায়; তখন ব্যালেন্স অগ্রিম হয়ে যায়।"
+      },
+      "ledger": {
+        "title": "খাতা",
+        "tabDetails": "বিস্তারিত",
+        "tabLedger": "খাতা",
+        "tabsLabel": "সরবরাহকারীর অংশ",
+        "openingBalance": "শুরুর বাকি",
+        "purchasedAmount": "কেনা হয়েছে",
+        "paidAmount": "পরিশোধ হয়েছে",
+        "currentBalance": "বর্তমান বাকি",
+        "creditLimit": "ক্রেডিট সীমা",
+        "noLimit": "সীমা নেই",
+        "entryDate": "তারিখ",
+        "kind": "এন্ট্রি",
+        "source": "ডকুমেন্ট",
+        "reason": "কারণ",
+        "amountHint": "ধনাত্মক মানে বাকি বাড়ে; ঋণাত্মক মানে কমে।",
+        "emptyTitle": "খাতা খালি",
+        "emptyDescription": "কেনা ও পেমেন্ট এখানে দেখা যাবে।",
+        "kinds": {
+          "purchase": "কেনা",
+          "purchase_edit": "কেনা সংশোধিত",
+          "purchase_void": "কেনা বাতিল",
+          "payment": "পেমেন্ট",
+          "payment_edit": "পেমেন্ট সংশোধিত",
+          "payment_void": "পেমেন্ট বাতিল"
+        }
+      }
     },
     "stock": {
       "title": "স্টক",

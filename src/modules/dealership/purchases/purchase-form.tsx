@@ -9,7 +9,13 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import { localizedName } from '@/core/auth/types';
 import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
-import { MONEY_PATTERN, cleanMoneyInput, multiplyMoney, sumMoney } from '@/core/lib/money';
+import {
+  MONEY_PATTERN,
+  cleanMoneyInput,
+  compareMoney,
+  multiplyMoney,
+  sumMoney,
+} from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormStep } from '@/core/ui/form-layout';
@@ -19,7 +25,8 @@ import { useNameOf } from '../master-data/shared/display';
 import { TextInput } from '../master-data/shared/fields';
 import { FormError, FormSkeleton } from '../master-data/shared/states';
 import type { Product } from '../master-data/types';
-import { useCreatePurchase } from './api';
+import { useCreatePurchase, useSupplierPaymentMethods } from './api';
+import { useSupplierMethodLabel } from './shared';
 import { ProductPicker, useWarmProductPicker } from './product-picker';
 import { PURCHASE_LIMITS, type PurchaseInput } from './types';
 
@@ -47,6 +54,8 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const errorMessage = useErrorMessage();
   const units = useUnits(slug, businessId);
   const suppliers = useSuppliers(slug, businessId, { active: 'true', page: 1 });
+  const paymentMethods = useSupplierPaymentMethods(slug, businessId);
+  const methodLabel = useSupplierMethodLabel();
   // The picker sits behind the skeleton gate below; start its list now, in this wave.
   useWarmProductPicker(slug, businessId);
   const create = useCreatePurchase(slug, businessId);
@@ -59,12 +68,16 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState('');
   const [reference, setReference] = useState('');
+  const [payment, setPayment] = useState<'full' | 'credit' | 'partial'>('full');
+  const [paidAmount, setPaidAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   // Default supplier: the principal one (from data; no business name in code).
   const principal = suppliers.data?.items.find((s) => s.isPrincipal);
   const chosenSupplier = supplierId || principal?.id || '';
+  const chosenMethod = paymentMethod || paymentMethods.data?.[0] || '';
 
   const unitOf = (key: string) => units.data?.items.find((u) => u.key === key);
   const decimalsOf = (key: string) => unitOf(key)?.decimals ?? 0;
@@ -100,6 +113,13 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
       if (!MONEY_PATTERN.test(cleanMoneyInput(l.unitPrice)))
         found[`items.${i}.unitPrice`] = t('form.priceInvalid');
     });
+    if (payment === 'partial') {
+      const clean = cleanMoneyInput(paidAmount);
+      if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean))
+        found.paidAmount = t('form.paidAmountInvalid');
+      else if (grandTotal !== null && compareMoney(clean, grandTotal) !== -1)
+        found.paidAmount = t('form.paidAmountInvalid');
+    }
     return found;
   };
 
@@ -122,6 +142,9 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
     if (chosenSupplier) input.supplierId = chosenSupplier;
     if (note.trim()) input.note = note.trim();
     if (reference.trim()) input.supplierReference = reference.trim();
+    if (payment === 'credit') input.paidAmount = '0';
+    else if (payment === 'partial') input.paidAmount = cleanMoneyInput(paidAmount);
+    if (payment !== 'full' && chosenMethod) input.paymentMethod = chosenMethod;
 
     inFlight.current = true;
     try {
@@ -134,6 +157,8 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
         'supplierId',
         'note',
         'supplierReference',
+        'paidAmount',
+        'paymentMethod',
         ...lines.flatMap((_, i) => [
           `items.${i}.productId`,
           `items.${i}.quantity`,
@@ -147,7 +172,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
     }
   };
 
-  if (units.isPending || suppliers.isPending) return <FormSkeleton />;
+  if (units.isPending || suppliers.isPending || paymentMethods.isPending) return <FormSkeleton />;
   const fid = (key: string) => `${id}-${key}`;
   const pending = create.isPending;
 
@@ -318,6 +343,62 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
 
       <FormStep
         step={3}
+        tint="sky"
+        headingId={fid('payment')}
+        title={t('form.stepPayment')}
+        help={t('form.stepPaymentHelp')}
+      >
+        <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t('form.stepPayment')}>
+          {(['full', 'credit', 'partial'] as const).map((option) => (
+            <label key={option} className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name={fid('payment')}
+                checked={payment === option}
+                onChange={() => setPayment(option)}
+              />
+              {t(`form.payment.${option}`)}
+            </label>
+          ))}
+        </div>
+        {payment !== 'full' ? (
+          <div className="grid gap-5 sm:grid-cols-2">
+            {payment === 'partial' ? (
+              <Field id={fid('paidAmount')} label={t('form.paidAmount')} error={errors.paidAmount}>
+                <input
+                  id={fid('paidAmount')}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={paidAmount}
+                  onChange={(e) => setPaidAmount(e.target.value)}
+                  aria-invalid={Boolean(errors.paidAmount) || undefined}
+                  aria-describedby={errors.paidAmount ? `${fid('paidAmount')}-error` : undefined}
+                  className={inputClass}
+                />
+              </Field>
+            ) : null}
+            <Field id={fid('method')} label={t('form.paymentMethod')} error={errors.paymentMethod}>
+              <select
+                id={fid('method')}
+                value={chosenMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                aria-invalid={Boolean(errors.paymentMethod) || undefined}
+                aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
+                className={inputClass}
+              >
+                {(paymentMethods.data ?? []).map((m) => (
+                  <option key={m} value={m}>
+                    {methodLabel(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        ) : null}
+      </FormStep>
+
+      <FormStep
+        step={4}
         headingId={fid('extra')}
         title={t('form.stepExtra')}
         help={t('form.stepExtraHelp')}

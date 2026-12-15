@@ -80,7 +80,58 @@ export interface Supplier {
   phone: string | null;
   address: string | null;
   isPrincipal: boolean;
+  /** The four below are absent without `supplier.due.view`. Negative = advance (we owe them). */
+  openingBalance?: string;
+  currentBalance?: string;
+  purchasedAmount?: string;
+  paidAmount?: string;
+  /** null = no limit. Informational only: never blocks a purchase. */
+  creditLimit?: string | null;
   isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const SUPPLIER_LEDGER_KINDS = [
+  'purchase',
+  'purchase_edit',
+  'purchase_void',
+  'payment',
+  'payment_edit',
+  'payment_void',
+] as const;
+export type SupplierLedgerKind = (typeof SUPPLIER_LEDGER_KINDS)[number];
+
+export interface SupplierLedgerEntry {
+  id: string;
+  kind: SupplierLedgerKind;
+  /** Signed: positive means we owe the supplier more. */
+  amount: string;
+  entryDate: string;
+  source: { type: 'purchase' | 'supplier_payment'; id: string; code: string };
+  reason: string | null;
+  createdBy: { id: string; name: string };
+  createdAt: string;
+}
+
+export interface SupplierLedgerSummary {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameBn?: string | null;
+  openingBalance: string;
+  purchasedAmount: string;
+  paidAmount: string;
+  currentBalance: string;
+  creditLimit: string | null;
+}
+
+export interface SupplierLedgerPage {
+  supplier: SupplierLedgerSummary;
+  items: SupplierLedgerEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
 }
 
 export interface ListParams {

@@ -2,7 +2,14 @@
 
 import { useMemo } from 'react';
 import { businessToday } from '@/core/i18n/format';
+import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { currentFiscalYearRange } from '../fiscal-period';
+
+/** "cash" → "Cash" etc., falling back to the raw key for a method with no translation. */
+export function useSupplierMethodLabel() {
+  const dt = useDynamicT();
+  return (method: string) => dt(`dealership.purchases.methodNames.${method}`, method);
+}
 
 /** A date well before any real business can have data; "total" uses it as the lifetime window. */
 const LIFETIME_FROM = '2000-01-01';

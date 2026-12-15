@@ -35,6 +35,7 @@ import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { usePurchase } from './api';
 import { usePurchaseActions } from './purchase-actions';
+import { useSupplierMethodLabel } from './shared';
 import type { Purchase } from './types';
 
 /** `YYYY-MM-DD` (business day) → localized date, read as a Dhaka date. */
@@ -77,6 +78,7 @@ function PurchaseView({
   const td = useTranslations('detail');
   const format = useFormat();
   const nameOf = useNameOf();
+  const methodLabel = useSupplierMethodLabel();
   const day = useBusinessDate();
   const saved = useSearchParams().get('saved');
   const canSeeStock = useCan('stock.view');
@@ -91,6 +93,7 @@ function PurchaseView({
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('date'), value: day(p.purchaseDate) },
     { icon: <Truck />, label: t('supplier'), value: nameOf(p.supplier) },
+    { icon: <Wallet />, label: t('form.paymentMethod'), value: methodLabel(p.paymentMethod) },
     { icon: <FileText />, label: t('supplierReference'), value: p.supplierReference ?? '—' },
     { icon: <StickyNote />, label: t('note'), value: p.note ?? '—' },
   ];
@@ -140,6 +143,14 @@ function PurchaseView({
             hue="green"
             label={t('totalAmount')}
             value={<Money value={p.totalAmount} className="font-semibold" />}
+          />
+        ) : null}
+        {p.paidAmount !== undefined ? (
+          <DetailStat
+            icon={<Wallet />}
+            hue="orange"
+            label={t('form.paidAmount')}
+            value={<Money value={p.paidAmount} className="font-semibold" />}
           />
         ) : null}
         <DetailStat

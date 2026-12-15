@@ -507,10 +507,23 @@
     },
     "suppliers": {
       "title": "Supplier",
-      "description": "Supplier of {business} (from business settings; view only).",
+      "description": "Suppliers of {business}: created here, with how much is purchased and paid to each.",
       "principal": "Principal supplier",
       "emptyTitle": "No supplier",
-      "emptyDescription": "The supplier comes from the business settings."
+      "emptyDescription": "The supplier comes from the business settings.",
+      "searchPlaceholder": "Name, phone or code",
+      "new": "New supplier",
+      "newTitle": "New supplier",
+      "newSubtitle": "Add a new supplier.",
+      "editTitle": "Edit {name}",
+      "currentBalance": "Current due",
+      "openingBalance": "Opening due",
+      "openingBalanceHint": "A negative amount means we owe the supplier an advance.",
+      "creditLimit": "Credit limit",
+      "creditLimitHint": "Leave empty for no limit. Shown for information only; it never blocks a purchase.",
+      "noLimit": "No limit",
+      "purchasedAmount": "Purchased",
+      "paidAmount": "Paid"
     },
     "purchases": {
       "title": "Purchases",
@@ -590,7 +603,17 @@
         "stepProductsHelp": "Choose a product, then type the quantity and the price you paid.",
         "noLinesYet": "No product added yet. Choose one above.",
         "stepExtra": "Reference and note",
-        "stepExtraHelp": "Optional. The supplier’s bill number or any note."
+        "stepExtraHelp": "Optional. The supplier’s bill number or any note.",
+        "stepPayment": "Payment",
+        "stepPaymentHelp": "Cash, credit, or part cash and part credit.",
+        "payment": {
+          "full": "Full cash",
+          "credit": "Full credit",
+          "partial": "Part cash, part credit"
+        },
+        "paidAmount": "Paid now",
+        "paidAmountInvalid": "Enter a whole Taka amount above zero and below the total.",
+        "paymentMethod": "Payment method"
       },
       "detail": {
         "title": "Purchase {code}",
@@ -624,7 +647,53 @@
       "stockInsufficient": "Not enough stock: only {available} available.",
       "notFoundTitle": "Purchase not found",
       "notFoundDescription": "This purchase does not exist in this business.",
-      "newSubtitle": "Record goods bought from a supplier."
+      "newSubtitle": "Record goods bought from a supplier.",
+      "methodNames": {
+        "cash": "Cash",
+        "bkash": "bKash",
+        "nagad": "Nagad",
+        "bank": "Bank transfer",
+        "cheque": "Cheque"
+      },
+      "payments": {
+        "new": "Pay a supplier",
+        "newTitle": "Pay a supplier",
+        "method": "Method",
+        "methodRequired": "Choose a method.",
+        "paymentDate": "Payment date",
+        "reference": "Reference",
+        "referenceHint": "Transaction id, cheque number.",
+        "amountInvalid": "Enter a whole Taka amount above zero, like 570 (no paisa).",
+        "created": "The payment was saved.",
+        "advance": "More than the due is allowed; the balance then becomes an advance."
+      },
+      "ledger": {
+        "title": "Ledger",
+        "tabDetails": "Details",
+        "tabLedger": "Ledger",
+        "tabsLabel": "Supplier sections",
+        "openingBalance": "Opening due",
+        "purchasedAmount": "Purchased",
+        "paidAmount": "Paid",
+        "currentBalance": "Current due",
+        "creditLimit": "Credit limit",
+        "noLimit": "No limit",
+        "entryDate": "Date",
+        "kind": "Entry",
+        "source": "Document",
+        "reason": "Reason",
+        "amountHint": "A positive amount raises what we owe; a negative one lowers it.",
+        "emptyTitle": "The ledger is empty",
+        "emptyDescription": "Purchases and payments appear here.",
+        "kinds": {
+          "purchase": "Purchase",
+          "purchase_edit": "Purchase corrected",
+          "purchase_void": "Purchase voided",
+          "payment": "Payment",
+          "payment_edit": "Payment corrected",
+          "payment_void": "Payment voided"
+        }
+      }
     },
     "stock": {
       "title": "Stock",
