@@ -638,7 +638,7 @@
       "correct": {
         "title": "Correct {code}",
         "intro": "Only what you change is sent. Lines cannot be added, removed or swapped; void and re-enter for that.",
-        "reasonNeeded": "A reason is required when the date, quantities or prices change.",
+        "reasonNeeded": "A reason is required when the date, quantities, prices or payment change.",
         "nothing": "Nothing has changed.",
         "done": "Purchase corrected.",
         "save": "Save correction",
@@ -2161,6 +2161,8 @@
       "purchaseDate": "Purchase date",
       "note": "Note",
       "supplierReference": "Paper number",
+      "paidAmount": "Amount paid",
+      "paymentMethod": "Payment method",
       "adjustBy": "Stock change",
       "line_quantity": "Line quantity",
       "line_unitPrice": "Line price",
