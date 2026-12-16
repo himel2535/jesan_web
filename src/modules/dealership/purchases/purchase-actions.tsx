@@ -343,7 +343,8 @@ function CorrectDialog({
         const newTotal = computeTotal();
         if (newTotal !== null) patch.paidAmount = newTotal;
       }
-      if (chosenMethod && chosenMethod !== purchase.paymentMethod)
+      // Credit pays nothing now, so the method is meaningless there and never sent.
+      if (payment !== 'credit' && chosenMethod && chosenMethod !== purchase.paymentMethod)
         patch.paymentMethod = chosenMethod;
     }
     const needsReason = Boolean(
@@ -528,26 +529,30 @@ function CorrectDialog({
                   />
                 </Field>
               ) : null}
-              <Field
-                id={fid('method')}
-                label={t('form.paymentMethod')}
-                error={errors.paymentMethod}
-              >
-                <select
+              {/* Money actually changes hands here (full or partial); full credit pays
+                  nothing now, so there is no method to ask for. */}
+              {payment !== 'credit' ? (
+                <Field
                   id={fid('method')}
-                  value={chosenMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  aria-invalid={Boolean(errors.paymentMethod) || undefined}
-                  aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
-                  className={inputClass}
+                  label={t('form.paymentMethod')}
+                  error={errors.paymentMethod}
                 >
-                  {(paymentMethods ?? []).map((m) => (
-                    <option key={m} value={m}>
-                      {methodLabel(m)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+                  <select
+                    id={fid('method')}
+                    value={chosenMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    aria-invalid={Boolean(errors.paymentMethod) || undefined}
+                    aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
+                    className={inputClass}
+                  >
+                    {(paymentMethods ?? []).map((m) => (
+                      <option key={m} value={m}>
+                        {methodLabel(m)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
             </div>
           </div>
         ) : null}

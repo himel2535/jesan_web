@@ -522,7 +522,7 @@ describe('void and correct (direct or by request)', () => {
     });
   });
 
-  it('owner switches a cash purchase to credit and changes the method: sends paidAmount "0"', async () => {
+  it('owner switches a cash purchase to credit: sends paidAmount "0", no method to pick', async () => {
     const { calls } = mockApi({
       ...detail(),
       [`PATCH ${B}/purchases/pu1`]: () => json(200, purchase()),
@@ -532,7 +532,8 @@ describe('void and correct (direct or by request)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Correct' }));
     const dialog = screen.getByRole('dialog', { name: 'Correct PUR-0001' });
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Full credit' }));
-    await userEvent.selectOptions(within(dialog).getByLabelText('Payment method'), 'bKash');
+    // Nothing is paid now, so there is no method to choose.
+    expect(within(dialog).queryByLabelText('Payment method')).not.toBeInTheDocument();
     await userEvent.type(
       within(dialog).getByLabelText('Reason for the change'),
       'Supplier agreed on credit',
@@ -541,8 +542,31 @@ describe('void and correct (direct or by request)', () => {
     expect(await screen.findByText('Purchase corrected.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
       paidAmount: '0',
-      paymentMethod: 'bkash',
       reason: 'Supplier agreed on credit',
+    });
+  });
+
+  it('owner changes only the method of a fully-paid purchase', async () => {
+    const { calls } = mockApi({
+      ...detail(),
+      [`PATCH ${B}/purchases/pu1`]: () => json(200, purchase()),
+    });
+    render(ownerP);
+    await screen.findByRole('heading', { name: 'Purchase PUR-0001' });
+    await userEvent.click(screen.getByRole('button', { name: 'Correct' }));
+    const dialog = screen.getByRole('dialog', { name: 'Correct PUR-0001' });
+    // Still "Full cash", but paid by bKash instead of cash — the method shows for full too.
+    expect(within(dialog).getByRole('radio', { name: 'Full cash' })).toBeChecked();
+    await userEvent.selectOptions(within(dialog).getByLabelText('Payment method'), 'bKash');
+    await userEvent.type(
+      within(dialog).getByLabelText('Reason for the change'),
+      'Was actually paid by bKash',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    expect(await screen.findByText('Purchase corrected.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      paymentMethod: 'bkash',
+      reason: 'Was actually paid by bKash',
     });
   });
 

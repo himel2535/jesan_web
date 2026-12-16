@@ -953,3 +953,10 @@
 - **Reason বাধ্যতামূলক এখন payment বদলালেও:** `correct.reasonNeeded`-এর বাংলা/ইংরেজি লেখা আপডেট হয়েছে ("...prices or payment change")।
 - **Staff-এর (purchase.edit নেই) request-target-এও `paidAmount`/`paymentMethod` যোগ হলো:** `docs/API.md` §12-এ এই দুই ফিল্ড `purchase` entityType-এর change-request-এ আগে থেকেই সমর্থিত ছিল (শুধু frontend-এ বাদ ছিল)। এখন `!canEdit` হলে এই দুটো "Request a correction" dialog-এও দেখা যায় (money ও money field হিসেবে); `paymentMethod` কোনো enum validator নেই এখানে (generic request-dialog শুধু ফিক্সড টাইপ নেয়), approver backend-এর ভ্যালিডেশনেই ভুল মান ধরবে।
 - `approvals.fields`-এ নতুন `paidAmount`/`paymentMethod` label key (দুই ভাষাতেই) যোগ হলো যাতে request-dialog জেনেরিক key না দেখিয়ে এই লেবেল দেখায়।
+
+## ২০২৬-১২-১৬ (২): পেমেন্ট মেথড ঘর এখন "এখন টাকা দেওয়া হচ্ছে কিনা" দেখে, "full" কিনা দেখে নয়
+
+- মালিক ধরিয়ে দিলেন একটা অসামঞ্জস্য: purchase-form ও correct-dialog দুই জায়গাতেই মেথড select শুধু `payment !== 'full'` হলে দেখানো হচ্ছিল — মানে **Full cash**-এ মেথড জিজ্ঞেসই করা হতো না (সার্ভারে সবসময় `"cash"` সেভ হতো, বিকাশ/ব্যাংকে পুরো টাকা দিলেও লেখার উপায় ছিল না), অথচ **Full credit**-এ (কিছুই এখন দেওয়া হচ্ছে না) মেথড দেখানো হতো, যেটার আসলে কোনো মানে নেই।
+- ঠিক করা হলো: শর্ত এখন `payment !== 'credit'` — অর্থাৎ এখন সত্যিই কোনো টাকা হাতে-হাতে যাচ্ছে কিনা (full বা partial) তার ওপর ভিত্তি করে মেথড দেখানো হয়, "পুরো" কিনা তার ওপর নয়। Credit-এ কিছুই এখন দেওয়া হয় না বলে মেথডের ঘরই নেই।
+- `purchase-form.tsx` (তৈরির সময়) ও `purchase-actions.tsx`-এর correct-dialog দুই জায়গাতেই UI-র শর্ত এবং পাঠানোর শর্ত (`payment !== 'credit' && chosenMethod`) একইভাবে বদলানো হয়েছে। docs/API.md-এর নিয়ম অনুযায়ী `paymentMethod`-এর বৈধতা `paidAmount > 0` হলেই প্রযোজ্য, যা full ও partial দুটোতেই সত্যি — তাই এই দুই অবস্থাতেই মেথড পাঠানো নিরাপদ।
+- টেস্ট: পুরনো "owner switches a cash purchase to credit and changes the method" টেস্টকে ভেঙে দুটো করা হলো — একটায় credit-এ মেথড ঘরের অনুপস্থিতি যাচাই, আরেকটায় নতুন কেস "owner changes only the method of a fully-paid purchase" (full cash রেখেই শুধু মেথড বদলানো, paidAmount patch-এ না গিয়ে শুধু paymentMethod)।
