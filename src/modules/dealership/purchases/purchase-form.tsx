@@ -144,7 +144,9 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
     if (reference.trim()) input.supplierReference = reference.trim();
     if (payment === 'credit') input.paidAmount = '0';
     else if (payment === 'partial') input.paidAmount = cleanMoneyInput(paidAmount);
-    if (payment !== 'full' && chosenMethod) input.paymentMethod = chosenMethod;
+    // Credit pays nothing now, so the method is meaningless there; full or partial really pay
+    // something, so the chosen method (cash/bKash/bank/…) is sent for both.
+    if (payment !== 'credit' && chosenMethod) input.paymentMethod = chosenMethod;
 
     inFlight.current = true;
     try {
@@ -361,7 +363,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
             </label>
           ))}
         </div>
-        {payment !== 'full' ? (
+        {payment !== 'credit' ? (
           <div className="grid gap-5 sm:grid-cols-2">
             {payment === 'partial' ? (
               <Field id={fid('paidAmount')} label={t('form.paidAmount')} error={errors.paidAmount}>
@@ -377,6 +379,8 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                 />
               </Field>
             ) : null}
+            {/* Money actually changes hands here (full or partial), so the method matters;
+                full credit pays nothing now, so there is nothing to ask the method of. */}
             <Field id={fid('method')} label={t('form.paymentMethod')} error={errors.paymentMethod}>
               <select
                 id={fid('method')}
