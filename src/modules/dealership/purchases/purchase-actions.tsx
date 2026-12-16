@@ -7,7 +7,15 @@ import { type RequestTarget, useRequestChange } from '@/core/approvals/request-d
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
-import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
+import {
+  acceptsMoney,
+  cleanMoneyInput,
+  compareMoney,
+  MONEY_PATTERN,
+  multiplyMoney,
+  sameMoney,
+  sumMoney,
+} from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
@@ -18,14 +26,15 @@ import { useUnits } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
 import { ReasonInput, TextInput, reasonError } from '../master-data/shared/fields';
 import { FormError } from '../master-data/shared/states';
-import { useCorrectPurchase, useVoidPurchase } from './api';
+import { useCorrectPurchase, useSupplierPaymentMethods, useVoidPurchase } from './api';
+import { useSupplierMethodLabel } from './shared';
 import { useStockInsufficientMessage } from './stock-error';
 import { PURCHASE_LIMITS, type Purchase, type PurchasePatch } from './types';
 
 /**
  * Void / correct a purchase. Who may do what directly (docs/API.md §10):
- * - void: `purchase.void` · date and bags: `purchase.edit` · prices: `purchase.edit` +
- *   `product.cost.view` · note and paper number: `purchase.create`.
+ * - void: `purchase.void` · date and bags: `purchase.edit` · prices, paid amount and payment
+ *   method: `purchase.edit` + `product.cost.view` · note and paper number: `purchase.create`.
  * Anything the user may not do directly but may ASK for (`change.request`) goes into one
  * "Request a correction" button (4d dialog). Nothing for a void purchase.
  */
@@ -50,6 +59,9 @@ export function usePurchaseActions({
   const canRequest = useCan('change.request');
   const [dialog, setDialog] = useState<'void' | 'correct' | null>(null);
   const showPrices = purchase.items.some((i) => i.unitPrice !== undefined);
+  const canEditPayment = canEdit && canSeeCost;
+  const paymentMethods = useSupplierPaymentMethods(slug, businessId, canEditPayment);
+  const methodLabel = useSupplierMethodLabel();
   const decimalsOf = (key: string) => units.data?.items.find((u) => u.key === key)?.decimals ?? 0;
 
   const requestTarget = useMemo((): RequestTarget | null => {
@@ -75,6 +87,15 @@ export function usePurchaseActions({
           });
         }
       }
+      if (canSeeCost && purchase.paidAmount !== undefined) {
+        fields.push({ key: 'paidAmount', type: 'money', current: purchase.paidAmount });
+      }
+      fields.push({
+        key: 'paymentMethod',
+        type: 'text',
+        current: purchase.paymentMethod,
+        maxLength: 32,
+      });
     }
     if (!canCreate) {
       fields.push({
@@ -145,6 +166,9 @@ export function usePurchaseActions({
             canEdit={canEdit}
             canCreate={canCreate}
             canEditPrice={canEdit && canSeeCost && showPrices}
+            canEditPayment={canEditPayment}
+            paymentMethods={paymentMethods.data}
+            methodLabel={methodLabel}
             decimalsOf={decimalsOf}
             onClose={() => setDialog(null)}
             onDone={(m) => (setDialog(null), onDone(m))}
@@ -227,6 +251,9 @@ function CorrectDialog({
   canEdit,
   canCreate,
   canEditPrice,
+  canEditPayment,
+  paymentMethods,
+  methodLabel,
   decimalsOf,
   onClose,
   onDone,
@@ -237,6 +264,9 @@ function CorrectDialog({
   canEdit: boolean;
   canCreate: boolean;
   canEditPrice: boolean;
+  canEditPayment: boolean;
+  paymentMethods: string[] | undefined;
+  methodLabel: (method: string) => string;
   decimalsOf: (unitKey: string) => number;
   onClose: () => void;
   onDone: (message: string) => void;
@@ -255,12 +285,34 @@ function CorrectDialog({
   );
   const [note, setNote] = useState(purchase.note ?? '');
   const [reference, setReference] = useState(purchase.supplierReference ?? '');
+  const totalAmount = purchase.totalAmount ?? '0';
+  const originalPaid = purchase.paidAmount ?? totalAmount;
+  const initialPayment: 'full' | 'credit' | 'partial' = sameMoney(originalPaid, totalAmount)
+    ? 'full'
+    : sameMoney(originalPaid, '0')
+      ? 'credit'
+      : 'partial';
+  const [payment, setPayment] = useState(initialPayment);
+  const [paidAmount, setPaidAmount] = useState(initialPayment === 'partial' ? originalPaid : '');
+  const [paymentMethod, setPaymentMethod] = useState(purchase.paymentMethod);
+  const chosenMethod = paymentMethod || paymentMethods?.[0] || '';
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
-  /** Only real changes; a reason when the date, bags or prices change. */
+  /** The purchase's total after the lines as currently typed (null while any line is invalid). */
+  const computeTotal = (): string | null => {
+    const totals = purchase.items.map((orig, i) => {
+      const line = lines[i]!;
+      const q = cleanQuantityInput(line.quantity);
+      const pr = canEditPrice ? cleanMoneyInput(line.unitPrice) : (orig.unitPrice ?? '0');
+      return multiplyMoney(q, pr);
+    });
+    return totals.every((v) => v !== null) ? sumMoney(totals as string[]) : null;
+  };
+
+  /** Only real changes; a reason when the date, bags, prices or payment change. */
   const build = (): { patch: PurchasePatch; needsReason: boolean } => {
     const patch: PurchasePatch = {};
     if (canEdit && date !== purchase.purchaseDate) patch.purchaseDate = date;
@@ -278,7 +330,25 @@ function CorrectDialog({
     if (canCreate && note.trim() !== (purchase.note ?? '')) patch.note = note.trim();
     if (canCreate && reference.trim() !== (purchase.supplierReference ?? ''))
       patch.supplierReference = reference.trim();
-    const needsReason = Boolean(patch.purchaseDate || patch.items);
+    if (canEditPayment) {
+      // "full" left as "full": never send paidAmount — the server keeps the new total fully
+      // paid by itself, even when the lines above change it. Only an explicit switch (to or
+      // from credit/partial, or a retyped partial amount) needs an explicit value.
+      if (payment === 'credit') {
+        if (!sameMoney(originalPaid, '0')) patch.paidAmount = '0';
+      } else if (payment === 'partial') {
+        const clean = cleanMoneyInput(paidAmount);
+        if (!sameMoney(clean, originalPaid)) patch.paidAmount = clean;
+      } else if (initialPayment !== 'full') {
+        const newTotal = computeTotal();
+        if (newTotal !== null) patch.paidAmount = newTotal;
+      }
+      if (chosenMethod && chosenMethod !== purchase.paymentMethod)
+        patch.paymentMethod = chosenMethod;
+    }
+    const needsReason = Boolean(
+      patch.purchaseDate || patch.items || patch.paidAmount !== undefined || patch.paymentMethod,
+    );
     if (needsReason) patch.reason = reason.trim();
     return { patch, needsReason };
   };
@@ -297,6 +367,14 @@ function CorrectDialog({
       if (canEditPrice && !acceptsMoney(cleanMoneyInput(line.unitPrice), orig.unitPrice))
         found[`items.${orig.id}.unitPrice`] = t('form.priceInvalid');
     });
+    if (canEditPayment && payment === 'partial') {
+      const clean = cleanMoneyInput(paidAmount);
+      const newTotal = computeTotal();
+      if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean))
+        found.paidAmount = t('form.paidAmountInvalid');
+      else if (newTotal !== null && compareMoney(clean, newTotal) !== -1)
+        found.paidAmount = t('form.paidAmountInvalid');
+    }
     const { patch, needsReason } = build();
     if (needsReason && reasonError(reason)) found.reason = t('correct.reasonNeeded');
     setErrors(found);
@@ -313,6 +391,8 @@ function CorrectDialog({
         'purchaseDate',
         'note',
         'supplierReference',
+        'paidAmount',
+        'paymentMethod',
         'reason',
         ...purchase.items.flatMap((i) => [`items.${i.id}.quantity`, `items.${i.id}.unitPrice`]),
       ];
@@ -409,6 +489,67 @@ function CorrectDialog({
               );
             })}
           </ul>
+        ) : null}
+        {canEditPayment ? (
+          <div className="space-y-3">
+            <div
+              className="flex flex-wrap gap-4"
+              role="radiogroup"
+              aria-label={t('form.stepPayment')}
+            >
+              {(['full', 'credit', 'partial'] as const).map((option) => (
+                <label key={option} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name={fid('payment')}
+                    checked={payment === option}
+                    onChange={() => setPayment(option)}
+                  />
+                  {t(`form.payment.${option}`)}
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {payment === 'partial' ? (
+                <Field
+                  id={fid('paidAmount')}
+                  label={t('form.paidAmount')}
+                  error={errors.paidAmount}
+                >
+                  <input
+                    id={fid('paidAmount')}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={paidAmount}
+                    onChange={(e) => setPaidAmount(e.target.value)}
+                    aria-invalid={Boolean(errors.paidAmount) || undefined}
+                    aria-describedby={errors.paidAmount ? `${fid('paidAmount')}-error` : undefined}
+                    className={inputClass}
+                  />
+                </Field>
+              ) : null}
+              <Field
+                id={fid('method')}
+                label={t('form.paymentMethod')}
+                error={errors.paymentMethod}
+              >
+                <select
+                  id={fid('method')}
+                  value={chosenMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  aria-invalid={Boolean(errors.paymentMethod) || undefined}
+                  aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
+                  className={inputClass}
+                >
+                  {(paymentMethods ?? []).map((m) => (
+                    <option key={m} value={m}>
+                      {methodLabel(m)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
         ) : null}
         {canCreate ? (
           <>

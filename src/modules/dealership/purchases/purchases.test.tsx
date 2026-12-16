@@ -62,6 +62,7 @@ const summary = (o: Partial<PurchaseSummary> = {}, withCost = true): PurchaseSum
     purchaseDate: '2026-11-18',
     supplier,
     paymentMethod: 'cash',
+    paidAmount: '394100.00',
     itemCount: 2,
     totalQuantity: '700',
     totalAmount: '394100.00',
@@ -71,7 +72,10 @@ const summary = (o: Partial<PurchaseSummary> = {}, withCost = true): PurchaseSum
     createdAt: '2026-11-18T11:11:13.040Z',
     ...o,
   };
-  if (!withCost) delete s.totalAmount;
+  if (!withCost) {
+    delete s.totalAmount;
+    delete s.paidAmount;
+  }
   return s;
 };
 const purchase = (o: Partial<Purchase> = {}, withCost = true): Purchase => {
@@ -443,6 +447,7 @@ describe('void and correct (direct or by request)', () => {
   const detail = (p: Purchase = purchase()) => ({
     ...baseRoutes,
     [`GET ${B}/purchases/pu1`]: () => json(200, p),
+    [`GET ${B}/supplier-payment-methods`]: () => json(200, { items: ['cash', 'bkash'] }),
   });
   const render = (me: Me) =>
     renderInBusiness(<PurchaseDetail slug="example-cement" businessId={BID} id="pu1" />, { me });
@@ -503,7 +508,7 @@ describe('void and correct (direct or by request)', () => {
     await userEvent.type(qty, '490');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
     expect(within(dialog).getByLabelText('Reason for the change')).toHaveAccessibleDescription(
-      /A reason is required when the date, quantities or prices change/,
+      /A reason is required when the date, quantities, prices or payment change/,
     );
     await userEvent.type(
       within(dialog).getByLabelText('Reason for the change'),
@@ -515,6 +520,74 @@ describe('void and correct (direct or by request)', () => {
       items: [{ id: 'it1', quantity: '490' }],
       reason: 'Challan says 490',
     });
+  });
+
+  it('owner switches a cash purchase to credit and changes the method: sends paidAmount "0"', async () => {
+    const { calls } = mockApi({
+      ...detail(),
+      [`PATCH ${B}/purchases/pu1`]: () => json(200, purchase()),
+    });
+    render(ownerP);
+    await screen.findByRole('heading', { name: 'Purchase PUR-0001' });
+    await userEvent.click(screen.getByRole('button', { name: 'Correct' }));
+    const dialog = screen.getByRole('dialog', { name: 'Correct PUR-0001' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Full credit' }));
+    await userEvent.selectOptions(within(dialog).getByLabelText('Payment method'), 'bKash');
+    await userEvent.type(
+      within(dialog).getByLabelText('Reason for the change'),
+      'Supplier agreed on credit',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    expect(await screen.findByText('Purchase corrected.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      paidAmount: '0',
+      paymentMethod: 'bkash',
+      reason: 'Supplier agreed on credit',
+    });
+  });
+
+  it('owner records a partial payment: validates against the total, keeps lines untouched', async () => {
+    const { calls } = mockApi({
+      ...detail(),
+      [`PATCH ${B}/purchases/pu1`]: () => json(200, purchase()),
+    });
+    render(ownerP);
+    await screen.findByRole('heading', { name: 'Purchase PUR-0001' });
+    await userEvent.click(screen.getByRole('button', { name: 'Correct' }));
+    const dialog = screen.getByRole('dialog', { name: 'Correct PUR-0001' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Part cash, part credit' }));
+    const paid = within(dialog).getByLabelText('Paid now');
+    await userEvent.type(paid, '500000');
+    await userEvent.type(
+      within(dialog).getByLabelText('Reason for the change'),
+      'Paid more than the total by mistake',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    expect(paid).toHaveAccessibleDescription(
+      'Enter a whole Taka amount above zero and below the total.',
+    );
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    await userEvent.clear(paid);
+    await userEvent.type(paid, '200000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    expect(await screen.findByText('Purchase corrected.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      paidAmount: '200000',
+      reason: 'Paid more than the total by mistake',
+    });
+  });
+
+  it('manager without purchase.edit: may request the amount paid and the payment method', async () => {
+    mockApi({
+      ...detail(),
+      [`POST ${B}/change-requests/preview`]: () => json(200, { entityLabel: 'x', impact: [] }),
+      [`POST ${B}/change-requests`]: () => json(201, { id: 'cr1' }),
+    });
+    render(managerP);
+    await clickMoreItem('Request a correction');
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText(/Change Amount paid/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Change Payment method/)).toBeInTheDocument();
   });
 
   it('manager: corrects note directly (no reason); asks to void through the request dialog', async () => {
