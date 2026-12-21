@@ -17,7 +17,7 @@ export function StatusText({ status }: { status: DocumentStatus }) {
   );
 }
 
-/** The three sections of the owner's Capital area; every one needs `capital.view`. */
+/** The four sections of the owner's Capital area; every one needs `capital.view`. */
 export function CapitalTabs({ slug }: { slug: string }) {
   const t = useTranslations('dealership.capital.tabs');
   const base = `/b/${encodeURIComponent(slug)}/capital`;
@@ -27,6 +27,7 @@ export function CapitalTabs({ slug }: { slug: string }) {
       items={[
         // The overview lives at the area's own path, so it must not stay lit on its children.
         { href: base, label: t('overview'), exact: true },
+        { href: `${base}/investors`, label: t('investors') },
         { href: `${base}/entries`, label: t('entries') },
         { href: `${base}/transfers`, label: t('transfers') },
       ]}

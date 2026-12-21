@@ -24,6 +24,11 @@ import type {
   FundSettings,
   FundTransfer,
   InterBusiness,
+  Investor,
+  InvestorFilters,
+  InvestorInput,
+  InvestorPage,
+  InvestorPatch,
   TransferFilters,
   TransferInput,
 } from './types';
@@ -46,8 +51,11 @@ const MONEY_REFRESH = [
   'dashboardFinance',
   'dashboardCashbook',
 ] as const;
-export const CAPITAL_REFRESH = ['capital', ...MONEY_REFRESH] as const;
-export const TRANSFER_REFRESH = ['fundTransfers', ...MONEY_REFRESH] as const;
+// An entry or a transfer changes the investors' counts and totals too.
+export const CAPITAL_REFRESH = ['capital', 'investors', ...MONEY_REFRESH] as const;
+export const TRANSFER_REFRESH = ['fundTransfers', 'investors', ...MONEY_REFRESH] as const;
+/** A renamed or switched-off investor shows on its entries as well. */
+export const INVESTOR_REFRESH = ['investors', 'capital'] as const;
 /** Only the fund-control switch changes; what the business holds is untouched. */
 export const SETTINGS_REFRESH = ['fundSettings', 'fundPosition'] as const;
 
@@ -141,9 +149,73 @@ export function useUpdateFundControl(slug: string, businessId: string) {
   });
 }
 
+// ---- Investors ----
+
+const INVESTOR_FILTER_KEYS = ['search', 'active'] as const;
+
+export function useInvestors(
+  slug: string,
+  businessId: string,
+  filters: InvestorFilters,
+  enabled = true,
+) {
+  const query = clean(filters, INVESTOR_FILTER_KEYS);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'investors', query),
+    queryFn: ({ signal }) => apiFetch<InvestorPage>(`${base(slug)}/investors`, { query, signal }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useInvestor(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'investors', id),
+    queryFn: ({ signal }) =>
+      apiFetch<Investor>(`${base(slug)}/investors/${encodeURIComponent(id)}`, { signal }),
+  });
+}
+
+/** Another business of the owner, as an investor of this one (read from the transfers). */
+export function useBusinessInvestor(slug: string, businessId: string, businessSlug: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'investors', `business:${businessSlug}`),
+    queryFn: ({ signal }) =>
+      apiFetch<Investor>(
+        `${base(slug)}/investors/from-business/${encodeURIComponent(businessSlug)}`,
+        { signal },
+      ),
+  });
+}
+
+export function useCreateInvestor(slug: string, businessId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ input, idempotencyKey }: { input: InvestorInput; idempotencyKey: string }) =>
+      apiFetch<Investor>(`${base(slug)}/investors`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    onSuccess: () => invalidateEntities(queryClient, businessId, ['investors']),
+  });
+}
+
+export function useUpdateInvestor(slug: string, businessId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: InvestorPatch }) =>
+      apiFetch<Investor>(`${base(slug)}/investors/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: patch,
+      }),
+    onSuccess: () => invalidateEntities(queryClient, businessId, INVESTOR_REFRESH),
+  });
+}
+
 // ---- Capital entries ----
 
-const CAPITAL_FILTER_KEYS = ['kind', 'status', 'from', 'to'] as const;
+const CAPITAL_FILTER_KEYS = ['kind', 'status', 'investorId', 'from', 'to'] as const;
 
 export function useCapitalEntries(slug: string, businessId: string, filters: CapitalFilters) {
   const query = clean(filters, CAPITAL_FILTER_KEYS);
@@ -196,7 +268,7 @@ export function useVoidCapitalEntry(slug: string, businessId: string) {
 
 // ---- Transfers between businesses ----
 
-const TRANSFER_FILTER_KEYS = ['kind', 'side', 'status', 'from', 'to'] as const;
+const TRANSFER_FILTER_KEYS = ['kind', 'side', 'status', 'counterpart', 'from', 'to'] as const;
 
 export function useFundTransfers(slug: string, businessId: string, filters: TransferFilters) {
   const query = clean(filters, TRANSFER_FILTER_KEYS);

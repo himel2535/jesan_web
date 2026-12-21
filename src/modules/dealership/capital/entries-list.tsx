@@ -158,6 +158,9 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                         {t('common.date')}
                       </th>
                       <th scope="col" className="px-4 py-3 font-medium">
+                        {t('entries.investor')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
                         {t('entries.kind')}
                       </th>
                       <th scope="col" className="px-4 py-3 font-medium">
@@ -194,6 +197,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                             </Link>
                           </th>
                           <td className="px-4 py-3 whitespace-nowrap">{day(entry.entryDate)}</td>
+                          <td className="px-4 py-3">{entry.investor.name}</td>
                           <td className="px-4 py-3">{t(`entries.kinds.${entry.kind}`)}</td>
                           <td className="px-4 py-3">{methodLabel(entry.method)}</td>
                           <td className="px-4 py-3 text-right">
@@ -225,8 +229,8 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                         <StatusText status={entry.status} />
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
-                        {day(entry.entryDate)} · {t(`entries.kinds.${entry.kind}`)} ·{' '}
-                        {methodLabel(entry.method)}
+                        {day(entry.entryDate)} · {entry.investor.name} ·{' '}
+                        {t(`entries.kinds.${entry.kind}`)} · {methodLabel(entry.method)}
                       </span>
                     </Link>
                     <p className="mt-2 text-sm">

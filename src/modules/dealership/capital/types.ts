@@ -24,12 +24,95 @@ export interface BusinessRef {
   nameBn: string;
 }
 
+// ---- Investors ----
+
+export interface InvestorRef {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export type InvestorType = 'person' | 'business';
+
+/**
+ * One row of the investor list. A `person` is recorded by the owner; a `business` is another of
+ * the owner's businesses that sent money here, read from the transfers (it has no id of its own).
+ * Every figure is jesan-api's and counts active entries only; nothing is computed in the browser.
+ */
+export interface Investor {
+  type: InvestorType;
+  id: string | null;
+  code: string | null;
+  name: string;
+  business: BusinessRef | null;
+  phone: string | null;
+  address: string | null;
+  note: string | null;
+  isActive: boolean;
+  version: number | null;
+  timesInvested: number;
+  totalInvested: string;
+  timesWithdrawn: number;
+  totalWithdrawn: string;
+  net: string;
+  /** A business row only: the part of `net` that is capital and the part that is a loan. */
+  capitalNet: string | null;
+  loanNet: string | null;
+  lastEntryDate: string | null;
+  createdAt: string | null;
+}
+
+export interface InvestorSummary {
+  investorCount: number;
+  businessCount: number;
+  totalInvested: string;
+  totalWithdrawn: string;
+  net: string;
+  capitalNet: string;
+  loanNet: string;
+}
+
+export interface InvestorPage {
+  items: Investor[];
+  summary: InvestorSummary;
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export type InvestorActive = 'true' | 'false' | 'all';
+
+export interface InvestorFilters {
+  search?: string;
+  active: InvestorActive;
+  page: number;
+}
+
+export interface InvestorInput {
+  name: string;
+  phone?: string;
+  address?: string;
+  note?: string;
+}
+
+/** Only the changed fields; `null` clears an optional one. `reason` goes with `isActive`. */
+export interface InvestorPatch {
+  name?: string;
+  phone?: string | null;
+  address?: string | null;
+  note?: string | null;
+  isActive?: boolean;
+  reason?: string;
+}
+
 // ---- Capital entries ----
 
 export interface CapitalEntry {
   id: string;
   code: string;
   kind: CapitalKind;
+  /** Who put the money in or took it out. */
+  investor: InvestorRef;
   entryDate: string;
   /** A key of the business's own method lists, never a fixed name in code. */
   method: string;
@@ -48,12 +131,14 @@ export interface CapitalEntry {
 export interface CapitalFilters {
   kind?: CapitalKind;
   status?: DocumentStatus;
+  investorId?: string;
   from?: string;
   to?: string;
   page: number;
 }
 
 export interface CapitalInput {
+  investorId: string;
   kind: CapitalKind;
   method: string;
   amount: string;
@@ -90,6 +175,8 @@ export interface TransferFilters {
   kind?: TransferKind;
   side?: TransferSide;
   status?: DocumentStatus;
+  /** Only transfers with this other business (its slug). */
+  counterpart?: string;
   from?: string;
   to?: string;
   page: number;
@@ -192,3 +279,5 @@ export const CAPITAL_LIMITS = {
   note: 500,
   method: 16,
 } as const;
+
+export const INVESTOR_LIMITS = { name: 120, phone: 20, address: 255, note: 500 } as const;
