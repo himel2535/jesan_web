@@ -131,3 +131,23 @@ export function useGrantAccess(slug: string, businessId: string) {
     ),
   );
 }
+
+export interface ResetDatabaseResult {
+  truncatedCount: number;
+  truncatedTables: string[];
+  preservedTables: string[];
+}
+
+/**
+ * Development-only "Reset Database" (docs/API.md §14-ঘ). Everything cached in the browser is
+ * stale afterwards, so this is the one place that marks every query stale (with a filter, which
+ * the lint rule asks for) instead of a single entity.
+ */
+export function useResetDatabase() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { password: string; confirmText: string }) =>
+      apiFetch<ResetDatabaseResult>('/admin/reset-database', { method: 'POST', body: input }),
+    onSuccess: () => queryClient.invalidateQueries({ predicate: () => true }),
+  });
+}
