@@ -226,7 +226,7 @@
       "INVESTOR_NOT_FOUND": "This investor was not found.",
       "PASSWORD_INVALID": "The password is not correct.",
       "CONFIRM_TEXT_INVALID": "Type RESET exactly, in capital letters.",
-      "DATABASE_RESET_NOT_ALLOWED": "Database reset is turned off on this server. It only works in development, with ALLOW_DB_RESET=true.",
+      "DATABASE_RESET_NOT_ALLOWED": "Database reset is turned off on this server. Set ALLOW_DB_RESET=true in the API settings and restart it.",
       "DATABASE_RESET_FORBIDDEN": "Only the platform owner can reset the database.",
       "DATABASE_RESET_UNSUPPORTED": "The database could not be reset safely. Nothing was deleted. Tell the developer."
     },
