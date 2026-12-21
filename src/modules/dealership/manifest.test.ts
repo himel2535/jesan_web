@@ -57,6 +57,7 @@ describe('dealership sidebar by permission', () => {
       'expenses',
       'cashbook',
       'accounts',
+      'capital',
       'commission',
       'reports',
       'settings',

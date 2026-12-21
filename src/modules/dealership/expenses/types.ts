@@ -98,6 +98,11 @@ export interface CashBookTotals {
   /** Entered by hand on the Accounts page. */
   manualIn: string;
   manualOut: string;
+  /** The owner's capital put in / taken out, and money received from / sent to other businesses. */
+  capitalIn: string;
+  capitalOut: string;
+  transferIn: string;
+  transferOut: string;
   in: string;
   out: string;
   net: string;

@@ -203,7 +203,24 @@
       "OPENING_BALANCE_DUPLICATE": "A row for this fiscal year and month already exists.",
       "FISCAL_YEAR_NOT_ALLOWED": "Choose either a calendar year or a fiscal year, not both.",
       "REPORT_TOO_LARGE": "This report has too many rows for one print. Choose a shorter period.",
-      "FREIGHT_AMOUNT_FORBIDDEN": "You are not allowed to take a collection at delivery."
+      "FREIGHT_AMOUNT_FORBIDDEN": "You are not allowed to take a collection at delivery.",
+      "CAPITAL_METHOD_UNKNOWN": "Choose one of the offered methods.",
+      "CAPITAL_DATE_INVALID": "This date does not exist.",
+      "CAPITAL_DATE_IN_FUTURE": "The date cannot be in the future.",
+      "CAPITAL_DATE_TOO_OLD": "This date is older than you may enter.",
+      "TRANSFER_METHOD_UNKNOWN": "Choose a method that both businesses use.",
+      "TRANSFER_DATE_INVALID": "This date does not exist.",
+      "TRANSFER_DATE_IN_FUTURE": "The date cannot be in the future.",
+      "TRANSFER_DATE_TOO_OLD": "This date is older than you may enter.",
+      "COUNTERPART_BUSINESS_INVALID": "Choose a different business: money cannot be sent to the same one.",
+      "COUNTERPART_BUSINESS_NOT_FOUND": "This business was not found, or you cannot manage it.",
+      "CAPITAL_ENTRY_NOT_FOUND": "This capital entry was not found.",
+      "FUND_TRANSFER_NOT_FOUND": "This transfer was not found.",
+      "FUND_INSUFFICIENT": "The business does not hold enough money for this.",
+      "REPAYMENT_TOO_LARGE": "This is more than the loan still owed.",
+      "CAPITAL_ENTRY_ALREADY_VOID": "This capital entry is already void.",
+      "FUND_TRANSFER_ALREADY_VOID": "This transfer is already void.",
+      "FUND_TRANSFER_HAS_REPAYMENTS": "Repayments were made against this loan. Void those first."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -367,7 +384,8 @@
       "reports": "Reports",
       "settings": "Settings",
       "deliveries": "Deliveries",
-      "collections": "Collections"
+      "collections": "Collections",
+      "capital": "Capital & fund"
     },
     "common": {
       "searchLabel": "Search",
@@ -1267,7 +1285,12 @@
         "to": "To",
         "lifetime": "All time",
         "fiscalYear": "This fiscal year"
-      }
+      },
+      "financing": "Capital and transfers",
+      "capitalIn": "Capital put in",
+      "capitalOut": "Capital taken out",
+      "transferIn": "Received from other businesses",
+      "transferOut": "Sent to other businesses"
     },
     "accounts": {
       "page": {
@@ -1301,7 +1324,11 @@
           "purchase": "Purchase",
           "commission_receipt": "Commission Receipt",
           "manual": "Manual Entry",
-          "supplier_payment": "Supplier Payment"
+          "supplier_payment": "Supplier Payment",
+          "capital_in": "Capital put in",
+          "capital_out": "Capital taken out",
+          "transfer_in": "Money received from another business",
+          "transfer_out": "Money sent to another business"
         },
         "direction": {
           "in": "Income",
@@ -1603,14 +1630,16 @@
         },
         "bridge": {
           "title": "From profit to cash: where the difference comes from",
-          "note": "Net profit and net cash flow answer two different questions, so they are meant to differ. Take the three below off net profit and you get the cash figure exactly, to the paisa.",
+          "note": "Net profit and net cash flow answer two different questions, so they are meant to differ. Apply the four below to net profit and you get the cash figure exactly, to the paisa.",
           "creditSales": "− Sold on credit",
           "creditSalesNote": "Sales − collections: the bags went out, the money has not come in yet.",
           "stockBuildUp": "− Stock built up",
           "stockBuildUpNote": "Money paid for purchases − cost of goods sold: paid out, but the bags are still in the warehouse, so not a cost yet.",
           "manualNet": "− Manual entries",
           "manualNetNote": "Money moved by hand on the Accounts page, out minus in: it is in the cash, not in the profit.",
-          "cashFlowNote": "= Net cash flow (the figure on the Accounts page)"
+          "cashFlowNote": "= Net cash flow (the figure on the Accounts page)",
+          "financingNet": "+ Capital and transfers",
+          "financingNetNote": "Capital put in − taken out, and money received from − sent to other businesses: it is in the cash, but it is neither profit nor stock."
         },
         "cash": {
           "title": "Cash and bank",
@@ -1825,6 +1854,237 @@
       "amountInvalid": "Enter an amount like 125000 or 125000.00.",
       "quantityInvalid": "Enter a quantity like 500 or 500.250.",
       "goLiveLink": "See full report"
+    },
+    "capital": {
+      "title": "Capital and fund",
+      "description": "What {business} holds, what the owner has put in, and money moved between businesses.",
+      "tabs": {
+        "label": "Capital sections",
+        "overview": "Overview",
+        "entries": "Capital entries",
+        "transfers": "Transfers between businesses"
+      },
+      "status": {
+        "label": "Status",
+        "all": "All statuses",
+        "active": "Active",
+        "void": "Void"
+      },
+      "actions": {
+        "void": "Void"
+      },
+      "filters": {
+        "from": "From",
+        "to": "To"
+      },
+      "amountInvalid": "Enter a whole Taka amount above zero, like 500000 (no paisa).",
+      "amountHint": "Whole Taka only.",
+      "methodRequired": "Choose a method.",
+      "common": {
+        "date": "Date",
+        "method": "Method",
+        "amount": "Amount",
+        "note": "Note",
+        "voidedTitle": "This record is void",
+        "voidedBy": "Voided by {name} on {date}.",
+        "voidReason": "Reason"
+      },
+      "entries": {
+        "title": "Capital entries",
+        "description": "Money the owner put into, or took out of, {business}.",
+        "new": "Record capital",
+        "newTitle": "Record capital",
+        "newSubtitle": "Put money into this business, or take money out of it.",
+        "kind": "Type",
+        "kindAll": "All types",
+        "kinds": {
+          "investment": "Investment (money in)",
+          "withdrawal": "Withdrawal (money out)"
+        },
+        "kindHint": {
+          "investment": "The owner puts money into this business. What it holds goes up.",
+          "withdrawal": "The owner takes money out. What it holds goes down; with fund control on, it cannot be more than the business holds."
+        },
+        "reference": "Reference",
+        "referenceHint": "A slip or cheque number, if any.",
+        "emptyTitle": "No capital entries yet",
+        "emptyDescription": "Money the owner puts in or takes out appears here.",
+        "created": "The capital entry was saved.",
+        "detailTitle": "Capital entry {code}",
+        "void": {
+          "title": "Void capital entry {code}?",
+          "confirm": "Void the entry",
+          "done": "The capital entry was voided.",
+          "body": {
+            "investment": "The money counted as put in is taken back out of the business’s ledger. If the business no longer holds that much and fund control is on, this is refused.",
+            "withdrawal": "The money counted as taken out goes back into the business’s ledger."
+          }
+        }
+      },
+      "transfers": {
+        "title": "Transfers between businesses",
+        "description": "Money {business} sent to, or received from, the owner’s other businesses.",
+        "new": "Send money",
+        "newTitle": "Send money to another business",
+        "newSubtitle": "This business sends and the other one receives. Both ledgers are updated together.",
+        "kind": "Kind",
+        "kindAll": "All kinds",
+        "kinds": {
+          "loan": "Loan (comes back)",
+          "repayment": "Repayment of a loan",
+          "capital": "Capital (stays for good)"
+        },
+        "kindHint": {
+          "loan": "It will come back: this business is owed and the receiver owes. Neither business’s profit changes.",
+          "repayment": "Pays back a loan this business took. It cannot be more than what is still owed.",
+          "capital": "Stays for good: the owner’s capital moves from this business to the receiver.",
+          "repaymentOwed": "Pays back a loan this business took. It owes the receiver {amount} now."
+        },
+        "direction": "Direction",
+        "sideAll": "Sent and received",
+        "sides": {
+          "out": "Sent",
+          "in": "Received"
+        },
+        "sideTo": {
+          "out": "Sent to {business}",
+          "in": "Received from {business}"
+        },
+        "sideLabel": {
+          "out": "Sent to",
+          "in": "Received from"
+        },
+        "counterpart": "Other business",
+        "to": "Send to",
+        "toRequired": "Choose a business.",
+        "send": "Send money",
+        "noTargetTitle": "No other business to send to",
+        "noTargetDescription": "Money can only move between businesses where the owner can manage capital.",
+        "emptyTitle": "No transfers yet",
+        "emptyDescription": "Money sent to or received from another business appears here.",
+        "created": "The transfer was saved.",
+        "detailTitle": "Transfer {code}",
+        "void": {
+          "title": "Void transfer {code}?",
+          "confirm": "Void the transfer",
+          "done": "The transfer was voided.",
+          "body": {
+            "loan": "Both businesses’ records and ledger lines are cancelled together. It is refused if the receiving business no longer holds the money, or if repayments were made against this loan (void those first).",
+            "repayment": "Both businesses’ records and ledger lines are cancelled together. It is refused if the receiving business no longer holds the money.",
+            "capital": "Both businesses’ records and ledger lines are cancelled together. It is refused if the receiving business no longer holds the money."
+          }
+        }
+      },
+      "control": {
+        "title": "Fund control",
+        "state": {
+          "off": "Off",
+          "block": "On: money cannot go out beyond what the business holds"
+        },
+        "description": {
+          "off": "Nothing is checked. Payments, expenses and transfers can be recorded even if the business holds less.",
+          "block": "A purchase paid in cash, a supplier payment, an expense, a withdrawal or a transfer is refused if it is more than the business holds."
+        },
+        "holds": "The business holds",
+        "turnOn": "Turn on",
+        "turnOff": "Turn off",
+        "turnedOn": "Fund control is on.",
+        "turnedOff": "Fund control is off.",
+        "confirm": {
+          "block": {
+            "title": "Turn fund control on?",
+            "confirm": "Turn on",
+            "body": "From now on, money going out is refused if the business holds less than that. Enter the capital first, or the business may appear to hold nothing."
+          },
+          "off": {
+            "title": "Turn fund control off?",
+            "confirm": "Turn off",
+            "body": "Money going out will no longer be checked against what the business holds."
+          }
+        }
+      },
+      "overview": {
+        "tiles": {
+          "fund": "Money the business holds",
+          "asOf": "As of {date}",
+          "capital": "Owner’s capital",
+          "capitalNote": "Put in − taken out, ± moved between businesses",
+          "netWorth": "Net worth",
+          "netWorthNote": "What it owns − what it owes",
+          "retained": "Earned and kept",
+          "lost": "Lost so far",
+          "retainedNote": "Net worth − the owner’s capital",
+          "safeToMove": "Safe to move",
+          "safeToMoveNote": "Money held − what is owed to suppliers"
+        },
+        "capital": {
+          "title": "Owner’s capital",
+          "note": "How the owner’s money in this business is made up.",
+          "invested": "Put in",
+          "withdrawn": "Taken out",
+          "transferredIn": "Moved in from other businesses",
+          "transferredOut": "Moved out to other businesses",
+          "net": "Capital now"
+        },
+        "byMethod": {
+          "title": "Where the money is",
+          "note": "By payment method.",
+          "method": "Method",
+          "in": "In",
+          "out": "Out",
+          "net": "Net",
+          "unassigned": "No method recorded",
+          "sameAsCashBook": "The same figure as the closing balance of the cash book."
+        },
+        "assets": {
+          "title": "What the business owns",
+          "fund": "Money held",
+          "stock": "Stock at cost",
+          "stockIncomplete": "Some bags have no known cost, so this is not complete.",
+          "customerReceivable": "Owed by customers",
+          "supplierAdvance": "Advance with suppliers",
+          "interBusinessReceivable": "Owed by the owner’s other businesses",
+          "total": "Total"
+        },
+        "liabilities": {
+          "title": "What the business owes",
+          "supplierPayable": "Owed to suppliers",
+          "customerAdvance": "Customers’ advance held",
+          "interBusinessPayable": "Owed to the owner’s other businesses",
+          "total": "Total"
+        },
+        "inter": {
+          "title": "With the owner’s other businesses",
+          "note": "Loans only; capital moved for good is not here.",
+          "empty": "No loans between businesses yet.",
+          "business": "Business",
+          "lent": "Lent",
+          "repaidToUs": "Paid back to us",
+          "borrowed": "Borrowed",
+          "repaidByUs": "Paid back by us",
+          "net": "Balance",
+          "theyOwe": "They owe us",
+          "weOwe": "We owe them",
+          "receivable": "Owed to this business",
+          "payable": "This business owes"
+        },
+        "check": {
+          "title": "Profit check",
+          "note": "Compares what the business kept with what the reports say it earned. It is slow, so it runs only when you ask.",
+          "run": "Run the check",
+          "balanced": "The figures agree.",
+          "notBalanced": "The figures do not agree.",
+          "netProfit": "Net profit (reports)",
+          "manualNet": "− Manual entries (net)",
+          "customerOpening": "+ Customers’ opening balances",
+          "supplierOpening": "− Suppliers’ opening balances",
+          "openingMonthsCredit": "− Credit sales in opening months",
+          "expectedRetained": "Expected to be kept",
+          "retained": "Actually kept",
+          "difference": "Difference",
+          "differenceHelp": "A difference can come from stock adjusted by hand or bags with an unknown cost. It is shown as it is, never hidden."
+        }
+      }
     }
   },
   "settings": {
@@ -2012,7 +2272,8 @@
       "change": "Correction requests",
       "delivery": "Deliveries",
       "opening": "Opening balance",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "capital": "Capital & fund"
     },
     "items": {
       "settings_view": "View settings",
@@ -2073,7 +2334,9 @@
       "change_view_all": "See all requests (inbox badge)",
       "change_approve": "Approve or reject requests",
       "opening_balance_view": "View the months before the platform",
-      "opening_balance_manage": "Write and correct those months (with a reason)"
+      "opening_balance_manage": "Write and correct those months (with a reason)",
+      "capital_view": "View capital, money moved between businesses and the fund",
+      "capital_manage": "Add or take out capital, move money between businesses, void them, switch fund control"
     }
   },
   "approvals": {

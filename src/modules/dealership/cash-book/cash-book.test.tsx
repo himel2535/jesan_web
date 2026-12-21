@@ -61,6 +61,27 @@ describe('<CashBookView>', () => {
     expect(screen.getByText('Opening balance + total in − total out')).toBeInTheDocument();
   });
 
+  it('names capital and transfers only when some moved', async () => {
+    const base = cashBook();
+    mockApi({
+      [`GET ${B}/cash-book`]: () =>
+        json(200, { ...base, totals: { ...base.totals, capitalIn: '50000.00' } }),
+    });
+    const { unmount } = renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    const box = await screen.findByTestId('cash-book-financing');
+    expect(box).toHaveTextContent('Capital put in');
+    expect(box).toHaveTextContent('৳50,000');
+    unmount();
+    mockApi({ [`GET ${B}/cash-book`]: () => json(200, base) });
+    renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    await screen.findByRole('columnheader', { name: 'Commission' });
+    expect(screen.queryByTestId('cash-book-financing')).not.toBeInTheDocument();
+  });
+
   it('shows the typed opening-balance months as their own row on the first page', async () => {
     mockApi({
       [`GET ${B}/cash-book`]: () =>

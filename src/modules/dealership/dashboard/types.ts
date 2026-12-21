@@ -71,10 +71,10 @@ export interface FinanceSummaryResponse {
   /**
    * Money in − money out over the same window: the figure the Accounts page shows as its net
    * cash flow. Profit and this answer different questions, and `bridge` is the whole
-   * difference: `netProfit − creditSales − stockBuildUp − manualNet === cashFlowNet`.
+   * difference: `netProfit − creditSales − stockBuildUp − manualNet + financingNet === cashFlowNet`.
    */
   cashFlowNet?: string;
-  bridge?: { creditSales: string; stockBuildUp: string; manualNet: string };
+  bridge?: { creditSales: string; stockBuildUp: string; manualNet: string; financingNet: string };
   /** Above zero, COGS is understated by an unknown amount. */
   uncostedQuantityDelivered?: string;
   uncostedQuantityOnHand?: string;

@@ -99,6 +99,7 @@ const LOOK: Record<string, { hue: ReportHue; icon: LucideIcon }> = {
   creditSales: { hue: 'orange', icon: Wallet },
   stockBuildUp: { hue: 'indigo', icon: Package },
   manualNet: { hue: 'purple', icon: HandCoins },
+  financingNet: { hue: 'blue', icon: Landmark },
   opening: { hue: 'indigo', icon: Landmark },
   in: { hue: 'green', icon: ArrowDownToLine },
   out: { hue: 'orange', icon: ArrowUpFromLine },
