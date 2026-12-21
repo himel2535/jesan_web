@@ -9,6 +9,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useCan } from '@/core/auth/can';
@@ -122,7 +123,7 @@ function PositionSections({
             ]}
           />
         </Section>
-        <ByMethod position={p} />
+        <ByMethod slug={slug} position={p} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -223,9 +224,10 @@ function FigureList({
   );
 }
 
-function ByMethod({ position: p }: { position: FundPosition }) {
+function ByMethod({ slug, position: p }: { slug: string; position: FundPosition }) {
   const t = useTranslations('dealership.capital.overview.byMethod');
   const methodLabel = useMethodLabel();
+  const canManage = useCan('capital.manage');
   return (
     <Section icon={Banknote} title={t('title')} note={t('note')}>
       <div className="overflow-x-auto">
@@ -244,6 +246,9 @@ function ByMethod({ position: p }: { position: FundPosition }) {
               <th scope="col" className="py-2 text-right font-medium">
                 {t('net')}
               </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                {t('available')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -261,12 +266,25 @@ function ByMethod({ position: p }: { position: FundPosition }) {
                 <td className="py-2 text-right font-medium tabular-nums">
                   <Money value={row.net} />
                 </td>
+                <td className="py-2 text-right font-medium tabular-nums">
+                  {row.method === 'unassigned' ? '—' : <Money value={row.available} />}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="text-xs text-[var(--dash-fg-muted)]">{t('sameAsCashBook')}</p>
+      <p className="text-xs text-[var(--dash-fg-muted)]">{t('availableNote')}</p>
+      {canManage ? (
+        <Link
+          href={`/b/${encodeURIComponent(slug)}/capital/method-transfers/new`}
+          prefetch={false}
+          className="inline-flex min-h-10 items-center rounded-lg border border-[var(--dash-border)] px-4 text-sm font-medium hover:opacity-80"
+        >
+          {t('move')}
+        </Link>
+      ) : null}
     </Section>
   );
 }

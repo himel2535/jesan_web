@@ -614,6 +614,8 @@ const CASH_METHOD_KEYS = ['cash'];
 // ---- Capital, fund transfers and the fund (docs/API.md §১৪-গ) ----
 // The mock has one business, so there is nobody to move money to: transfers stay empty.
 const capitalEntries = [];
+/** Moves between the business's own methods (cash, bank, ...): nothing enters or leaves. */
+const methodTransfers = [];
 const capitalIdempotency = new Map();
 /** Recorded investors of the (single) mock business; capital entries name one of them. */
 const investors = [];
@@ -4426,7 +4428,7 @@ http
       }
 
       // ---- Capital, fund transfers and the fund (§১৪-গ) ----
-      if (/^(capital|fund-transfers|fund|investors)(\/|$)/.test(rest)) {
+      if (/^(capital|fund-transfers|method-transfers|fund|investors)(\/|$)/.test(rest)) {
         const capitalView = (c) => ({
           ...c,
           createdAt: c.createdAt,
@@ -4629,6 +4631,85 @@ http
             return send(res, 200, capitalView(c));
           }
         }
+        const moveView = (m) => ({ ...m });
+        const methodPocket = (method) => {
+          const active = capitalEntries.filter((c) => c.status === 'active' && c.method === method);
+          const moves = methodTransfers.filter((m) => m.status === 'active');
+          return (
+            active.reduce((a, c) => a + (c.kind === 'investment' ? 1 : -1) * Number(c.amount), 0) +
+            moves.filter((m) => m.toMethod === method).reduce((a, m) => a + Number(m.amount), 0) -
+            moves.filter((m) => m.fromMethod === method).reduce((a, m) => a + Number(m.amount), 0)
+          );
+        };
+        const insufficient = (method) =>
+          send(res, 409, {
+            statusCode: 409,
+            message: 'The pocket is empty',
+            code: 'FUND_INSUFFICIENT',
+            details: { method },
+          });
+        if (rest === 'method-transfers' && req.method === 'POST') {
+          if (!need('capital.manage')) return;
+          if (!EXPENSE_METHODS.includes(body.fromMethod))
+            return err(res, 400, 'Unknown method', 'FROM_METHOD_UNKNOWN', 'fromMethod');
+          if (!EXPENSE_METHODS.includes(body.toMethod))
+            return err(res, 400, 'Unknown method', 'TO_METHOD_UNKNOWN', 'toMethod');
+          if (body.fromMethod === body.toMethod)
+            return err(res, 400, 'Same method', 'TO_METHOD_INVALID', 'toMethod');
+          if (!/^\d{1,12}$/.test(String(body.amount ?? '')) || Number(body.amount) <= 0)
+            return err(res, 400, 'Amount is too small', 'AMOUNT_TOO_SMALL', 'amount');
+          if (fundControl === 'block' && methodPocket(body.fromMethod) < Number(body.amount))
+            return insufficient(body.fromMethod);
+          const n = methodTransfers.length + 1;
+          const nowIso = new Date().toISOString();
+          const m = {
+            id: `mt${n}`,
+            code: `MTR-${String(n).padStart(4, '0')}`,
+            entryDate: body.entryDate ?? today(),
+            fromMethod: body.fromMethod,
+            toMethod: body.toMethod,
+            amount: money(body.amount),
+            reference: body.reference ?? null,
+            note: body.note ?? null,
+            status: 'active',
+            version: 1,
+            createdBy: { id: me.user.id, name: me.user.name },
+            createdAt: nowIso,
+            voidedAt: null,
+            voidReason: null,
+            voidedBy: null,
+          };
+          methodTransfers.unshift(m);
+          return send(res, 201, moveView(m));
+        }
+        if (rest === 'method-transfers' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          const f = Object.fromEntries(url.searchParams);
+          const list = methodTransfers.filter((m) => !f.status || m.status === f.status);
+          const pg = pageOf(list, page);
+          return send(res, 200, { ...pg, items: pg.items.map(moveView) });
+        }
+        const mtMatch = rest.match(/^method-transfers\/([^/]+)(\/void)?$/);
+        if (mtMatch) {
+          if (!need('capital.view')) return;
+          const m = methodTransfers.find((x) => x.id === mtMatch[1]);
+          if (!m) return err(res, 404, 'Not found', 'METHOD_TRANSFER_NOT_FOUND');
+          if (req.method === 'GET' && !mtMatch[2]) return send(res, 200, moveView(m));
+          if (req.method === 'POST' && mtMatch[2]) {
+            if (!need('capital.manage')) return;
+            if (m.status === 'void')
+              return err(res, 409, 'Already void', 'METHOD_TRANSFER_ALREADY_VOID');
+            if (!body.reason || body.reason.trim().length < 3)
+              return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+            if (fundControl === 'block' && methodPocket(m.toMethod) < Number(m.amount))
+              return insufficient(m.toMethod);
+            m.status = 'void';
+            m.voidedAt = new Date().toISOString();
+            m.voidReason = body.reason.trim();
+            m.voidedBy = { id: me.user.id, name: me.user.name };
+            return send(res, 200, moveView(m));
+          }
+        }
         if (rest === 'fund-transfers' && req.method === 'GET') {
           if (!need('capital.view')) return;
           return send(res, 200, pageOf([], page));
@@ -4668,7 +4749,29 @@ http
           const sum = (kind) =>
             active.filter((c) => c.kind === kind).reduce((a, c) => a + Number(c.amount), 0);
           const fund = fundBalance();
-          const methods = [...new Set(active.map((c) => c.method))];
+          const pocket = (method) => {
+            const mine = active.filter((c) => c.method === method);
+            const moves = methodTransfers.filter((m) => m.status === 'active');
+            const inAmt =
+              mine
+                .filter((c) => c.kind === 'investment')
+                .reduce((a, c) => a + Number(c.amount), 0) +
+              moves.filter((m) => m.toMethod === method).reduce((a, m) => a + Number(m.amount), 0);
+            const outAmt =
+              mine
+                .filter((c) => c.kind === 'withdrawal')
+                .reduce((a, c) => a + Number(c.amount), 0) +
+              moves
+                .filter((m) => m.fromMethod === method)
+                .reduce((a, m) => a + Number(m.amount), 0);
+            return {
+              method,
+              in: fixed(inAmt),
+              out: fixed(outAmt),
+              net: fixed(inAmt - outAmt),
+              available: fixed(inAmt - outAmt),
+            };
+          };
           return send(res, 200, {
             asOf: today(),
             fundControl,
@@ -4676,16 +4779,9 @@ http
               total: fixed(fund),
               ledgerNet: fixed(fund),
               openingMonthsNet: '0.00',
-              byMethod: methods.map((method) => {
-                const mine = active.filter((c) => c.method === method);
-                const inAmt = mine
-                  .filter((c) => c.kind === 'investment')
-                  .reduce((a, c) => a + Number(c.amount), 0);
-                const outAmt = mine
-                  .filter((c) => c.kind === 'withdrawal')
-                  .reduce((a, c) => a + Number(c.amount), 0);
-                return { method, in: fixed(inAmt), out: fixed(outAmt), net: fixed(inAmt - outAmt) };
-              }),
+              byMethod: [...new Set([...EXPENSE_METHODS, ...active.map((c) => c.method)])].map(
+                pocket,
+              ),
             },
             capital: {
               invested: fixed(sum('investment')),

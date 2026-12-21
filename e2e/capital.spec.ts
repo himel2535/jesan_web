@@ -67,6 +67,46 @@ test('owner records capital → the fund and cash book count it → voids it', a
   await expect(owner.getByTestId('cash-book-financing')).toHaveCount(0);
 });
 
+test('money put in by bank is not cash until the owner moves it', async ({ browser }) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/capital');
+  // A bank investment: the bank pocket holds it, the cash pocket holds nothing.
+  await owner.goto('/b/example-cement/capital/entries/new');
+  await owner.getByLabel('Investor', { exact: true }).selectOption({ index: 1 });
+  await owner.getByLabel('Method').selectOption('bank');
+  await owner.getByLabel('Amount').fill('100000');
+  await owner.getByRole('button', { name: 'Save' }).click();
+  await expect(owner.getByText('The capital entry was saved.')).toBeVisible();
+
+  await owner.goto('/b/example-cement/capital');
+  const pockets = owner.getByRole('table').filter({ hasText: 'Can spend now' });
+  await expect(pockets.getByRole('row', { name: /Bank transfer/ })).toContainText('৳1,00,000');
+  await expect(pockets.getByRole('row', { name: /^Cash/ })).toContainText('৳0');
+
+  // Take 40,000 out of the bank into cash.
+  await owner.getByRole('link', { name: 'Move money between methods' }).click();
+  await owner.getByLabel('Move from').selectOption('bank');
+  await owner.getByLabel('Move to').selectOption('cash');
+  await owner.getByLabel('Amount').fill('40000');
+  await owner.getByRole('button', { name: 'Move the money' }).click();
+  await expect(owner.getByText('The money was moved.')).toBeVisible();
+  await expect(owner.getByText('MTR-0001').first()).toBeVisible();
+
+  await owner.goto('/b/example-cement/capital');
+  await expect(pockets.getByRole('row', { name: /^Cash/ })).toContainText('৳40,000');
+  await expect(pockets.getByRole('row', { name: /Bank transfer/ })).toContainText('৳60,000');
+
+  // Voiding hands it back.
+  await owner.goto('/b/example-cement/capital/method-transfers');
+  await owner
+    .getByRole('link', { name: /MTR-0001/ })
+    .first()
+    .click();
+  await clickMore(owner, 'Void');
+  await owner.getByLabel('Reason for the change').fill('Wrong day');
+  await owner.getByRole('button', { name: 'Void the move' }).click();
+  await expect(owner.getByText('The move was voided.')).toBeVisible();
+});
+
 test('a manager has no capital menu and a direct visit is refused', async ({ browser }) => {
   const manager = await as(browser, 'manager', '/b/example-cement/expenses');
   await expect(manager.getByRole('link', { name: 'Capital & fund' })).toHaveCount(0);

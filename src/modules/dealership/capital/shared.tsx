@@ -17,7 +17,7 @@ export function StatusText({ status }: { status: DocumentStatus }) {
   );
 }
 
-/** The four sections of the owner's Capital area; every one needs `capital.view`. */
+/** The five sections of the owner's Capital area; every one needs `capital.view`. */
 export function CapitalTabs({ slug }: { slug: string }) {
   const t = useTranslations('dealership.capital.tabs');
   const base = `/b/${encodeURIComponent(slug)}/capital`;
@@ -30,6 +30,7 @@ export function CapitalTabs({ slug }: { slug: string }) {
         { href: `${base}/investors`, label: t('investors') },
         { href: `${base}/entries`, label: t('entries') },
         { href: `${base}/transfers`, label: t('transfers') },
+        { href: `${base}/method-transfers`, label: t('methodTransfers') },
       ]}
     />
   );

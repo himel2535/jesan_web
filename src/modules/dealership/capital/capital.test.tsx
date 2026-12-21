@@ -18,6 +18,7 @@ import {
   fundTransfer,
   interBusiness,
   investor,
+  methodTransfer,
   investorPage,
   page,
 } from './fixtures';
@@ -25,6 +26,9 @@ import { CapitalEntriesList } from './entries-list';
 import { CapitalEntryDetail } from './entry-detail';
 import { CapitalEntryForm } from './entry-form';
 import { FundOverview } from './fund-overview';
+import { MethodTransferDetail } from './method-transfer-detail';
+import { MethodTransferForm } from './method-transfer-form';
+import { MethodTransfersList } from './method-transfers-list';
 import { TransferForm } from './transfer-form';
 import { TransfersList } from './transfers-list';
 
@@ -225,6 +229,139 @@ describe('transfers between businesses', () => {
     renderInBusiness(<TransferForm slug="example-cement" businessId={BID} />, { me: owner });
     expect(await screen.findByText('No other business to send to')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+});
+
+describe('moves between methods', () => {
+  const positionRoute = {
+    [`GET ${B}/fund/position`]: () => json(200, fundPosition()),
+  };
+
+  it('the form starts from the pocket that holds money, shows what it holds, and sends once', async () => {
+    const { calls } = mockApi({
+      ...methodRoutes,
+      ...positionRoute,
+      [`POST ${B}/method-transfers`]: () => json(201, methodTransfer({ id: 'mt9' })),
+    });
+    const { container } = renderInBusiness(
+      <MethodTransferForm slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    const from = await screen.findByLabelText('Move from');
+    await screen.findByText('This method holds ৳4,20,000 now.');
+    expect((from as HTMLSelectElement).value).toBe('bank');
+    expect((screen.getByLabelText('Move to') as HTMLSelectElement).value).not.toBe('bank');
+    await userEvent.selectOptions(screen.getByLabelText('Move to'), 'cash');
+    await userEvent.type(screen.getByLabelText('Amount'), '200000');
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Move the money' }));
+    const posts = calls.filter((c) => c.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.body).toMatchObject({
+      fromMethod: 'bank',
+      toMethod: 'cash',
+      amount: '200000',
+    });
+    expect(posts[0]!.headers.get('Idempotency-Key')).toMatch(/^[\w-]{8,64}$/);
+    expect(nav.push).toHaveBeenCalledWith(
+      '/b/example-cement/capital/method-transfers/mt9?saved=created',
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('refuses zero money without calling the API', async () => {
+    const { calls } = mockApi({ ...methodRoutes, ...positionRoute });
+    renderInBusiness(<MethodTransferForm slug="example-cement" businessId={BID} />, {
+      me: owner,
+    });
+    await userEvent.type(await screen.findByLabelText('Amount'), '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Move the money' }));
+    expect(
+      await screen.findByText('Enter a whole Taka amount above zero, like 500000 (no paisa).'),
+    ).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+  });
+
+  it('FUND_INSUFFICIENT names the empty pocket, from the code, never the API text', async () => {
+    mockApi({
+      ...methodRoutes,
+      ...positionRoute,
+      [`POST ${B}/method-transfers`]: () =>
+        json(409, {
+          statusCode: 409,
+          message: 'English developer text that the UI must not show',
+          code: 'FUND_INSUFFICIENT',
+          details: { method: 'bank' },
+        }),
+    });
+    const { container } = renderInBusiness(
+      <MethodTransferForm slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    await userEvent.type(await screen.findByLabelText('Amount'), '999999');
+    await userEvent.click(screen.getByRole('button', { name: 'Move the money' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('There is not enough money in Bank transfer for this.');
+    expect(container).not.toHaveTextContent('English developer text');
+  });
+
+  it('the list shows the route and amount; the new button needs capital.manage', async () => {
+    mockApi({
+      ...methodRoutes,
+      [`GET ${B}/method-transfers`]: () => json(200, page([methodTransfer()])),
+    });
+    const { unmount } = renderInBusiness(
+      <MethodTransfersList slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    const row = (await screen.findByRole('rowheader', { name: 'MTR-0001' })).closest('tr')!;
+    expect(row).toHaveTextContent('Bank transfer');
+    expect(row).toHaveTextContent('Cash');
+    expect(row).toHaveTextContent('৳2,00,000');
+    expect(screen.getByRole('link', { name: 'Move money' })).toBeInTheDocument();
+    unmount();
+    renderInBusiness(<MethodTransfersList slug="example-cement" businessId={BID} />, {
+      me: viewOnly,
+    });
+    await screen.findByRole('rowheader', { name: 'MTR-0001' });
+    expect(screen.queryByRole('link', { name: 'Move money' })).not.toBeInTheDocument();
+  });
+
+  it('voids with a reason, sent as the reason only', async () => {
+    const { calls } = mockApi({
+      ...methodRoutes,
+      [`GET ${B}/method-transfers/mt1`]: () => json(200, methodTransfer()),
+      [`POST ${B}/method-transfers/mt1/void`]: () =>
+        json(200, methodTransfer({ status: 'void', voidReason: 'Wrong day' })),
+    });
+    renderInBusiness(<MethodTransferDetail slug="example-cement" businessId={BID} id="mt1" />, {
+      me: owner,
+    });
+    await screen.findAllByText('MTR-0001', { exact: false });
+    await clickMoreItem('Void');
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Reason for the change'), 'Wrong day');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Void the move' }));
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.path).toBe(`${B}/method-transfers/mt1/void`);
+    expect(post.body).toEqual({ reason: 'Wrong day' });
+  });
+
+  it('the overview shows what each method can spend and links to the move form', async () => {
+    mockApi({
+      ...methodRoutes,
+      ...positionRoute,
+      [`GET ${B}/fund/settings`]: () =>
+        json(200, { fundControl: 'block', fundBalance: '420000.00' }),
+      [`GET ${B}/fund/inter-business`]: () => json(200, interBusiness()),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    await screen.findByText('Can spend now');
+    const bank = screen.getByRole('rowheader', { name: 'Bank transfer' }).closest('tr')!;
+    expect(bank).toHaveTextContent('৳4,20,000');
+    expect(screen.getByRole('link', { name: 'Move money between methods' })).toHaveAttribute(
+      'href',
+      '/b/example-cement/capital/method-transfers/new',
+    );
   });
 });
 

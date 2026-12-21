@@ -228,7 +228,15 @@
       "CONFIRM_TEXT_INVALID": "Type RESET exactly, in capital letters.",
       "DATABASE_RESET_NOT_ALLOWED": "Database reset is turned off on this server. Set ALLOW_DB_RESET=true in the API settings and restart it.",
       "DATABASE_RESET_FORBIDDEN": "Only the platform owner can reset the database.",
-      "DATABASE_RESET_UNSUPPORTED": "The database could not be reset safely. Nothing was deleted. Tell the developer."
+      "DATABASE_RESET_UNSUPPORTED": "The database could not be reset safely. Nothing was deleted. Tell the developer.",
+      "FROM_METHOD_UNKNOWN": "Choose one of the offered methods to move from.",
+      "TO_METHOD_UNKNOWN": "Choose one of the offered methods to move to.",
+      "TO_METHOD_INVALID": "Choose a different method to move the money to.",
+      "METHOD_TRANSFER_DATE_INVALID": "This date does not exist.",
+      "METHOD_TRANSFER_DATE_IN_FUTURE": "The date cannot be in the future.",
+      "METHOD_TRANSFER_DATE_TOO_OLD": "This date is older than you may enter.",
+      "METHOD_TRANSFER_NOT_FOUND": "This move was not found.",
+      "METHOD_TRANSFER_ALREADY_VOID": "This move is already void."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -246,7 +254,8 @@
       "notFound": "This was not found; it may have been changed elsewhere.",
       "unavailable": "The server is not available right now. Try again soon.",
       "unknown": "Something went wrong. Try again."
-    }
+    },
+    "fundInsufficientMethod": "There is not enough money in {method} for this. Move money there first, from Capital → Moves between methods."
   },
   "demo": {
     "title": "UI components",
@@ -1871,7 +1880,8 @@
         "overview": "Overview",
         "investors": "Investors",
         "entries": "Capital entries",
-        "transfers": "Transfers between businesses"
+        "transfers": "Transfers between businesses",
+        "methodTransfers": "Moves between methods"
       },
       "status": {
         "label": "Status",
@@ -2044,7 +2054,10 @@
           "out": "Out",
           "net": "Net",
           "unassigned": "No method recorded",
-          "sameAsCashBook": "The same figure as the closing balance of the cash book."
+          "sameAsCashBook": "The same figure as the closing balance of the cash book.",
+          "available": "Can spend now",
+          "availableNote": "Each method is its own pocket: a payment is checked against the method it is paid by, not against the whole fund. Money from a commission receipt or from the typed earlier months counts in the first cash method.",
+          "move": "Move money between methods"
         },
         "assets": {
           "title": "What the business owns",
@@ -2188,6 +2201,30 @@
           "cancel": "Cancel",
           "nameRequired": "Enter the investor’s name (at least 2 letters).",
           "required": "Choose who is putting this money in or taking it out."
+        }
+      },
+      "methodTransfers": {
+        "title": "Moves between methods",
+        "description": "Money {business} moved from one method to another (bank to cash, cash to bank, …). Nothing came in or went out, so profit and the total do not change.",
+        "new": "Move money",
+        "newTitle": "Move money between methods",
+        "newSubtitle": "Take cash out of the bank, pay cash into the bank, or move between bank and mobile banking.",
+        "intro": "Use this when money changes hands inside the business: it is the same money in a different pocket. The total, the profit and the capital stay as they are.",
+        "from": "Move from",
+        "to": "Move to",
+        "holds": "This method holds {amount} now.",
+        "reference": "Slip or transaction number",
+        "save": "Move the money",
+        "route": "{from} → {to}",
+        "emptyTitle": "No moves yet",
+        "emptyDescription": "Money moved between cash, bank and mobile banking appears here.",
+        "created": "The money was moved.",
+        "detailTitle": "Move {code}",
+        "void": {
+          "title": "Void move {code}?",
+          "confirm": "Void the move",
+          "done": "The move was voided.",
+          "body": "The money goes back from {to} to {from}. It is refused if {to} no longer holds that money."
         }
       }
     }
