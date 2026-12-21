@@ -10,7 +10,17 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { clickMoreItem, expectNoA11yViolations } from '../../../../test/utils';
-import { B, BID, capitalEntry, fundPosition, fundTransfer, interBusiness, page } from './fixtures';
+import {
+  B,
+  BID,
+  capitalEntry,
+  fundPosition,
+  fundTransfer,
+  interBusiness,
+  investor,
+  investorPage,
+  page,
+} from './fixtures';
 import { CapitalEntriesList } from './entries-list';
 import { CapitalEntryDetail } from './entry-detail';
 import { CapitalEntryForm } from './entry-form';
@@ -56,6 +66,8 @@ const methodRoutes = {
   [`GET ${B}/collection-methods`]: () => json(200, { items: ['cash', 'bkash'] }),
   [`GET ${B}/expense-methods`]: () => json(200, { items: ['cash', 'bank'] }),
   [`GET ${B}/supplier-payment-methods`]: () => json(200, { items: ['bank', 'cheque'] }),
+  // Every capital entry names an investor, picked from the business's own.
+  [`GET ${B}/investors`]: () => json(200, investorPage([investor()])),
 };
 
 describe('<CapitalEntryForm>', () => {
@@ -76,11 +88,14 @@ describe('<CapitalEntryForm>', () => {
       'bank',
       'cheque',
     ]);
+    await screen.findByRole('option', { name: /Example Investor/ });
+    await userEvent.selectOptions(screen.getByLabelText('Investor'), 'inv1');
     await userEvent.type(screen.getByLabelText('Amount'), '500000');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
     const posts = calls.filter((c) => c.method === 'POST');
     expect(posts).toHaveLength(1);
     expect(posts[0]!.body).toMatchObject({
+      investorId: 'inv1',
       kind: 'investment',
       method: 'cash',
       amount: '500000',
@@ -110,6 +125,8 @@ describe('<CapitalEntryForm>', () => {
       <CapitalEntryForm slug="example-cement" businessId={BID} />,
       { me: owner, locale: 'bn' },
     );
+    await screen.findByRole('option', { name: /Example Investor/ });
+    await userEvent.selectOptions(screen.getByLabelText('ইনভেস্টর'), 'inv1');
     await userEvent.type(await screen.findByLabelText('টাকা'), '5000');
     await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }));
     await screen.findByRole('alert');

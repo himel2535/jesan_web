@@ -24,7 +24,13 @@ test('owner records capital → the fund and cash book count it → voids it', a
   const owner = await as(browser, 'owner', '/b/example-cement/capital');
   await expect(owner.getByText('Fund control')).toBeVisible();
 
+  // Every entry names an investor: add one right in the form, then record the money in their name.
   await owner.goto('/b/example-cement/capital/entries/new');
+  await owner.getByRole('button', { name: 'Add a new investor' }).click();
+  await owner.getByLabel('Name', { exact: true }).fill('Rahim Uddin');
+  await owner.getByRole('button', { name: 'Add investor' }).click();
+  await expect(owner.getByLabel('Investor', { exact: true })).toHaveValue(/.+/);
+  await expect(owner.getByRole('option', { name: /Rahim Uddin/ })).toBeAttached();
   await owner.getByLabel('Amount').fill('250000');
   await owner.getByRole('button', { name: 'Save' }).click();
   await expect(owner.getByText('The capital entry was saved.')).toBeVisible();
@@ -32,6 +38,12 @@ test('owner records capital → the fund and cash book count it → voids it', a
 
   await owner.goto('/b/example-cement/capital');
   await expect(owner.getByText('৳2,50,000').first()).toBeVisible();
+
+  // The investor list counts it: once, ৳2,50,000, in Rahim's name.
+  await owner.goto('/b/example-cement/capital/investors');
+  const row = owner.getByRole('row', { name: /Rahim Uddin/ });
+  await expect(row).toContainText('INV-0001');
+  await expect(row).toContainText('৳2,50,000');
 
   await owner.goto('/b/example-cement/cashbook');
   await expect(owner.getByTestId('cash-book-financing')).toContainText('৳2,50,000');
@@ -46,6 +58,10 @@ test('owner records capital → the fund and cash book count it → voids it', a
   await owner.getByRole('button', { name: 'Void the entry' }).click();
   await expect(owner.getByText('The capital entry was voided.')).toBeVisible();
   await expect(owner.getByText('This record is void')).toBeVisible();
+
+  // A voided entry no longer counts toward the investor.
+  await owner.goto('/b/example-cement/capital/investors');
+  await expect(owner.getByRole('row', { name: /Rahim Uddin/ })).not.toContainText('৳2,50,000');
 
   await owner.goto('/b/example-cement/cashbook');
   await expect(owner.getByTestId('cash-book-financing')).toHaveCount(0);

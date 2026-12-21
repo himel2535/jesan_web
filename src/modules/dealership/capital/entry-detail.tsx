@@ -7,8 +7,10 @@ import {
   FileText,
   Landmark,
   StickyNote,
+  Users,
   Wallet,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -79,6 +81,19 @@ function EntryView({
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
   const rows: DetailField[] = [
+    {
+      icon: <Users />,
+      label: t('entries.investor'),
+      value: (
+        <Link
+          href={`${home}/capital/investors/${e.investor.id}`}
+          prefetch={false}
+          className="hover:underline"
+        >
+          {e.investor.name} ({e.investor.code})
+        </Link>
+      ),
+    },
     { icon: <CalendarDays />, label: t('common.date'), value: day(e.entryDate) },
     { icon: <CreditCard />, label: t('common.method'), value: methodLabel(e.method) },
     { icon: <FileText />, label: t('entries.reference'), value: e.reference ?? '—' },

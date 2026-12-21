@@ -615,6 +615,9 @@ const CASH_METHOD_KEYS = ['cash'];
 // The mock has one business, so there is nobody to move money to: transfers stay empty.
 const capitalEntries = [];
 const capitalIdempotency = new Map();
+/** Recorded investors of the (single) mock business; capital entries name one of them. */
+const investors = [];
+const investorIdempotency = new Map();
 let fundControl = 'off';
 /** Active capital in minus out inside the range: the `financingNet` of the profit-to-cash bridge. */
 function financingNetOf(from, to) {
@@ -4408,17 +4411,141 @@ http
       }
 
       // ---- Capital, fund transfers and the fund (§১৪-গ) ----
-      if (/^(capital|fund-transfers|fund)(\/|$)/.test(rest)) {
+      if (/^(capital|fund-transfers|fund|investors)(\/|$)/.test(rest)) {
         const capitalView = (c) => ({
           ...c,
           createdAt: c.createdAt,
           updatedAt: c.updatedAt,
         });
+        // The investor figures count active capital entries only, as jesan-api does.
+        const investorView = (v) => {
+          const mine = capitalEntries.filter(
+            (c) => c.status === 'active' && c.investor.id === v.id,
+          );
+          const sum = (kind) =>
+            mine.filter((c) => c.kind === kind).reduce((acc, c) => acc + Number(c.amount), 0);
+          const count = (kind) => mine.filter((c) => c.kind === kind).length;
+          const last =
+            mine
+              .map((c) => c.entryDate)
+              .sort()
+              .at(-1) ?? null;
+          return {
+            type: 'person',
+            id: v.id,
+            code: v.code,
+            name: v.name,
+            business: null,
+            phone: v.phone,
+            address: v.address,
+            note: v.note,
+            isActive: v.isActive,
+            version: v.version,
+            timesInvested: count('investment'),
+            totalInvested: fixed(sum('investment')),
+            timesWithdrawn: count('withdrawal'),
+            totalWithdrawn: fixed(sum('withdrawal')),
+            net: fixed(sum('investment') - sum('withdrawal')),
+            capitalNet: null,
+            loanNet: null,
+            lastEntryDate: last,
+            createdAt: v.createdAt,
+          };
+        };
+        if (rest === 'investors' && req.method === 'POST') {
+          if (!need('capital.manage')) return;
+          const key = req.headers['idempotency-key'];
+          const seen = key && investorIdempotency.get(`${email}:${key}`);
+          if (seen) return send(res, 200, investorView(seen));
+          const name = String(body.name ?? '').trim();
+          if (name.length < 2) return err(res, 400, 'Name is required', 'NAME_REQUIRED', 'name');
+          const phone = body.phone ? String(body.phone).replace(/[\s-]/g, '') : null;
+          if (phone && investors.some((x) => x.phone === phone))
+            return err(res, 409, 'Phone in use', 'PHONE_DUPLICATE', 'phone');
+          const nowIso = new Date().toISOString();
+          const v = {
+            id: `inv${investors.length + 1}`,
+            code: `INV-${String(investors.length + 1).padStart(4, '0')}`,
+            name,
+            phone,
+            address: body.address ?? null,
+            note: body.note ?? null,
+            isActive: true,
+            version: 1,
+            createdAt: nowIso,
+          };
+          investors.push(v);
+          if (key) investorIdempotency.set(`${email}:${key}`, v);
+          return send(res, 201, investorView(v));
+        }
+        if (rest === 'investors' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          const f = Object.fromEntries(url.searchParams);
+          const q = (f.search ?? '').toLowerCase();
+          const list = investors
+            .filter((v) => (f.active === 'all' ? true : v.isActive === (f.active !== 'false')))
+            .filter(
+              (v) => !q || v.name.toLowerCase().includes(q) || v.code.toLowerCase().includes(q),
+            )
+            .sort((a, b) => a.name.localeCompare(b.name));
+          const pg = pageOf(list, page);
+          const active = capitalEntries.filter((c) => c.status === 'active');
+          const total = (kind) =>
+            active.filter((c) => c.kind === kind).reduce((acc, c) => acc + Number(c.amount), 0);
+          const net = total('investment') - total('withdrawal');
+          return send(res, 200, {
+            ...pg,
+            items: pg.items.map(investorView),
+            summary: {
+              investorCount: investors.length,
+              businessCount: 0,
+              totalInvested: fixed(total('investment')),
+              totalWithdrawn: fixed(total('withdrawal')),
+              net: fixed(net),
+              capitalNet: fixed(net),
+              loanNet: fixed(0),
+            },
+          });
+        }
+        const invMatch = rest.match(/^investors\/([^/]+)$/);
+        if (invMatch) {
+          if (!need('capital.view')) return;
+          const v = investors.find((x) => x.id === invMatch[1]);
+          if (!v) return err(res, 404, 'Not found', 'INVESTOR_NOT_FOUND');
+          if (req.method === 'GET') return send(res, 200, investorView(v));
+          if (req.method === 'PATCH') {
+            if (!need('capital.manage')) return;
+            if (body.isActive !== undefined && body.isActive !== v.isActive) {
+              if (!body.reason || body.reason.trim().length < 3)
+                return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+              v.isActive = body.isActive;
+            }
+            for (const field of ['name', 'phone', 'address', 'note'])
+              if (body[field] !== undefined) v[field] = body[field];
+            v.version += 1;
+            return send(res, 200, investorView(v));
+          }
+        }
+        if (/^investors\/from-business\//.test(rest)) {
+          if (!need('capital.view')) return;
+          return err(res, 404, 'Not found', 'INVESTOR_NOT_FOUND');
+        }
         if (rest === 'capital' && req.method === 'POST') {
           if (!need('capital.manage')) return;
           const key = req.headers['idempotency-key'];
           const seen = key && capitalIdempotency.get(`${email}:${key}`);
           if (seen) return send(res, 200, capitalView(seen));
+          if (!body.investorId)
+            return err(res, 400, 'Investor required', 'INVESTOR_REQUIRED', 'investorId');
+          const chosen = investors.find((x) => x.id === body.investorId && x.isActive);
+          if (!chosen)
+            return err(
+              res,
+              400,
+              'Investor not usable',
+              'INVESTOR_NOT_FOUND_OR_INACTIVE',
+              'investorId',
+            );
           if (!['investment', 'withdrawal'].includes(body.kind))
             return err(res, 400, 'Invalid kind', 'CAPITAL_KIND_INVALID', 'kind');
           if (!EXPENSE_METHODS.includes(body.method))
@@ -4434,6 +4561,7 @@ http
             id: `cap${n}`,
             code: `CAP-${String(n).padStart(4, '0')}`,
             kind: body.kind,
+            investor: { id: chosen.id, code: chosen.code, name: chosen.name },
             method: body.method,
             amount: money(body.amount),
             entryDate: date,
@@ -4459,6 +4587,7 @@ http
             (c) =>
               (!f.kind || c.kind === f.kind) &&
               (!f.status || c.status === f.status) &&
+              (!f.investorId || c.investor.id === f.investorId) &&
               (!f.from || c.entryDate >= f.from) &&
               (!f.to || c.entryDate <= f.to),
           );

@@ -1,5 +1,12 @@
 /** Test fixtures for the capital, transfer and fund pages. No real business's data lives here. */
-import type { CapitalEntry, FundPosition, FundTransfer, InterBusiness } from './types';
+import type {
+  CapitalEntry,
+  FundPosition,
+  FundTransfer,
+  InterBusiness,
+  Investor,
+  InvestorPage,
+} from './types';
 
 export { B, BID, page } from '../expenses/fixtures';
 
@@ -9,6 +16,7 @@ export const capitalEntry = (overrides: Partial<CapitalEntry> = {}): CapitalEntr
   id: 'cap1',
   code: 'CAP-0001',
   kind: 'investment',
+  investor: { id: 'inv1', code: 'INV-0001', name: 'Example Investor' },
   entryDate: '2026-12-01',
   method: 'bank',
   amount: '500000.00',
@@ -87,5 +95,70 @@ export const fundPosition = (overrides: Partial<FundPosition> = {}): FundPositio
   retained: '-10000.00',
   safeToMove: '400000.00',
   profitCheck: null,
+  ...overrides,
+});
+
+export const investor = (overrides: Partial<Investor> = {}): Investor => ({
+  type: 'person',
+  id: 'inv1',
+  code: 'INV-0001',
+  name: 'Example Investor',
+  business: null,
+  phone: '+8801700000001',
+  address: 'Example Road',
+  note: null,
+  isActive: true,
+  version: 1,
+  timesInvested: 3,
+  totalInvested: '175000.00',
+  timesWithdrawn: 1,
+  totalWithdrawn: '10000.00',
+  net: '165000.00',
+  capitalNet: null,
+  loanNet: null,
+  lastEntryDate: '2026-12-05',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  ...overrides,
+});
+
+/** Another business that sent money here: no id of its own, split into capital and loan. */
+export const businessInvestor = (overrides: Partial<Investor> = {}): Investor =>
+  investor({
+    type: 'business',
+    id: null,
+    code: null,
+    name: 'Second Business',
+    business: { slug: 'second-business', nameEn: 'Second Business', nameBn: 'দ্বিতীয় ব্যবসা' },
+    phone: null,
+    address: null,
+    version: null,
+    timesInvested: 2,
+    totalInvested: '700000.00',
+    timesWithdrawn: 1,
+    totalWithdrawn: '100000.00',
+    net: '600000.00',
+    capitalNet: '400000.00',
+    loanNet: '200000.00',
+    createdAt: null,
+    ...overrides,
+  });
+
+export const investorPage = (
+  items: Investor[],
+  overrides: Partial<InvestorPage> = {},
+): InvestorPage => ({
+  items,
+  summary: {
+    investorCount: items.filter((i) => i.type === 'person').length,
+    businessCount: items.filter((i) => i.type === 'business').length,
+    totalInvested: '875000.00',
+    totalWithdrawn: '110000.00',
+    net: '765000.00',
+    capitalNet: '565000.00',
+    loanNet: '200000.00',
+  },
+  page: 1,
+  pageSize: 10,
+  total: items.length,
   ...overrides,
 });

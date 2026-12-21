@@ -972,3 +972,12 @@
 - **বিদ্যমান পর্দা:** হিসাবের খাতায় নতুন ধরন `capital_in/out`, `transfer_in/out`; ক্যাশবুকে `totals`-এর চারটা নতুন ঘর (কিছু নড়লে তবেই একটা ছোট বক্স, ব্রাউজারে যোগ-বিয়োগ নেই); সম্মিলিত রিপোর্টের bridge-এ `financingNet` (netProfit − creditSales − stockBuildUp − manualNet + financingNet = cashFlowNet)।
 - **`TabNav`-এ প্রতি-আইটেম `exact`:** "Overview" ট্যাব যেন ভেতরের পাতায় জ্বলে না থাকে।
 - **নতুন আইকন `landmark`** (`navIcons`)।
+
+## ২০২৬-১২-২১: Investor (কে টাকা দিল) — পুঁজি পাতায় নতুন "Investors" ট্যাব
+
+- backend `investors` (ব্যবসা-পিছু) ও বাধ্যতামূলক `investorId` অনুযায়ী `src/modules/dealership/capital`-এ: তালিকা (`investors-list`), যোগ/সম্পাদনা (`investor-form`), বিস্তারিত (`investor-detail`), পুঁজি-ফর্মে বাছাই (`investor-picker`)। সব সংখ্যা (কতবার, মোট, নিট) API-র; ব্রাউজারে কোনো হিসাব নেই।
+- **ব্যবসা-investor** (অন্য ব্যবসা থেকে আসা টাকা) তালিকায় "ব্যবসা" সারি, তার পাতা `investors/from-business/[businessSlug]`-এ (শুধু-পড়া: সম্পাদনা বা নিষ্ক্রিয় নেই, কারণ ওটা ট্রান্সফার থেকে পড়া; সব ট্রান্সফার `fund-transfers?counterpart=` দিয়ে)। পুঁজি-ফর্মের বাছাইয়ে শুধু মানুষ আসে, ব্যবসা নয় (ব্যবসার নামে টাকা বসে ট্রান্সফার দিয়ে)।
+- পুঁজি-ফর্ম ছাড়াই যেন ফর্ম ছাড়তে না হয়, তাই বাছাইয়ের পাশে "নতুন investor যোগ" inline (`capital.manage` থাকলে); যোগ হলেই সেটা বাছা হয়। তালিকা খোঁজ দিয়ে সংকীর্ণ হয় (প্রথম ১০ জন), বেশি হলে সেটা লেখা থাকে।
+- নিষ্ক্রিয়/আবার-সক্রিয় আলাদা dialog-এ কারণসহ (`VoidDialog` পুনর্ব্যবহার, PATCH `{ isActive, reason }`); পুরনো এন্ট্রি আগের মতোই গোনা হয়।
+- refresh: পুঁজি এন্ট্রি বা ট্রান্সফার সেভ/বাতিলে `investors`-ও (সংখ্যা বদলায়); investor বদলালে `investors` ও `capital` (এন্ট্রিতে নাম দেখায়)। নতুন ত্রুটির code `INVESTOR_REQUIRED`, `INVESTOR_NOT_FOUND_OR_INACTIVE`, `INVESTOR_NOT_FOUND` (`apiErrors.codes`)।
+- `docs/API.md` jesan-api `main` থেকে হুবহু কপি। নতুন প্যাকেজ নেই।

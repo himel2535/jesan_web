@@ -14,6 +14,7 @@ import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { MoneyInput, TextInput } from '../master-data/shared/fields';
 import { FormError, LoadError } from '../master-data/shared/states';
 import { useCreateCapitalEntry, useFundMethods } from './api';
+import { InvestorPicker } from './investor-picker';
 import { useMethodLabel } from './shared';
 import { CAPITAL_KINDS, CAPITAL_LIMITS, type CapitalInput, type CapitalKind } from './types';
 
@@ -37,6 +38,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
   const inFlight = useRef(false);
   const today = useMemo(() => businessToday(), []);
 
+  const [investorId, setInvestorId] = useState('');
   const [kind, setKind] = useState<CapitalKind>('investment');
   const [date, setDate] = useState(today);
   const [method, setMethod] = useState('');
@@ -52,6 +54,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
     event.preventDefault();
     if (inFlight.current) return;
     const found: Errors = {};
+    if (!investorId) found.investorId = t('investors.picker.required');
     const clean = cleanMoneyInput(amount);
     if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean)) found.amount = t('amountInvalid');
     if (!chosenMethod) found.method = t('methodRequired');
@@ -60,7 +63,13 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
     setFormError(null);
     if (Object.keys(found).length) return;
 
-    const input: CapitalInput = { kind, method: chosenMethod, amount: clean, entryDate: date };
+    const input: CapitalInput = {
+      investorId,
+      kind,
+      method: chosenMethod,
+      amount: clean,
+      entryDate: date,
+    };
     if (reference.trim()) input.reference = reference.trim();
     if (note.trim()) input.note = note.trim();
 
@@ -70,6 +79,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
       router.push(`/b/${encodeURIComponent(slug)}/capital/entries/${saved.id}?saved=created`);
     } catch (cause) {
       const split = errorMessage.split(cause, [
+        'investorId',
         'kind',
         'method',
         'amount',
@@ -96,6 +106,13 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
       <FormPanel>
         <FormSection>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <InvestorPicker
+              slug={slug}
+              businessId={businessId}
+              value={investorId}
+              onChange={(picked) => setInvestorId(picked?.id ?? '')}
+              error={errors.investorId}
+            />
             <Field
               id={fid('kind')}
               label={t('entries.kind')}

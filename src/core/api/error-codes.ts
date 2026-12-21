@@ -162,6 +162,10 @@ export const ERROR_CODES = [
   'CAPITAL_ENTRY_ALREADY_VOID',
   'FUND_TRANSFER_ALREADY_VOID',
   'FUND_TRANSFER_HAS_REPAYMENTS',
+  // Investors (§১৪-গ)
+  'INVESTOR_REQUIRED',
+  'INVESTOR_NOT_FOUND_OR_INACTIVE',
+  'INVESTOR_NOT_FOUND',
   // Field-structure codes with a message of their own (examples in §14)
   'NAME_EN_REQUIRED',
   'NAME_BN_REQUIRED',

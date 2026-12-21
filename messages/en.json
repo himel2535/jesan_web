@@ -220,7 +220,10 @@
       "REPAYMENT_TOO_LARGE": "This is more than the loan still owed.",
       "CAPITAL_ENTRY_ALREADY_VOID": "This capital entry is already void.",
       "FUND_TRANSFER_ALREADY_VOID": "This transfer is already void.",
-      "FUND_TRANSFER_HAS_REPAYMENTS": "Repayments were made against this loan. Void those first."
+      "FUND_TRANSFER_HAS_REPAYMENTS": "Repayments were made against this loan. Void those first.",
+      "INVESTOR_REQUIRED": "Choose who is putting this money in or taking it out.",
+      "INVESTOR_NOT_FOUND_OR_INACTIVE": "Choose an active investor of this business.",
+      "INVESTOR_NOT_FOUND": "This investor was not found."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -1861,6 +1864,7 @@
       "tabs": {
         "label": "Capital sections",
         "overview": "Overview",
+        "investors": "Investors",
         "entries": "Capital entries",
         "transfers": "Transfers between businesses"
       },
@@ -1919,7 +1923,8 @@
             "investment": "The money counted as put in is taken back out of the business’s ledger. If the business no longer holds that much and fund control is on, this is refused.",
             "withdrawal": "The money counted as taken out goes back into the business’s ledger."
           }
-        }
+        },
+        "investor": "Investor"
       },
       "transfers": {
         "title": "Transfers between businesses",
@@ -2083,6 +2088,101 @@
           "retained": "Actually kept",
           "difference": "Difference",
           "differenceHelp": "A difference can come from stock adjusted by hand or bags with an unknown cost. It is shown as it is, never hidden."
+        }
+      },
+      "investors": {
+        "title": "Investors",
+        "description": "Everyone who put money into {business}: people the owner recorded, and other businesses that sent money here.",
+        "new": "Add investor",
+        "newTitle": "Add an investor",
+        "newSubtitle": "Record who puts money into this business. A name is enough.",
+        "editTitle": "Edit investor",
+        "editSubtitle": "Change the investor’s details. Money entries are not affected.",
+        "edit": "Edit",
+        "created": "The investor was added.",
+        "updated": "The investor was updated.",
+        "active": "Active",
+        "inactive": "Inactive",
+        "businessNote": "Another business of the owner. Its figures come from the transfers between the two businesses.",
+        "detailSection": "Details",
+        "entriesTitle": "Money entries",
+        "entriesEmpty": "No money has been recorded in this investor’s name yet.",
+        "transfersTitle": "Transfers with this business",
+        "transfersEmpty": "No capital or loan transfers with this business.",
+        "listNote": "Totals count active entries only; voided ones are left out. A business row is read from the transfers: capital and loans it sent are what it put in; capital sent back and loans repaid are what it took out.",
+        "emptyTitle": "No investors yet",
+        "emptyDescription": "Add an investor, then record the money they put in.",
+        "filters": {
+          "search": "Search",
+          "searchPlaceholder": "Name, code or phone",
+          "active": "Show",
+          "activeOnly": "Active investors",
+          "inactiveOnly": "Inactive investors",
+          "all": "All"
+        },
+        "summary": {
+          "investors": "Investors",
+          "counts": "{people} people · {businesses} businesses",
+          "invested": "Total put in",
+          "withdrawn": "Total taken out",
+          "net": "Net with the business"
+        },
+        "columns": {
+          "name": "Investor",
+          "code": "Code",
+          "type": "Type",
+          "timesInvested": "Times put in",
+          "invested": "Total put in",
+          "timesWithdrawn": "Times taken out",
+          "withdrawn": "Total taken out",
+          "net": "Net",
+          "last": "Last entry"
+        },
+        "types": {
+          "person": "Person",
+          "business": "Business"
+        },
+        "fields": {
+          "name": "Name",
+          "phone": "Phone",
+          "phoneHint": "Optional. Like 01712345678.",
+          "address": "Address",
+          "note": "Note"
+        },
+        "stats": {
+          "invested": "Put in ({count} times)",
+          "withdrawn": "Taken out ({count} times)",
+          "capitalNet": "Net capital",
+          "loanNet": "Net loan"
+        },
+        "deactivate": {
+          "action": "Make inactive",
+          "title": "Make {name} inactive?",
+          "confirm": "Make inactive",
+          "done": "The investor is now inactive.",
+          "body": "No new money can be recorded in this investor’s name. Past entries stay and are still counted."
+        },
+        "reactivate": {
+          "action": "Make active again",
+          "title": "Make {name} active again?",
+          "confirm": "Make active",
+          "done": "The investor is active again.",
+          "body": "New money can be recorded in this investor’s name again."
+        },
+        "picker": {
+          "search": "Find investor",
+          "label": "Investor",
+          "choose": "Choose an investor",
+          "chosen": "Chosen investor",
+          "none": "No active investor matches. Add one below.",
+          "more": "Only the first few are listed: type to narrow the list.",
+          "add": "Add a new investor",
+          "addTitle": "New investor",
+          "addConfirm": "Add investor",
+          "adding": "Adding…",
+          "cancel": "Cancel",
+          "nameRequired": "Enter the investor’s name (at least 2 letters).",
+          "required": "Choose who is putting this money in or taking it out."
         }
       }
     }
