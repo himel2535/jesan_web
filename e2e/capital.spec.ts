@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { clickMore } from './more-menu';
 
 /** Test-only accounts of e2e/mock-api.mjs (no real passwords). */
 const ACCOUNTS = {
@@ -40,11 +41,10 @@ test('owner records capital → the fund and cash book count it → voids it', a
     .getByRole('link', { name: /CAP-\d+/ })
     .first()
     .click();
-  await owner.getByRole('button', { name: 'More' }).click();
-  await owner.getByRole('menuitem', { name: 'Void' }).click();
-  const dialog = owner.getByRole('dialog');
-  await dialog.getByLabel('Reason for the change').fill('Entered by mistake');
-  await dialog.getByRole('button', { name: 'Void the entry' }).click();
+  await clickMore(owner, 'Void');
+  await owner.getByLabel('Reason for the change').fill('Entered by mistake');
+  await owner.getByRole('button', { name: 'Void the entry' }).click();
+  await expect(owner.getByText('The capital entry was voided.')).toBeVisible();
   await expect(owner.getByText('This record is void')).toBeVisible();
 
   await owner.goto('/b/example-cement/cashbook');
