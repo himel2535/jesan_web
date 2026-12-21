@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SessionProvider } from '@/core/auth/session-context';
 import { requireSession } from '@/core/auth/session';
+import { ToastProvider } from '@/core/ui/toast';
 import { ServiceUnavailable } from '@/core/auth/ui/service-unavailable';
 
 /**
@@ -10,5 +11,9 @@ import { ServiceUnavailable } from '@/core/auth/ui/service-unavailable';
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   if (session.status === 'unavailable') return <ServiceUnavailable />;
-  return <SessionProvider me={session.me}>{children}</SessionProvider>;
+  return (
+    <SessionProvider me={session.me}>
+      <ToastProvider>{children}</ToastProvider>
+    </SessionProvider>
+  );
 }

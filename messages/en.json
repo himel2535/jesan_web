@@ -223,7 +223,12 @@
       "FUND_TRANSFER_HAS_REPAYMENTS": "Repayments were made against this loan. Void those first.",
       "INVESTOR_REQUIRED": "Choose who is putting this money in or taking it out.",
       "INVESTOR_NOT_FOUND_OR_INACTIVE": "Choose an active investor of this business.",
-      "INVESTOR_NOT_FOUND": "This investor was not found."
+      "INVESTOR_NOT_FOUND": "This investor was not found.",
+      "PASSWORD_INVALID": "The password is not correct.",
+      "CONFIRM_TEXT_INVALID": "Type RESET exactly, in capital letters.",
+      "DATABASE_RESET_NOT_ALLOWED": "Database reset is turned off on this server. It only works in development, with ALLOW_DB_RESET=true.",
+      "DATABASE_RESET_FORBIDDEN": "Only the platform owner can reset the database.",
+      "DATABASE_RESET_UNSUPPORTED": "The database could not be reset safely. Nothing was deleted. Tell the developer."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -2341,6 +2346,19 @@
         "addInstead": "Add the existing user to this business instead"
       },
       "platformOwner": "A platform owner’s account cannot be changed here."
+    },
+    "dangerZone": {
+      "title": "Danger Zone",
+      "description": "For testing only. Reset Database empties all business data (products, customers, purchases, stock, orders, collections, ledgers, expenses and more). Users, roles and permissions are kept. This cannot be undone.",
+      "open": "Reset Database",
+      "dialogTitle": "Reset the whole database?",
+      "dialogIntro": "All business data will be deleted for every business, and numbering starts again. Users, roles, permissions and businesses are kept. This cannot be undone.",
+      "password": "Your password",
+      "confirmLabel": "Type {text} to confirm",
+      "cancel": "Cancel",
+      "submit": "Delete all business data",
+      "resetting": "Resetting…",
+      "success": "Database reset: {count, plural, one {# table was} other {# tables were}} emptied."
     }
   },
   "permissions": {

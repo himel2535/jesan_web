@@ -1140,6 +1140,21 @@ http
       const me = USERS[email];
       if (path === '/auth/me') return send(res, 200, { user: me.user, businesses: me.businesses });
 
+      if (path === '/admin/reset-database' && req.method === 'POST') {
+        // Development reset (docs/API.md §14-ঘ): owner only, password + RESET.
+        if (!me.user.isPlatformOwner)
+          return err(res, 403, 'Only the platform owner', 'DATABASE_RESET_FORBIDDEN');
+        if (me.password !== body.password)
+          return err(res, 400, 'Password is incorrect', 'PASSWORD_INVALID', 'password');
+        if (body.confirmText !== 'RESET')
+          return err(res, 400, 'Bad text', 'CONFIRM_TEXT_INVALID', 'confirmText');
+        return send(res, 200, {
+          truncatedCount: 33,
+          truncatedTables: [],
+          preservedTables: [],
+        });
+      }
+
       const m = path.match(/^\/b\/([^/]+)\/(.+)$/);
       if (!m || m[1] !== 'example-cement') return err(res, 403, 'Access denied');
       const perms = me.businesses[0].permissions;

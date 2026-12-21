@@ -981,3 +981,11 @@
 - নিষ্ক্রিয়/আবার-সক্রিয় আলাদা dialog-এ কারণসহ (`VoidDialog` পুনর্ব্যবহার, PATCH `{ isActive, reason }`); পুরনো এন্ট্রি আগের মতোই গোনা হয়।
 - refresh: পুঁজি এন্ট্রি বা ট্রান্সফার সেভ/বাতিলে `investors`-ও (সংখ্যা বদলায়); investor বদলালে `investors` ও `capital` (এন্ট্রিতে নাম দেখায়)। নতুন ত্রুটির code `INVESTOR_REQUIRED`, `INVESTOR_NOT_FOUND_OR_INACTIVE`, `INVESTOR_NOT_FOUND` (`apiErrors.codes`)।
 - `docs/API.md` jesan-api `main` থেকে হুবহু কপি। নতুন প্যাকেজ নেই।
+
+## ডাটাবেস রিসেট, শুধু development (২০২৬-১২-২১)
+
+- **Settings-এর নিচে "Danger Zone" কার্ড** (সব ট্যাবে, `settings/layout.tsx`), শুধু `isPlatformOwner`-এর জন্য; এটা UI সুবিধা, আসল সুরক্ষা API-তে (`ALLOW_DB_RESET=true`, owner, পাসওয়ার্ড, `RESET`)। browser জানে না সুইচ চালু কি না, তাই বাটন দেখায় আর বন্ধ থাকলে 403 `DATABASE_RESET_NOT_ALLOWED`-এর বার্তা দেখায়।
+- **সফল হলে পুরো cache stale:** `invalidateQueries({ predicate: () => true })` (filter আছে, তাই ESLint নিয়ম মানে) + `router.refresh()` (server component-এর ডেটার জন্য)। একমাত্র জায়গা যেখানে সব key একসাথে বদলায়, কারণ সব ডেটাই বদলেছে। এই প্রজেক্টে SWR বা আলাদা store নেই।
+- **Toast:** আগে ছিল না; `src/core/ui/toast.tsx` (একবারে একটা, ৬ সেকেন্ডে মিলিয়ে যায়, `role="status"`), `(app)` layout-এ `ToastProvider`।
+- **পাসওয়ার্ড** শুধু component state-এ, পাঠানোর পর (সফল বা ব্যর্থ) মুছে ফেলা হয়।
+- **রিসেটের পর** মূল সরবরাহকারী ও ডিফল্ট খরচের ধরন ফিরতে backend-এ `npm run db:seed` লাগে (API-র DECISIONS.md)।
