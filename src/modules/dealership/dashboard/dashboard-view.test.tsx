@@ -93,12 +93,13 @@ const routes = ({
             cogs: '454750.00',
             grossProfit: '30450.00',
             netProfit: '60450.00',
-            // netProfit − creditSales − stockBuildUp − manualNet, as the API guarantees.
+            // netProfit − creditSales − stockBuildUp − manualNet + financingNet, as the API guarantees.
             cashFlowNet: '45750.00',
             bridge: {
               creditSales: '159450.00',
               stockBuildUp: '-144750.00',
               manualNet: '0.00',
+              financingNet: '0.00',
             },
             uncostedQuantityDelivered: '0.000',
             uncostedQuantityOnHand: '0.000',

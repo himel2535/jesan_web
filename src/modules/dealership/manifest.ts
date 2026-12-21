@@ -99,6 +99,8 @@ export const dealershipManifest = {
       prefetch: 'hover',
     },
     { key: 'accounts', path: 'accounts', icon: 'wallet', permission: 'ledger.view' },
+    // The owner's capital, transfers between their businesses and the fund (owner-only).
+    { key: 'capital', path: 'capital', icon: 'landmark', permission: 'capital.view' },
     { key: 'commission', path: 'commission', icon: 'percent', permission: 'commission.view' },
     { key: 'reports', path: 'reports', icon: 'chart', permission: 'reports.finance.view' },
     {

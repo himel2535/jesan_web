@@ -380,6 +380,7 @@ describe('combined report', () => {
                   creditSales: '67000.00',
                   stockBuildUp: '-20000.00',
                   manualNet: '0.00',
+                  financingNet: '0.00',
                 },
                 costComplete: true,
               },

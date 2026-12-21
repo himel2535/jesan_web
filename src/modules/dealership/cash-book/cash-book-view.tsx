@@ -66,6 +66,11 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   // The typed opening-balance months in the range: counted in the totals but on no day, so one
   // row of their own (first page only) lets the days add up to the totals.
   const openingFlows = filters.page === 1 ? (data.openingFlows ?? null) : null;
+  // Capital and money between businesses, only when something moved (a non-zero digit is
+  // enough to know; nothing is added up here).
+  const financing = (['capitalIn', 'capitalOut', 'transferIn', 'transferOut'] as const)
+    .map((key) => ({ key, value: data.totals[key] }))
+    .filter((item) => /[1-9]/.test(item.value ?? ''));
 
   return (
     <div className="space-y-4">
@@ -99,6 +104,25 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
           highlighted
         />
       </SummaryTileGrid>
+
+      {financing.length > 0 ? (
+        <div
+          className="rounded-card border border-border bg-surface px-4 py-3 text-sm"
+          data-testid="cash-book-financing"
+        >
+          <p className="mb-1 font-medium">{t('financing')}</p>
+          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-fg-muted">
+            {financing.map((item) => (
+              <div key={item.key} className="flex gap-2">
+                <dt>{t(item.key)}</dt>
+                <dd className="text-fg tabular-nums">
+                  <Money value={item.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-end gap-3">
         <div>

@@ -49,6 +49,8 @@ const SALESMAN = [
 ];
 const OWNER = [
   ...MANAGER,
+  'capital.view',
+  'capital.manage',
   'product.deactivate',
   'customer.balance.edit',
   'customer.deactivate',
@@ -609,6 +611,18 @@ let expenseCategories = [
 const EXPENSE_METHODS = COLLECTION_METHODS;
 const CASH_METHOD_KEYS = ['cash'];
 
+// ---- Capital, fund transfers and the fund (docs/API.md §১৪-গ) ----
+// The mock has one business, so there is nobody to move money to: transfers stay empty.
+const capitalEntries = [];
+const capitalIdempotency = new Map();
+let fundControl = 'off';
+/** Active capital in minus out inside the range: the `financingNet` of the profit-to-cash bridge. */
+function financingNetOf(from, to) {
+  return capitalEntries
+    .filter((c) => c.status === 'active' && c.entryDate >= from && c.entryDate <= to)
+    .reduce((a, c) => a + (c.kind === 'investment' ? 1 : -1) * Number(c.amount), 0);
+}
+
 const expenseCategoryView = (c) => ({
   ...c,
   createdAt: c.createdAt ?? now,
@@ -676,6 +690,15 @@ function cashBookCompute(from, to) {
       direction: 'out',
       amount: purchaseTotal(p),
     })),
+    ...capitalEntries
+      .filter((c) => c.status === 'active')
+      .map((c) => ({
+        date: c.entryDate,
+        type: c.kind === 'investment' ? 'capital_in' : 'capital_out',
+        method: c.method,
+        direction: c.kind === 'investment' ? 'in' : 'out',
+        amount: Number(c.amount),
+      })),
   ];
   const inRange = (row) => row.date >= from && row.date <= to;
   const ranged = rows.filter(inRange);
@@ -754,6 +777,10 @@ function cashBookCompute(from, to) {
       supplierPayments: fixed(typeTotal('supplier_payment', 'out')),
       manualIn: fixed(typeTotal('manual', 'in')),
       manualOut: fixed(typeTotal('manual', 'out')),
+      capitalIn: fixed(typeTotal('capital_in', 'in')),
+      capitalOut: fixed(typeTotal('capital_out', 'out')),
+      transferIn: fixed(0),
+      transferOut: fixed(0),
       in: fixed(totalIn),
       out: fixed(totalOut),
       net: fixed(totalIn - totalOut),
@@ -1675,11 +1702,15 @@ http
           const creditSales = salesTotal - collectionTotal;
           const stockBuildUp = purchaseTotal - cogs;
           const manualNet = 0;
-          body.cashFlowNet = fixed(netProfit - creditSales - stockBuildUp - manualNet);
+          const financingNet = financingNetOf(from, to);
+          body.cashFlowNet = fixed(
+            netProfit - creditSales - stockBuildUp - manualNet + financingNet,
+          );
           body.bridge = {
             creditSales: fixed(creditSales),
             stockBuildUp: fixed(stockBuildUp),
             manualNet: fixed(manualNet),
+            financingNet: fixed(financingNet),
           };
           body.uncostedQuantityDelivered = '0.000';
           body.uncostedQuantityOnHand = '0.000';
@@ -3265,6 +3296,7 @@ http
           const creditSales = Number(salesAmount) - Number(totals.collectionAmount);
           const stockBuildUp = 0;
           const manualNet = 0;
+          const financingNet = financingNetOf(from, to);
           totals.profit = {
             sales: salesAmount,
             cogs: '0.00',
@@ -3272,11 +3304,12 @@ http
             expenses: expenseAmount,
             commission: totals.commissionAmount ?? '0.00',
             netProfit: fixed(netProfit),
-            cashFlowNet: fixed(netProfit - creditSales - stockBuildUp - manualNet),
+            cashFlowNet: fixed(netProfit - creditSales - stockBuildUp - manualNet + financingNet),
             bridge: {
               creditSales: fixed(creditSales),
               stockBuildUp: fixed(stockBuildUp),
               manualNet: fixed(manualNet),
+              financingNet: fixed(financingNet),
             },
             costComplete: false,
           };
@@ -4372,6 +4405,185 @@ http
         };
         supplierPayments.push(sp);
         return send(res, 201, sp);
+      }
+
+      // ---- Capital, fund transfers and the fund (§১৪-গ) ----
+      if (/^(capital|fund-transfers|fund)(\/|$)/.test(rest)) {
+        const capitalView = (c) => ({
+          ...c,
+          createdAt: c.createdAt,
+          updatedAt: c.updatedAt,
+        });
+        if (rest === 'capital' && req.method === 'POST') {
+          if (!need('capital.manage')) return;
+          const key = req.headers['idempotency-key'];
+          const seen = key && capitalIdempotency.get(`${email}:${key}`);
+          if (seen) return send(res, 200, capitalView(seen));
+          if (!['investment', 'withdrawal'].includes(body.kind))
+            return err(res, 400, 'Invalid kind', 'CAPITAL_KIND_INVALID', 'kind');
+          if (!EXPENSE_METHODS.includes(body.method))
+            return err(res, 400, 'Unknown method', 'CAPITAL_METHOD_UNKNOWN', 'method');
+          if (!/^\d{1,12}$/.test(String(body.amount ?? '')) || Number(body.amount) <= 0)
+            return err(res, 400, 'Amount is too small', 'AMOUNT_TOO_SMALL', 'amount');
+          const date = body.entryDate ?? today();
+          if (date > today())
+            return err(res, 400, 'In the future', 'CAPITAL_DATE_IN_FUTURE', 'entryDate');
+          const n = capitalEntries.length + 1;
+          const nowIso = new Date().toISOString();
+          const c = {
+            id: `cap${n}`,
+            code: `CAP-${String(n).padStart(4, '0')}`,
+            kind: body.kind,
+            method: body.method,
+            amount: money(body.amount),
+            entryDate: date,
+            reference: body.reference ?? null,
+            note: body.note ?? null,
+            status: 'active',
+            version: 1,
+            createdBy: { id: me.user.id, name: me.user.name },
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            voidedAt: null,
+            voidReason: null,
+            voidedBy: null,
+          };
+          capitalEntries.unshift(c);
+          if (key) capitalIdempotency.set(`${email}:${key}`, c);
+          return send(res, 201, capitalView(c));
+        }
+        if (rest === 'capital' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          const f = Object.fromEntries(url.searchParams);
+          const list = capitalEntries.filter(
+            (c) =>
+              (!f.kind || c.kind === f.kind) &&
+              (!f.status || c.status === f.status) &&
+              (!f.from || c.entryDate >= f.from) &&
+              (!f.to || c.entryDate <= f.to),
+          );
+          const pg = pageOf(list, page);
+          return send(res, 200, { ...pg, items: pg.items.map(capitalView) });
+        }
+        const cm = rest.match(/^capital\/([^/]+)(\/void)?$/);
+        if (cm) {
+          if (!need('capital.view')) return;
+          const c = capitalEntries.find((x) => x.id === cm[1]);
+          if (!c) return err(res, 404, 'Not found', 'CAPITAL_ENTRY_NOT_FOUND');
+          if (req.method === 'GET' && !cm[2]) return send(res, 200, capitalView(c));
+          if (req.method === 'POST' && cm[2]) {
+            if (!need('capital.manage')) return;
+            if (c.status === 'void')
+              return err(res, 409, 'Already void', 'CAPITAL_ENTRY_ALREADY_VOID');
+            if (!body.reason || body.reason.trim().length < 3)
+              return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+            c.status = 'void';
+            c.voidedAt = new Date().toISOString();
+            c.voidReason = body.reason.trim();
+            c.voidedBy = { id: me.user.id, name: me.user.name };
+            c.updatedAt = c.voidedAt;
+            return send(res, 200, capitalView(c));
+          }
+        }
+        if (rest === 'fund-transfers' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          return send(res, 200, pageOf([], page));
+        }
+        if (rest === 'fund-transfers' && req.method === 'POST') {
+          if (!need('capital.manage')) return;
+          return err(res, 404, 'Not found', 'COUNTERPART_BUSINESS_NOT_FOUND', 'toBusinessSlug');
+        }
+        if (/^fund-transfers\//.test(rest)) {
+          if (!need('capital.view')) return;
+          return err(res, 404, 'Not found', 'FUND_TRANSFER_NOT_FOUND');
+        }
+        const fundBalance = () => {
+          const active = capitalEntries.filter((c) => c.status === 'active');
+          const sum = (kind) =>
+            active.filter((c) => c.kind === kind).reduce((a, c) => a + Number(c.amount), 0);
+          return sum('investment') - sum('withdrawal');
+        };
+        if (rest === 'fund/settings' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          return send(res, 200, { fundControl, fundBalance: fixed(fundBalance()) });
+        }
+        if (rest === 'fund/settings' && req.method === 'PATCH') {
+          if (!need('capital.manage')) return;
+          if (!['off', 'block'].includes(body.fundControl))
+            return err(res, 400, 'Invalid', 'VALIDATION_FAILED', 'fundControl');
+          fundControl = body.fundControl;
+          return send(res, 200, { fundControl, fundBalance: fixed(fundBalance()) });
+        }
+        if (rest === 'fund/inter-business' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          return send(res, 200, { items: [], receivable: '0.00', payable: '0.00' });
+        }
+        if (rest === 'fund/position' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          const active = capitalEntries.filter((c) => c.status === 'active');
+          const sum = (kind) =>
+            active.filter((c) => c.kind === kind).reduce((a, c) => a + Number(c.amount), 0);
+          const fund = fundBalance();
+          const methods = [...new Set(active.map((c) => c.method))];
+          return send(res, 200, {
+            asOf: today(),
+            fundControl,
+            fund: {
+              total: fixed(fund),
+              ledgerNet: fixed(fund),
+              openingMonthsNet: '0.00',
+              byMethod: methods.map((method) => {
+                const mine = active.filter((c) => c.method === method);
+                const inAmt = mine
+                  .filter((c) => c.kind === 'investment')
+                  .reduce((a, c) => a + Number(c.amount), 0);
+                const outAmt = mine
+                  .filter((c) => c.kind === 'withdrawal')
+                  .reduce((a, c) => a + Number(c.amount), 0);
+                return { method, in: fixed(inAmt), out: fixed(outAmt), net: fixed(inAmt - outAmt) };
+              }),
+            },
+            capital: {
+              invested: fixed(sum('investment')),
+              withdrawn: fixed(sum('withdrawal')),
+              transferredIn: '0.00',
+              transferredOut: '0.00',
+              net: fixed(fund),
+            },
+            stock: { value: '0.00', uncostedQuantity: '0.000', costComplete: true },
+            assets: {
+              fund: fixed(fund),
+              stock: '0.00',
+              customerReceivable: '0.00',
+              supplierAdvance: '0.00',
+              interBusinessReceivable: '0.00',
+              total: fixed(fund),
+            },
+            liabilities: {
+              supplierPayable: '0.00',
+              customerAdvance: '0.00',
+              interBusinessPayable: '0.00',
+              total: '0.00',
+            },
+            netWorth: fixed(fund),
+            retained: '0.00',
+            safeToMove: fixed(fund),
+            profitCheck:
+              url.searchParams.get('check') === 'true'
+                ? {
+                    netProfit: '0.00',
+                    manualNet: '0.00',
+                    customerOpeningBalances: '0.00',
+                    supplierOpeningBalances: '0.00',
+                    openingMonthsCreditSales: '0.00',
+                    expectedRetained: '0.00',
+                    retained: '0.00',
+                    difference: '0.00',
+                    balanced: true,
+                  }
+                : null,
+          });
+        }
       }
 
       // ---- Accounts ----

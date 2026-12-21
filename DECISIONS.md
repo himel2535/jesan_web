@@ -960,3 +960,15 @@
 - ঠিক করা হলো: শর্ত এখন `payment !== 'credit'` — অর্থাৎ এখন সত্যিই কোনো টাকা হাতে-হাতে যাচ্ছে কিনা (full বা partial) তার ওপর ভিত্তি করে মেথড দেখানো হয়, "পুরো" কিনা তার ওপর নয়। Credit-এ কিছুই এখন দেওয়া হয় না বলে মেথডের ঘরই নেই।
 - `purchase-form.tsx` (তৈরির সময়) ও `purchase-actions.tsx`-এর correct-dialog দুই জায়গাতেই UI-র শর্ত এবং পাঠানোর শর্ত (`payment !== 'credit' && chosenMethod`) একইভাবে বদলানো হয়েছে। docs/API.md-এর নিয়ম অনুযায়ী `paymentMethod`-এর বৈধতা `paidAmount > 0` হলেই প্রযোজ্য, যা full ও partial দুটোতেই সত্যি — তাই এই দুই অবস্থাতেই মেথড পাঠানো নিরাপদ।
 - টেস্ট: পুরনো "owner switches a cash purchase to credit and changes the method" টেস্টকে ভেঙে দুটো করা হলো — একটায় credit-এ মেথড ঘরের অনুপস্থিতি যাচাই, আরেকটায় নতুন কেস "owner changes only the method of a fully-paid purchase" (full cash রেখেই শুধু মেথড বদলানো, paidAmount patch-এ না গিয়ে শুধু paymentMethod)।
+
+## ২০২৬-১২-২১: Investment (Capital) module-এর frontend — `src/modules/dealership/capital`
+
+- **ব্যাকএন্ড শেষ ছিল** (jesan_api `main`, #62: capital entries, ব্যবসাগুলোর মধ্যে টাকা সরানো, ফান্ড-নিয়ন্ত্রণ); frontend-এ কিছুই ছিল না, তাই পুরো মডিউল বানানো হলো: `/b/[slug]/capital` (ফান্ড অবস্থান + ফান্ড-নিয়ন্ত্রণ), `/capital/entries` (পুঁজি জমা/তোলা), `/capital/transfers` (ঋণ/ফেরত/পুঁজি হিসেবে অন্য ব্যবসায় টাকা)। সব `capital.view` / `capital.manage`, শুধু মালিক-স্তর। মেনুতে `accounts`-এর পরে "পুঁজি ও ফান্ড"।
+- **পদ্ধতির তালিকা = তিনটা বিদ্যমান endpoint-এর ইউনিয়ন:** ব্যাকএন্ডের `allMethods` হলো `collectionMethods ∪ expenseMethods ∪ supplierPaymentMethods`, কিন্তু এর নিজস্ব endpoint নেই। তাই `useFundMethods` তিনটা hook জোড়া দেয়; একটায় 403 এলেও বাকিগুলো চলে, সবকটা ব্যর্থ হলে তবেই ত্রুটি।
+- **Profit check অনুরোধে চলে:** `fund/position?check=true` ধীর অংশ। পাতা খুললে `check=false` (ডিফল্ট), "Run the check" চাপলে তবেই `check=true`।
+- **গ্রহীতা ব্যবসার তালিকা সেশন থেকে:** `GET auth/me`-র ব্যবসাগুলোর মধ্যে যেখানে `capital.manage` আছে, বর্তমানটা বাদে। না থাকলে ফর্মের বদলে EmptyState। মেলানো হয় API-র `COUNTERPART_BUSINESS_*` ত্রুটিতেও।
+- **অন্য ব্যবসার cache-ও মোছে:** transfer তৈরি/বাতিলে দুই ব্যবসারই ফান্ড, ক্যাশবুক, হিসাব, রিপোর্ট ও ড্যাশবোর্ডের key invalidate।
+- **ফান্ড-নিয়ন্ত্রণ চালু/বন্ধে `ConfirmDialog`;** চালু করলে বর্তমান ব্যালেন্স দেখানো হয় যাতে মালিক জানেন কী ঘটবে।
+- **বিদ্যমান পর্দা:** হিসাবের খাতায় নতুন ধরন `capital_in/out`, `transfer_in/out`; ক্যাশবুকে `totals`-এর চারটা নতুন ঘর (কিছু নড়লে তবেই একটা ছোট বক্স, ব্রাউজারে যোগ-বিয়োগ নেই); সম্মিলিত রিপোর্টের bridge-এ `financingNet` (netProfit − creditSales − stockBuildUp − manualNet + financingNet = cashFlowNet)।
+- **`TabNav`-এ প্রতি-আইটেম `exact`:** "Overview" ট্যাব যেন ভেতরের পাতায় জ্বলে না থাকে।
+- **নতুন আইকন `landmark`** (`navIcons`)।

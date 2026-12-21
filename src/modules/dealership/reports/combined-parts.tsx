@@ -202,6 +202,13 @@ export function useCombinedParts(data: CombinedReportResponse) {
           negative: below(money.bridge.manualNet),
         },
         {
+          key: 'financingNet',
+          label: tc('bridge.financingNet'),
+          value: format.money(money.bridge.financingNet),
+          note: tc('bridge.financingNetNote'),
+          negative: below(money.bridge.financingNet),
+        },
+        {
           key: 'cashFlow',
           label: tc('profit.cashFlow'),
           value: format.money(money.cashFlowNet),

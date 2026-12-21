@@ -1,5 +1,15 @@
 export type LedgerEntryType =
-  'collection' | 'expense' | 'purchase' | 'commission_receipt' | 'manual' | 'supplier_payment';
+  | 'collection'
+  | 'expense'
+  | 'purchase'
+  | 'commission_receipt'
+  | 'manual'
+  | 'supplier_payment'
+  // Capital and money moved between the owner's businesses (docs/API.md §১৪-গ).
+  | 'capital_in'
+  | 'capital_out'
+  | 'transfer_in'
+  | 'transfer_out';
 
 export const LEDGER_ENTRY_TYPES: LedgerEntryType[] = [
   'collection',
@@ -8,6 +18,10 @@ export const LEDGER_ENTRY_TYPES: LedgerEntryType[] = [
   'commission_receipt',
   'manual',
   'supplier_payment',
+  'capital_in',
+  'capital_out',
+  'transfer_in',
+  'transfer_out',
 ];
 
 export type LedgerDirection = 'in' | 'out';

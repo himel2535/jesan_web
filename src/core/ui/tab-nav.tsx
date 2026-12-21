@@ -11,7 +11,7 @@ export function TabNav({
   exact = false,
 }: {
   label: string;
-  items: { href: string; label: string }[];
+  items: { href: string; label: string; exact?: boolean }[];
   /** Match only the exact path (when one tab's path is a prefix of another's). */
   exact?: boolean;
 }) {
@@ -21,7 +21,10 @@ export function TabNav({
     <nav aria-label={label} className="mb-6 border-b border-border">
       <ul className="-mb-px flex gap-1 overflow-x-auto">
         {items.map((item) => {
-          const active = pathname === item.href || (!exact && pathname.startsWith(`${item.href}/`));
+          // A tab's own `exact` wins: the first tab is often the parent of all the others.
+          const exactOnly = item.exact ?? exact;
+          const active =
+            pathname === item.href || (!exactOnly && pathname.startsWith(`${item.href}/`));
           return (
             <li key={item.href}>
               <Link
