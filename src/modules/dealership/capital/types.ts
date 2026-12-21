@@ -191,6 +191,42 @@ export interface TransferInput {
   note?: string;
 }
 
+// ---- Moves between the business's own methods (cash, bank, ...) ----
+
+export interface MethodTransfer {
+  id: string;
+  code: string;
+  entryDate: string;
+  fromMethod: string;
+  toMethod: string;
+  amount: string;
+  reference: string | null;
+  note: string | null;
+  status: DocumentStatus;
+  version: number;
+  createdBy: NamedRef;
+  createdAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: NamedRef | null;
+}
+
+export interface MethodTransferFilters {
+  status?: DocumentStatus;
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export interface MethodTransferInput {
+  fromMethod: string;
+  toMethod: string;
+  amount: string;
+  entryDate?: string;
+  reference?: string;
+  note?: string;
+}
+
 // ---- Fund position, inter-business account and fund control ----
 
 export type FundControl = 'off' | 'block';
@@ -201,6 +237,11 @@ export interface FundMethodNet {
   in: string;
   out: string;
   net: string;
+  /**
+   * What this pocket may spend now (the figure the fund check uses): its net, plus, for the first
+   * cash method, money with no method of its own. `"0.00"` for `unassigned`.
+   */
+  available: string;
 }
 
 export interface ProfitCheck {

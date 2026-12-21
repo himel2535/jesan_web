@@ -6,6 +6,7 @@ import type {
   InterBusiness,
   Investor,
   InvestorPage,
+  MethodTransfer,
 } from './types';
 
 export { B, BID, page } from '../expenses/fixtures';
@@ -67,7 +68,16 @@ export const fundPosition = (overrides: Partial<FundPosition> = {}): FundPositio
     total: '420000.00',
     ledgerNet: '420000.00',
     openingMonthsNet: '0.00',
-    byMethod: [{ method: 'bank', in: '500000.00', out: '80000.00', net: '420000.00' }],
+    byMethod: [
+      {
+        method: 'bank',
+        in: '500000.00',
+        out: '80000.00',
+        net: '420000.00',
+        available: '420000.00',
+      },
+      { method: 'cash', in: '0.00', out: '0.00', net: '0.00', available: '0.00' },
+    ],
   },
   capital: {
     invested: '500000.00',
@@ -95,6 +105,25 @@ export const fundPosition = (overrides: Partial<FundPosition> = {}): FundPositio
   retained: '-10000.00',
   safeToMove: '400000.00',
   profitCheck: null,
+  ...overrides,
+});
+
+export const methodTransfer = (overrides: Partial<MethodTransfer> = {}): MethodTransfer => ({
+  id: 'mt1',
+  code: 'MTR-0001',
+  entryDate: '2026-12-10',
+  fromMethod: 'bank',
+  toMethod: 'cash',
+  amount: '200000.00',
+  reference: null,
+  note: null,
+  status: 'active',
+  version: 1,
+  createdBy: { id: 'u1', name: 'Example Owner' },
+  createdAt: '2026-12-10T08:00:00.000Z',
+  voidedAt: null,
+  voidReason: null,
+  voidedBy: null,
   ...overrides,
 });
 

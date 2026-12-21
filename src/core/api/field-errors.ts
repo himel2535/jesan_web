@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
+import { useDynamicT } from '../i18n/use-dynamic-t';
 import { apiErrorKind } from './error-kind';
 import { messageKeyForCode } from './error-codes';
 import { ApiError } from './errors';
@@ -30,6 +31,7 @@ export interface SplitErrors<F extends string> {
  */
 export function useErrorMessage() {
   const t = useTranslations('apiErrors');
+  const dynamic = useDynamicT();
 
   const byCode = useCallback(
     (code: string): string | undefined => {
@@ -39,18 +41,35 @@ export function useErrorMessage() {
     [t],
   );
 
+  /**
+   * `FUND_INSUFFICIENT` names the empty pocket in `details.method` (docs/API.md §১৪-গ): say which
+   * method has no money, so the owner knows to move some there. No amounts: the API sends none.
+   */
+  const fundPocket = useCallback(
+    (error: ApiError): string | undefined => {
+      if (error.code !== 'FUND_INSUFFICIENT') return undefined;
+      const method = (error.body?.details as { method?: unknown } | undefined)?.method;
+      if (typeof method !== 'string') return undefined;
+      return t('fundInsufficientMethod', {
+        method: dynamic(`dealership.expenses.methodNames.${method}`, method),
+      });
+    },
+    [dynamic, t],
+  );
+
   const message = useCallback(
     (error: unknown): string => {
       if (error instanceof ApiError && !error.isServerUnavailable) {
         const first = error.fieldErrors[0];
         const fromCode =
-          error.code === 'VALIDATION_FAILED' && first ? byCode(first.code) : byCode(error.code);
+          fundPocket(error) ??
+          (error.code === 'VALIDATION_FAILED' && first ? byCode(first.code) : byCode(error.code));
         if (fromCode) return fromCode;
         if (error.status === 429) return t('codes.RATE_LIMITED');
       }
       return t(`status.${apiErrorKind(error)}`);
     },
-    [byCode, t],
+    [byCode, fundPocket, t],
   );
 
   /** Splits an error into messages for `fields` and one message for the rest. */

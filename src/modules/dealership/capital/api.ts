@@ -24,6 +24,9 @@ import type {
   FundSettings,
   FundTransfer,
   InterBusiness,
+  MethodTransfer,
+  MethodTransferFilters,
+  MethodTransferInput,
   Investor,
   InvestorFilters,
   InvestorInput,
@@ -54,6 +57,8 @@ const MONEY_REFRESH = [
 // An entry or a transfer changes the investors' counts and totals too.
 export const CAPITAL_REFRESH = ['capital', 'investors', ...MONEY_REFRESH] as const;
 export const TRANSFER_REFRESH = ['fundTransfers', 'investors', ...MONEY_REFRESH] as const;
+// A move between methods changes what each pocket holds, never the total (docs/API.md §১৪-গ).
+export const METHOD_TRANSFER_REFRESH = ['methodTransfers', ...MONEY_REFRESH] as const;
 /** A renamed or switched-off investor shows on its entries as well. */
 export const INVESTOR_REFRESH = ['investors', 'capital'] as const;
 /** Only the fund-control switch changes; what the business holds is untouched. */
@@ -331,6 +336,73 @@ export function useVoidFundTransfer(slug: string, businessId: string) {
       }),
     onSuccess: (voided) => Promise.all([refresh(), refreshCounterpart(voided.counterpart.slug)]),
     // `FUND_INSUFFICIENT` / `FUND_TRANSFER_HAS_REPAYMENTS` / already void: the list is stale.
+    onError: (error) =>
+      error instanceof ApiError && (error.status === 404 || error.status === 409)
+        ? refresh()
+        : undefined,
+  });
+}
+
+// ---- Moves between the business's own methods (cash, bank, ...) ----
+
+const METHOD_TRANSFER_FILTER_KEYS = ['status', 'from', 'to'] as const;
+
+export function useMethodTransfers(
+  slug: string,
+  businessId: string,
+  filters: MethodTransferFilters,
+) {
+  const query = clean(filters, METHOD_TRANSFER_FILTER_KEYS);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'methodTransfers', query),
+    queryFn: ({ signal }) =>
+      apiFetch<Page<MethodTransfer>>(`${base(slug)}/method-transfers`, { query, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMethodTransfer(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'methodTransfers', id),
+    queryFn: ({ signal }) =>
+      apiFetch<MethodTransfer>(`${base(slug)}/method-transfers/${encodeURIComponent(id)}`, {
+        signal,
+      }),
+  });
+}
+
+export function useCreateMethodTransfer(slug: string, businessId: string) {
+  const queryClient = useQueryClient();
+  const refresh = () => invalidateEntities(queryClient, businessId, METHOD_TRANSFER_REFRESH);
+  return useMutation({
+    mutationFn: ({
+      input,
+      idempotencyKey,
+    }: {
+      input: MethodTransferInput;
+      idempotencyKey: string;
+    }) =>
+      apiFetch<MethodTransfer>(`${base(slug)}/method-transfers`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    onSuccess: refresh,
+    // The pocket may have changed under the form (`FUND_INSUFFICIENT`): what it shows is stale.
+    onError: (error) => (error instanceof ApiError && error.status === 409 ? refresh() : undefined),
+  });
+}
+
+export function useVoidMethodTransfer(slug: string, businessId: string) {
+  const queryClient = useQueryClient();
+  const refresh = () => invalidateEntities(queryClient, businessId, METHOD_TRANSFER_REFRESH);
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiFetch<MethodTransfer>(`${base(slug)}/method-transfers/${encodeURIComponent(id)}/void`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    onSuccess: refresh,
     onError: (error) =>
       error instanceof ApiError && (error.status === 404 || error.status === 409)
         ? refresh()
