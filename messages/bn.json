@@ -226,7 +226,7 @@
       "INVESTOR_NOT_FOUND": "এই ইনভেস্টরকে পাওয়া যায়নি।",
       "PASSWORD_INVALID": "পাসওয়ার্ড সঠিক নয়।",
       "CONFIRM_TEXT_INVALID": "বড় হাতের অক্ষরে হুবহু RESET লিখুন।",
-      "DATABASE_RESET_NOT_ALLOWED": "এই সার্ভারে ডাটাবেস রিসেট বন্ধ আছে। এটা শুধু development-এ, ALLOW_DB_RESET=true থাকলে চলে।",
+      "DATABASE_RESET_NOT_ALLOWED": "এই সার্ভারে ডাটাবেস রিসেট বন্ধ আছে। API-র সেটিংসে ALLOW_DB_RESET=true দিয়ে API আবার চালু করুন।",
       "DATABASE_RESET_FORBIDDEN": "শুধু platform owner ডাটাবেস রিসেট করতে পারেন।",
       "DATABASE_RESET_UNSUPPORTED": "ডাটাবেস নিরাপদে রিসেট করা গেল না। কিছু মোছা হয়নি। ডেভেলপারকে জানান।"
     },

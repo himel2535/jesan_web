@@ -989,3 +989,5 @@
 - **Toast:** আগে ছিল না; `src/core/ui/toast.tsx` (একবারে একটা, ৬ সেকেন্ডে মিলিয়ে যায়, `role="status"`), `(app)` layout-এ `ToastProvider`।
 - **পাসওয়ার্ড** শুধু component state-এ, পাঠানোর পর (সফল বা ব্যর্থ) মুছে ফেলা হয়।
 - **রিসেটের পর** মূল সরবরাহকারী ও ডিফল্ট খরচের ধরন ফিরতে backend-এ `npm run db:seed` লাগে (API-র DECISIONS.md)।
+
+- **রিসেট production-এও (২০২৬-১২-২১):** API-র সুইচ `ALLOW_DB_RESET=true` থাকলে যেকোনো পরিবেশে চলে; "শুধু development" লেখা বার্তা থেকে সরানো হয়েছে।
