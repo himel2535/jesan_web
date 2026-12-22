@@ -394,6 +394,7 @@ const ADJUST_LIMIT = 10;
 const commissionEntries = [];
 const commissionIdempotency = new Map();
 const commissionEntryView = (e) => ({
+  code: e.code,
   id: e.id,
   amount: e.amount,
   receivedDate: e.receivedDate,
@@ -1650,6 +1651,7 @@ http
           ]);
         const e = {
           id: `ce${commissionEntries.length + 1}`,
+          code: `COM-${String(commissionEntries.length + 1).padStart(4, '0')}`,
           amount: money(body.amount),
           receivedDate: body.receivedDate,
           note: String(body.note).trim(),
@@ -4574,6 +4576,14 @@ http
           need('supplier.payment.create') &&
           send(res, 200, { items: ['cash', 'bkash', 'nagad', 'bank', 'cheque'] })
         );
+      r = rest.match(/^supplier-payments\/([^/]+)$/);
+      if (r && req.method === 'GET') {
+        if (!need('supplier.payment.view')) return;
+        const sp = supplierPayments.find((x) => x.id === r[1]);
+        return sp
+          ? send(res, 200, sp)
+          : err(res, 404, 'Payment not found', 'SUPPLIER_PAYMENT_NOT_FOUND');
+      }
       if (rest === 'supplier-payments' && req.method === 'POST') {
         if (!need('supplier.payment.create')) return;
         const s = suppliers.find((x) => x.id === body.supplierId);

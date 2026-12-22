@@ -33,7 +33,8 @@ export function EntryForm({
 }: {
   entry: CommissionEntry | null;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  /** `created` is the new entry, so the page can offer its receipt. */
+  onSaved: (message: string, created?: CommissionEntry) => void;
   slug: string;
   businessId: string;
 }) {
@@ -94,7 +95,7 @@ export function EntryForm({
         await patch.mutateAsync({ id: entry.id, patch: body });
         onSaved(tc('saved'));
       } else {
-        await create.mutateAsync({
+        const created = await create.mutateAsync({
           input: {
             amount: cleanAmount,
             receivedDate,
@@ -104,7 +105,7 @@ export function EntryForm({
           },
           idempotencyKey,
         });
-        onSaved(tc('created'));
+        onSaved(tc('created'), created);
       }
       onClose();
     } catch (error) {

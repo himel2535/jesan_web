@@ -4,7 +4,7 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
 import { dealershipKeys } from '../master-data/api';
 import type { AccountsDashboardRanges } from './shared';
-import type { AccountsSummary, LedgerFilters, LedgerResponse } from './types';
+import type { AccountsSummary, LedgerFilters, LedgerItem, LedgerResponse } from './types';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 
@@ -86,5 +86,14 @@ export function useAccountsLedger(
       apiFetch<LedgerResponse>(`${base(slug)}/accounts/ledger`, { query, signal }),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+/** One ledger row, for its printed voucher. Under `accountsLedger`, so the list's refresh covers it. */
+export function useLedgerEntry(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'accountsLedger', id),
+    queryFn: ({ signal }) =>
+      apiFetch<LedgerItem>(`${base(slug)}/accounts/ledger/${encodeURIComponent(id)}`, { signal }),
   });
 }

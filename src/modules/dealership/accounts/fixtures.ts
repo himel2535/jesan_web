@@ -24,6 +24,7 @@ export const NEGATIVE_SUMMARY: AccountsSummary = {
 export const LEDGER_ITEMS: LedgerItem[] = [
   {
     id: 'le-1',
+    code: null,
     type: 'collection',
     direction: 'in',
     amount: '50000.00',
@@ -38,6 +39,7 @@ export const LEDGER_ITEMS: LedgerItem[] = [
   },
   {
     id: 'le-2',
+    code: null,
     type: 'expense',
     direction: 'out',
     amount: '10000.00',
@@ -52,6 +54,7 @@ export const LEDGER_ITEMS: LedgerItem[] = [
   },
   {
     id: 'le-3',
+    code: 'VCH-0001',
     type: 'manual',
     direction: 'in',
     amount: '5000.00',

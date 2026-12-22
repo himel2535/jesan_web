@@ -29,6 +29,7 @@ import { useCommissionEntries, useCommissionSummary } from './api';
 import { EntryForm } from './entry-form';
 import { CommissionKpiCard } from './kpi-card';
 import type { CommissionEntry } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 import { useMethodLabel } from '../sales/shared';
 
 const TODAY = businessToday();
@@ -164,10 +165,14 @@ export function CommissionView({ slug, businessId }: { slug: string; businessId:
   const period = usePeriodParams();
   const [dialog, setDialog] = useState<{ entry: CommissionEntry | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [created, setCreated] = useState<CommissionEntry | null>(null);
 
   return (
     <div className="space-y-6">
       <Notice>{notice}</Notice>
+      {created ? (
+        <VoucherLink slug={slug} path={`commission/${created.id}`} code={created.code} />
+      ) : null}
 
       <CommissionKpis slug={slug} businessId={businessId} {...period} />
 
@@ -185,7 +190,11 @@ export function CommissionView({ slug, businessId }: { slug: string; businessId:
           slug={slug}
           businessId={businessId}
           onClose={() => setDialog(null)}
-          onSaved={(message) => (setDialog(null), setNotice(message))}
+          onSaved={(message, saved) => {
+            setDialog(null);
+            setNotice(message);
+            setCreated(saved ?? null);
+          }}
         />
       ) : null}
     </div>
@@ -281,7 +290,15 @@ function EntriesList({
                           <Paid entry={entry} />
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex justify-end">{editButton(entry)}</div>
+                          <div className="flex justify-end gap-2">
+                            <VoucherLink
+                              slug={slug}
+                              path={`commission/${entry.id}`}
+                              code={entry.code}
+                              compact
+                            />
+                            {editButton(entry)}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -300,7 +317,15 @@ function EntriesList({
                     </div>
                     <p className="mt-1 text-sm break-words text-fg-muted">{entry.note ?? '—'}</p>
                     <Paid entry={entry} />
-                    {canManage ? <div className="mt-3">{editButton(entry)}</div> : null}
+                    <div className="mt-3 flex gap-2">
+                      <VoucherLink
+                        slug={slug}
+                        path={`commission/${entry.id}`}
+                        code={entry.code}
+                        compact
+                      />
+                      {editButton(entry)}
+                    </div>
                   </li>
                 ))}
               </ul>

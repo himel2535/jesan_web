@@ -36,6 +36,12 @@ test('owner records capital → the fund and cash book count it → voids it', a
   await expect(owner.getByText('The capital entry was saved.')).toBeVisible();
   await expect(owner.getByText('৳2,50,000').first()).toBeVisible();
 
+  // Straight after saving, the investment receipt can be printed.
+  await owner.getByRole('link', { name: /Print voucher CAP-/ }).click();
+  await expect(owner.getByRole('heading', { name: 'Investment receipt' })).toBeVisible();
+  await expect(owner.getByText('In words: Taka two lakh fifty thousand only')).toBeVisible();
+  await expect(owner.getByText('Rahim Uddin')).toBeVisible();
+
   await owner.goto('/b/example-cement/capital');
   await expect(owner.getByText('৳2,50,000').first()).toBeVisible();
 

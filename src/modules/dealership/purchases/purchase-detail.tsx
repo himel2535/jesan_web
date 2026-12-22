@@ -37,6 +37,7 @@ import { usePurchase } from './api';
 import { usePurchaseActions } from './purchase-actions';
 import { useSupplierMethodLabel } from './shared';
 import type { Purchase } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 
 /** `YYYY-MM-DD` (business day) → localized date, read as a Dhaka date. */
 export function useBusinessDate() {
@@ -117,6 +118,7 @@ function PurchaseView({
             {t(`status.${p.status}`)}
           </StatusPill>
         }
+        extra={<VoucherLink slug={slug} path={`purchases/${p.id}`} code={p.code} />}
         primaryAction={actions.correctItem ? <ItemButton item={actions.correctItem} /> : null}
         moreItems={actions.otherItems}
       />
