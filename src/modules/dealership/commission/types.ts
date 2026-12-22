@@ -6,6 +6,8 @@ import type { AccountRef } from '../bank-accounts/types';
 
 export interface CommissionEntry {
   id: string;
+  /** The receipt number. */
+  code: string;
   amount: string;
   receivedDate: string;
   /** Required for new entries; older rows may have none. */

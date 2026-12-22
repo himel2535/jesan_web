@@ -35,6 +35,7 @@ import { useMethodTransfer, useVoidMethodTransfer } from './api';
 import { useBusinessDay, useMethodLabel } from './shared';
 import { VoidDialog } from './void-dialog';
 import type { MethodTransfer } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 
 /** One move between methods, with the one thing the owner may do: void it. */
 export function MethodTransferDetail({
@@ -121,6 +122,7 @@ function View({
               ])
             : []
         }
+        extra={<VoucherLink slug={slug} path={`capital/method-transfers/${x.id}`} code={x.code} />}
       />
       <Notice>{notice}</Notice>
       {x.status === 'void' ? (

@@ -12,12 +12,15 @@ import { inputClass } from '@/core/ui/text-field';
 import { LoadError } from '../master-data/shared/states';
 import { Money } from '../master-data/shared/display';
 import { currentFiscalYearRange } from '../fiscal-period';
+import { PrintLink } from '../sales/print/shared';
+import { ledgerVoucherHref } from '../vouchers/ledger-voucher-path';
 import { useAccountsLedger } from './api';
 import { useBusinessDay, useMethodLabel, useSetFilters, dateParam } from './shared';
 import { LEDGER_ENTRY_TYPES, type LedgerFilters } from './types';
 
 export function LedgerTable({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.accounts');
+  const tv = useTranslations('dealership.vouchers');
   const id = useId();
   const day = useBusinessDay();
   const methodLabel = useMethodLabel();
@@ -100,6 +103,9 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
                   <th scope="col" className="px-4 py-3 font-medium">
                     {t('ledger.col.note')}
                   </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    <span className="sr-only">{tv('print')}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -139,6 +145,15 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
                       ) : null}
                     </td>
                     <td className="max-w-48 truncate px-4 py-3 text-fg-muted">{item.note}</td>
+                    <td className="px-4 py-2 text-right">
+                      <RowVoucher
+                        href={ledgerVoucherHref(slug, item)}
+                        label={tv('print')}
+                        ariaLabel={tv('printFor', {
+                          code: item.code ?? t(`ledger.types.${item.type}`),
+                        })}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -149,6 +164,18 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
       )}
     </div>
   );
+}
+
+function RowVoucher({
+  href,
+  label,
+  ariaLabel,
+}: {
+  href: string | null;
+  label: string;
+  ariaLabel: string;
+}) {
+  return href ? <PrintLink href={href} label={label} ariaLabel={ariaLabel} compact /> : null;
 }
 
 function TableSkeleton() {

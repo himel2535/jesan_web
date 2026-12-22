@@ -36,6 +36,7 @@ import { useFundTransfer, useVoidFundTransfer } from './api';
 import { useBusinessDay, useMethodLabel } from './shared';
 import { VoidDialog } from './void-dialog';
 import type { FundTransfer } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 
 /** One transfer as this business sees it, with the one thing the owner may do: void it. */
 export function TransferDetail({
@@ -121,6 +122,7 @@ function TransferView({
               ])
             : []
         }
+        extra={<VoucherLink slug={slug} path={`capital/transfers/${x.id}`} code={x.code} />}
       />
       <Notice>{notice}</Notice>
       {x.status === 'void' ? (

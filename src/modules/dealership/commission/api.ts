@@ -44,6 +44,15 @@ export function useCommissionEntries(slug: string, businessId: string, page: num
 }
 
 /** `POST commission-entries` with one Idempotency-Key per open form. */
+/** One entry, for its printed receipt. Under `commissionEntries`, so the list's refresh covers it. */
+export function useCommissionEntry(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'commissionEntries', id),
+    queryFn: ({ signal }) =>
+      apiFetch<CommissionEntry>(`${base(slug)}/${encodeURIComponent(id)}`, { signal }),
+  });
+}
+
 export function useCreateEntry(slug: string, businessId: string) {
   const refresh = useInvalidate(businessId);
   return useMutation({

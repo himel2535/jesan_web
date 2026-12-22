@@ -38,6 +38,7 @@ const page = <T,>(items: T[]) => ({ items, page: 1, pageSize: 10, total: items.l
 
 const entry = (o: Partial<CommissionEntry> = {}): CommissionEntry => ({
   id: 'e1',
+  code: 'COM-0001',
   amount: '25000.00',
   receivedDate: '2024-01-25',
   note: 'Monthly target bonus',
@@ -209,6 +210,7 @@ describe('<EntryForm>', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(await vi.waitFor(() => onSaved.mock.calls.length > 0 && onSaved.mock.calls[0])).toEqual([
       'Created.',
+      expect.objectContaining({ code: 'COM-0001' }),
     ]);
     const post = calls.find((c) => c.method === 'POST')!;
     expect(post.body).toEqual({

@@ -65,4 +65,13 @@ test('owner records commission received with a reason and sees the fiscal-year t
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(owner.getByText('Saved.')).toBeVisible();
   await expect(owner.getByText('৳30,000').first()).toBeVisible();
+
+  // Its printed receipt: number, the amount in figures and in words, the signatures.
+  await owner
+    .getByRole('link', { name: /Print voucher COM-/ })
+    .first()
+    .click();
+  await expect(owner.getByRole('heading', { name: 'Commission receipt' })).toBeVisible();
+  await expect(owner.getByText('In words: Taka thirty thousand only')).toBeVisible();
+  await expect(owner.getByText('Authorised signature')).toBeVisible();
 });

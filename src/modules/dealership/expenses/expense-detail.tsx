@@ -34,6 +34,7 @@ import { useExpenseActions } from './expense-actions';
 import { DetailSkeleton } from './skeletons';
 import { useBusinessDay, useMethodLabel } from './shared';
 import type { Expense } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 
 /** One expense, with the actions the user may take on it. */
 export function ExpenseDetail({
@@ -101,6 +102,7 @@ function ExpenseView({
             {t(`status.${e.status}`)}
           </StatusPill>
         }
+        extra={<VoucherLink slug={slug} path={`expenses/${e.id}`} code={e.code} />}
         primaryAction={actions.correctItem ? <ItemButton item={actions.correctItem} /> : null}
         moreItems={actions.otherItems}
       />

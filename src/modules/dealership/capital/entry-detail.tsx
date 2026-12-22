@@ -37,6 +37,7 @@ import { useCapitalEntry, useVoidCapitalEntry } from './api';
 import { useBusinessDay, useMethodLabel } from './shared';
 import { VoidDialog } from './void-dialog';
 import type { CapitalEntry } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 
 /** One capital entry, with the one thing the owner may do to it: void it. */
 export function CapitalEntryDetail({
@@ -132,6 +133,7 @@ function EntryView({
               ])
             : []
         }
+        extra={<VoucherLink slug={slug} path={`capital/entries/${e.id}`} code={e.code} />}
       />
       <Notice>{notice}</Notice>
       {e.status === 'void' ? (

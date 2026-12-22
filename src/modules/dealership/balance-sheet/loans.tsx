@@ -25,6 +25,7 @@ import { MoneyInput, TextInput } from '../master-data/shared/fields';
 import { FormError, ListEmpty, LoadError } from '../master-data/shared/states';
 import { useCreateLoan, useLoan, useLoans, useRepayLoan, useVoidLoan } from './api';
 import { LOAN_LIMITS, type LoanDetail, type LoanInput, type RepaymentInput } from './types';
+import { VoucherLink } from '../vouchers/voucher-link';
 
 type Errors = Record<string, string | undefined>;
 
@@ -434,7 +435,10 @@ function LoanRecord({
             </p>
             {loan.note ? <p className="mt-1 text-sm">{loan.note}</p> : null}
           </div>
-          <StatusText status={loan.status} />
+          <div className="flex items-center gap-2">
+            <StatusText status={loan.status} />
+            <VoucherLink slug={slug} path={`balance-sheet/loans/${loan.id}`} code={loan.code} />
+          </div>
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <Figure label={t('amount')} value={loan.amount} />
@@ -471,7 +475,14 @@ function LoanRecord({
                   <span className="font-mono font-medium">{r.code}</span> · {day(r.entryDate)} ·{' '}
                   {methodLabel(r.method, r.account)}
                 </p>
-                <StatusText status={r.status} />
+                <div className="flex items-center gap-2">
+                  <StatusText status={r.status} />
+                  <VoucherLink
+                    slug={slug}
+                    path={`balance-sheet/loans/${loan.id}/repayments/${r.id}`}
+                    code={r.code}
+                  />
+                </div>
               </div>
               <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                 <Figure label={t('principal')} value={r.principal} />

@@ -57,6 +57,8 @@ export interface AccountsSummary {
 
 export interface LedgerItem {
   id: string;
+  /** The voucher number; only hand-entered rows have one. */
+  code: string | null;
   type: LedgerEntryType;
   direction: LedgerDirection;
   amount: string;
