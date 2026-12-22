@@ -1,6 +1,6 @@
 'use client';
 
-import { Landmark, Plus } from 'lucide-react';
+import { Landmark, Plus, Smartphone, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
@@ -8,6 +8,8 @@ import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
 import { ListSkeleton } from '@/core/ui/skeleton';
+import { useIsDesktop } from '@/core/ui/use-media-query';
+import { KpiGrid, KpiStat, Panel, table, type CapitalHue } from '../capital/ui';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink, RowActions } from '../master-data/shared/row-actions';
 import { LoadError } from '../master-data/shared/states';
@@ -17,12 +19,16 @@ import { useAccountBalances, usePaymentAccounts, useUpdateAccount } from './api'
 import { accountText } from './label';
 import type { PaymentAccount } from './types';
 
+const OTHER_HUES: CapitalHue[] = ['green', 'purple', 'orange', 'teal'];
+
 /**
  * The business's bank and mobile accounts and what each holds (`cashbook.view`; opening and
  * changing them needs `payment.account.manage`). Every figure is jesan-api's.
  */
 export function BankAccountsView({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.bankAccounts');
+  const tc = useTranslations('dealership.common');
+  const isDesktop = useIsDesktop();
   const methodLabel = useMethodLabel();
   const canSeeBalances = useCan('cashbook.view');
   const canManage = useCan('payment.account.manage');
@@ -38,96 +44,153 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
   const held = new Map((balances.data?.accounts ?? []).map((a) => [a.id, a.balance]));
   const base = `/b/${encodeURIComponent(slug)}/bank-accounts`;
 
+  const title = (account: PaymentAccount) => (
+    <span className="flex flex-wrap items-center gap-2">
+      {account.channel === 'bank' ? (
+        <Landmark aria-hidden className="size-4 text-fg-muted" />
+      ) : (
+        <Smartphone aria-hidden className="size-4 text-fg-muted" />
+      )}
+      {account.bankName ?? methodLabel(account.channel)}
+      {account.branchName ? ` · ${account.branchName}` : ''}
+      {account.isActive ? null : (
+        <span className="text-xs font-medium text-danger">{t('inactive')}</span>
+      )}
+    </span>
+  );
+  const numberOf = (account: PaymentAccount) => account.accountNumber ?? `••${account.numberLast4}`;
+  const balanceOf = (account: PaymentAccount) => {
+    const balance = held.get(account.id);
+    return balance === undefined ? null : <Money value={balance} />;
+  };
+  const actions = (account: PaymentAccount) => (
+    <div className="flex items-center justify-end gap-3">
+      {canSeeBalances ? (
+        <DetailsLink href={`${base}/${account.id}`} name={accountText(account)} />
+      ) : null}
+      <RowActions
+        name={accountText(account)}
+        isActive={account.isActive}
+        onEdit={canManage ? () => setEditing(account) : undefined}
+        canDeactivate={canManage}
+        onToggleActive={(reason) =>
+          update.mutateAsync({ id: account.id, patch: { isActive: !account.isActive, reason } })
+        }
+      />
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div role="status">
         {notice ? <p className="text-sm font-medium text-success">{notice}</p> : null}
       </div>
-      {canManage ? (
-        <div className="flex justify-end">
-          <Button onClick={() => setEditing('new')}>
-            <Plus aria-hidden className="size-4" />
-            {t('new')}
-          </Button>
-        </div>
-      ) : null}
-
       {canSeeBalances && balances.isError ? (
         <LoadError error={balances.error} onRetry={() => void balances.refetch()} />
       ) : null}
       {canSeeBalances && balances.data ? (
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Tile label={t('total')} value={balances.data.total} strong />
-          {balances.data.others.map((row) => (
-            <Tile
+        <KpiGrid className="lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+          <KpiStat
+            hue="blue"
+            icon={Landmark}
+            label={t('total')}
+            value={<Money value={balances.data.total} />}
+          />
+          {balances.data.others.map((row, i) => (
+            <KpiStat
               key={row.method}
+              hue={OTHER_HUES[i % OTHER_HUES.length] ?? 'green'}
+              icon={Wallet}
               label={
                 row.unassigned
                   ? t('unassigned', { method: methodLabel(row.method) })
                   : methodLabel(row.method)
               }
-              value={row.balance}
+              value={<Money value={row.balance} />}
             />
           ))}
-        </dl>
+        </KpiGrid>
       ) : null}
       {balances.data?.others.some((row) => row.unassigned && /[1-9]/.test(row.balance)) ? (
         <p className="text-sm text-fg-muted">{t('unassignedHint')}</p>
       ) : null}
 
-      {list.data.items.length === 0 ? (
-        <EmptyState icon={Landmark} title={t('emptyTitle')} description={t('emptyDescription')} />
-      ) : (
-        <ul className="space-y-2">
-          {list.data.items.map((account) => {
-            const balance = held.get(account.id);
-            return (
-              <li
-                key={account.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {account.bankName ?? methodLabel(account.channel)}
-                    {account.branchName ? ` · ${account.branchName}` : ''}
-                    {account.isActive ? null : (
-                      <span className="ml-2 text-xs font-medium text-danger">{t('inactive')}</span>
-                    )}
-                  </p>
-                  <p className={cn('text-sm text-fg-muted')}>
-                    {account.accountName} ·{' '}
-                    <span className="font-mono">
-                      {account.accountNumber ?? `••${account.numberLast4}`}
-                    </span>
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {balance === undefined ? null : (
-                    <p className="text-lg font-semibold tabular-nums">
-                      <Money value={balance} />
-                    </p>
-                  )}
+      <Panel
+        icon={Landmark}
+        title={t('list')}
+        action={
+          canManage ? (
+            <Button onClick={() => setEditing('new')}>
+              <Plus aria-hidden className="size-4" />
+              {t('new')}
+            </Button>
+          ) : null
+        }
+      >
+        {list.data.items.length === 0 ? (
+          <EmptyState icon={Landmark} title={t('emptyTitle')} description={t('emptyDescription')} />
+        ) : isDesktop ? (
+          <div className={table.wrap}>
+            <table className={table.table}>
+              <thead className={table.head}>
+                <tr>
+                  <th scope="col" className={table.th}>
+                    {t('col.bank')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('form.accountName')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('form.accountNumber')}
+                  </th>
                   {canSeeBalances ? (
-                    <DetailsLink href={`${base}/${account.id}`} name={accountText(account)} />
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('col.balance')}
+                    </th>
                   ) : null}
-                  <RowActions
-                    name={accountText(account)}
-                    isActive={account.isActive}
-                    onEdit={canManage ? () => setEditing(account) : undefined}
-                    canDeactivate={canManage}
-                    onToggleActive={(reason) =>
-                      update.mutateAsync({
-                        id: account.id,
-                        patch: { isActive: !account.isActive, reason },
-                      })
-                    }
-                  />
+                  <th scope="col" className={table.th}>
+                    <span className="sr-only">{tc('details')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.data.items.map((account) => (
+                  <tr key={account.id} className={table.row}>
+                    <th scope="row" className={cn(table.td, 'font-medium')}>
+                      {title(account)}
+                    </th>
+                    <td className={table.td}>{account.accountName}</td>
+                    <td className={cn(table.td, 'font-mono whitespace-nowrap')}>
+                      {numberOf(account)}
+                    </td>
+                    {canSeeBalances ? (
+                      <td className={cn(table.td, 'text-right text-base font-semibold')}>
+                        {balanceOf(account)}
+                      </td>
+                    ) : null}
+                    <td className="px-3 py-2">{actions(account)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {list.data.items.map((account) => (
+              <li key={account.id} className="rounded-card border border-border bg-surface p-4">
+                <p className="font-medium">{title(account)}</p>
+                <p className="text-sm text-fg-muted">
+                  {account.accountName} · <span className="font-mono">{numberOf(account)}</span>
+                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-lg font-semibold">{balanceOf(account)}</p>
+                  {actions(account)}
                 </div>
               </li>
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       {editing ? (
         <AccountForm
@@ -139,17 +202,6 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
           onSaved={setNotice}
         />
       ) : null}
-    </div>
-  );
-}
-
-function Tile({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className={cn('mt-1 text-lg tabular-nums', strong ? 'font-bold' : 'font-semibold')}>
-        <Money value={value} />
-      </dd>
     </div>
   );
 }

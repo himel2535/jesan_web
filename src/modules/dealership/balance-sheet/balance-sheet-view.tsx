@@ -32,7 +32,7 @@ import { useBalanceSheet } from './api';
 import { PERIOD_VIEWS, anchorDate, periodOf, type PeriodView } from './period';
 import { Change, StatementTable, type StatementRow } from './statement';
 import { Transactions } from './transactions';
-import type { BalanceSheet } from './types';
+import type { BalanceSheet, BalanceSnapshot } from './types';
 
 /** How many fiscal years back the yearly picker offers. */
 const YEARS_BACK = 6;
@@ -141,11 +141,11 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="group"
           aria-label={t('views.label')}
-          className="inline-flex rounded-full border border-border bg-surface p-1"
+          className="inline-flex rounded-full border border-border bg-surface p-1 print:hidden"
         >
           {PERIOD_VIEWS.map((v) => (
             <button
@@ -169,29 +169,32 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <PeriodPicker view={view} date={date} today={today} />
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={compare}
-              onChange={(e) => setFilters({ compare: e.target.checked ? undefined : '0' })}
-              className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface-muted transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3.5 after:rounded-full after:bg-fg-muted after:transition-transform checked:border-primary checked:bg-primary checked:after:translate-x-4 checked:after:bg-primary-fg"
-            />
-            {t('compare')}
-          </label>
-          <Link
-            href={`/b/${encodeURIComponent(slug)}/balance-sheet/loans`}
-            prefetch={false}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-muted"
-          >
-            <Landmark aria-hidden className="size-4" />
-            {t('loansLink')}
-          </Link>
-          <Button variant="secondary" onClick={() => window.print()}>
-            <Printer aria-hidden className="size-4" />
-            {t('print')}
-          </Button>
+          {query.data ? <BalanceBadge check={query.data.current.check} /> : null}
+          <div className="contents print:hidden">
+            <PeriodPicker view={view} date={date} today={today} />
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={compare}
+                onChange={(e) => setFilters({ compare: e.target.checked ? undefined : '0' })}
+                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface-muted transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3.5 after:rounded-full after:bg-fg-muted after:transition-transform checked:border-primary checked:bg-primary checked:after:translate-x-4 checked:after:bg-primary-fg"
+              />
+              {t('compare')}
+            </label>
+            <Link
+              href={`/b/${encodeURIComponent(slug)}/balance-sheet/loans`}
+              prefetch={false}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-muted"
+            >
+              <Landmark aria-hidden className="size-4" />
+              {t('loansLink')}
+            </Link>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer aria-hidden className="size-4" />
+              {t('print')}
+            </Button>
+          </div>
         </div>
       </div>
       <p className="text-sm font-medium text-fg-muted">{t('asOf', { date: day(period.to) })}</p>
@@ -213,10 +216,33 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
   );
 }
 
+/** Whether the two sides agree, as jesan-api checked them; shown beside the filters. */
+function BalanceBadge({ check }: { check: BalanceSnapshot['check'] }) {
+  const t = useTranslations('dealership.balanceSheet');
+  const format = useFormat();
+  return (
+    <p
+      role="status"
+      className={cn(
+        'dash-scope inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold text-[var(--dash-fg)]',
+        check.balanced
+          ? 'border-[var(--dash-green-card-border)] bg-[var(--dash-green-card-bg)]'
+          : 'border-[var(--dash-orange-card-border)] bg-[var(--dash-orange-card-bg)]',
+      )}
+    >
+      {check.balanced ? (
+        <CircleCheck aria-hidden className="size-4 text-[var(--dash-success)]" />
+      ) : (
+        <CircleAlert aria-hidden className="size-4 text-[var(--dash-warning)]" />
+      )}
+      {check.balanced ? t('balanced') : t('difference', { amount: format.money(check.difference) })}
+    </p>
+  );
+}
+
 function Sheet({ data }: { data: BalanceSheet }) {
   const t = useTranslations('dealership.balanceSheet');
   const day = useBusinessDay();
-  const format = useFormat();
   const { current, previous, change } = data;
 
   const row = <K extends string>(
@@ -260,60 +286,40 @@ function Sheet({ data }: { data: BalanceSheet }) {
 
   return (
     <>
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
-        <SummaryTileGrid className="min-w-0 flex-1 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryTile
-            hue="blue"
-            highlighted
-            icon={<Scale aria-hidden className="size-3.5" />}
-            label={t('tiles.assets')}
-            {...tile(current.assets.total, previous?.assets.total, change?.assets.total)}
-          />
-          <SummaryTile
-            hue="pink"
-            highlighted
-            icon={<CreditCard aria-hidden className="size-3.5" />}
-            label={t('tiles.liabilities')}
-            {...tile(
-              current.liabilities.total,
-              previous?.liabilities.total,
-              change?.liabilities.total,
-            )}
-          />
-          <SummaryTile
-            hue="green"
-            highlighted
-            icon={<TrendingUp aria-hidden className="size-3.5" />}
-            label={t('tiles.equity')}
-            {...tile(current.equity.total, previous?.equity.total, change?.equity.total)}
-          />
-          <SummaryTile
-            hue="purple"
-            highlighted
-            icon={<Trophy aria-hidden className="size-3.5" />}
-            label={t('tiles.profit')}
-            {...tile(current.equity.retained, previous?.equity.retained, change?.equity.retained)}
-          />
-        </SummaryTileGrid>
-        <p
-          role="status"
-          className={cn(
-            'dash-scope flex items-center justify-center gap-2 rounded-card border px-4 py-3 text-sm font-semibold',
-            current.check.balanced
-              ? 'border-[var(--dash-green-card-border)] bg-[var(--dash-green-card-bg)] text-[var(--dash-fg)]'
-              : 'border-[var(--dash-orange-card-border)] bg-[var(--dash-orange-card-bg)] text-[var(--dash-fg)]',
+      <SummaryTileGrid className="sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryTile
+          hue="blue"
+          highlighted
+          icon={<Scale aria-hidden className="size-3.5" />}
+          label={t('tiles.assets')}
+          {...tile(current.assets.total, previous?.assets.total, change?.assets.total)}
+        />
+        <SummaryTile
+          hue="pink"
+          highlighted
+          icon={<CreditCard aria-hidden className="size-3.5" />}
+          label={t('tiles.liabilities')}
+          {...tile(
+            current.liabilities.total,
+            previous?.liabilities.total,
+            change?.liabilities.total,
           )}
-        >
-          {current.check.balanced ? (
-            <CircleCheck aria-hidden className="size-5 text-[var(--dash-success)]" />
-          ) : (
-            <CircleAlert aria-hidden className="size-5 text-[var(--dash-warning)]" />
-          )}
-          {current.check.balanced
-            ? t('balanced')
-            : t('difference', { amount: format.money(current.check.difference) })}
-        </p>
-      </div>
+        />
+        <SummaryTile
+          hue="green"
+          highlighted
+          icon={<TrendingUp aria-hidden className="size-3.5" />}
+          label={t('tiles.equity')}
+          {...tile(current.equity.total, previous?.equity.total, change?.equity.total)}
+        />
+        <SummaryTile
+          hue="purple"
+          highlighted
+          icon={<Trophy aria-hidden className="size-3.5" />}
+          label={t('tiles.profit')}
+          {...tile(current.equity.retained, previous?.equity.retained, change?.equity.retained)}
+        />
+      </SummaryTileGrid>
 
       {current.check.balanced ? null : (
         <p className="text-sm text-fg-muted">{t('differenceNote')}</p>

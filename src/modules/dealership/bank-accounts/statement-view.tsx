@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Scale, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -11,6 +11,7 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { inputClass } from '@/core/ui/text-field';
+import { FilterBar, KpiGrid, KpiStat, flowClass, table } from '../capital/ui';
 import { dateParam, useBusinessDay, useSetFilters } from '../expenses/shared';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
@@ -61,15 +62,6 @@ export function StatementView({
     </div>
   );
 
-  const figure = (label: string, value: string) => (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="mt-1 text-lg font-semibold tabular-nums">
-        <Money value={value} />
-      </dd>
-    </div>
-  );
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -82,61 +74,82 @@ export function StatementView({
           {t('back')}
         </Link>
       </div>
-      <div className="flex flex-wrap items-end gap-3">
+      <FilterBar>
         {dateInput('from', data.from)}
         {dateInput('to', data.to)}
-      </div>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {figure(t('opening'), data.openingBalance)}
-        {figure(t('totalIn'), data.totalIn)}
-        {figure(t('totalOut'), data.totalOut)}
-        {figure(t('closing'), data.closingBalance)}
-      </dl>
+      </FilterBar>
+      <KpiGrid>
+        <KpiStat
+          hue="blue"
+          icon={Wallet}
+          label={t('opening')}
+          value={<Money value={data.openingBalance} />}
+        />
+        <KpiStat
+          hue="green"
+          icon={ArrowDownLeft}
+          label={t('totalIn')}
+          value={<Money value={data.totalIn} />}
+        />
+        <KpiStat
+          hue="orange"
+          icon={ArrowUpRight}
+          label={t('totalOut')}
+          value={<Money value={data.totalOut} />}
+        />
+        <KpiStat
+          hue="purple"
+          icon={Scale}
+          label={t('closing')}
+          value={<Money value={data.closingBalance} />}
+        />
+      </KpiGrid>
       {data.items.length === 0 ? (
         <EmptyState icon={BookOpen} title={t('empty')} />
       ) : (
         <>
           <div
-            className={cn(
-              'overflow-x-auto rounded-card border border-border bg-surface',
-              query.isPlaceholderData && 'opacity-60',
-            )}
+            className={cn(table.wrap, query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
+            <table className={table.table}>
+              <thead className={table.head}>
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {tl('col.date')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {tl('col.type')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {tl('col.method')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('totalIn')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('totalOut')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {tl('col.note')}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {data.items.map((item) => (
-                  <tr key={item.id} className="border-b border-border last:border-0">
+                  <tr key={item.id} className={table.row}>
                     <td className="px-4 py-3 whitespace-nowrap">{day(item.entryDate)}</td>
                     <td className="px-4 py-3">{tl(`types.${item.type}`)}</td>
                     <td className="px-4 py-3">{item.method ? methodLabel(item.method) : ''}</td>
                     <td className="px-4 py-3 text-right tabular-nums">
-                      {item.direction === 'in' ? <Money value={item.amount} /> : null}
+                      {item.direction === 'in' ? (
+                        <Money value={item.amount} className={flowClass.in} />
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
-                      {item.direction === 'out' ? <Money value={item.amount} /> : null}
+                      {item.direction === 'out' ? (
+                        <Money value={item.amount} className={flowClass.out} />
+                      ) : null}
                     </td>
                     <td className="max-w-48 truncate px-4 py-3 text-fg-muted">{item.note}</td>
                   </tr>
