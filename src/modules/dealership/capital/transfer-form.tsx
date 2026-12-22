@@ -144,7 +144,7 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
       <FormError message={formError} />
 
       <FormPanel>
-        <FormSection>
+        <FormSection title={t('sections.where')} headingId={fid('where')}>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Field id={fid('to')} label={t('transfers.to')} error={errors.toBusinessSlug}>
               <select
@@ -204,6 +204,10 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
                 className={inputClass}
               />
             </Field>
+          </div>
+        </FormSection>
+        <FormSection title={t('sections.money')} headingId={fid('money')}>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Field id={fid('method')} label={t('common.method')} error={errors.method}>
               <select
                 id={fid('method')}
@@ -241,6 +245,10 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
               error={errors.amount}
               required
             />
+          </div>
+        </FormSection>
+        <FormSection title={t('sections.extra')} headingId={fid('extra')}>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <TextInput
               id={fid('note')}
               label={t('common.note')}

@@ -16,7 +16,7 @@ const nav = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/b/example-cement/settings/opening-balance',
+  usePathname: () => '/b/example-cement/capital/opening-balance',
   useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ replace: nav.replace }),
 }));

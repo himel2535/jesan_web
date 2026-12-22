@@ -66,6 +66,13 @@ describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selecto
     );
   });
 
+  it('the teal card: text reads on it and the white glyph on its solid disc', () => {
+    const card = get('dash-aqua-card-bg');
+    expect(contrast(get('dash-fg'), card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-fg-muted'), card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-icon-fg'), get('dash-aqua-icon-bg'))).toBeGreaterThanOrEqual(3);
+  });
+
   it('growth text (success, danger) reads on the card and the surface (≥ 4.5:1)', () => {
     for (const hue of HUES) {
       const card = get(`dash-${hue}-card-bg`);

@@ -21,9 +21,9 @@ test.beforeEach(async ({ context }) => {
 test('owner sees the tab, switches fiscal year, creates and corrects an entry', async ({
   page,
 }) => {
-  await signIn(page, 'owner', '/b/example-cement/settings/users');
-  await page.getByRole('link', { name: 'Opening Balance' }).click();
-  await page.waitForURL((url) => url.pathname === '/b/example-cement/settings/opening-balance');
+  await signIn(page, 'owner', '/b/example-cement/capital');
+  await page.getByRole('link', { name: 'Opening balance' }).click();
+  await page.waitForURL((url) => url.pathname === '/b/example-cement/capital/opening-balance');
 
   // Seeded data is in FY 2024; the dropdown defaults to the current fiscal year.
   await page.getByLabel('Fiscal year').selectOption('FY 2024 (Jul 2024 – Jun 2025)');
