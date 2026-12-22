@@ -20,6 +20,7 @@ import { useCollectionMethods, useCreateCollection, useOrders } from '../api';
 import { FormSkeleton } from '../skeletons';
 import { CustomerPicker, useMethodLabel, useWarmCustomerPicker } from '../shared';
 import { SALES_LIMITS, type CollectionInput } from '../types';
+import { AccountField, useAccountChoice } from '../../bank-accounts/account-field';
 
 type Errors = Record<string, string | undefined>;
 
@@ -46,6 +47,7 @@ export function CollectionForm({
 }) {
   const t = useTranslations('dealership.sales.collections');
   const tc = useTranslations('dealership.sales.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const tf = useTranslations('dealership.sales.orders.form');
   const tcust = useTranslations('dealership.customers');
   const params = useSearchParams();
@@ -85,6 +87,7 @@ export function CollectionForm({
     Boolean(customer),
   );
   const chosenMethod = method || methods.data?.[0] || '';
+  const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -94,6 +97,7 @@ export function CollectionForm({
     const clean = cleanMoneyInput(amount);
     if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean)) found.amount = t('amountInvalid');
     if (!chosenMethod) found.method = t('methodRequired');
+    if (account.missing) found.accountId = ta('required');
     if (!date) found.collectionDate = tc('required');
     setErrors(found);
     setFormError(null);
@@ -105,6 +109,7 @@ export function CollectionForm({
       amount: clean,
       collectionDate: date,
     };
+    if (account.accountId) input.accountId = account.accountId;
     if (orderId) input.orderId = orderId;
     if (reference.trim()) input.reference = reference.trim();
     if (note.trim()) input.note = note.trim();
@@ -119,6 +124,7 @@ export function CollectionForm({
         'customerId',
         'orderId',
         'method',
+        'accountId',
         'amount',
         'collectionDate',
         'reference',
@@ -226,6 +232,7 @@ export function CollectionForm({
                 ))}
               </select>
             </Field>
+            <AccountField id={fid('account')} choice={account} error={errors.accountId} />
             <Field id={fid('date')} label={t('collectionDate')} error={errors.collectionDate}>
               <input
                 id={fid('date')}

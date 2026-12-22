@@ -1,3 +1,4 @@
+import type { AccountRef } from '../bank-accounts/types';
 /** Shapes of `/b/:slug/purchases` (docs/API.md §10). Money and quantities are strings. */
 
 export interface NamedRef {
@@ -21,6 +22,7 @@ export interface PurchaseSummary {
   purchaseDate: string;
   supplier: SupplierRef;
   paymentMethod: string;
+  paymentAccount?: AccountRef | null;
   /** Absent without `product.cost.view`. */
   paidAmount?: string;
   itemCount: number;
@@ -70,6 +72,7 @@ export interface PurchaseInput {
   paidAmount?: string;
   /** Not given = `"cash"`. Only used when `paidAmount` is above zero. */
   paymentMethod?: string;
+  paymentAccountId?: string;
   items: { productId: string; quantity: string; unitPrice: string }[];
 }
 
@@ -79,6 +82,7 @@ export interface PurchasePatch {
   supplierReference?: string;
   paidAmount?: string;
   paymentMethod?: string;
+  paymentAccountId?: string;
   items?: { id: string; quantity?: string; unitPrice?: string }[];
   reason?: string;
 }

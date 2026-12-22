@@ -32,7 +32,17 @@ import type { ChangePreview, ChangeRequestPage, ChangeRequestInput } from './typ
  */
 export interface RequestField {
   key: string;
-  type: 'money' | 'signedMoney' | 'moneyOrNone' | 'quantity' | 'signedQuantity' | 'date' | 'text';
+  type:
+    | 'money'
+    | 'signedMoney'
+    | 'moneyOrNone'
+    | 'quantity'
+    | 'signedQuantity'
+    | 'date'
+    | 'text'
+    | 'select';
+  /** `select`: what may be chosen. */
+  options?: { value: string; label: string }[];
   current: string | null;
   /** Shown instead of the generic field label (e.g. a purchase line's product). */
   label?: string;
@@ -209,6 +219,10 @@ export function ChangeRequestDialog({
           if (/^\d{4}-\d{2}-\d{2}$/.test(typed)) change[field.key] = typed;
           else found[field.key] = t('dateInvalid');
           break;
+        case 'select':
+          if (typed) change[field.key] = typed;
+          else found[field.key] = t('selectRequired');
+          break;
         case 'text': {
           const v = typed.trim();
           if (v.length <= (field.maxLength ?? NOTE_MAX)) change[field.key] = v;
@@ -254,6 +268,8 @@ export function ChangeRequestDialog({
   /** The current value of a field, shown next to its checkbox. */
   const currentText = (field: RequestField) => {
     if (field.current === null || field.current === '') return valueText(field.key, field.current);
+    if (field.type === 'select')
+      return field.options?.find((o) => o.value === field.current)?.label ?? field.current;
     if (field.type === 'quantity' || field.type === 'signedQuantity')
       return format.quantity(field.current);
     if (field.type === 'date') return format.date(`${field.current}T00:00:00+06:00`);
@@ -406,29 +422,51 @@ export function ChangeRequestDialog({
                       hint={field.type === 'moneyOrNone' ? t('creditLimitHint') : undefined}
                       error={error}
                     >
-                      <input
-                        id={fid(field.key)}
-                        type={field.type === 'date' ? 'date' : 'text'}
-                        inputMode={
-                          isText
-                            ? undefined
-                            : field.type === 'money' || field.type === 'moneyOrNone'
-                              ? 'numeric'
-                              : 'decimal'
-                        }
-                        maxLength={
-                          field.type === 'text' ? (field.maxLength ?? NOTE_MAX) : undefined
-                        }
-                        autoComplete="off"
-                        className={inputClass}
-                        value={values[field.key] ?? ''}
-                        onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
-                        aria-invalid={Boolean(error) || undefined}
-                        aria-describedby={describedBy(fid(field.key), {
-                          hint: field.type === 'moneyOrNone',
-                          error: Boolean(error),
-                        })}
-                      />
+                      {field.type === 'select' ? (
+                        <select
+                          id={fid(field.key)}
+                          className={inputClass}
+                          value={values[field.key] ?? ''}
+                          onChange={(e) =>
+                            setValues((v) => ({ ...v, [field.key]: e.target.value }))
+                          }
+                          aria-invalid={Boolean(error) || undefined}
+                          aria-describedby={describedBy(fid(field.key), { error: Boolean(error) })}
+                        >
+                          <option value="">{t('selectChoose')}</option>
+                          {(field.options ?? []).map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={fid(field.key)}
+                          type={field.type === 'date' ? 'date' : 'text'}
+                          inputMode={
+                            isText
+                              ? undefined
+                              : field.type === 'money' || field.type === 'moneyOrNone'
+                                ? 'numeric'
+                                : 'decimal'
+                          }
+                          maxLength={
+                            field.type === 'text' ? (field.maxLength ?? NOTE_MAX) : undefined
+                          }
+                          autoComplete="off"
+                          className={inputClass}
+                          value={values[field.key] ?? ''}
+                          onChange={(e) =>
+                            setValues((v) => ({ ...v, [field.key]: e.target.value }))
+                          }
+                          aria-invalid={Boolean(error) || undefined}
+                          aria-describedby={describedBy(fid(field.key), {
+                            hint: field.type === 'moneyOrNone',
+                            error: Boolean(error),
+                          })}
+                        />
+                      )}
                     </Field>
                   ) : null}
                 </div>

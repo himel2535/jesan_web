@@ -368,7 +368,7 @@ function OrderView({
                     </Link>
                   </span>
                   <span className="text-[var(--dash-fg-muted)]">{day(c.collectionDate)}</span>
-                  <span>{methodLabel(c.method)}</span>
+                  <span>{methodLabel(c.method, c.account)}</span>
                   <Money value={c.amount} />
                   <DocumentPill status={c.status} />
                 </RelatedRow>

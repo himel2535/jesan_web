@@ -29,6 +29,7 @@ import { useCommissionEntries, useCommissionSummary } from './api';
 import { EntryForm } from './entry-form';
 import { CommissionKpiCard } from './kpi-card';
 import type { CommissionEntry } from './types';
+import { useMethodLabel } from '../sales/shared';
 
 const TODAY = businessToday();
 const THIS_FISCAL_YEAR = fiscalYearOf(TODAY);
@@ -275,7 +276,10 @@ function EntriesList({
                         <td className="px-4 py-3 text-right tabular-nums">
                           <Money value={entry.amount} />
                         </td>
-                        <td className="max-w-md px-4 py-3 break-words">{entry.note ?? '—'}</td>
+                        <td className="max-w-md px-4 py-3 break-words">
+                          {entry.note ?? '—'}
+                          <Paid entry={entry} />
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex justify-end">{editButton(entry)}</div>
                         </td>
@@ -295,6 +299,7 @@ function EntriesList({
                       </p>
                     </div>
                     <p className="mt-1 text-sm break-words text-fg-muted">{entry.note ?? '—'}</p>
+                    <Paid entry={entry} />
                     {canManage ? <div className="mt-3">{editButton(entry)}</div> : null}
                   </li>
                 ))}
@@ -306,4 +311,12 @@ function EntriesList({
       )}
     </section>
   );
+}
+
+/** How the commission came in, when it was recorded. */
+function Paid({ entry }: { entry: CommissionEntry }) {
+  const methodLabel = useMethodLabel();
+  return entry.method ? (
+    <span className="block text-xs text-fg-muted">{methodLabel(entry.method, entry.account)}</span>
+  ) : null;
 }

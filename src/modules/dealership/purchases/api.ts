@@ -24,6 +24,7 @@ import type {
   SupplierPaymentPatch,
 } from './types';
 import type { PurchaseSummaryRanges } from './shared';
+import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const bizBase = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 const base = (slug: string) => `${bizBase(slug)}/purchases`;
@@ -42,6 +43,7 @@ export const PURCHASE_REFRESH = [
   'dashboardKpis',
   'dashboardFinance',
   'dashboardMonthly',
+  ...ACCOUNT_MONEY,
 ] as const;
 
 export function useRefreshAfterPurchase(businessId: string) {
@@ -170,6 +172,7 @@ export const SUPPLIER_PAYMENT_REFRESH = [
   'supplierPayments',
   'suppliers',
   'supplierLedger',
+  ...ACCOUNT_MONEY,
 ] as const;
 
 function useRefreshSupplierPayments(businessId: string) {

@@ -17,6 +17,7 @@ import { useExpenseCategories, useExpenseMethods, useCreateExpense } from './api
 import { FormSkeleton } from './skeletons';
 import { useMethodLabel } from './shared';
 import { EXPENSE_LIMITS, type ExpenseInput } from './types';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
 
 type Errors = Record<string, string | undefined>;
 
@@ -28,6 +29,7 @@ type Errors = Record<string, string | undefined>;
 export function ExpenseForm({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.expenses');
   const tc = useTranslations('dealership.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const tx = useTranslations('dealership.expenses.common');
   const id = useId();
   const router = useRouter();
@@ -52,6 +54,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
 
   const chosenCategory = categoryId || categories.data?.[0]?.id || '';
   const chosenMethod = method || methods.data?.[0] || '';
+  const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,6 +64,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
     const clean = cleanMoneyInput(amount);
     if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean)) found.amount = t('amountInvalid');
     if (!chosenMethod) found.method = t('methodRequired');
+    if (account.missing) found.accountId = ta('required');
     if (!date) found.expenseDate = tc('required');
     setErrors(found);
     setFormError(null);
@@ -72,6 +76,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
       amount: clean,
       expenseDate: date,
     };
+    if (account.accountId) input.accountId = account.accountId;
     if (note.trim()) input.note = note.trim();
     if (proofNote.trim()) input.proofNote = proofNote.trim();
 
@@ -83,6 +88,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
       const split = errorMessage.split(cause, [
         'categoryId',
         'method',
+        'accountId',
         'amount',
         'expenseDate',
         'note',
@@ -149,6 +155,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
                 ))}
               </select>
             </Field>
+            <AccountField id={fid('account')} choice={account} error={errors.accountId} />
             <Field id={fid('amount')} label={tx('amount')} error={errors.amount}>
               <input
                 id={fid('amount')}

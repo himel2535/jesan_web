@@ -228,6 +228,8 @@ describe('<ExpenseDetail>', () => {
       JSON.stringify(['dealership', BID, 'reportsCombined']),
       JSON.stringify(['dealership', BID, 'dashboardFinance']),
       JSON.stringify(['dealership', BID, 'dashboardCashbook']),
+      JSON.stringify(['dealership', BID, 'paymentBalances']),
+      JSON.stringify(['dealership', BID, 'paymentStatement']),
     ]);
   });
 

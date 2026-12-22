@@ -23,6 +23,7 @@ import {
 } from '../expenses/shared';
 import { ListSkeleton } from '../expenses/skeletons';
 import { currentFiscalYearRange } from '../fiscal-period';
+import { accountText } from '../bank-accounts/label';
 
 /**
  * The daily cash book (`cashbook.view`): opening/closing balance, totals by method, and one row
@@ -190,6 +191,47 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                     {row.isCash ? (
                       <span className="ml-2 text-xs font-normal text-fg-muted">({t('cash')})</span>
                     ) : null}
+                  </th>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    <Money value={row.in} />
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    <Money value={row.out} />
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    <Money value={row.net} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {data.byAccount?.length ? (
+        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-border text-fg-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  {t('account')}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t('in')}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t('out')}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t('net')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.byAccount.map((row) => (
+                <tr key={row.account.id} className="border-b border-border last:border-0">
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    {methodName(row.account.channel)} · {accountText(row.account)}
                   </th>
                   <td className="px-4 py-3 text-right tabular-nums">
                     <Money value={row.in} />

@@ -1,3 +1,4 @@
+import type { AccountRef } from '../bank-accounts/types';
 /**
  * Shapes of `/b/:slug/{expense-categories,expense-methods,expenses,cash-book}` (docs/API.md §13).
  * Money is always a string; nothing here is computed in the browser.
@@ -35,6 +36,7 @@ export interface Expense {
   category: ExpenseCategoryRef;
   /** A key of the business's own list (`GET expense-methods`), never a fixed name in code. */
   method: string;
+  account?: AccountRef | null;
   amount: string;
   note: string | null;
   proofNote: string | null;
@@ -61,6 +63,7 @@ export interface ExpenseInput {
   expenseDate?: string;
   categoryId: string;
   method: string;
+  accountId?: string;
   amount: string;
   note?: string;
   proofNote?: string;
@@ -70,6 +73,7 @@ export interface ExpensePatch {
   expenseDate?: string;
   categoryId?: string;
   method?: string;
+  accountId?: string;
   amount?: string;
   note?: string;
   proofNote?: string;
@@ -135,6 +139,8 @@ export interface CashBookResponse {
   closingBalance: string;
   totals: CashBookTotals;
   byMethod: CashBookMethodRow[];
+  /** The accounts money moved through in the range. */
+  byAccount?: { account: AccountRef; in: string; out: string; net: string }[];
   /**
    * The typed opening-balance months inside the range: in the totals but on no day (no day or
    * method is known). Every page's `days` plus this = `totals.in`/`totals.out`. `null` when none.

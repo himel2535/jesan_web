@@ -35,6 +35,7 @@ import type {
   TransferFilters,
   TransferInput,
 } from './types';
+import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 
@@ -53,6 +54,7 @@ const MONEY_REFRESH = [
   'reportsCombined',
   'dashboardFinance',
   'dashboardCashbook',
+  ...ACCOUNT_MONEY,
 ] as const;
 // An entry or a transfer changes the investors' counts and totals too.
 export const CAPITAL_REFRESH = ['capital', 'investors', ...MONEY_REFRESH] as const;

@@ -125,7 +125,9 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
                         {t(`ledger.direction.${item.direction}`)}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{item.method ? methodLabel(item.method) : ''}</td>
+                    <td className="px-4 py-3">
+                      {item.method ? methodLabel(item.method, item.account) : ''}
+                    </td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       <Money value={item.amount} />
                     </td>

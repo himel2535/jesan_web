@@ -93,7 +93,11 @@ function PurchaseView({
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('date'), value: day(p.purchaseDate) },
     { icon: <Truck />, label: t('supplier'), value: nameOf(p.supplier) },
-    { icon: <Wallet />, label: t('form.paymentMethod'), value: methodLabel(p.paymentMethod) },
+    {
+      icon: <Wallet />,
+      label: t('form.paymentMethod'),
+      value: methodLabel(p.paymentMethod, p.paymentAccount),
+    },
     { icon: <FileText />, label: t('supplierReference'), value: p.supplierReference ?? '—' },
     { icon: <StickyNote />, label: t('note'), value: p.note ?? '—' },
   ];

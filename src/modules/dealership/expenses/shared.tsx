@@ -9,6 +9,8 @@ import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import type { DocumentStatus } from './types';
+import { accountText } from '../bank-accounts/label';
+import type { AccountRef } from '../bank-accounts/types';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -89,7 +91,11 @@ export function useSetFilters() {
  */
 export function useMethodLabel() {
   const dt = useDynamicT();
-  return (method: string) => dt(`dealership.expenses.methodNames.${method}`, method);
+  // With an account: "Bank · DBBL ••7890".
+  return (method: string, account?: AccountRef | null) => {
+    const label = dt(`dealership.expenses.methodNames.${method}`, method);
+    return account ? `${label} · ${accountText(account)}` : label;
+  };
 }
 
 export function StatusText({ status }: { status: DocumentStatus }) {

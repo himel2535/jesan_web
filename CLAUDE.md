@@ -99,6 +99,10 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 - PATCH-এ শুধু বদলানো ঘর।
 - তালিকার প্রতিটা সারি/কার্ডে দৃশ্যমান "বিস্তারিত" (`DetailsLink`) আর "কাজ" মেনু (`RowActions`): অনুমতি না থাকলে আইটেম নেই, কোনো আইটেম না থাকলে মেনুই নেই। মুছে ফেলার বাটন নেই, শুধু কারণসহ নিষ্ক্রিয় (DECISIONS.md)।
 
+**ব্যাংক/মোবাইল অ্যাকাউন্ট (`src/modules/dealership/bank-accounts`)**
+
+- টাকা নাড়ে এমন নতুন ফর্মে `useAccountChoice` + `AccountField`; রেকর্ড দেখানোর জায়গায় `methodLabel(method, account)`; টাকা নাড়ে এমন mutation-এর refresh তালিকায় `ACCOUNT_MONEY`।
+
 **কেনা ও স্টক (`src/modules/dealership/{purchases,stock}`)**
 
 - পরিমাণ ও টাকা স্ট্রিং; বস্তা পূর্ণসংখ্যা (এককের `decimals`)। ফর্মে লাইন-মোট ও মোট শুধু দেখানোর জন্য `multiplyMoney`/`sumMoney` (BigInt) দিয়ে; Number-এ হিসাব নয়।

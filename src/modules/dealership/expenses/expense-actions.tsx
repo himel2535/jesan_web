@@ -19,6 +19,8 @@ import { FormError } from '../master-data/shared/states';
 import { useExpenseCategories, useExpenseMethods, useCorrectExpense, useVoidExpense } from './api';
 import { useExpenseRequestTarget } from './correction';
 import { useMethodLabel } from './shared';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
+import { channelOf } from '../bank-accounts/label';
 import { EXPENSE_LIMITS, type Expense, type ExpensePatch } from './types';
 
 /**
@@ -182,6 +184,10 @@ function CorrectExpenseDialog({
   const [date, setDate] = useState(expense.expenseDate);
   const [categoryId, setCategoryId] = useState(expense.category.id);
   const [method, setMethod] = useState(expense.method);
+  const account = useAccountChoice(slug, businessId, method, {
+    initial: expense.account?.id,
+    auto: channelOf(method) !== channelOf(expense.method),
+  });
   const [amount, setAmount] = useState(expense.amount);
   const [note, setNote] = useState(expense.note ?? '');
   const [proofNote, setProofNote] = useState(expense.proofNote ?? '');
@@ -195,6 +201,8 @@ function CorrectExpenseDialog({
     if (date !== expense.expenseDate) patch.expenseDate = date;
     if (categoryId !== expense.category.id) patch.categoryId = categoryId;
     if (method !== expense.method) patch.method = method;
+    if (account.accountId && account.accountId !== expense.account?.id)
+      patch.accountId = account.accountId;
     const clean = cleanMoneyInput(amount);
     if (!sameMoney(clean, expense.amount)) patch.amount = clean;
     if (note.trim() !== (expense.note ?? '')) patch.note = note.trim();
@@ -226,6 +234,7 @@ function CorrectExpenseDialog({
         'expenseDate',
         'categoryId',
         'method',
+        'accountId',
         'amount',
         'note',
         'proofNote',
@@ -289,6 +298,7 @@ function CorrectExpenseDialog({
               ))}
             </select>
           </Field>
+          <AccountField id={fid('account')} choice={account} error={errors.accountId} />
           <Field id={fid('amount')} label={tx('amount')} error={errors.amount}>
             <input
               id={fid('amount')}

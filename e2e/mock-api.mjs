@@ -51,6 +51,7 @@ const OWNER = [
   ...MANAGER,
   'capital.view',
   'capital.manage',
+  'payment.account.manage',
   'product.deactivate',
   'customer.balance.edit',
   'customer.deactivate',
@@ -352,6 +353,8 @@ function recomputeOpeningDue() {
 }
 const COST_FIELDS = ['lastPurchasePrice', 'lastPurchasedAt'];
 const idempotency = new Map();
+/** Bank and mobile accounts (docs/API.md §14-ঙ): none until the owner adds one. */
+const paymentAccounts = [];
 const CHANGE_FIELDS = {
   product: {
     isActive: { see: null, apply: 'product.deactivate', label: 'Active' },
@@ -1167,6 +1170,61 @@ http
       const activeOk = (r) => active === 'all' || r.isActive === (active === 'true');
       const search = url.searchParams.get('search') ?? '';
 
+      // ---- Bank and mobile accounts ----
+      if (rest === 'payment-accounts' && req.method === 'GET') {
+        const manage = perms.includes('payment.account.manage');
+        return send(res, 200, {
+          items: paymentAccounts.map(({ accountNumber, ...a }) =>
+            manage ? { ...a, accountNumber } : a,
+          ),
+          channels: ['bank', 'bkash', 'nagad'],
+        });
+      }
+      if (rest === 'payment-accounts' && req.method === 'POST') {
+        if (!need('payment.account.manage')) return;
+        const account = {
+          id: `pa${paymentAccounts.length + 1}`,
+          channel: body.channel,
+          bankName: body.bankName ?? null,
+          branchName: body.branchName ?? null,
+          accountName: body.accountName,
+          accountNumber: body.accountNumber,
+          numberLast4: String(body.accountNumber).slice(-4),
+          note: body.note ?? null,
+          isActive: true,
+          version: 1,
+          createdAt: new Date().toISOString(),
+        };
+        paymentAccounts.push(account);
+        return send(res, 201, account);
+      }
+      if (rest === 'payment-accounts/balances' && req.method === 'GET') {
+        if (!need('cashbook.view')) return;
+        return send(res, 200, {
+          accounts: paymentAccounts.map((a) => ({ ...a, balance: '0.00' })),
+          others: [{ method: 'cash', balance: '0.00', unassigned: false }],
+          total: '0.00',
+        });
+      }
+      const statement = rest.match(/^payment-accounts\/([^/]+)\/statement$/);
+      if (statement && req.method === 'GET') {
+        if (!need('cashbook.view')) return;
+        const account = paymentAccounts.find((a) => a.id === statement[1]);
+        if (!account) return err(res, 404, 'Not found');
+        return send(res, 200, {
+          account,
+          from: url.searchParams.get('from') ?? today().slice(0, 7) + '-01',
+          to: url.searchParams.get('to') ?? today(),
+          openingBalance: '0.00',
+          totalIn: '0.00',
+          totalOut: '0.00',
+          closingBalance: '0.00',
+          items: [],
+          page: 1,
+          pageSize: 10,
+          total: 0,
+        });
+      }
       if (rest === 'product-units')
         return (
           need('product.view') &&

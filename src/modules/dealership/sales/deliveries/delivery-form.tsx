@@ -22,6 +22,7 @@ import { FormSkeleton } from '../skeletons';
 import { ProductName, useMethodLabel, useSalesErrorMessage, useUnitInfo } from '../shared';
 import { SALES_LIMITS, type DeliveryInput } from '../types';
 import { PackageX } from 'lucide-react';
+import { AccountField, useAccountChoice } from '../../bank-accounts/account-field';
 
 type Errors = Record<string, string | undefined>;
 
@@ -35,6 +36,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const t = useTranslations('dealership.sales.deliveries');
   const tf = useTranslations('dealership.sales.deliveries.form');
   const tc = useTranslations('dealership.sales.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const to = useTranslations('dealership.sales.orders');
   const format = useFormat();
   const nameOf = useNameOf();
@@ -63,11 +65,13 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
+  const chosenMethod =
+    freightMethod || (methods.data?.includes('cash') ? 'cash' : methods.data?.[0]) || '';
+  const account = useAccountChoice(slug, businessId, chosenMethod, { enabled: canTakeFare });
+
   if (!orderId) {
     return <EmptyState icon={PackageX} title={t('newTitle')} description={tf('orderRequired')} />;
   }
-  const chosenMethod =
-    freightMethod || (methods.data?.includes('cash') ? 'cash' : methods.data?.[0]) || '';
 
   if (order.isPending || units.isPending) return <FormSkeleton />;
   if (order.isError) return <LoadError error={order.error} onRetry={() => void order.refetch()} />;
@@ -99,6 +103,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
     const cleanFreight = canTakeFare ? cleanMoneyInput(freight) : '';
     if (cleanFreight && (!MONEY_PATTERN.test(cleanFreight) || !/[1-9]/.test(cleanFreight)))
       found.freightAmount = tf('freightAmountInvalid');
+    if (cleanFreight && account.missing) found.freightAccountId = ta('required');
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length) return;
@@ -113,6 +118,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
     if (cleanFreight) {
       input.freightAmount = cleanFreight;
       if (chosenMethod) input.freightMethod = chosenMethod;
+      if (account.accountId) input.freightAccountId = account.accountId;
     }
 
     inFlight.current = true;
@@ -128,6 +134,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
         'note',
         'freightAmount',
         'freightMethod',
+        'freightAccountId',
         'items',
         ...indexed.map((x) => x.key),
         ...indexed.map((x) => `items.${x.id}.quantity`),
@@ -324,6 +331,11 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
                   ))}
                 </select>
               </Field>
+              <AccountField
+                id={fid('freightAccount')}
+                choice={account}
+                error={errors.freightAccountId}
+              />
             </div>
           </FormSection>
         ) : null}

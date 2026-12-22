@@ -30,6 +30,9 @@ import { useCorrectPurchase, useSupplierPaymentMethods, useVoidPurchase } from '
 import { useSupplierMethodLabel } from './shared';
 import { useStockInsufficientMessage } from './stock-error';
 import { PURCHASE_LIMITS, type Purchase, type PurchasePatch } from './types';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
+import { channelOf } from '../bank-accounts/label';
+import { useAccountRequestField } from '../bank-accounts/request-field';
 
 /**
  * Void / correct a purchase. Who may do what directly (docs/API.md §10):
@@ -64,6 +67,11 @@ export function usePurchaseActions({
   const methodLabel = useSupplierMethodLabel();
   const decimalsOf = (key: string) => units.data?.items.find((u) => u.key === key)?.decimals ?? 0;
 
+  const accountField = useAccountRequestField(
+    'paymentAccountId',
+    purchase.paymentAccount?.id ?? null,
+    canRequest && !canEdit,
+  );
   const requestTarget = useMemo((): RequestTarget | null => {
     if (!canRequest || purchase.status === 'void') return null;
     const fields: RequestTarget['fields'] = [];
@@ -96,6 +104,7 @@ export function usePurchaseActions({
         current: purchase.paymentMethod,
         maxLength: 32,
       });
+      if (accountField) fields.push(accountField);
     }
     if (!canCreate) {
       fields.push({
@@ -121,7 +130,7 @@ export function usePurchaseActions({
     };
     // decimalsOf depends on units data
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canCreate, canEdit, canRequest, canSeeCost, canVoid, purchase, units.data, t]);
+  }, [accountField, canCreate, canEdit, canRequest, canSeeCost, canVoid, purchase, units.data, t]);
 
   const request = useRequestChange(slug, requestTarget, onDone);
   const canCorrect = canEdit || canCreate;
@@ -272,6 +281,7 @@ function CorrectDialog({
   onDone: (message: string) => void;
 }) {
   const t = useTranslations('dealership.purchases');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const tc = useTranslations('dealership.common');
   const nameOf = useNameOf();
   const id = useId();
@@ -297,6 +307,11 @@ function CorrectDialog({
   const [paymentMethod, setPaymentMethod] = useState(purchase.paymentMethod);
   const chosenMethod = paymentMethod || paymentMethods?.[0] || '';
   const [reason, setReason] = useState('');
+  const account = useAccountChoice(slug, businessId, chosenMethod, {
+    initial: purchase.paymentAccount?.id,
+    auto: channelOf(chosenMethod) !== channelOf(purchase.paymentMethod),
+    enabled: canEditPayment,
+  });
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -346,9 +361,19 @@ function CorrectDialog({
       // Credit pays nothing now, so the method is meaningless there and never sent.
       if (payment !== 'credit' && chosenMethod && chosenMethod !== purchase.paymentMethod)
         patch.paymentMethod = chosenMethod;
+      if (
+        payment !== 'credit' &&
+        account.accountId &&
+        account.accountId !== purchase.paymentAccount?.id
+      )
+        patch.paymentAccountId = account.accountId;
     }
     const needsReason = Boolean(
-      patch.purchaseDate || patch.items || patch.paidAmount !== undefined || patch.paymentMethod,
+      patch.purchaseDate ||
+      patch.items ||
+      patch.paidAmount !== undefined ||
+      patch.paymentMethod ||
+      patch.paymentAccountId,
     );
     if (needsReason) patch.reason = reason.trim();
     return { patch, needsReason };
@@ -376,6 +401,8 @@ function CorrectDialog({
       else if (newTotal !== null && compareMoney(clean, newTotal) !== -1)
         found.paidAmount = t('form.paidAmountInvalid');
     }
+    if (canEditPayment && payment !== 'credit' && account.missing)
+      found.paymentAccountId = ta('required');
     const { patch, needsReason } = build();
     if (needsReason && reasonError(reason)) found.reason = t('correct.reasonNeeded');
     setErrors(found);
@@ -394,6 +421,7 @@ function CorrectDialog({
         'supplierReference',
         'paidAmount',
         'paymentMethod',
+        'paymentAccountId',
         'reason',
         ...purchase.items.flatMap((i) => [`items.${i.id}.quantity`, `items.${i.id}.unitPrice`]),
       ];
@@ -532,26 +560,33 @@ function CorrectDialog({
               {/* Money actually changes hands here (full or partial); full credit pays
                   nothing now, so there is no method to ask for. */}
               {payment !== 'credit' ? (
-                <Field
-                  id={fid('method')}
-                  label={t('form.paymentMethod')}
-                  error={errors.paymentMethod}
-                >
-                  <select
+                <>
+                  <Field
                     id={fid('method')}
-                    value={chosenMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    aria-invalid={Boolean(errors.paymentMethod) || undefined}
-                    aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
-                    className={inputClass}
+                    label={t('form.paymentMethod')}
+                    error={errors.paymentMethod}
                   >
-                    {(paymentMethods ?? []).map((m) => (
-                      <option key={m} value={m}>
-                        {methodLabel(m)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                    <select
+                      id={fid('method')}
+                      value={chosenMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      aria-invalid={Boolean(errors.paymentMethod) || undefined}
+                      aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
+                      className={inputClass}
+                    >
+                      {(paymentMethods ?? []).map((m) => (
+                        <option key={m} value={m}>
+                          {methodLabel(m)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <AccountField
+                    id={fid('account')}
+                    choice={account}
+                    error={errors.paymentAccountId}
+                  />
+                </>
               ) : null}
             </div>
           </div>

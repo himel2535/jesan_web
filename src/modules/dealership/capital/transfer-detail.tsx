@@ -85,7 +85,7 @@ function TransferView({
     { icon: <CalendarDays />, label: t('common.date'), value: day(x.entryDate) },
     { icon: <Building2 />, label: t(`transfers.sideLabel.${x.side}`), value: counterpart },
     { icon: <Tag />, label: t('transfers.kind'), value: t(`transfers.kinds.${x.kind}`) },
-    { icon: <CreditCard />, label: t('common.method'), value: methodLabel(x.method) },
+    { icon: <CreditCard />, label: t('common.method'), value: methodLabel(x.method, x.account) },
     { icon: <StickyNote />, label: t('common.note'), value: x.note ?? '—' },
   ];
 

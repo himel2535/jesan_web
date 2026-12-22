@@ -1,3 +1,4 @@
+import type { AccountRef } from '../bank-accounts/types';
 /**
  * Shapes of `/b/:slug/{orders,deliveries,collections}` and the customer ledger
  * (docs/API.md §11). Money and quantities are always strings, never numbers.
@@ -169,6 +170,7 @@ export interface DeliveryInput {
   /** Vehicle fare taken now: saved as a collection (needs `collection.create`). */
   freightAmount?: string;
   freightMethod?: string;
+  freightAccountId?: string;
   items: { orderItemId: string; quantity: string }[];
 }
 
@@ -190,6 +192,7 @@ export interface Collection {
   collectionDate: string;
   /** A key of the business's own list (`GET collection-methods`), never a fixed name in code. */
   method: string;
+  account?: AccountRef | null;
   amount: string;
   /** Vehicle fare in this collection: "0.00", or all of `amount` when taken at a delivery. */
   freightAmount: string;
@@ -221,6 +224,7 @@ export interface CollectionInput {
   customerId: string;
   orderId?: string;
   method: string;
+  accountId?: string;
   amount: string;
   collectionDate?: string;
   reference?: string;
@@ -230,6 +234,7 @@ export interface CollectionInput {
 export interface CollectionPatch {
   collectionDate?: string;
   method?: string;
+  accountId?: string;
   amount?: string;
   reference?: string;
   note?: string;

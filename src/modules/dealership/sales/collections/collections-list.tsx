@@ -264,7 +264,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                           </th>
                           <td className="px-4 py-3 whitespace-nowrap">{day(c.collectionDate)}</td>
                           <td className="px-4 py-3">{nameOf(c.customer)}</td>
-                          <td className="px-4 py-3">{methodLabel(c.method)}</td>
+                          <td className="px-4 py-3">{methodLabel(c.method, c.account)}</td>
                           <td className="px-4 py-3 text-right">
                             <Money value={c.amount} className="font-semibold" />
                           </td>
@@ -315,7 +315,8 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                         <StatusText status={c.status} />
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
-                        {day(c.collectionDate)} · {nameOf(c.customer)} · {methodLabel(c.method)}
+                        {day(c.collectionDate)} · {nameOf(c.customer)} ·{' '}
+                        {methodLabel(c.method, c.account)}
                       </span>
                     </Link>
                     <p className="mt-2 text-sm">

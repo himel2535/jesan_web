@@ -39,6 +39,7 @@ describe('dealership sidebar by permission', () => {
       'stock',
       'expenses',
       'cashbook',
+      'bankAccounts',
       'settings',
     ]);
   });
@@ -57,6 +58,7 @@ describe('dealership sidebar by permission', () => {
       'expenses',
       'cashbook',
       'accounts',
+      'bankAccounts',
       'capital',
       'commission',
       'reports',

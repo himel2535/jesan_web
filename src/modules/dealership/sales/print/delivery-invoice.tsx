@@ -200,7 +200,7 @@ export function DeliveryInvoice({
                   {rows.map((c) => (
                     <tr key={c.id} className="border-b border-doc-border last:border-0">
                       <td className={cell}>{day(c.collectionDate)}</td>
-                      <td className={cell}>{methodLabel(c.method)}</td>
+                      <td className={cell}>{methodLabel(c.method, c.account)}</td>
                       <td className={`${cell} font-mono text-xs`}>{c.reference ?? '—'}</td>
                       <td className={`${cell} text-right tabular-nums`}>
                         {format.money(c.amount)}
