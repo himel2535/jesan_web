@@ -51,6 +51,7 @@ import { StatusText, useBusinessDay, useMethodLabel } from './shared';
 import { flowClass } from './ui';
 import { VoidDialog } from './void-dialog';
 import type { Investor } from './types';
+import { StatementPrintLink } from '../statements/print-link';
 
 /** A recorded investor: their figures, details and every entry made in their name. */
 export function InvestorDetail({
@@ -203,6 +204,15 @@ function InvestorView({
               }}
             />
           ) : null
+        }
+        extra={
+          <StatementPrintLink
+            href={
+              isBusiness && v.business
+                ? `${base}/from-business/${v.business.slug}/print`
+                : `${base}/${v.id}/print`
+            }
+          />
         }
         moreItems={more}
       />

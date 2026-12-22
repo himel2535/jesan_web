@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/core/ui/page-header';
 import { StatementView } from '@/modules/dealership/bank-accounts/statement-view';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
+import { ListPrintLink } from '@/modules/dealership/statements/print-link';
 
 export default async function AccountStatementPage({
   params,
@@ -14,7 +15,7 @@ export default async function AccountStatementPage({
   const t = await getTranslations('dealership.bankAccounts.statement');
   return (
     <>
-      <PageHeader title={t('title')} />
+      <PageHeader actions={<ListPrintLink />} title={t('title')} />
       <StatementView slug={slug} businessId={gate.business.id} accountId={id} />
     </>
   );

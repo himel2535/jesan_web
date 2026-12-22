@@ -20,6 +20,7 @@ import { useCustomerLedger } from '../api';
 import { ListSkeleton } from '../skeletons';
 import { dateParam, useBusinessDay, useSetFilters } from '../shared';
 import type { LedgerEntry } from '../types';
+import { ListPrintLink } from '../../statements/print-link';
 
 /**
  * One customer's ledger (`customer.due.view`): every change of the balance, newest first.
@@ -134,6 +135,7 @@ export function CustomerLedger({
             className={inputClass}
           />
         </div>
+        <ListPrintLink />
       </div>
 
       {items.length === 0 ? (

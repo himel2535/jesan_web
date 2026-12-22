@@ -3721,8 +3721,27 @@ http
             (!f.from || e.entryDate >= f.from) &&
             (!f.to || e.entryDate <= f.to),
         );
-        const pg = pageOf(list, page);
+        // `all=true` (a printed statement): oldest first, with the balance after each line.
+        const print = f.all === 'true';
+        let running = Number(customer.openingBalance);
+        const pg = print
+          ? {
+              items: [...list].reverse().map((e) => {
+                running += Number(e.amount);
+                return { ...e, balanceAfter: running.toFixed(2) };
+              }),
+              page: 1,
+              pageSize: 2000,
+              total: list.length,
+            }
+          : pageOf(list, page);
         return send(res, 200, {
+          ...(print
+            ? {
+                periodOpeningBalance: customer.openingBalance,
+                periodClosingBalance: customer.currentBalance,
+              }
+            : {}),
           customer: {
             id: customer.id,
             code: customer.code,

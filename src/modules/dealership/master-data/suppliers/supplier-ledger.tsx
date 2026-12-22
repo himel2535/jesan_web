@@ -19,6 +19,7 @@ import { ListSkeleton, LoadError } from '../shared/states';
 import { SupplierCreditLimit } from './suppliers-list';
 import { dateParam, useBusinessDay, useSetFilters } from '../../sales/shared';
 import type { SupplierLedgerEntry } from '../types';
+import { ListPrintLink } from '../../statements/print-link';
 
 /**
  * One supplier's ledger (`supplier.due.view`): every change of the balance, newest first.
@@ -119,6 +120,7 @@ export function SupplierLedger({
             className={inputClass}
           />
         </div>
+        <ListPrintLink />
       </div>
 
       {items.length === 0 ? (

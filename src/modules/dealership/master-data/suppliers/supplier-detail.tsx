@@ -40,6 +40,7 @@ import { DetailSkeleton, FormSkeleton, LoadError, Notice } from '../shared/state
 import type { Supplier } from '../types';
 import { SupplierCreditLimit, hasSupplierDueFields } from './suppliers-list';
 import { SupplierForm } from './supplier-form';
+import { StatementPrintLink } from '../../statements/print-link';
 
 function PrincipalBadge() {
   const t = useTranslations('dealership.suppliers');
@@ -84,6 +85,7 @@ function SupplierView({
   const recordDates = useRecordDates();
   const saved = useSearchParams().get('saved');
   const canManage = useCan('supplier.manage');
+  const canSeeDue = useCan('supplier.due.view');
   const canDeactivate = useCan('supplier.deactivate');
   const canPay = useCan('supplier.payment.create');
   const canSeeLedger = useCan('supplier.due.view');
@@ -156,7 +158,16 @@ function SupplierView({
           </>
         }
         status={<ActivePill active={s.isActive} />}
-        extra={s.isPrincipal ? <PrincipalBadge /> : null}
+        extra={
+          <>
+            {s.isPrincipal ? <PrincipalBadge /> : null}
+            {canSeeDue ? (
+              <StatementPrintLink
+                href={`/b/${encodeURIComponent(slug)}/suppliers/${s.id}/ledger/print`}
+              />
+            ) : null}
+          </>
+        }
         primaryAction={
           canManage ? (
             <ItemButton
