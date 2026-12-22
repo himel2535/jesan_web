@@ -95,7 +95,7 @@ function EntryView({
       ),
     },
     { icon: <CalendarDays />, label: t('common.date'), value: day(e.entryDate) },
-    { icon: <CreditCard />, label: t('common.method'), value: methodLabel(e.method) },
+    { icon: <CreditCard />, label: t('common.method'), value: methodLabel(e.method, e.account) },
     { icon: <FileText />, label: t('entries.reference'), value: e.reference ?? '—' },
     { icon: <StickyNote />, label: t('common.note'), value: e.note ?? '—' },
   ];

@@ -95,7 +95,7 @@ function CollectionView({
         </Link>
       ),
     },
-    { icon: <CreditCard />, label: t('method'), value: methodLabel(c.method) },
+    { icon: <CreditCard />, label: t('method'), value: methodLabel(c.method, c.account) },
     {
       icon: <ClipboardList />,
       label: tc('order'),
@@ -176,7 +176,7 @@ function CollectionView({
           hue="green"
           label={tc('amount')}
           value={<Money value={c.amount} className="font-semibold" />}
-          note={methodLabel(c.method)}
+          note={methodLabel(c.method, c.account)}
         />
       </DetailStats>
       <DetailSections>

@@ -5,6 +5,7 @@ import { apiFetch } from '@/core/api/client';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
 import type { CommissionEntry, CommissionSummary, EntryInput, EntryPatch } from './types';
+import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}/commission-entries`;
 const summaryBase = (slug: string) => `/b/${encodeURIComponent(slug)}/commission-summary`;
@@ -20,6 +21,7 @@ export const COMMISSION_ENTRY_REFRESH = [
   'dashboardCommission',
   'reportsCommission',
   'reportsCombined',
+  ...ACCOUNT_MONEY,
 ] as const;
 
 function useInvalidate(businessId: string) {

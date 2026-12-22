@@ -15,6 +15,9 @@ import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { ReasonInput, TextInput, reasonError } from '../../master-data/shared/fields';
 import { FormError } from '../../master-data/shared/states';
+import { AccountField, useAccountChoice } from '../../bank-accounts/account-field';
+import { channelOf } from '../../bank-accounts/label';
+import { useAccountRequestField } from '../../bank-accounts/request-field';
 import { useCollectionMethods, useCorrectCollection, useVoidCollection } from '../api';
 import { useMethodLabel } from '../shared';
 import { SALES_LIMITS, type Collection, type CollectionPatch } from '../types';
@@ -41,11 +44,18 @@ export function useCollectionActions({
   const canRequest = useCan('change.request');
   const [dialog, setDialog] = useState<'void' | 'correct' | null>(null);
 
+  const accountField = useAccountRequestField(
+    'accountId',
+    collection.account?.id ?? null,
+    canRequest && !canEdit,
+  );
+
   const requestTarget = useMemo((): RequestTarget | null => {
     if (!canRequest || collection.status === 'void') return null;
     const fields: RequestTarget['fields'] = [];
     if (!canEdit) {
       fields.push({ key: 'collectionDate', type: 'date', current: collection.collectionDate });
+      if (accountField) fields.push(accountField);
       if (canView) fields.push({ key: 'amount', type: 'money', current: collection.amount });
       fields.push({
         key: 'reference',
@@ -68,7 +78,7 @@ export function useCollectionActions({
       fields,
       voidable: !canVoid,
     };
-  }, [canEdit, canRequest, canView, canVoid, collection]);
+  }, [accountField, canEdit, canRequest, canView, canVoid, collection]);
 
   const request = useRequestChange(slug, requestTarget, onDone);
   if (collection.status === 'void') return NO_ACTIONS;
@@ -198,6 +208,7 @@ function CorrectCollectionDialog({
   const t = useTranslations('dealership.sales.collections');
   const tc = useTranslations('dealership.sales.common');
   const tcom = useTranslations('dealership.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const id = useId();
   const errorMessage = useErrorMessage();
   const methodLabel = useMethodLabel();
@@ -210,6 +221,10 @@ function CorrectCollectionDialog({
   const [reference, setReference] = useState(collection.reference ?? '');
   const [note, setNote] = useState(collection.note ?? '');
   const [reason, setReason] = useState('');
+  const account = useAccountChoice(slug, businessId, method, {
+    initial: collection.account?.id,
+    auto: channelOf(method) !== channelOf(collection.method),
+  });
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -218,6 +233,8 @@ function CorrectCollectionDialog({
     const patch: CollectionPatch = {};
     if (date !== collection.collectionDate) patch.collectionDate = date;
     if (method !== collection.method) patch.method = method;
+    if (account.accountId && account.accountId !== collection.account?.id)
+      patch.accountId = account.accountId;
     const clean = cleanMoneyInput(amount);
     if (!sameMoney(clean, collection.amount)) patch.amount = clean;
     if (reference.trim() !== (collection.reference ?? '')) patch.reference = reference.trim();
@@ -233,6 +250,7 @@ function CorrectCollectionDialog({
     const clean = cleanMoneyInput(amount);
     if (!acceptsMoney(clean, collection.amount) || !/[1-9]/.test(clean))
       found.amount = t('amountInvalid');
+    if (account.missing) found.accountId = ta('required');
     const patch = build();
     if (Object.keys(patch).length && reasonError(reason)) found.reason = tc('reasonNeeded');
     setErrors(found);
@@ -248,6 +266,7 @@ function CorrectCollectionDialog({
       const split = errorMessage.split(cause, [
         'collectionDate',
         'method',
+        'accountId',
         'amount',
         'reference',
         'note',
@@ -297,6 +316,7 @@ function CorrectCollectionDialog({
               ))}
             </select>
           </Field>
+          <AccountField id={fid('account')} choice={account} error={errors.accountId} />
           <Field id={fid('date')} label={t('collectionDate')} error={errors.collectionDate}>
             <input
               id={fid('date')}

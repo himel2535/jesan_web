@@ -242,7 +242,7 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
                           </th>
                           <td className="px-4 py-3 whitespace-nowrap">{day(e.expenseDate)}</td>
                           <td className="px-4 py-3">{nameOf(e.category)}</td>
-                          <td className="px-4 py-3">{methodLabel(e.method)}</td>
+                          <td className="px-4 py-3">{methodLabel(e.method, e.account)}</td>
                           <td className="px-4 py-3 text-right">
                             <Money value={e.amount} />
                           </td>
@@ -272,7 +272,8 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
                         <StatusText status={e.status} />
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
-                        {day(e.expenseDate)} · {nameOf(e.category)} · {methodLabel(e.method)}
+                        {day(e.expenseDate)} · {nameOf(e.category)} ·{' '}
+                        {methodLabel(e.method, e.account)}
                       </span>
                     </Link>
                     <p className="mt-2 text-sm">

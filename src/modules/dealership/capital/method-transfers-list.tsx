@@ -183,8 +183,10 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
                             </Link>
                           </th>
                           <td className="px-4 py-3 whitespace-nowrap">{day(row.entryDate)}</td>
-                          <td className="px-4 py-3">{methodLabel(row.fromMethod)}</td>
-                          <td className="px-4 py-3">{methodLabel(row.toMethod)}</td>
+                          <td className="px-4 py-3">
+                            {methodLabel(row.fromMethod, row.fromAccount)}
+                          </td>
+                          <td className="px-4 py-3">{methodLabel(row.toMethod, row.toAccount)}</td>
                           <td className="px-4 py-3 text-right">
                             <Money value={row.amount} />
                           </td>
@@ -216,8 +218,8 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
                       <span className="mt-1 block text-xs text-fg-muted">
                         {day(row.entryDate)} ·{' '}
                         {t('methodTransfers.route', {
-                          from: methodLabel(row.fromMethod),
-                          to: methodLabel(row.toMethod),
+                          from: methodLabel(row.fromMethod, row.fromAccount),
+                          to: methodLabel(row.toMethod, row.toAccount),
                         })}
                       </span>
                     </Link>

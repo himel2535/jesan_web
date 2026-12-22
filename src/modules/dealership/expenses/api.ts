@@ -23,6 +23,7 @@ import type {
   ExpenseInput,
   ExpensePatch,
 } from './types';
+import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 
@@ -39,6 +40,7 @@ export const EXPENSE_REFRESH = [
   // Expenses are part of net profit and move the cash position on the dashboard.
   'dashboardFinance',
   'dashboardCashbook',
+  ...ACCOUNT_MONEY,
 ] as const;
 export const EXPENSE_CATEGORY_REFRESH = [
   'expenseCategories',

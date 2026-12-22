@@ -237,7 +237,7 @@ describe('<EntryForm>', () => {
     expect(await screen.findByText('Write the reason for this commission.')).toBeInTheDocument();
     expect(screen.getByText(/amount above zero/)).toBeInTheDocument();
     expect(screen.getByText('The date cannot be in the future.')).toBeInTheDocument();
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
   });
 
   it('edit sends only the changed field; nothing changed → says so', async () => {
@@ -248,7 +248,7 @@ describe('<EntryForm>', () => {
     renderInBusiness(form(entry(), onSaved), { me: ownerMe });
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Nothing has changed.')).toBeInTheDocument();
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
     const amount = screen.getByLabelText(/Amount received/);
     await userEvent.clear(amount);
     await userEvent.type(amount, '30000');

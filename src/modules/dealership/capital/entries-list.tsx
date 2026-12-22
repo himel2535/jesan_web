@@ -199,7 +199,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                           <td className="px-4 py-3 whitespace-nowrap">{day(entry.entryDate)}</td>
                           <td className="px-4 py-3">{entry.investor.name}</td>
                           <td className="px-4 py-3">{t(`entries.kinds.${entry.kind}`)}</td>
-                          <td className="px-4 py-3">{methodLabel(entry.method)}</td>
+                          <td className="px-4 py-3">{methodLabel(entry.method, entry.account)}</td>
                           <td className="px-4 py-3 text-right">
                             <Money value={entry.amount} />
                           </td>
@@ -230,7 +230,8 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
                         {day(entry.entryDate)} · {entry.investor.name} ·{' '}
-                        {t(`entries.kinds.${entry.kind}`)} · {methodLabel(entry.method)}
+                        {t(`entries.kinds.${entry.kind}`)} ·{' '}
+                        {methodLabel(entry.method, entry.account)}
                       </span>
                     </Link>
                     <p className="mt-2 text-sm">

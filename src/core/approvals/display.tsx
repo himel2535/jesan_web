@@ -79,6 +79,8 @@ export function useValueText() {
       if (value === undefined) return t('empty');
       if (typeof value === 'boolean') return value ? t('active') : t('inactive');
       if (value === null) return field === 'creditLimit' ? t('noLimit') : t('empty');
+      // An account is stored by id; its name is on the impact line below the table.
+      if (field.endsWith('AccountId') || field === 'accountId') return t('account');
       if (typeof value === 'number') return format.number(value);
       const text = String(value);
       if (kind === 'text') return text || t('empty');

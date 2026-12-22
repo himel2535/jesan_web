@@ -29,6 +29,7 @@ import { useCreatePurchase, useSupplierPaymentMethods } from './api';
 import { useSupplierMethodLabel } from './shared';
 import { ProductPicker, useWarmProductPicker } from './product-picker';
 import { PURCHASE_LIMITS, type PurchaseInput } from './types';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
 
 interface Line {
   product: Pick<Product, 'id' | 'code' | 'nameEn' | 'nameBn' | 'unitKey'>;
@@ -46,6 +47,7 @@ type Errors = Record<string, string | undefined>;
  */
 export function PurchaseForm({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.purchases');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const locale = useLocale();
   const format = useFormat();
   const nameOf = useNameOf();
@@ -78,6 +80,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const principal = suppliers.data?.items.find((s) => s.isPrincipal);
   const chosenSupplier = supplierId || principal?.id || '';
   const chosenMethod = paymentMethod || paymentMethods.data?.[0] || '';
+  const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const unitOf = (key: string) => units.data?.items.find((u) => u.key === key);
   const decimalsOf = (key: string) => unitOf(key)?.decimals ?? 0;
@@ -105,6 +108,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const validate = (): Errors => {
     const found: Errors = {};
     if (!date) found.purchaseDate = t('form.required');
+    if (payment !== 'credit' && account.missing) found.paymentAccountId = ta('required');
     if (lines.length === 0) found.lines = t('form.noLines');
     if (lines.length > PURCHASE_LIMITS.lines) found.lines = t('form.tooManyLines');
     lines.forEach((l, i) => {
@@ -147,6 +151,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
     // Credit pays nothing now, so the method is meaningless there; full or partial really pay
     // something, so the chosen method (cash/bKash/bank/…) is sent for both.
     if (payment !== 'credit' && chosenMethod) input.paymentMethod = chosenMethod;
+    if (payment !== 'credit' && account.accountId) input.paymentAccountId = account.accountId;
 
     inFlight.current = true;
     try {
@@ -161,6 +166,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
         'supplierReference',
         'paidAmount',
         'paymentMethod',
+        'paymentAccountId',
         ...lines.flatMap((_, i) => [
           `items.${i}.productId`,
           `items.${i}.quantity`,
@@ -397,6 +403,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                 ))}
               </select>
             </Field>
+            <AccountField id={fid('account')} choice={account} error={errors.paymentAccountId} />
           </div>
         ) : null}
       </FormStep>

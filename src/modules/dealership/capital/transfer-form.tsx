@@ -21,6 +21,7 @@ import { FormError, LoadError } from '../master-data/shared/states';
 import { useCreateFundTransfer, useFundMethods, useInterBusiness } from './api';
 import { useMethodLabel } from './shared';
 import { CAPITAL_LIMITS, TRANSFER_KINDS, type TransferInput, type TransferKind } from './types';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
 
 type Errors = Record<string, string | undefined>;
 
@@ -33,6 +34,7 @@ type Errors = Record<string, string | undefined>;
 export function TransferForm({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.capital');
   const tc = useTranslations('dealership.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const id = useId();
   const router = useRouter();
   const format = useFormat();
@@ -63,6 +65,11 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
 
   const chosenTo = to || targets[0]?.slug || '';
   const chosenMethod = method || methods.data[0] || '';
+  const account = useAccountChoice(slug, businessId, chosenMethod);
+  const receiver = targets.find((b) => b.slug === chosenTo);
+  const toAccount = useAccountChoice(chosenTo, receiver?.id ?? '', chosenMethod, {
+    enabled: Boolean(receiver),
+  });
 
   // For a repayment: what this business owes the receiver now (a negative inter-business net).
   const owed = useMemo(() => {
@@ -78,6 +85,8 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
     if (!chosenTo) found.toBusinessSlug = t('transfers.toRequired');
     if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean)) found.amount = t('amountInvalid');
     if (!chosenMethod) found.method = t('methodRequired');
+    if (account.missing) found.accountId = ta('required');
+    if (toAccount.missing) found.toAccountId = ta('required');
     if (!date) found.entryDate = tc('required');
     setErrors(found);
     setFormError(null);
@@ -90,6 +99,8 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
       amount: clean,
       entryDate: date,
     };
+    if (account.accountId) input.accountId = account.accountId;
+    if (toAccount.accountId) input.toAccountId = toAccount.accountId;
     if (note.trim()) input.note = note.trim();
 
     inFlight.current = true;
@@ -101,6 +112,8 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
         'toBusinessSlug',
         'kind',
         'method',
+        'accountId',
+        'toAccountId',
         'amount',
         'entryDate',
         'note',
@@ -207,6 +220,18 @@ export function TransferForm({ slug, businessId }: { slug: string; businessId: s
                 ))}
               </select>
             </Field>
+            <AccountField
+              id={fid('account')}
+              choice={account}
+              label={ta('from')}
+              error={errors.accountId}
+            />
+            <AccountField
+              id={fid('toAccount')}
+              choice={toAccount}
+              label={ta('to')}
+              error={errors.toAccountId}
+            />
             <MoneyInput
               id={fid('amount')}
               label={t('common.amount')}

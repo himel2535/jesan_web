@@ -1,3 +1,4 @@
+import type { AccountRef } from '../bank-accounts/types';
 /**
  * Shapes of `/b/:slug/commission-*` (docs/API.md §10, Akij Cement, owner-only). Commission is
  * just money received plus the reason: no scheme, target or calculation. Money is a string.
@@ -9,6 +10,8 @@ export interface CommissionEntry {
   receivedDate: string;
   /** Required for new entries; older rows may have none. */
   note: string | null;
+  method?: string | null;
+  account?: AccountRef | null;
   createdAt: string;
 }
 
@@ -23,12 +26,16 @@ export interface EntryInput {
   amount: string;
   receivedDate: string;
   note: string;
+  method?: string;
+  accountId?: string;
 }
 
 export interface EntryPatch {
   amount?: string;
   receivedDate?: string;
   note?: string;
+  method?: string;
+  accountId?: string;
 }
 
 /** `note` is `VarChar(500)`. */

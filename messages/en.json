@@ -236,7 +236,18 @@
       "METHOD_TRANSFER_DATE_IN_FUTURE": "The date cannot be in the future.",
       "METHOD_TRANSFER_DATE_TOO_OLD": "This date is older than you may enter.",
       "METHOD_TRANSFER_NOT_FOUND": "This move was not found.",
-      "METHOD_TRANSFER_ALREADY_VOID": "This move is already void."
+      "METHOD_TRANSFER_ALREADY_VOID": "This move is already void.",
+      "PAYMENT_ACCOUNT_REQUIRED": "Choose the account.",
+      "PAYMENT_ACCOUNT_NOT_FOUND_OR_INACTIVE": "This account was not found or is inactive.",
+      "PAYMENT_ACCOUNT_METHOD_INVALID": "This account does not match the payment method.",
+      "PAYMENT_ACCOUNT_NOT_FOUND": "This account was not found.",
+      "PAYMENT_ACCOUNT_DUPLICATE": "This account is already added.",
+      "PAYMENT_ACCOUNT_TOO_LARGE": "No more accounts can be added.",
+      "CHANNEL_UNKNOWN": "Choose a valid kind of account.",
+      "BANK_NAME_REQUIRED": "Enter the bank name.",
+      "BRANCH_NAME_REQUIRED": "Enter the branch name.",
+      "TO_ACCOUNT_INVALID": "Choose a different account to receive the money.",
+      "COMMISSION_METHOD_UNKNOWN": "This payment method is not available."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -402,7 +413,8 @@
       "settings": "Settings",
       "deliveries": "Deliveries",
       "collections": "Collections",
-      "capital": "Capital & fund"
+      "capital": "Capital & fund",
+      "bankAccounts": "Bank accounts"
     },
     "common": {
       "searchLabel": "Search",
@@ -818,7 +830,9 @@
         "emptyTitle": "No commission recorded yet",
         "emptyDescription": "Add the commission you received and the reason.",
         "actions": "Actions",
-        "editFor": "Edit commission of {date}"
+        "editFor": "Edit commission of {date}",
+        "method": "Received by (optional)",
+        "noMethod": "Not specified"
       }
     },
     "sales": {
@@ -1307,7 +1321,8 @@
       "capitalIn": "Capital put in",
       "capitalOut": "Capital taken out",
       "transferIn": "Received from other businesses",
-      "transferOut": "Sent to other businesses"
+      "transferOut": "Sent to other businesses",
+      "account": "Account"
     },
     "accounts": {
       "page": {
@@ -1345,7 +1360,9 @@
           "capital_in": "Capital put in",
           "capital_out": "Capital taken out",
           "transfer_in": "Money received from another business",
-          "transfer_out": "Money sent to another business"
+          "transfer_out": "Money sent to another business",
+          "method_transfer_in": "Moved in",
+          "method_transfer_out": "Moved out"
         },
         "direction": {
           "in": "Income",
@@ -1361,7 +1378,8 @@
           "method": "Method",
           "amount": "Amount",
           "status": "Status",
-          "note": "Note"
+          "note": "Note",
+          "account": "Account"
         }
       },
       "methodNames": {
@@ -2056,7 +2074,7 @@
           "unassigned": "No method recorded",
           "sameAsCashBook": "The same figure as the closing balance of the cash book.",
           "available": "Can spend now",
-          "availableNote": "Each method is its own pocket: a payment is checked against the method it is paid by, not against the whole fund. Money from a commission receipt or from the typed earlier months counts in the first cash method.",
+          "availableNote": "Each method is its own pocket: a payment is checked against the method it is paid by, not against the whole fund. Money from a commission receipt or from the typed earlier months counts in the first cash method. Money that is in a bank or mobile account is not counted here; see Bank accounts.",
           "move": "Move money between methods"
         },
         "assets": {
@@ -2225,7 +2243,52 @@
           "confirm": "Void the move",
           "done": "The move was voided.",
           "body": "The money goes back from {to} to {from}. It is refused if {to} no longer holds that money."
-        }
+        },
+        "fromAccount": "From account",
+        "toAccount": "To account",
+        "noAccount": "Account not set",
+        "samePocket": "Choose two different places for the money."
+      }
+    },
+    "bankAccounts": {
+      "title": "Bank accounts",
+      "description": "The bank and mobile accounts of {business} and what each holds",
+      "new": "Add account",
+      "total": "Total money",
+      "unassigned": "{method}: account not set",
+      "unassignedHint": "Money recorded before an account was chosen can be moved into an account under Capital & fund → Moves between methods.",
+      "inactive": "Inactive",
+      "emptyTitle": "No accounts yet",
+      "emptyDescription": "Add the bank and mobile accounts this business takes and pays money through.",
+      "field": {
+        "label": "Account",
+        "from": "From account",
+        "to": "Receiver's account",
+        "choose": "Choose an account",
+        "required": "Choose the account."
+      },
+      "form": {
+        "newTitle": "Add account",
+        "editTitle": "Edit account",
+        "channel": "Kind",
+        "bankName": "Bank name",
+        "branchName": "Branch name",
+        "accountNumber": "Account number",
+        "mobileNumber": "Mobile number",
+        "accountName": "Account name",
+        "note": "Note",
+        "numberInvalid": "Use 4 to 40 letters, digits, spaces or dashes."
+      },
+      "statement": {
+        "title": "Account statement",
+        "back": "All accounts",
+        "from": "From",
+        "to": "To",
+        "opening": "Opening balance",
+        "totalIn": "Money in",
+        "totalOut": "Money out",
+        "closing": "Closing balance",
+        "empty": "Nothing moved in this period."
       }
     }
   },
@@ -2594,13 +2657,16 @@
       "method": "Method",
       "amount": "Amount",
       "expenseDate": "Expense date",
-      "proofNote": "Proof note"
+      "proofNote": "Proof note",
+      "accountId": "Account",
+      "paymentAccountId": "Account"
     },
     "values": {
       "active": "Active",
       "inactive": "Inactive",
       "noLimit": "No limit",
-      "empty": "—"
+      "empty": "—",
+      "account": "Selected account (see below)"
     },
     "impact": {
       "product_isActive": "Product status",
@@ -2614,7 +2680,10 @@
       "order_remainingQuantity": "Left to deliver",
       "customer_pendingDeliveryQuantity": "Left to deliver",
       "delivery_totalAmount": "Delivery total",
-      "collection_amount": "Collection amount"
+      "collection_amount": "Collection amount",
+      "expense_accountId": "Account",
+      "purchase_paymentAccountId": "Account",
+      "collection_accountId": "Account"
     },
     "notes": {
       "inactive": "While inactive it cannot be chosen for new entries; existing records stay."
@@ -2682,7 +2751,9 @@
       "quantityInvalid": "Enter a quantity above zero that fits the unit’s rule.",
       "signedQuantityInvalid": "Enter a non-zero quantity with sign, e.g. -3, that fits the unit’s rule.",
       "dateInvalid": "Choose a date.",
-      "textInvalid": "This is too long."
+      "textInvalid": "This is too long.",
+      "selectRequired": "Choose a value.",
+      "selectChoose": "Choose"
     },
     "impactPrefix": {
       "stock": "Stock",

@@ -314,7 +314,7 @@ function InvestorEntries({
                   </Link>
                   <p className="text-xs text-fg-muted">
                     {day(entry.entryDate)} · {t(`entries.kinds.${entry.kind}`)} ·{' '}
-                    {methodLabel(entry.method)}
+                    {methodLabel(entry.method, entry.account)}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
@@ -374,7 +374,7 @@ function BusinessTransfers({
                   </Link>
                   <p className="text-xs text-fg-muted">
                     {day(x.entryDate)} · {t(`transfers.sides.${x.side}`)} ·{' '}
-                    {t(`transfers.kinds.${x.kind}`)} · {methodLabel(x.method)}
+                    {t(`transfers.kinds.${x.kind}`)} · {methodLabel(x.method, x.account)}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">

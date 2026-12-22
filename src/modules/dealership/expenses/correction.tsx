@@ -2,6 +2,7 @@
 
 import type { RequestTarget } from '@/core/approvals/request-dialog';
 import { useCan } from '@/core/auth/can';
+import { useAccountRequestField } from '../bank-accounts/request-field';
 import { useNameOf } from '../master-data/shared/display';
 import { EXPENSE_LIMITS, type Expense, type ExpenseCategory } from './types';
 
@@ -15,6 +16,11 @@ export function useExpenseRequestTarget(expense: Expense): RequestTarget | null 
   const canRequest = useCan('change.request');
   const canEdit = useCan('expense.edit');
   const canVoid = useCan('expense.void');
+  const accountField = useAccountRequestField(
+    'accountId',
+    expense.account?.id ?? null,
+    canRequest && !canEdit,
+  );
   if (!canRequest || expense.status === 'void') return null;
   const fields: RequestTarget['fields'] = [];
   if (!canEdit) {
@@ -25,6 +31,7 @@ export function useExpenseRequestTarget(expense: Expense): RequestTarget | null 
       current: expense.method,
       maxLength: EXPENSE_LIMITS.method,
     });
+    if (accountField) fields.push(accountField);
     fields.push({ key: 'amount', type: 'money', current: expense.amount });
     fields.push({
       key: 'note',

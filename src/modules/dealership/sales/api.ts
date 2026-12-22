@@ -30,6 +30,7 @@ import type {
   OrderSummary,
   DeliverySummary,
 } from './types';
+import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 
@@ -71,6 +72,7 @@ export const COLLECTION_REFRESH = [
   'reportsCombined',
   ...DASHBOARD_MONEY,
   'dashboardCashbook',
+  ...ACCOUNT_MONEY,
 ] as const;
 
 export function useRefreshEntities(businessId: string) {

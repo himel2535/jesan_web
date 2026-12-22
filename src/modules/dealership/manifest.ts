@@ -1,4 +1,5 @@
 import type { ModuleManifest } from '@/core/module-system/types';
+import { ACCOUNT_MONEY } from './bank-accounts/keys';
 
 /**
  * What every list page asks for when it is opened with no filter: one page of ten rows. The
@@ -99,6 +100,12 @@ export const dealershipManifest = {
       prefetch: 'hover',
     },
     { key: 'accounts', path: 'accounts', icon: 'wallet', permission: 'ledger.view' },
+    {
+      key: 'bankAccounts',
+      path: 'bank-accounts',
+      icon: 'landmark',
+      permission: { anyOf: ['cashbook.view', 'payment.account.manage'] },
+    },
     // The owner's capital, transfers between their businesses and the fund (owner-only).
     { key: 'capital', path: 'capital', icon: 'landmark', permission: 'capital.view' },
     { key: 'commission', path: 'commission', icon: 'percent', permission: 'commission.view' },
@@ -128,7 +135,10 @@ export const dealershipManifest = {
     // A category's status shows in every product row too.
     product_category: { path: 'products/categories/:id', invalidate: ['categories', 'products'] },
     // A purchase changes stock and last purchase prices; a large adjustment only the stock.
-    purchase: { path: 'purchases/:id', invalidate: ['purchases', 'stock', 'products'] },
+    purchase: {
+      path: 'purchases/:id',
+      invalidate: ['purchases', 'stock', 'products', ...ACCOUNT_MONEY],
+    },
     product_stock: { path: 'stock/:id', invalidate: ['stock'] },
     // An order holds the prices, so correcting one re-prices its delivered lines and the ledger.
     sales_order: {
@@ -140,14 +150,23 @@ export const dealershipManifest = {
       path: 'deliveries/:id',
       invalidate: ['deliveries', 'orders', 'stock', 'customers', 'ledger'],
     },
-    collection: { path: 'collections/:id', invalidate: ['collections', 'customers', 'ledger'] },
-    expense: { path: 'expenses/:id', invalidate: ['expenses', 'cashBook'] },
+    collection: {
+      path: 'collections/:id',
+      invalidate: ['collections', 'customers', 'ledger', ...ACCOUNT_MONEY],
+    },
+    expense: { path: 'expenses/:id', invalidate: ['expenses', 'cashBook', ...ACCOUNT_MONEY] },
     // A type's status shows on every expense row that uses it.
     expense_category: {
       path: 'expenses/categories/:id',
       invalidate: ['expenseCategories', 'expenses'],
     },
-    manual: { path: 'accounts', invalidate: ['accountsSummary', 'accountsLedger'] },
-    supplier_payment: { path: 'accounts', invalidate: ['accountsSummary', 'accountsLedger'] },
+    manual: {
+      path: 'accounts',
+      invalidate: ['accountsSummary', 'accountsLedger', ...ACCOUNT_MONEY],
+    },
+    supplier_payment: {
+      path: 'accounts',
+      invalidate: ['accountsSummary', 'accountsLedger', ...ACCOUNT_MONEY],
+    },
   },
 } as const satisfies ModuleManifest;

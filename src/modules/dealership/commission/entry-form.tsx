@@ -13,8 +13,11 @@ import { MoneyInput, TextInput } from '../master-data/shared/fields';
 import { FormError } from '../master-data/shared/states';
 import { useCreateEntry, usePatchEntry } from './api';
 import { COMMISSION_LIMITS, type CommissionEntry, type EntryPatch } from './types';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
+import { useCollectionMethods } from '../sales/api';
+import { useMethodLabel } from '../sales/shared';
 
-const FIELDS = ['amount', 'receivedDate', 'note'] as const;
+const FIELDS = ['amount', 'receivedDate', 'note', 'method', 'accountId'] as const;
 type Errors = Partial<Record<(typeof FIELDS)[number], string>>;
 
 /**
@@ -36,6 +39,7 @@ export function EntryForm({
 }) {
   const t = useTranslations('dealership.commission.entry');
   const tc = useTranslations('dealership.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const errorMessage = useErrorMessage();
   const id = useId();
   const today = businessToday();
@@ -45,6 +49,13 @@ export function EntryForm({
   const [amount, setAmount] = useState(entry?.amount ?? '');
   const [receivedDate, setReceivedDate] = useState(entry?.receivedDate ?? today);
   const [note, setNote] = useState(entry?.note ?? '');
+  const [method, setMethod] = useState(entry?.method ?? '');
+  const methods = useCollectionMethods(slug, businessId);
+  const methodLabel = useMethodLabel();
+  const account = useAccountChoice(slug, businessId, method, {
+    initial: entry?.account?.id,
+    auto: !entry || method !== (entry.method ?? ''),
+  });
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -61,6 +72,7 @@ export function EntryForm({
     if (!receivedDate) found.receivedDate = tc('required');
     else if (receivedDate > today) found.receivedDate = t('dateFutureInvalid');
     if (!cleanNote) found.note = t('noteRequired');
+    if (method && account.missing) found.accountId = ta('required');
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length) return;
@@ -72,6 +84,9 @@ export function EntryForm({
         if (!sameMoney(cleanAmount, entry.amount)) body.amount = cleanAmount;
         if (receivedDate !== entry.receivedDate) body.receivedDate = receivedDate;
         if (cleanNote !== (entry.note ?? '')) body.note = cleanNote;
+        if (method && method !== (entry.method ?? '')) body.method = method;
+        if (account.accountId && account.accountId !== entry.account?.id)
+          body.accountId = account.accountId;
         if (Object.keys(body).length === 0) {
           setFormError(tc('nothingToChange'));
           return;
@@ -80,7 +95,13 @@ export function EntryForm({
         onSaved(tc('saved'));
       } else {
         await create.mutateAsync({
-          input: { amount: cleanAmount, receivedDate, note: cleanNote },
+          input: {
+            amount: cleanAmount,
+            receivedDate,
+            note: cleanNote,
+            ...(method ? { method } : {}),
+            ...(account.accountId ? { accountId: account.accountId } : {}),
+          },
           idempotencyKey,
         });
         onSaved(tc('created'));
@@ -114,6 +135,22 @@ export function EntryForm({
           error={errors.amount}
           required
         />
+        <Field id={fid('method')} label={t('method')} error={errors.method}>
+          <select
+            id={fid('method')}
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t('noMethod')}</option>
+            {(methods.data ?? []).map((m) => (
+              <option key={m} value={m}>
+                {methodLabel(m)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <AccountField id={fid('account')} choice={account} error={errors.accountId} />
         <Field id={fid('date')} label={t('receivedDate')} error={errors.receivedDate}>
           <input
             id={fid('date')}

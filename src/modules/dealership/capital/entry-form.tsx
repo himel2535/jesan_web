@@ -17,6 +17,7 @@ import { useCreateCapitalEntry, useFundMethods } from './api';
 import { InvestorPicker } from './investor-picker';
 import { useMethodLabel } from './shared';
 import { CAPITAL_KINDS, CAPITAL_LIMITS, type CapitalInput, type CapitalKind } from './types';
+import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
 
 type Errors = Record<string, string | undefined>;
 
@@ -28,6 +29,7 @@ type Errors = Record<string, string | undefined>;
 export function CapitalEntryForm({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.capital');
   const tc = useTranslations('dealership.common');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const id = useId();
   const router = useRouter();
   const methodLabel = useMethodLabel();
@@ -49,6 +51,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
   const [formError, setFormError] = useState<string | null>(null);
 
   const chosenMethod = method || methods.data[0] || '';
+  const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,6 +61,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
     const clean = cleanMoneyInput(amount);
     if (!MONEY_PATTERN.test(clean) || !/[1-9]/.test(clean)) found.amount = t('amountInvalid');
     if (!chosenMethod) found.method = t('methodRequired');
+    if (account.missing) found.accountId = ta('required');
     if (!date) found.entryDate = tc('required');
     setErrors(found);
     setFormError(null);
@@ -70,6 +74,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
       amount: clean,
       entryDate: date,
     };
+    if (account.accountId) input.accountId = account.accountId;
     if (reference.trim()) input.reference = reference.trim();
     if (note.trim()) input.note = note.trim();
 
@@ -82,6 +87,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
         'investorId',
         'kind',
         'method',
+        'accountId',
         'amount',
         'entryDate',
         'reference',
@@ -165,6 +171,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
                 ))}
               </select>
             </Field>
+            <AccountField id={fid('account')} choice={account} error={errors.accountId} />
             <MoneyInput
               id={fid('amount')}
               label={t('common.amount')}

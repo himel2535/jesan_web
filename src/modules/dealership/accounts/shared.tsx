@@ -3,12 +3,18 @@
 import { useMemo } from 'react';
 import { businessToday } from '@/core/i18n/format';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
+import { accountText } from '../bank-accounts/label';
+import type { AccountRef } from '../bank-accounts/types';
 
 export { dateParam, useBusinessDay, useSetFilters, LIFETIME_FROM } from '../expenses/shared';
 
 export function useMethodLabel() {
   const dt = useDynamicT();
-  return (method: string) => dt(`dealership.accounts.methodNames.${method}`, method);
+  // With an account: "Bank · DBBL ••7890".
+  return (method: string, account?: AccountRef | null) => {
+    const label = dt(`dealership.accounts.methodNames.${method}`, method);
+    return account ? `${label} · ${accountText(account)}` : label;
+  };
 }
 
 const LIFETIME_FROM_DATE = '2000-01-01';

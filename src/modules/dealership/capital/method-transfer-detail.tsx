@@ -76,12 +76,15 @@ function View({
   const [dialog, setDialog] = useState(false);
   const home = `/b/${encodeURIComponent(slug)}`;
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
-  const route = tm('route', { from: methodLabel(x.fromMethod), to: methodLabel(x.toMethod) });
+  const route = tm('route', {
+    from: methodLabel(x.fromMethod, x.fromAccount),
+    to: methodLabel(x.toMethod, x.toAccount),
+  });
 
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('common.date'), value: day(x.entryDate) },
-    { icon: <CreditCard />, label: tm('from'), value: methodLabel(x.fromMethod) },
-    { icon: <CreditCard />, label: tm('to'), value: methodLabel(x.toMethod) },
+    { icon: <CreditCard />, label: tm('from'), value: methodLabel(x.fromMethod, x.fromAccount) },
+    { icon: <CreditCard />, label: tm('to'), value: methodLabel(x.toMethod, x.toAccount) },
     { icon: <Hash />, label: tm('reference'), value: x.reference ?? '—' },
     { icon: <StickyNote />, label: t('common.note'), value: x.note ?? '—' },
   ];
@@ -159,7 +162,12 @@ function View({
           onClose={() => setDialog(false)}
           onDone={(message) => (setDialog(false), setNotice(message))}
         >
-          <p>{tm('void.body', { to: methodLabel(x.toMethod), from: methodLabel(x.fromMethod) })}</p>
+          <p>
+            {tm('void.body', {
+              to: methodLabel(x.toMethod, x.toAccount),
+              from: methodLabel(x.fromMethod, x.fromAccount),
+            })}
+          </p>
         </VoidDialog>
       ) : null}
     </DetailPage>

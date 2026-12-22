@@ -92,7 +92,7 @@ export function CollectionReceipt({
       <DocSection title={t('paymentInformation')}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
           <dt className="text-doc-muted">{t('method')}:</dt>
-          <dd className="font-medium">{methodLabel(c.method)}</dd>
+          <dd className="font-medium">{methodLabel(c.method, c.account)}</dd>
           {c.reference ? (
             <>
               <dt className="text-doc-muted">{referenceLabel}:</dt>

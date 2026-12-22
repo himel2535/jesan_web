@@ -1,3 +1,4 @@
+import type { AccountRef } from '../bank-accounts/types';
 /**
  * Shapes of `/b/:slug/{capital,fund-transfers,fund}` (docs/API.md §১৪-গ). Money is always a
  * string; nothing here is computed in the browser. Every endpoint is owner-only
@@ -116,6 +117,7 @@ export interface CapitalEntry {
   entryDate: string;
   /** A key of the business's own method lists, never a fixed name in code. */
   method: string;
+  account?: AccountRef | null;
   amount: string;
   reference: string | null;
   note: string | null;
@@ -141,6 +143,7 @@ export interface CapitalInput {
   investorId: string;
   kind: CapitalKind;
   method: string;
+  accountId?: string;
   amount: string;
   entryDate?: string;
   reference?: string;
@@ -160,6 +163,7 @@ export interface FundTransfer {
   kind: TransferKind;
   entryDate: string;
   method: string;
+  account?: AccountRef | null;
   amount: string;
   note: string | null;
   status: DocumentStatus;
@@ -186,6 +190,8 @@ export interface TransferInput {
   toBusinessSlug: string;
   kind: TransferKind;
   method: string;
+  accountId?: string;
+  toAccountId?: string;
   amount: string;
   entryDate?: string;
   note?: string;
@@ -199,6 +205,8 @@ export interface MethodTransfer {
   entryDate: string;
   fromMethod: string;
   toMethod: string;
+  fromAccount?: AccountRef | null;
+  toAccount?: AccountRef | null;
   amount: string;
   reference: string | null;
   note: string | null;
@@ -221,6 +229,8 @@ export interface MethodTransferFilters {
 export interface MethodTransferInput {
   fromMethod: string;
   toMethod: string;
+  fromAccountId?: string;
+  toAccountId?: string;
   amount: string;
   entryDate?: string;
   reference?: string;

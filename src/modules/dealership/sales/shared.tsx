@@ -16,6 +16,8 @@ import { currentFiscalYearRange } from '../fiscal-period';
 import { useInfiniteCustomers, useUnits } from '../master-data/api';
 import type { Customer } from '../master-data/types';
 import type { DocumentStatus, OrderDeliveryStatus, ProductRef } from './types';
+import { accountText } from '../bank-accounts/label';
+import type { AccountRef } from '../bank-accounts/types';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -105,7 +107,11 @@ const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 export function useMethodLabel() {
   const dt = useDynamicT();
-  return (method: string) => dt(`dealership.sales.collections.methodNames.${method}`, method);
+  // With an account: "Bank · DBBL ••7890".
+  return (method: string, account?: AccountRef | null) => {
+    const label = dt(`dealership.sales.collections.methodNames.${method}`, method);
+    return account ? `${label} · ${accountText(account)}` : label;
+  };
 }
 
 export function StatusText({ status }: { status: DocumentStatus }) {

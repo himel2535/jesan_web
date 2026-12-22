@@ -81,7 +81,7 @@ function ExpenseView({
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('expenseDate'), value: day(e.expenseDate) },
     { icon: <FolderOpen />, label: t('category'), value: nameOf(e.category) },
-    { icon: <CreditCard />, label: t('method'), value: methodLabel(e.method) },
+    { icon: <CreditCard />, label: t('method'), value: methodLabel(e.method, e.account) },
     { icon: <StickyNote />, label: tx('note'), value: e.note ?? '—' },
     { icon: <FileText />, label: t('proofNote'), value: e.proofNote ?? '—' },
   ];

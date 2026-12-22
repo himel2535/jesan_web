@@ -230,7 +230,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
                             })}
                           </td>
                           <td className="px-4 py-3">{t(`transfers.kinds.${row.kind}`)}</td>
-                          <td className="px-4 py-3">{methodLabel(row.method)}</td>
+                          <td className="px-4 py-3">{methodLabel(row.method, row.account)}</td>
                           <td className="px-4 py-3 text-right">
                             <Money value={row.amount} />
                           </td>
@@ -261,7 +261,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
                         {day(row.entryDate)} · {t(`transfers.kinds.${row.kind}`)} ·{' '}
-                        {methodLabel(row.method)}
+                        {methodLabel(row.method, row.account)}
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
                         {t(`transfers.sideTo.${row.side}`, { business: nameOf(row.counterpart) })}

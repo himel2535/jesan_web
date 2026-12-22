@@ -1,3 +1,4 @@
+import type { AccountRef } from '../bank-accounts/types';
 export type LedgerEntryType =
   | 'collection'
   | 'expense'
@@ -9,7 +10,9 @@ export type LedgerEntryType =
   | 'capital_in'
   | 'capital_out'
   | 'transfer_in'
-  | 'transfer_out';
+  | 'transfer_out'
+  | 'method_transfer_in'
+  | 'method_transfer_out';
 
 export const LEDGER_ENTRY_TYPES: LedgerEntryType[] = [
   'collection',
@@ -22,6 +25,8 @@ export const LEDGER_ENTRY_TYPES: LedgerEntryType[] = [
   'capital_out',
   'transfer_in',
   'transfer_out',
+  'method_transfer_in',
+  'method_transfer_out',
 ];
 
 export type LedgerDirection = 'in' | 'out';
@@ -51,6 +56,7 @@ export interface LedgerItem {
   direction: LedgerDirection;
   amount: string;
   method: string | null;
+  account?: AccountRef | null;
   referenceType: string | null;
   referenceId: string | null;
   entryDate: string;
