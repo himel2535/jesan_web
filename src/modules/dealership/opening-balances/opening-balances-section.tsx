@@ -1,6 +1,16 @@
 'use client';
 
-import { CalendarRange, Pencil, Plus } from 'lucide-react';
+import {
+  CalendarRange,
+  CircleCheck,
+  HandCoins,
+  NotebookPen,
+  Pencil,
+  Plus,
+  Scale,
+  TriangleAlert,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -16,6 +26,8 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
+import { CapitalTabs } from '../capital/shared';
+import { FilterBar, KpiGrid, KpiStat, Panel, flowClass, table } from '../capital/ui';
 import { Money } from '../master-data/shared/display';
 import { ListSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { useOpeningBalances } from './api';
@@ -49,57 +61,51 @@ function GoLiveBanner({
   const gap = !sameMoney(goLive.difference, '0');
 
   return (
-    <div
-      role="status"
-      className={cn(
-        'rounded-card border px-4 py-3 text-sm',
-        gap ? 'border-warning text-warning' : 'border-success text-success',
-      )}
-    >
-      <p className="font-medium">{gap ? t('goLive.gapTitle') : t('goLive.okTitle')}</p>
-      <p className="mt-1 text-fg">
-        {t('goLive.body', { month: monthLabel(goLive.fiscalYear, goLive.month, locale) })}
-      </p>
-      <dl
-        className={cn(
-          'mt-2 grid gap-1 text-fg',
-          goLive.softwareAdvance !== undefined ? 'sm:grid-cols-4' : 'sm:grid-cols-3',
-        )}
-      >
-        <div>
-          <dt className="text-fg-muted">{t('goLive.typedDue')}</dt>
-          <dd>
-            <Money value={goLive.typedDue} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-fg-muted">{t('goLive.softwareDue')}</dt>
-          <dd>
-            <Money value={goLive.softwareDue} />
-          </dd>
-        </div>
+    <div role="status" className="space-y-3">
+      <Panel
+        icon={gap ? TriangleAlert : CircleCheck}
+        hue={gap ? 'orange' : 'green'}
+        tinted
+        title={gap ? t('goLive.gapTitle') : t('goLive.okTitle')}
+        note={t('goLive.body', { month: monthLabel(goLive.fiscalYear, goLive.month, locale) })}
+        action={
+          <Link
+            href={`/b/${slug}/reports/fiscal-year?fiscalYear=${fiscalYear}`}
+            prefetch={false}
+            className="inline-flex min-h-10 items-center text-sm font-medium underline"
+          >
+            {tOwn('goLiveLink')}
+          </Link>
+        }
+      />
+      <KpiGrid className={goLive.softwareAdvance === undefined ? 'lg:grid-cols-3' : undefined}>
+        <KpiStat
+          hue="blue"
+          icon={NotebookPen}
+          label={t('goLive.typedDue')}
+          value={<Money value={goLive.typedDue} />}
+        />
+        <KpiStat
+          hue="purple"
+          icon={Users}
+          label={t('goLive.softwareDue')}
+          value={<Money value={goLive.softwareDue} />}
+        />
         {goLive.softwareAdvance !== undefined ? (
-          <div>
-            <dt className="text-fg-muted">{t('goLive.softwareAdvance')}</dt>
-            <dd>
-              <Money value={goLive.softwareAdvance} />
-            </dd>
-          </div>
+          <KpiStat
+            hue="teal"
+            icon={HandCoins}
+            label={t('goLive.softwareAdvance')}
+            value={<Money value={goLive.softwareAdvance} />}
+          />
         ) : null}
-        <div>
-          <dt className="text-fg-muted">{t('goLive.difference')}</dt>
-          <dd className="font-medium">
-            <Money value={goLive.difference} />
-          </dd>
-        </div>
-      </dl>
-      <Link
-        href={`/b/${slug}/reports/fiscal-year?fiscalYear=${fiscalYear}`}
-        prefetch={false}
-        className="mt-2 inline-block underline"
-      >
-        {tOwn('goLiveLink')}
-      </Link>
+        <KpiStat
+          hue={gap ? 'orange' : 'green'}
+          icon={Scale}
+          label={t('goLive.difference')}
+          value={<Money value={goLive.difference} />}
+        />
+      </KpiGrid>
     </div>
   );
 }
@@ -157,13 +163,23 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-fg-muted">{t('description')}</p>
+      <CapitalTabs slug={slug} />
+      <p className="max-w-prose text-sm text-fg-muted">{t('description')}</p>
 
       {canManage ? (
         <GoLiveBanner slug={slug} businessId={businessId} fiscalYear={fiscalYear} />
       ) : null}
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <FilterBar
+        action={
+          canManage ? (
+            <Button onClick={() => setDialog({ entry: null })}>
+              <Plus aria-hidden className="size-4" />
+              {t('newEntry')}
+            </Button>
+          ) : null
+        }
+      >
         <div className="max-w-xs">
           <label htmlFor="opening-balance-fy" className="mb-1.5 block text-sm font-medium text-fg">
             {t('selectFiscalYear')}
@@ -181,13 +197,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
             ))}
           </select>
         </div>
-        {canManage ? (
-          <Button onClick={() => setDialog({ entry: null })}>
-            <Plus aria-hidden className="size-4" />
-            {t('newEntry')}
-          </Button>
-        ) : null}
-      </div>
+      </FilterBar>
 
       {!canManage ? <p className="text-sm text-fg-muted">{t('readOnly')}</p> : null}
 
@@ -203,45 +213,45 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('monthColumn')}
                       </th>
                       {showCost ? (
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={cn(table.th, 'text-right')}>
                           {t('purchaseAmount')}
                         </th>
                       ) : null}
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('purchaseQuantity')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('salesAmount')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('salesQuantity')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('collectionAmount')}
                       </th>
                       {showCommission ? (
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={cn(table.th, 'text-right')}>
                           {t('commissionAmount')}
                         </th>
                       ) : null}
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('expenseAmount')}
                       </th>
                       {showDue ? (
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={cn(table.th, 'text-right')}>
                           {t('dueAmount')}
                         </th>
                       ) : null}
                       {canManage ? (
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={cn(table.th, 'text-right')}>
                           {t('editEntry')}
                         </th>
                       ) : null}
@@ -249,7 +259,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                   </thead>
                   <tbody>
                     {items.map((row) => (
-                      <tr key={row.id} className="border-b border-border last:border-0">
+                      <tr key={row.id} className={table.row}>
                         <td className="px-4 py-3 font-medium whitespace-nowrap">
                           {monthLabel(row.fiscalYear, row.month, locale)}
                         </td>
@@ -272,7 +282,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                           {format.quantity(row.salesQuantity)}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Money value={row.collectionAmount} />
+                          <Money value={row.collectionAmount} className={flowClass.in} />
                         </td>
                         {showCommission ? (
                           <td className="px-4 py-3 text-right">
@@ -284,7 +294,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
                           </td>
                         ) : null}
                         <td className="px-4 py-3 text-right">
-                          <Money value={row.expenseAmount} />
+                          <Money value={row.expenseAmount} className={flowClass.out} />
                         </td>
                         {showDue ? (
                           <td className="px-4 py-3 text-right">

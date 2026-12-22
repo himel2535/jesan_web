@@ -59,15 +59,15 @@ export function FundControlCard({ slug, businessId }: { slug: string; businessId
   return (
     <section
       aria-labelledby="fund-control-title"
-      className="dash-scope space-y-3 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-4 text-[var(--dash-fg)] shadow-[var(--dash-shadow)]"
+      className="dash-scope space-y-3 rounded-card border border-[var(--dash-blue-card-border)] bg-[var(--dash-blue-card-bg)] p-4 text-[var(--dash-fg)] shadow-[var(--dash-shadow)] sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
             aria-hidden
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
+            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
           >
-            {on ? <ShieldCheck className="size-5" /> : <ShieldOff className="size-5" />}
+            {on ? <ShieldCheck className="size-6" /> : <ShieldOff className="size-6" />}
           </span>
           <div className="min-w-0">
             <h2 id="fund-control-title" className="text-base font-semibold">
@@ -77,7 +77,8 @@ export function FundControlCard({ slug, businessId }: { slug: string; businessId
               {t(`state.${fundControl}`)}
               <span className="font-normal text-[var(--dash-fg-muted)]">
                 {' · '}
-                {t('holds')} <Money value={fundBalance} />
+                {t('holds')}{' '}
+                <Money value={fundBalance} className="text-base font-bold text-[var(--dash-fg)]" />
               </span>
             </p>
             <p className="mt-1 max-w-prose text-sm text-[var(--dash-fg-muted)]">

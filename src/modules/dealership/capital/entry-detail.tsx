@@ -149,6 +149,7 @@ function EntryView({
       <DetailStats>
         <DetailStat
           emphasis
+          hue={e.kind === 'investment' ? 'green' : 'orange'}
           icon={<Wallet />}
           label={t('common.amount')}
           value={<Money value={e.amount} className="font-semibold" />}

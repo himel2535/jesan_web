@@ -48,6 +48,7 @@ import {
   useUpdateInvestor,
 } from './api';
 import { StatusText, useBusinessDay, useMethodLabel } from './shared';
+import { flowClass } from './ui';
 import { VoidDialog } from './void-dialog';
 import type { Investor } from './types';
 
@@ -214,17 +215,20 @@ function InvestorView({
           value={<Money value={v.net} className="font-semibold" />}
         />
         <DetailStat
+          hue="green"
           icon={<ArrowDownToLine />}
           label={ti('stats.invested', { count: v.timesInvested })}
           value={<Money value={v.totalInvested} />}
         />
         <DetailStat
+          hue="orange"
           icon={<ArrowUpFromLine />}
           label={ti('stats.withdrawn', { count: v.timesWithdrawn })}
           value={<Money value={v.totalWithdrawn} />}
         />
         {isBusiness && v.capitalNet !== null ? (
           <DetailStat
+            hue="purple"
             icon={<Users />}
             label={ti('stats.capitalNet')}
             value={<Money value={v.capitalNet} />}
@@ -232,6 +236,7 @@ function InvestorView({
         ) : null}
         {isBusiness && v.loanNet !== null ? (
           <DetailStat
+            hue="purple"
             icon={<Users />}
             label={ti('stats.loanNet')}
             value={<Money value={v.loanNet} />}
@@ -318,7 +323,10 @@ function InvestorEntries({
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
-                  <Money value={entry.amount} className="font-medium" />
+                  <Money
+                    value={entry.amount}
+                    className={flowClass[entry.kind === 'investment' ? 'in' : 'out']}
+                  />
                   <StatusText status={entry.status} />
                 </div>
               </li>
@@ -378,7 +386,7 @@ function BusinessTransfers({
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
-                  <Money value={x.amount} className="font-medium" />
+                  <Money value={x.amount} className={flowClass[x.side]} />
                   <StatusText status={x.status} />
                 </div>
               </li>

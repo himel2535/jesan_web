@@ -1,29 +1,32 @@
 'use client';
 
 import {
+  ArrowRightLeft,
   Banknote,
   Building2,
-  Landmark,
+  CreditCard,
+  HandCoins,
+  Info,
   PiggyBank,
   Scale,
+  ShieldCheck,
   TrendingUp,
-  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { isNegativeMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { Skeleton } from '@/core/ui/skeleton';
-import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useFundPosition, useInterBusiness } from './api';
 import { FundControlCard } from './fund-control';
 import { CapitalTabs, useBusinessDay, useMethodLabel } from './shared';
 import type { FundPosition } from './types';
+import { FigureList, KpiGrid, KpiStat, Panel, flowClass } from './ui';
 
 /**
  * The owner's view of one business: what it holds, what the owner has put in, what it owns and
@@ -72,93 +75,114 @@ function PositionSections({
 
   return (
     <>
-      <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <SummaryTile
+      <KpiGrid className="lg:grid-cols-3 xl:grid-cols-5">
+        <KpiStat
           hue="blue"
-          icon={<Banknote aria-hidden className="size-3.5" />}
+          icon={Banknote}
           label={t('tiles.fund')}
           value={<Money value={p.fund.total} />}
           note={t('tiles.asOf', { date: day(p.asOf) })}
-          highlighted
         />
-        <SummaryTile
+        <KpiStat
           hue="green"
-          icon={<PiggyBank aria-hidden className="size-3.5" />}
+          icon={PiggyBank}
           label={t('tiles.capital')}
           value={<Money value={p.capital.net} />}
           note={t('tiles.capitalNote')}
         />
-        <SummaryTile
+        <KpiStat
           hue="purple"
-          icon={<Scale aria-hidden className="size-3.5" />}
+          icon={Scale}
           label={t('tiles.netWorth')}
           value={<Money value={p.netWorth} />}
           note={t('tiles.netWorthNote')}
         />
-        <SummaryTile
+        <KpiStat
           hue="orange"
-          icon={<TrendingUp aria-hidden className="size-3.5" />}
+          icon={TrendingUp}
           label={loss ? t('tiles.lost') : t('tiles.retained')}
           value={<Money value={p.retained} />}
           note={t('tiles.retainedNote')}
         />
-        <SummaryTile
-          hue="blue"
-          icon={<Landmark aria-hidden className="size-3.5" />}
+        <KpiStat
+          hue="teal"
+          icon={ShieldCheck}
           label={t('tiles.safeToMove')}
           value={<Money value={p.safeToMove} />}
           note={t('tiles.safeToMoveNote')}
         />
-      </SummaryTileGrid>
+      </KpiGrid>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section icon={PiggyBank} title={t('capital.title')} note={t('capital.note')}>
+        <Panel icon={PiggyBank} hue="green" title={t('capital.title')} note={t('capital.note')}>
           <FigureList
             rows={[
-              { label: t('capital.invested'), value: p.capital.invested },
-              { label: t('capital.withdrawn'), value: p.capital.withdrawn },
-              { label: t('capital.transferredIn'), value: p.capital.transferredIn },
-              { label: t('capital.transferredOut'), value: p.capital.transferredOut },
-              { label: t('capital.net'), value: p.capital.net, total: true },
+              { label: t('capital.invested'), value: <Money value={p.capital.invested} /> },
+              { label: t('capital.withdrawn'), value: <Money value={p.capital.withdrawn} /> },
+              {
+                label: t('capital.transferredIn'),
+                value: <Money value={p.capital.transferredIn} />,
+              },
+              {
+                label: t('capital.transferredOut'),
+                value: <Money value={p.capital.transferredOut} />,
+              },
+              { label: t('capital.net'), value: <Money value={p.capital.net} />, total: true },
             ]}
           />
-        </Section>
+        </Panel>
         <ByMethod slug={slug} position={p} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section icon={Scale} title={t('assets.title')}>
+        <Panel icon={Scale} hue="blue" title={t('assets.title')}>
           <FigureList
             rows={[
-              { label: t('assets.fund'), value: p.assets.fund },
+              { label: t('assets.fund'), value: <Money value={p.assets.fund} /> },
               {
                 label: t('assets.stock'),
-                value: p.assets.stock,
+                value: <Money value={p.assets.stock} />,
                 note: p.stock.costComplete ? undefined : t('assets.stockIncomplete'),
               },
-              { label: t('assets.customerReceivable'), value: p.assets.customerReceivable },
-              { label: t('assets.supplierAdvance'), value: p.assets.supplierAdvance },
+              {
+                label: t('assets.customerReceivable'),
+                value: <Money value={p.assets.customerReceivable} />,
+              },
+              {
+                label: t('assets.supplierAdvance'),
+                value: <Money value={p.assets.supplierAdvance} />,
+              },
               {
                 label: t('assets.interBusinessReceivable'),
-                value: p.assets.interBusinessReceivable,
+                value: <Money value={p.assets.interBusinessReceivable} />,
               },
-              { label: t('assets.total'), value: p.assets.total, total: true },
+              { label: t('assets.total'), value: <Money value={p.assets.total} />, total: true },
             ]}
           />
-        </Section>
-        <Section icon={Scale} title={t('liabilities.title')}>
+        </Panel>
+        <Panel icon={HandCoins} hue="orange" title={t('liabilities.title')}>
           <FigureList
             rows={[
-              { label: t('liabilities.supplierPayable'), value: p.liabilities.supplierPayable },
-              { label: t('liabilities.customerAdvance'), value: p.liabilities.customerAdvance },
+              {
+                label: t('liabilities.supplierPayable'),
+                value: <Money value={p.liabilities.supplierPayable} />,
+              },
+              {
+                label: t('liabilities.customerAdvance'),
+                value: <Money value={p.liabilities.customerAdvance} />,
+              },
               {
                 label: t('liabilities.interBusinessPayable'),
-                value: p.liabilities.interBusinessPayable,
+                value: <Money value={p.liabilities.interBusinessPayable} />,
               },
-              { label: t('liabilities.total'), value: p.liabilities.total, total: true },
+              {
+                label: t('liabilities.total'),
+                value: <Money value={p.liabilities.total} />,
+                total: true,
+              },
             ]}
           />
-        </Section>
+        </Panel>
       </div>
 
       <InterBusinessSection slug={slug} businessId={businessId} />
@@ -167,69 +191,12 @@ function PositionSections({
   );
 }
 
-function Section({
-  icon: Icon,
-  title,
-  note,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  note?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="dash-scope space-y-3 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-4 text-[var(--dash-fg)] shadow-[var(--dash-shadow)]">
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Icon aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
-          {title}
-        </h2>
-        {note ? <p className="mt-1 text-sm text-[var(--dash-fg-muted)]">{note}</p> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function FigureList({
-  rows,
-}: {
-  rows: { label: string; value: string; total?: boolean; note?: string }[];
-}) {
-  return (
-    <dl className="divide-y divide-[var(--dash-border)] text-sm">
-      {rows.map((row) => (
-        <div
-          key={row.label}
-          className={cn(
-            'flex items-baseline justify-between gap-4 py-2',
-            row.total && 'font-semibold',
-          )}
-        >
-          <dt className="min-w-0">
-            {row.label}
-            {row.note ? (
-              <span className="block text-xs font-normal text-[var(--dash-fg-muted)]">
-                {row.note}
-              </span>
-            ) : null}
-          </dt>
-          <dd className="shrink-0 tabular-nums">
-            <Money value={row.value} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function ByMethod({ slug, position: p }: { slug: string; position: FundPosition }) {
   const t = useTranslations('dealership.capital.overview.byMethod');
   const methodLabel = useMethodLabel();
   const canManage = useCan('capital.manage');
   return (
-    <Section icon={Banknote} title={t('title')} note={t('note')}>
+    <Panel icon={CreditCard} title={t('title')} note={t('note')}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[var(--dash-border)] text-[var(--dash-fg-muted)]">
@@ -237,16 +204,16 @@ function ByMethod({ slug, position: p }: { slug: string; position: FundPosition 
               <th scope="col" className="py-2 font-medium">
                 {t('method')}
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
                 {t('in')}
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
                 {t('out')}
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
                 {t('net')}
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
                 {t('available')}
               </th>
             </tr>
@@ -257,16 +224,16 @@ function ByMethod({ slug, position: p }: { slug: string; position: FundPosition 
                 <th scope="row" className="py-2 font-medium">
                   {row.method === 'unassigned' ? t('unassigned') : methodLabel(row.method)}
                 </th>
-                <td className="py-2 text-right tabular-nums">
-                  <Money value={row.in} />
+                <td className="py-2 pl-3 text-right tabular-nums">
+                  <Money value={row.in} className={flowClass.in} />
                 </td>
-                <td className="py-2 text-right tabular-nums">
-                  <Money value={row.out} />
+                <td className="py-2 pl-3 text-right tabular-nums">
+                  <Money value={row.out} className={flowClass.out} />
                 </td>
-                <td className="py-2 text-right font-medium tabular-nums">
+                <td className="py-2 pl-3 text-right font-medium tabular-nums">
                   <Money value={row.net} />
                 </td>
-                <td className="py-2 text-right font-medium tabular-nums">
+                <td className="py-2 pl-3 text-right font-medium tabular-nums">
                   {row.method === 'unassigned' ? '—' : <Money value={row.available} />}
                 </td>
               </tr>
@@ -274,18 +241,22 @@ function ByMethod({ slug, position: p }: { slug: string; position: FundPosition 
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-[var(--dash-fg-muted)]">{t('sameAsCashBook')}</p>
+      <p className="flex items-start gap-2 rounded-lg bg-[var(--dash-blue-card-bg)] px-3 py-2 text-xs font-medium">
+        <Info aria-hidden className="size-4 shrink-0 text-[var(--dash-blue-accent)]" />
+        {t('sameAsCashBook')}
+      </p>
       <p className="text-xs text-[var(--dash-fg-muted)]">{t('availableNote')}</p>
       {canManage ? (
         <Link
           href={`/b/${encodeURIComponent(slug)}/capital/method-transfers/new`}
           prefetch={false}
-          className="inline-flex min-h-10 items-center rounded-lg border border-[var(--dash-border)] px-4 text-sm font-medium hover:opacity-80"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--dash-border)] px-4 text-sm font-medium hover:opacity-80"
         >
+          <ArrowRightLeft aria-hidden className="size-4" />
           {t('move')}
         </Link>
       ) : null}
-    </Section>
+    </Panel>
   );
 }
 
@@ -295,7 +266,7 @@ function InterBusinessSection({ slug, businessId }: { slug: string; businessId: 
   const query = useInterBusiness(slug, businessId);
 
   return (
-    <Section icon={Building2} title={t('title')} note={t('note')}>
+    <Panel icon={Building2} hue="green" tinted title={t('title')} note={t('note')}>
       {query.isPending ? (
         <Skeleton className="h-24 w-full" />
       ) : query.isError ? (
@@ -311,19 +282,19 @@ function InterBusinessSection({ slug, businessId }: { slug: string; businessId: 
                   <th scope="col" className="py-2 font-medium">
                     {t('business')}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     {t('lent')}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     {t('repaidToUs')}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     {t('borrowed')}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     {t('repaidByUs')}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     {t('net')}
                   </th>
                 </tr>
@@ -337,19 +308,19 @@ function InterBusinessSection({ slug, businessId }: { slug: string; businessId: 
                     <th scope="row" className="py-2 font-medium">
                       {nameOf(line.counterpart)}
                     </th>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-2 pl-3 text-right tabular-nums">
                       <Money value={line.lent} />
                     </td>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-2 pl-3 text-right tabular-nums">
                       <Money value={line.repaidToUs} />
                     </td>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-2 pl-3 text-right tabular-nums">
                       <Money value={line.borrowed} />
                     </td>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-2 pl-3 text-right tabular-nums">
                       <Money value={line.repaidByUs} />
                     </td>
-                    <td className="py-2 text-right font-medium tabular-nums">
+                    <td className="py-2 pl-3 text-right font-medium tabular-nums">
                       <Money value={line.net} />
                       <span className="block text-xs font-normal text-[var(--dash-fg-muted)]">
                         {t(isNegativeMoney(line.net) ? 'weOwe' : 'theyOwe')}
@@ -362,13 +333,13 @@ function InterBusinessSection({ slug, businessId }: { slug: string; businessId: 
           </div>
           <FigureList
             rows={[
-              { label: t('receivable'), value: query.data.receivable },
-              { label: t('payable'), value: query.data.payable },
+              { label: t('receivable'), value: <Money value={query.data.receivable} /> },
+              { label: t('payable'), value: <Money value={query.data.payable} /> },
             ]}
           />
         </>
       )}
-    </Section>
+    </Panel>
   );
 }
 
@@ -385,7 +356,7 @@ function ProfitCheckSection({ slug, businessId }: { slug: string; businessId: st
   const check = query.data?.profitCheck ?? null;
 
   return (
-    <Section icon={Scale} title={t('title')} note={t('note')}>
+    <Panel icon={TrendingUp} hue="purple" tinted title={t('title')} note={t('note')}>
       {!asked ? (
         <Button variant="secondary" onClick={() => setAsked(true)}>
           {t('run')}
@@ -407,19 +378,32 @@ function ProfitCheckSection({ slug, businessId }: { slug: string; businessId: st
           </p>
           <FigureList
             rows={[
-              { label: t('netProfit'), value: check.netProfit },
-              { label: t('manualNet'), value: check.manualNet },
-              { label: t('customerOpening'), value: check.customerOpeningBalances },
-              { label: t('supplierOpening'), value: check.supplierOpeningBalances },
-              { label: t('openingMonthsCredit'), value: check.openingMonthsCreditSales },
-              { label: t('expectedRetained'), value: check.expectedRetained, total: true },
-              { label: t('retained'), value: check.retained },
-              { label: t('difference'), value: check.difference, total: true },
+              { label: t('netProfit'), value: <Money value={check.netProfit} /> },
+              { label: t('manualNet'), value: <Money value={check.manualNet} /> },
+              {
+                label: t('customerOpening'),
+                value: <Money value={check.customerOpeningBalances} />,
+              },
+              {
+                label: t('supplierOpening'),
+                value: <Money value={check.supplierOpeningBalances} />,
+              },
+              {
+                label: t('openingMonthsCredit'),
+                value: <Money value={check.openingMonthsCreditSales} />,
+              },
+              {
+                label: t('expectedRetained'),
+                value: <Money value={check.expectedRetained} />,
+                total: true,
+              },
+              { label: t('retained'), value: <Money value={check.retained} /> },
+              { label: t('difference'), value: <Money value={check.difference} />, total: true },
             ]}
           />
           {check.balanced ? null : <p className="text-sm">{t('differenceHelp')}</p>}
         </div>
       ) : null}
-    </Section>
+    </Panel>
   );
 }

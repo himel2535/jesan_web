@@ -1,8 +1,19 @@
 'use client';
 
+import {
+  ArrowLeftRight,
+  ArrowRightLeft,
+  CalendarRange,
+  Landmark,
+  LayoutDashboard,
+  Users,
+} from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/core/auth/can';
 import { cn } from '@/core/ui/cn';
-import { TabNav } from '@/core/ui/tab-nav';
+import { StatusPill } from '@/core/ui/detail-page';
 import type { DocumentStatus } from './types';
 
 // The date, filter and method helpers are the expense page's own, used here unchanged.
@@ -11,28 +22,67 @@ export { dateParam, useBusinessDay, useMethodLabel, useSetFilters } from '../exp
 export function StatusText({ status }: { status: DocumentStatus }) {
   const t = useTranslations('dealership.capital.status');
   return (
-    <span className={cn('text-sm font-medium', status === 'void' ? 'text-danger' : 'text-success')}>
-      {t(status)}
+    <span className="dash-scope inline-flex">
+      <StatusPill tone={status === 'void' ? 'danger' : 'success'}>{t(status)}</StatusPill>
     </span>
   );
 }
 
-/** The five sections of the owner's Capital area; every one needs `capital.view`. */
+/**
+ * The sections of the Capital area. The owner's money pages need `capital.view`; the opening
+ * balance has its own `opening.balance.*` permissions, so each tab shows only to who may open it.
+ */
 export function CapitalTabs({ slug }: { slug: string }) {
   const t = useTranslations('dealership.capital.tabs');
+  const pathname = usePathname();
+  const canCapital = useCan('capital.view');
+  const canOpening = useCan({ anyOf: ['opening.balance.view', 'opening.balance.manage'] });
   const base = `/b/${encodeURIComponent(slug)}/capital`;
+  const items = [
+    ...(canCapital
+      ? [
+          { href: base, label: t('overview'), icon: LayoutDashboard },
+          { href: `${base}/investors`, label: t('investors'), icon: Users },
+          { href: `${base}/entries`, label: t('entries'), icon: Landmark },
+          { href: `${base}/transfers`, label: t('transfers'), icon: ArrowLeftRight },
+          { href: `${base}/method-transfers`, label: t('methodTransfers'), icon: ArrowRightLeft },
+        ]
+      : []),
+    ...(canOpening
+      ? [{ href: `${base}/opening-balance`, label: t('openingBalance'), icon: CalendarRange }]
+      : []),
+  ];
+  if (items.length < 2) return null;
   return (
-    <TabNav
-      label={t('label')}
-      items={[
-        // The overview lives at the area's own path, so it must not stay lit on its children.
-        { href: base, label: t('overview'), exact: true },
-        { href: `${base}/investors`, label: t('investors') },
-        { href: `${base}/entries`, label: t('entries') },
-        { href: `${base}/transfers`, label: t('transfers') },
-        { href: `${base}/method-transfers`, label: t('methodTransfers') },
-      ]}
-    />
+    <nav
+      aria-label={t('label')}
+      className="mb-4 rounded-card border border-border bg-surface p-1.5 shadow-sm"
+    >
+      <ul className="flex gap-1 overflow-x-auto md:flex-wrap">
+        {items.map(({ href, label, icon: Icon }) => {
+          // The overview lives at the area's own path, so it must not stay lit on its children.
+          const active = pathname === href || (href !== base && pathname.startsWith(`${href}/`));
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                prefetch={false}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
+                  active
+                    ? 'bg-primary text-primary-fg'
+                    : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
+                )}
+              >
+                <Icon aria-hidden className="size-4" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

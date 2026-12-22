@@ -39,6 +39,8 @@ export function useOpeningBalances(
  */
 export const OPENING_BALANCE_REFRESH = [
   'openingBalances',
+  'fundPosition',
+  'fundSettings',
   'accountsSummary',
   'cashBook',
   'dashboardCashbook',

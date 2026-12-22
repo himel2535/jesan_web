@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRightLeft, Plus } from 'lucide-react';
+import { ArrowRightLeft, Plus, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -15,7 +15,7 @@ import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
-import { useMethodTransfers } from './api';
+import { useFundPosition, useMethodTransfers } from './api';
 import {
   CapitalTabs,
   StatusText,
@@ -25,6 +25,7 @@ import {
   useMethodLabel,
   useSetFilters,
 } from './shared';
+import { FilterBar, KpiGrid, KpiStat, table } from './ui';
 import type { MethodTransferFilters } from './types';
 
 function useMethodTransferFilters(): MethodTransferFilters {
@@ -36,6 +37,31 @@ function useMethodTransferFilters(): MethodTransferFilters {
     to: dateParam(p, 'to'),
     page: parsePageParam(p.get('page')),
   };
+}
+
+const POCKET_HUES = ['blue', 'green', 'purple', 'orange', 'teal'] as const;
+
+/** What each method can spend now: the figures a move is checked against. */
+function Pockets({ slug, businessId }: { slug: string; businessId: string }) {
+  const t = useTranslations('dealership.capital.methodTransfers');
+  const methodLabel = useMethodLabel();
+  const position = useFundPosition(slug, businessId);
+  if (!position.data) return null;
+  const pockets = position.data.fund.byMethod.filter((row) => row.method !== 'unassigned');
+  return (
+    <KpiGrid className="xl:grid-cols-5">
+      {pockets.map((row, i) => (
+        <KpiStat
+          key={row.method}
+          hue={POCKET_HUES[i % POCKET_HUES.length] ?? 'blue'}
+          icon={Wallet}
+          label={methodLabel(row.method)}
+          value={<Money value={row.available} />}
+          note={t('pocketNote')}
+        />
+      ))}
+    </KpiGrid>
+  );
 }
 
 /**
@@ -68,51 +94,53 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
   return (
     <div className="space-y-4">
       <CapitalTabs slug={slug} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            {label(`${id}-from`, t('filters.from'))}
-            <input
-              id={`${id}-from`}
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to}
-              onChange={(e) => setFilters({ from: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-to`, t('filters.to'))}
-            <input
-              id={`${id}-to`}
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from}
-              onChange={(e) => setFilters({ to: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-status`, t('status.label'))}
-            <select
-              id={`${id}-status`}
-              value={filters.status ?? ''}
-              onChange={(e) => setFilters({ status: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('status.all')}</option>
-              <option value="active">{t('status.active')}</option>
-              <option value="void">{t('status.void')}</option>
-            </select>
-          </div>
+      <Pockets slug={slug} businessId={businessId} />
+      <FilterBar
+        action={
+          canManage ? (
+            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+              <Plus aria-hidden className="size-4" />
+              {t('methodTransfers.new')}
+            </Link>
+          ) : null
+        }
+      >
+        <div>
+          {label(`${id}-from`, t('filters.from'))}
+          <input
+            id={`${id}-from`}
+            type="date"
+            value={filters.from ?? ''}
+            max={filters.to}
+            onChange={(e) => setFilters({ from: e.target.value || undefined })}
+            className={inputClass}
+          />
         </div>
-        {canManage ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('methodTransfers.new')}
-          </Link>
-        ) : null}
-      </div>
+        <div>
+          {label(`${id}-to`, t('filters.to'))}
+          <input
+            id={`${id}-to`}
+            type="date"
+            value={filters.to ?? ''}
+            min={filters.from}
+            onChange={(e) => setFilters({ to: e.target.value || undefined })}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          {label(`${id}-status`, t('status.label'))}
+          <select
+            id={`${id}-status`}
+            value={filters.status ?? ''}
+            onChange={(e) => setFilters({ status: e.target.value || undefined })}
+            className={inputClass}
+          >
+            <option value="">{t('status.all')}</option>
+            <option value="active">{t('status.active')}</option>
+            <option value="void">{t('status.void')}</option>
+          </select>
+        </div>
+      </FilterBar>
 
       {query.isPending ? (
         <ListSkeleton />
@@ -136,29 +164,29 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('code')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.date')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('methodTransfers.from')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('methodTransfers.to')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('common.amount')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('status.label')}
                       </th>
-                      <th scope="col" className="px-4 py-3">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{tc('details')}</span>
                       </th>
                     </tr>
@@ -170,7 +198,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
                       return (
                         <tr
                           key={row.id}
-                          className="border-b border-border last:border-0 hover:bg-surface-muted"
+                          className={table.row}
                           onMouseEnter={prefetch}
                           onFocus={prefetch}
                         >

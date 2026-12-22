@@ -1,6 +1,6 @@
 'use client';
 
-import { Landmark, Plus } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Landmark, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -15,7 +15,7 @@ import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
-import { useCapitalEntries } from './api';
+import { useCapitalEntries, useFundPosition } from './api';
 import {
   CapitalTabs,
   StatusText,
@@ -25,6 +25,7 @@ import {
   useMethodLabel,
   useSetFilters,
 } from './shared';
+import { FilterBar, KpiGrid, KpiStat, flowClass, table } from './ui';
 import { CAPITAL_KINDS, type CapitalFilters } from './types';
 
 function useCapitalFilters(): CapitalFilters {
@@ -38,6 +39,39 @@ function useCapitalFilters(): CapitalFilters {
     to: dateParam(p, 'to'),
     page: parsePageParam(p.get('page')),
   };
+}
+
+/** All-time totals, from the fund position (the browser adds nothing up). */
+function EntryTotals({ slug, businessId }: { slug: string; businessId: string }) {
+  const t = useTranslations('dealership.capital.entries.totals');
+  const position = useFundPosition(slug, businessId);
+  if (!position.data) return null;
+  const { capital } = position.data;
+  return (
+    <KpiGrid className="lg:grid-cols-3">
+      <KpiStat
+        hue="green"
+        icon={ArrowDownToLine}
+        label={t('invested')}
+        value={<Money value={capital.invested} />}
+        note={t('allTime')}
+      />
+      <KpiStat
+        hue="orange"
+        icon={ArrowUpFromLine}
+        label={t('withdrawn')}
+        value={<Money value={capital.withdrawn} />}
+        note={t('allTime')}
+      />
+      <KpiStat
+        hue="blue"
+        icon={Landmark}
+        label={t('net')}
+        value={<Money value={capital.net} />}
+        note={t('netNote')}
+      />
+    </KpiGrid>
+  );
 }
 
 /** The owner's money put into or taken out of this business, 10 per page, newest first. */
@@ -67,67 +101,69 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
   return (
     <div className="space-y-4">
       <CapitalTabs slug={slug} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            {label(`${id}-from`, t('filters.from'))}
-            <input
-              id={`${id}-from`}
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to}
-              onChange={(e) => setFilters({ from: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-to`, t('filters.to'))}
-            <input
-              id={`${id}-to`}
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from}
-              onChange={(e) => setFilters({ to: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-kind`, t('entries.kind'))}
-            <select
-              id={`${id}-kind`}
-              value={filters.kind ?? ''}
-              onChange={(e) => setFilters({ kind: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('entries.kindAll')}</option>
-              {CAPITAL_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {t(`entries.kinds.${k}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            {label(`${id}-status`, t('status.label'))}
-            <select
-              id={`${id}-status`}
-              value={filters.status ?? ''}
-              onChange={(e) => setFilters({ status: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('status.all')}</option>
-              <option value="active">{t('status.active')}</option>
-              <option value="void">{t('status.void')}</option>
-            </select>
-          </div>
+      <EntryTotals slug={slug} businessId={businessId} />
+      <FilterBar
+        action={
+          canManage ? (
+            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+              <Plus aria-hidden className="size-4" />
+              {t('entries.new')}
+            </Link>
+          ) : null
+        }
+      >
+        <div>
+          {label(`${id}-from`, t('filters.from'))}
+          <input
+            id={`${id}-from`}
+            type="date"
+            value={filters.from ?? ''}
+            max={filters.to}
+            onChange={(e) => setFilters({ from: e.target.value || undefined })}
+            className={inputClass}
+          />
         </div>
-        {canManage ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('entries.new')}
-          </Link>
-        ) : null}
-      </div>
+        <div>
+          {label(`${id}-to`, t('filters.to'))}
+          <input
+            id={`${id}-to`}
+            type="date"
+            value={filters.to ?? ''}
+            min={filters.from}
+            onChange={(e) => setFilters({ to: e.target.value || undefined })}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          {label(`${id}-kind`, t('entries.kind'))}
+          <select
+            id={`${id}-kind`}
+            value={filters.kind ?? ''}
+            onChange={(e) => setFilters({ kind: e.target.value || undefined })}
+            className={inputClass}
+          >
+            <option value="">{t('entries.kindAll')}</option>
+            {CAPITAL_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t(`entries.kinds.${k}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          {label(`${id}-status`, t('status.label'))}
+          <select
+            id={`${id}-status`}
+            value={filters.status ?? ''}
+            onChange={(e) => setFilters({ status: e.target.value || undefined })}
+            className={inputClass}
+          >
+            <option value="">{t('status.all')}</option>
+            <option value="active">{t('status.active')}</option>
+            <option value="void">{t('status.void')}</option>
+          </select>
+        </div>
+      </FilterBar>
 
       {query.isPending ? (
         <ListSkeleton />
@@ -147,32 +183,32 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('code')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.date')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('entries.investor')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('entries.kind')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.method')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('common.amount')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('status.label')}
                       </th>
-                      <th scope="col" className="px-4 py-3">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{tc('details')}</span>
                       </th>
                     </tr>
@@ -184,7 +220,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                       return (
                         <tr
                           key={entry.id}
-                          className="border-b border-border last:border-0 hover:bg-surface-muted"
+                          className={table.row}
                           onMouseEnter={prefetch}
                           onFocus={prefetch}
                         >
@@ -201,7 +237,10 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                           <td className="px-4 py-3">{t(`entries.kinds.${entry.kind}`)}</td>
                           <td className="px-4 py-3">{methodLabel(entry.method, entry.account)}</td>
                           <td className="px-4 py-3 text-right">
-                            <Money value={entry.amount} />
+                            <Money
+                              value={entry.amount}
+                              className={flowClass[entry.kind === 'investment' ? 'in' : 'out']}
+                            />
                           </td>
                           <td className="px-4 py-3">
                             <StatusText status={entry.status} />

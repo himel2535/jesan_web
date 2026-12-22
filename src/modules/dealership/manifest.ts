@@ -106,27 +106,17 @@ export const dealershipManifest = {
       icon: 'landmark',
       permission: { anyOf: ['cashbook.view', 'payment.account.manage'] },
     },
-    // The owner's capital, transfers between their businesses and the fund (owner-only).
-    { key: 'capital', path: 'capital', icon: 'landmark', permission: 'capital.view' },
+    // The owner's capital, transfers between their businesses and the fund (owner-only), with
+    // the opening balance beside them on its own permissions.
+    {
+      key: 'capital',
+      path: 'capital',
+      icon: 'landmark',
+      permission: { anyOf: ['capital.view', 'opening.balance.view', 'opening.balance.manage'] },
+    },
     { key: 'commission', path: 'commission', icon: 'percent', permission: 'commission.view' },
     { key: 'reports', path: 'reports', icon: 'chart', permission: 'reports.finance.view' },
-    {
-      key: 'settings',
-      path: 'settings',
-      icon: 'settings',
-      permission: {
-        anyOf: ['settings.view', 'opening.balance.view', 'opening.balance.manage'],
-      },
-    },
-  ],
-  // Opening Balance is a dealership tab inside core's Settings (core never imports a module).
-  settingsSections: [
-    {
-      key: 'openingBalance',
-      path: 'opening-balance',
-      permission: { anyOf: ['opening.balance.view', 'opening.balance.manage'] },
-      labelKey: 'dealership.openingBalances.tab',
-    },
+    { key: 'settings', path: 'settings', icon: 'settings', permission: 'settings.view' },
   ],
   // Change requests (core approvals inbox): record page + what an approval refreshes.
   changeEntities: {
