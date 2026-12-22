@@ -1426,7 +1426,9 @@
         "fiscalYear": "Yearly update",
         "purchases": "Purchases",
         "commission": "Commission",
-        "combined": "Combined report"
+        "combined": "Combined report",
+        "investment": "Investment",
+        "statements": "Customer & supplier"
       },
       "common": {
         "from": "From",
@@ -1718,6 +1720,22 @@
           "expenseAmount": "Expense",
           "commissionAmount": "Commission",
           "details": "Details"
+        },
+        "money": {
+          "title": "Capital, loans and transfers",
+          "accounts": "Bank and mobile accounts",
+          "capitalIn": "Invested",
+          "capitalOut": "Capital withdrawn",
+          "loanTaken": "Loan taken",
+          "loanRepaid": "Loan repaid",
+          "transferIn": "From other businesses",
+          "transferOut": "To other businesses",
+          "methodMoved": "Moved between methods",
+          "supplierPaid": "Paid to suppliers",
+          "method": "Method",
+          "note": "Note",
+          "in": "Money in",
+          "out": "Money out"
         }
       },
       "print": {
@@ -1767,7 +1785,51 @@
         "stockMovements": "Stock in and out",
         "expenses": "Money spent, by category",
         "commission": "Commission received",
-        "fiscalYear": "July to June, month by month"
+        "fiscalYear": "July to June, month by month",
+        "investment": "Who invested and withdrew, and loans",
+        "statements": "Pick a name and print its report"
+      },
+      "investment": {
+        "title": "Investment report",
+        "subtitle": "Investors, business transfers and loans",
+        "from": "From",
+        "to": "To",
+        "investor": "Investor",
+        "timesInvested": "Times invested",
+        "invested": "Invested",
+        "timesWithdrawn": "Times withdrawn",
+        "withdrawn": "Withdrawn",
+        "net": "Net capital",
+        "total": "Total",
+        "investors": "Investors",
+        "noInvestors": "No investment in this period.",
+        "businesses": "Between businesses",
+        "business": "Business",
+        "direction": "Direction",
+        "type": "Type",
+        "times": "Times",
+        "amount": "Amount",
+        "loans": "Loans",
+        "loanTaken": "Loan taken",
+        "loanRepaid": "Repaid",
+        "loanDue": "Still owed"
+      },
+      "statements": {
+        "title": "Customer and supplier reports",
+        "subtitle": "Pick a name and dates, then print",
+        "from": "From",
+        "to": "To",
+        "customer": "Customer",
+        "supplier": "Supplier",
+        "pickCustomer": "Customer name",
+        "pickSupplier": "Supplier name",
+        "chooseSupplier": "Choose a supplier",
+        "searchSupplier": "Search name or code",
+        "noSupplier": "No supplier found",
+        "loading": "Loading…",
+        "print": "Print statement",
+        "printFor": "Print statement of {name}",
+        "open": "Open ledger"
       }
     },
     "dashboard": {

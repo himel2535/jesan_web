@@ -3,8 +3,10 @@ import {
   Boxes,
   CalendarRange,
   ChevronRight,
+  FileText,
   HandCoins,
   Handshake,
+  Landmark,
   LayoutDashboard,
   Receipt,
   ShoppingBag,
@@ -33,6 +35,8 @@ const LOOK: Record<string, { icon: LucideIcon; hue: ReportHue }> = {
   expenses: { icon: Receipt, hue: 'orange' },
   commission: { icon: Handshake, hue: 'aqua' },
   'fiscal-year': { icon: CalendarRange, hue: 'indigo' },
+  investment: { icon: Landmark, hue: 'green' },
+  statements: { icon: FileText, hue: 'blue' },
 };
 
 /**

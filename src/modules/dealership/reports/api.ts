@@ -16,6 +16,7 @@ import type {
   ExpensesReportFilters,
   ExpensesReportResponse,
   FiscalYearReportResponse,
+  InvestmentReportResponse,
   PrintFlag,
   PurchasesReportFilters,
   PurchasesReportResponse,
@@ -282,5 +283,21 @@ export function useCombinedReport(
     select: filters.from === LIFETIME_FROM ? withoutPrevious : undefined,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+  });
+}
+
+export function useInvestmentReport(
+  slug: string,
+  businessId: string,
+  filters: { from?: string; to?: string },
+) {
+  const query: Record<string, string> = {};
+  if (filters.from) query.from = filters.from;
+  if (filters.to) query.to = filters.to;
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'reportsInvestment', query),
+    queryFn: ({ signal }) =>
+      apiFetch<InvestmentReportResponse>(`${base(slug)}/reports/investment`, { query, signal }),
+    placeholderData: keepPreviousData,
   });
 }

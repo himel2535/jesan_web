@@ -1,5 +1,7 @@
 /** Shapes of the read-only reports (docs/API.md §13, jesan-api `reports/dto/responses.ts`). */
 import type { Page } from '../master-data/types';
+import type { LedgerEntryType } from '../accounts/types';
+import type { AccountRef } from '../bank-accounts/types';
 
 /** A customer or supplier named on a transaction line. */
 export interface PartyRef {
@@ -368,6 +370,32 @@ export interface CombinedTotals {
     costComplete: boolean;
   };
   cash?: { opening: string; in: string; out: string; closing: string };
+  /** Capital, transfers, loans, method moves, supplier payments and account balances. */
+  money?: CombinedMoney;
+}
+
+/** Each line only with its permission (docs/API.md). */
+export interface CombinedMoney {
+  capitalIn?: string;
+  capitalOut?: string;
+  transferIn?: string;
+  transferOut?: string;
+  loanTaken?: string;
+  loanRepaid?: string;
+  methodMoved?: string;
+  supplierPaid?: string;
+  accounts?: { account: AccountRef; balance: string }[];
+}
+
+export interface CombinedMoneyRow {
+  id: string;
+  date: string;
+  type: LedgerEntryType;
+  direction: 'in' | 'out';
+  method: string | null;
+  account: AccountRef | null;
+  amount: string;
+  note: string | null;
 }
 
 /** One day (`YYYY-MM-DD`) or month (`YYYY-MM`). */
@@ -417,6 +445,32 @@ export interface CombinedTransactions {
     amount?: string;
   }[];
   commissions?: { id: string; date: string; amount: string; note: string | null }[];
+  money?: CombinedMoneyRow[];
+}
+
+/** `GET reports/investment` (`capital.view`). */
+export interface InvestmentReportResponse {
+  from: string | null;
+  to: string | null;
+  totals: { invested: string; withdrawn: string; net: string };
+  investors: {
+    id: string;
+    code: string;
+    name: string;
+    timesInvested: number;
+    invested: string;
+    timesWithdrawn: number;
+    withdrawn: string;
+    net: string;
+  }[];
+  businesses: {
+    business: { slug: string; nameEn: string; nameBn: string };
+    kind: 'capital' | 'loan' | 'repayment';
+    side: 'in' | 'out';
+    count: number;
+    amount: string;
+  }[];
+  loans: { count: number; taken: string; repaid: string; outstanding: string };
 }
 
 /**

@@ -27,6 +27,12 @@ export default async function ReportsPage({ params }: { params: Promise<{ slug: 
       ? [{ path: 'commission', label: t('nav.commission'), hint: t('navHint.commission') }]
       : []),
     { path: 'fiscal-year', label: t('nav.fiscalYear'), hint: t('navHint.fiscalYear') },
+    ...(can(perms, 'capital.view')
+      ? [{ path: 'investment', label: t('nav.investment'), hint: t('navHint.investment') }]
+      : []),
+    ...(can(perms, 'customer.due.view') || can(perms, 'supplier.due.view')
+      ? [{ path: 'statements', label: t('nav.statements'), hint: t('navHint.statements') }]
+      : []),
   ];
 
   return (
