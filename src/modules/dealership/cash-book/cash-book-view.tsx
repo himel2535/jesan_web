@@ -69,7 +69,9 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   const openingFlows = filters.page === 1 ? (data.openingFlows ?? null) : null;
   // Capital and money between businesses, only when something moved (a non-zero digit is
   // enough to know; nothing is added up here).
-  const financing = (['capitalIn', 'capitalOut', 'transferIn', 'transferOut'] as const)
+  const financing = (
+    ['capitalIn', 'capitalOut', 'loanIn', 'loanOut', 'transferIn', 'transferOut'] as const
+  )
     .map((key) => ({ key, value: data.totals[key] }))
     .filter((item) => /[1-9]/.test(item.value ?? ''));
 

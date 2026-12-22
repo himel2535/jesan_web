@@ -108,6 +108,8 @@ export const dealershipManifest = {
     },
     // The owner's capital, transfers between their businesses and the fund (owner-only).
     { key: 'capital', path: 'capital', icon: 'landmark', permission: 'capital.view' },
+    // The owner's balance sheet and the loans it owes (owner-only).
+    { key: 'balanceSheet', path: 'balance-sheet', icon: 'scale', permission: 'capital.view' },
     { key: 'commission', path: 'commission', icon: 'percent', permission: 'commission.view' },
     { key: 'reports', path: 'reports', icon: 'chart', permission: 'reports.finance.view' },
     {

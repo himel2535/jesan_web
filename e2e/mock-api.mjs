@@ -616,6 +616,124 @@ const CASH_METHOD_KEYS = ['cash'];
 
 // ---- Capital, fund transfers and the fund (docs/API.md §১৪-গ) ----
 // The mock has one business, so there is nobody to move money to: transfers stay empty.
+const loans = [];
+
+const balanceSide = (values) => ({
+  assets: values.assets,
+  liabilities: values.liabilities,
+  equity: values.equity,
+  liabilitiesAndEquity: values.assets.total,
+});
+const balanceLines = (assets, liabilities, equity) => {
+  const money = (values) =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, `${v}.00`]));
+  return { assets: money(assets), liabilities: money(liabilities), equity: money(equity) };
+};
+const BALANCE_NOW = balanceLines(
+  {
+    cash: 350000,
+    bankMobile: 520000,
+    stock: 650000,
+    customerReceivable: 210000,
+    supplierAdvance: 80000,
+    interBusinessReceivable: 140000,
+    total: 1950000,
+  },
+  {
+    supplierPayable: 180000,
+    customerAdvance: 90000,
+    interBusinessPayable: 120000,
+    bankLoan: 200000,
+    total: 590000,
+  },
+  { capital: 1240000, retained: 120000, total: 1360000 },
+);
+const BALANCE_BEFORE = balanceLines(
+  {
+    cash: 320000,
+    bankMobile: 480000,
+    stock: 620000,
+    customerReceivable: 190000,
+    supplierAdvance: 70000,
+    interBusinessReceivable: 130000,
+    total: 1810000,
+  },
+  {
+    supplierPayable: 170000,
+    customerAdvance: 80000,
+    interBusinessPayable: 110000,
+    bankLoan: 200000,
+    total: 560000,
+  },
+  { capital: 1160000, retained: 90000, total: 1250000 },
+);
+const BALANCE_CHANGE = {
+  ...balanceLines(
+    {
+      cash: 30000,
+      bankMobile: 40000,
+      stock: 30000,
+      customerReceivable: 20000,
+      supplierAdvance: 10000,
+      interBusinessReceivable: 10000,
+      total: 140000,
+    },
+    {
+      supplierPayable: 10000,
+      customerAdvance: 10000,
+      interBusinessPayable: 10000,
+      bankLoan: 0,
+      total: 30000,
+    },
+    { capital: 80000, retained: 30000, total: 110000 },
+  ),
+  liabilitiesAndEquity: '140000.00',
+};
+const balanceSnapshot = (date, values) => ({
+  date,
+  ...balanceSide(values),
+  check: { expectedRetained: values.equity.retained, difference: '0.00', balanced: true },
+  costComplete: true,
+});
+const balanceRecord = (id, date, type, group, party, reference, amount) => ({
+  id,
+  date,
+  type,
+  group,
+  party,
+  reference,
+  amount,
+});
+const BALANCE_RECORDS = {
+  in: [
+    balanceRecord(
+      'r1',
+      '2026-12-20',
+      'collection',
+      'collections',
+      'Sample Traders',
+      'COL-0007',
+      '120000.00',
+    ),
+    balanceRecord('r2', '2026-12-18', 'loan_in', 'loans', 'Sample Bank', 'LOAN-0001', '200000.00'),
+  ],
+  out: [
+    balanceRecord('r3', '2026-12-21', 'expense', 'expenses', 'Office rent', 'EXP-0004', '50000.00'),
+  ],
+  sales: [balanceRecord('r4', '2026-12-19', 'sale', 'all', 'City Store', 'DEL-0003', '250000.00')],
+  purchases: [
+    balanceRecord(
+      'r5',
+      '2026-12-17',
+      'purchase',
+      'all',
+      'Sample Supplier',
+      'PUR-0002',
+      '180000.00',
+    ),
+  ],
+};
+
 const capitalEntries = [];
 /** Moves between the business's own methods (cash, bank, ...): nothing enters or leaves. */
 const methodTransfers = [];
@@ -4483,6 +4601,89 @@ http
         };
         supplierPayments.push(sp);
         return send(res, 201, sp);
+      }
+
+      // ---- Balance sheet and loans (§১৪-চ). Fixed figures: the sums are jesan-api's job. ----
+      if (/^(balance-sheet|loans)(\/|$)/.test(rest)) {
+        const loanView = (loan) => {
+          const paid = loan.repayments.filter((r) => r.status === 'active');
+          const principal = paid.reduce((acc, r) => acc + Number(r.principal), 0);
+          return {
+            ...loan,
+            repaid: fixed(principal),
+            outstanding: fixed(loan.status === 'void' ? 0 : Number(loan.amount) - principal),
+            interestPaid: fixed(paid.reduce((acc, r) => acc + Number(r.interest), 0)),
+          };
+        };
+        if (rest === 'balance-sheet') {
+          if (!need('capital.view')) return;
+          const date = url.searchParams.get('date');
+          const compareDate = url.searchParams.get('compareDate');
+          return send(res, 200, {
+            current: balanceSnapshot(date, BALANCE_NOW),
+            previous: compareDate ? balanceSnapshot(compareDate, BALANCE_BEFORE) : null,
+            change: compareDate ? BALANCE_CHANGE : null,
+          });
+        }
+        if (rest === 'balance-sheet/transactions') {
+          if (!need('capital.view')) return;
+          const f = Object.fromEntries(url.searchParams);
+          const group = f.group ?? 'all';
+          const items = BALANCE_RECORDS[f.list].filter((r) => group === 'all' || r.group === group);
+          return send(res, 200, {
+            from: f.from,
+            to: f.to,
+            ...pageOf(items, page),
+            totalAmount: fixed(items.reduce((acc, r) => acc + Number(r.amount), 0)),
+          });
+        }
+        if (rest === 'loans' && req.method === 'GET') {
+          if (!need('capital.view')) return;
+          const views = loans.map(loanView);
+          return send(res, 200, {
+            ...pageOf(views, page),
+            totalOutstanding: fixed(views.reduce((acc, l) => acc + Number(l.outstanding), 0)),
+          });
+        }
+        if (rest === 'loans' && req.method === 'POST') {
+          if (!need('capital.manage')) return;
+          const loan = {
+            id: `loan${loans.length + 1}`,
+            code: `LOAN-${String(loans.length + 1).padStart(4, '0')}`,
+            lenderName: body.lenderName,
+            entryDate: body.entryDate,
+            method: body.method,
+            account: null,
+            amount: fixed(Number(body.amount)),
+            note: body.note ?? null,
+            status: 'active',
+            repayments: [],
+          };
+          loans.unshift(loan);
+          return send(res, 201, loanView(loan));
+        }
+        const loanMatch = rest.match(/^loans\/([^/]+)(\/repayments)?$/);
+        if (loanMatch) {
+          if (!need(req.method === 'GET' ? 'capital.view' : 'capital.manage')) return;
+          const loan = loans.find((x) => x.id === loanMatch[1]);
+          if (!loan) return err(res, 404, 'Not found', 'LOAN_NOT_FOUND');
+          if (req.method === 'GET') return send(res, 200, loanView(loan));
+          if (Number(body.principal) > Number(loanView(loan).outstanding))
+            return err(res, 409, 'Too much', 'LOAN_PRINCIPAL_TOO_LARGE', 'principal');
+          loan.repayments.unshift({
+            id: `lr${loan.repayments.length + 1}`,
+            code: `LRP-${String(loan.repayments.length + 1).padStart(4, '0')}`,
+            entryDate: body.entryDate,
+            method: body.method,
+            account: null,
+            principal: fixed(Number(body.principal)),
+            interest: fixed(Number(body.interest ?? 0)),
+            note: null,
+            status: 'active',
+          });
+          return send(res, 201, loanView(loan));
+        }
+        return err(res, 404, 'Not found', 'NOT_FOUND');
       }
 
       // ---- Capital, fund transfers and the fund (§১৪-গ) ----
