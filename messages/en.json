@@ -2334,6 +2334,11 @@
         "totalOut": "Money out",
         "closing": "Closing balance",
         "empty": "Nothing moved in this period."
+      },
+      "list": "Accounts",
+      "col": {
+        "bank": "Bank / mobile",
+        "balance": "Balance"
       }
     },
     "balanceSheet": {
