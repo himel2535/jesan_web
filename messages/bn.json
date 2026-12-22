@@ -247,7 +247,23 @@
       "BANK_NAME_REQUIRED": "ব্যাংকের নাম লিখুন।",
       "BRANCH_NAME_REQUIRED": "শাখার নাম লিখুন।",
       "TO_ACCOUNT_INVALID": "টাকা নেওয়ার জন্য আলাদা অ্যাকাউন্ট বাছুন।",
-      "COMMISSION_METHOD_UNKNOWN": "এই পেমেন্ট পদ্ধতি নেই।"
+      "COMMISSION_METHOD_UNKNOWN": "এই পেমেন্ট পদ্ধতি নেই।",
+      "LOAN_NOT_FOUND": "ঋণটি পাওয়া যায়নি।",
+      "LOAN_REPAYMENT_NOT_FOUND": "কিস্তিটি পাওয়া যায়নি।",
+      "LOAN_ALREADY_VOID": "ঋণটি আগেই বাতিল।",
+      "LOAN_REPAYMENT_ALREADY_VOID": "কিস্তিটি আগেই বাতিল।",
+      "LOAN_HAS_REPAYMENTS": "আগে এই ঋণের কিস্তিগুলো বাতিল করুন।",
+      "LOAN_PRINCIPAL_TOO_LARGE": "বাকি ঋণের চেয়ে বেশি।",
+      "LOAN_METHOD_UNKNOWN": "এই পদ্ধতি এখানে ব্যবহার করা যায় না।",
+      "LOAN_DATE_INVALID": "তারিখটি ঋণের জন্য ঠিক নয়।",
+      "LOAN_DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।",
+      "PRINCIPAL_TOO_SMALL": "আসল ঋণাত্মক হতে পারে না।",
+      "INTEREST_TOO_SMALL": "সুদ ঋণাত্মক হতে পারে না।",
+      "EXPENSE_FROM_LOAN": "এটা ঋণের কিস্তির সুদ। এর বদলে কিস্তিটি বাতিল করুন।",
+      "DATE_INVALID": "তারিখটি ঠিক নয়।",
+      "DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।",
+      "COMPARE_DATE_INVALID": "তুলনার দিনটি আগের হতে হবে।",
+      "COMPARE_DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।"
     },
     "problems": {
       "REQUIRED": "এই ঘরটা পূরণ করুন।",
@@ -414,7 +430,8 @@
       "deliveries": "ডেলিভারি",
       "collections": "আদায়",
       "capital": "পুঁজি ও ফান্ড",
-      "bankAccounts": "ব্যাংক অ্যাকাউন্ট"
+      "bankAccounts": "ব্যাংক অ্যাকাউন্ট",
+      "balanceSheet": "ব্যালেন্সশিট"
     },
     "common": {
       "searchLabel": "খুঁজুন",
@@ -1320,6 +1337,8 @@
       "financing": "পুঁজি ও টাকা সরানো",
       "capitalIn": "পুঁজি দেওয়া",
       "capitalOut": "পুঁজি তোলা",
+      "loanIn": "ঋণ পাওয়া",
+      "loanOut": "ঋণ শোধ",
       "transferIn": "অন্য ব্যবসা থেকে পাওয়া",
       "transferOut": "অন্য ব্যবসায় পাঠানো",
       "account": "অ্যাকাউন্ট"
@@ -1362,7 +1381,9 @@
           "transfer_in": "অন্য ব্যবসা থেকে পাওয়া টাকা",
           "transfer_out": "অন্য ব্যবসায় পাঠানো টাকা",
           "method_transfer_in": "স্থানান্তরে জমা",
-          "method_transfer_out": "স্থানান্তরে খরচ"
+          "method_transfer_out": "স্থানান্তরে খরচ",
+          "loan_in": "ঋণ পাওয়া",
+          "loan_out": "ঋণ শোধ"
         },
         "direction": {
           "in": "আয়",
@@ -2313,6 +2334,142 @@
         "totalOut": "খরচ",
         "closing": "শেষ ব্যালেন্স",
         "empty": "এই সময়ে কোনো লেনদেন নেই।"
+      }
+    },
+    "balanceSheet": {
+      "title": "ব্যালেন্সশিট",
+      "description": "যেকোনো দিন, মাস বা বছরে {business}-এর কী আছে, কী দেনা আর কত আয় জমা।",
+      "views": {
+        "label": "সময়",
+        "daily": "দৈনিক",
+        "monthly": "মাসিক",
+        "yearly": "বার্ষিক"
+      },
+      "pick": {
+        "daily": "দিন",
+        "monthly": "মাস",
+        "yearly": "অর্থবছর"
+      },
+      "compare": "আগের সাথে তুলনা",
+      "print": "প্রিন্ট / PDF",
+      "loansLink": "ঋণ",
+      "asOf": "{date} পর্যন্ত",
+      "comparedWith": "আগের হিসাব: {date} পর্যন্ত",
+      "prev": "আগে",
+      "tiles": {
+        "assets": "মোট সম্পদ",
+        "liabilities": "মোট দায়",
+        "equity": "মালিকের অংশ",
+        "profit": "এ পর্যন্ত লাভ / ক্ষতি"
+      },
+      "balanced": "হিসাব মিলেছে",
+      "difference": "গরমিল {amount}",
+      "differenceNote": "সম্পদের হিসাব আর রিপোর্টের লাভ মিলছে না। হাতে মজুদ সমন্বয়, দাম অজানা বস্তা বা পুরনো রেকর্ড পরে সংশোধন করলে এমন হতে পারে।",
+      "costIncomplete": "কিছু বস্তার ক্রয়মূল্য জানা নেই, তাই স্টকের মূল্য পূর্ণ নয়।",
+      "table": {
+        "account": "হিসাব",
+        "amount": "টাকা",
+        "current": "এখন",
+        "previous": "আগে",
+        "change": "বদল"
+      },
+      "assets": {
+        "title": "সম্পদ",
+        "cash": "নগদ",
+        "bankMobile": "ব্যাংক ও মোবাইল",
+        "stock": "স্টক (ক্রয়মূল্যে)",
+        "customerReceivable": "গ্রাহকের কাছে পাওনা",
+        "supplierAdvance": "সরবরাহকারীকে অগ্রিম",
+        "interBusinessReceivable": "অন্য ব্যবসার কাছে পাওনা",
+        "total": "মোট"
+      },
+      "liabilities": {
+        "title": "দায় ও মালিকের অংশ",
+        "supplierPayable": "সরবরাহকারীর দেনা",
+        "customerAdvance": "গ্রাহকের অগ্রিম",
+        "interBusinessPayable": "অন্য ব্যবসাকে দেনা",
+        "bankLoan": "ব্যাংক ও অন্য ঋণ",
+        "total": "মোট"
+      },
+      "equity": {
+        "capital": "মালিকের পুঁজি",
+        "retained": "জমা লাভ",
+        "total": "মালিকের অংশ"
+      },
+      "records": {
+        "title": "এই সময়ের লেনদেন",
+        "filter": "রেকর্ডের ধরন",
+        "nonCash": "মোট ডেলিভারি ও কেনা (টাকা দেওয়া হোক বা না হোক)",
+        "empty": "এই সময়ে কিছু নেই।",
+        "date": "তারিখ",
+        "type": "ধরন",
+        "party": "পক্ষ",
+        "reference": "রেফারেন্স",
+        "amount": "টাকা",
+        "total": "মোট",
+        "lists": {
+          "in": "টাকা ঢুকেছে",
+          "out": "টাকা বেরিয়েছে",
+          "sales": "বিক্রি",
+          "purchases": "কেনা"
+        },
+        "kinds": {
+          "all": "সব",
+          "sales": "বিক্রি",
+          "purchases": "কেনা",
+          "collections": "আদায়",
+          "expenses": "খরচ",
+          "commission": "কমিশন",
+          "supplier_payments": "সরবরাহকারী পেমেন্ট",
+          "loans": "ঋণ",
+          "capital": "পুঁজি"
+        },
+        "types": {
+          "sale": "বিক্রি",
+          "purchase": "কেনা",
+          "collection": "আদায়",
+          "expense": "খরচ",
+          "commission_receipt": "কমিশন",
+          "manual": "হাতের এন্ট্রি",
+          "supplier_payment": "সরবরাহকারী পেমেন্ট",
+          "capital_in": "পুঁজি দেওয়া",
+          "capital_out": "পুঁজি তোলা",
+          "transfer_in": "অন্য ব্যবসা থেকে",
+          "transfer_out": "অন্য ব্যবসায়",
+          "method_transfer_in": "পদ্ধতি বদল (ঢোকা)",
+          "method_transfer_out": "পদ্ধতি বদল (বেরোনো)",
+          "loan_in": "ঋণ পাওয়া",
+          "loan_out": "ঋণ শোধ"
+        }
+      },
+      "loans": {
+        "title": "ঋণ",
+        "newTitle": "নতুন ঋণ",
+        "description": "ব্যাংক বা ব্যক্তির কাছ থেকে {business}-এর নেওয়া টাকা। ঋণ দেনা, আয় নয়।",
+        "back": "ব্যালেন্সশিটে ফিরুন",
+        "backToList": "সব ঋণ",
+        "new": "নতুন ঋণ",
+        "emptyTitle": "কোনো ঋণ নেই",
+        "emptyDescription": "এই ব্যবসার জন্য নেওয়া ঋণ এখানে আসবে।",
+        "totalOutstanding": "এখনো দেনা",
+        "lender": "ঋণদাতা",
+        "amount": "ঋণের পরিমাণ",
+        "repaid": "আসল শোধ",
+        "outstanding": "এখনো দেনা",
+        "interestPaid": "সুদ দেওয়া হয়েছে",
+        "repayTitle": "কিস্তি লিখুন",
+        "principal": "আসল",
+        "principalHint": "দেনা কমায়।",
+        "interest": "সুদ",
+        "interestHint": "খরচ হিসেবে ওঠে।",
+        "repaySave": "কিস্তি সংরক্ষণ",
+        "repaid_saved": "কিস্তি সংরক্ষণ হয়েছে।",
+        "voidLoan": "ঋণ বাতিল",
+        "voidRepayment": "কিস্তি বাতিল",
+        "voidConfirm": "বাতিল করুন",
+        "voided": "বাতিল হয়েছে।",
+        "voidLoanNote": "ঋণ আর তা থেকে ঢোকা টাকা বাতিল হবে।",
+        "voidRepaymentNote": "কিস্তি আর তার সুদের খরচ একসাথে বাতিল হবে।"
       }
     }
   },

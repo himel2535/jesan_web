@@ -11,6 +11,9 @@ export type LedgerEntryType =
   | 'capital_out'
   | 'transfer_in'
   | 'transfer_out'
+  // Loans from outside the owner's businesses (docs/API.md §১৪-চ).
+  | 'loan_in'
+  | 'loan_out'
   | 'method_transfer_in'
   | 'method_transfer_out';
 
@@ -25,6 +28,8 @@ export const LEDGER_ENTRY_TYPES: LedgerEntryType[] = [
   'capital_out',
   'transfer_in',
   'transfer_out',
+  'loan_in',
+  'loan_out',
   'method_transfer_in',
   'method_transfer_out',
 ];

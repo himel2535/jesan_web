@@ -44,7 +44,7 @@ const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
  * ledger, so the cash book, Accounts, the combined report's cash figures and the dashboard
  * follow, and so do the fund position and the inter-business account.
  */
-const MONEY_REFRESH = [
+export const MONEY_REFRESH = [
   'fundPosition',
   'interBusiness',
   'fundSettings',

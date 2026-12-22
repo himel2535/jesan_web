@@ -60,6 +60,8 @@ export const cashBook = (overrides: Partial<CashBookResponse> = {}): CashBookRes
     manualIn: '0.00',
     manualOut: '0.00',
     capitalIn: '0.00',
+    loanIn: '0.00',
+    loanOut: '0.00',
     capitalOut: '0.00',
     transferIn: '0.00',
     transferOut: '0.00',

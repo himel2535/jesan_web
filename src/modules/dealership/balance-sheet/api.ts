@@ -1,0 +1,137 @@
+'use client';
+
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '@/core/api/client';
+import { MONEY_REFRESH } from '../capital/api';
+import { dealershipKeys } from '../master-data/api';
+import type {
+  BalanceSheet,
+  LoanDetail,
+  LoanInput,
+  LoanPage,
+  RepaymentInput,
+  TransactionKind,
+  TransactionList,
+  TransactionPage,
+} from './types';
+
+const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
+
+/** A loan moves money and debt; its interest is an expense too. */
+export const LOAN_REFRESH = ['loans', 'expenses', 'balanceSheet', ...MONEY_REFRESH] as const;
+
+/**
+ * The sheet is built from nearly every record of the business, so it is read again each time
+ * the page is opened instead of being listed in every other mutation's refresh.
+ */
+const ALWAYS_FRESH = { staleTime: 0, refetchOnMount: 'always' } as const;
+
+export function useBalanceSheet(
+  slug: string,
+  businessId: string,
+  date: string,
+  compareDate: string | undefined,
+) {
+  const query: Record<string, string> = compareDate ? { date, compareDate } : { date };
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'balanceSheet', query),
+    queryFn: ({ signal }) =>
+      apiFetch<BalanceSheet>(`${base(slug)}/balance-sheet`, { query, signal }),
+    placeholderData: keepPreviousData,
+    ...ALWAYS_FRESH,
+  });
+}
+
+export function useBalanceTransactions(
+  slug: string,
+  businessId: string,
+  filters: {
+    list: TransactionList;
+    group: TransactionKind;
+    from: string;
+    to: string;
+    page: number;
+  },
+) {
+  const query: Record<string, string | number> = {
+    list: filters.list,
+    from: filters.from,
+    to: filters.to,
+    page: filters.page,
+  };
+  if (filters.list === 'in' || filters.list === 'out') query.group = filters.group;
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'balanceSheet', { view: 'records', ...query }),
+    queryFn: ({ signal }) =>
+      apiFetch<TransactionPage>(`${base(slug)}/balance-sheet/transactions`, { query, signal }),
+    placeholderData: keepPreviousData,
+    ...ALWAYS_FRESH,
+  });
+}
+
+export function useLoans(slug: string, businessId: string, page: number) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'loans', { page }),
+    queryFn: ({ signal }) => apiFetch<LoanPage>(`${base(slug)}/loans`, { query: { page }, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useLoan(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'loans', id),
+    queryFn: ({ signal }) =>
+      apiFetch<LoanDetail>(`${base(slug)}/loans/${encodeURIComponent(id)}`, { signal }),
+  });
+}
+
+function useLoanMutation<T>(businessId: string, run: (input: T) => Promise<LoanDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () =>
+      Promise.all(
+        LOAN_REFRESH.map((entity) =>
+          queryClient.invalidateQueries({ queryKey: dealershipKeys.entity(businessId, entity) }),
+        ),
+      ),
+  });
+}
+
+export function useCreateLoan(slug: string, businessId: string) {
+  return useLoanMutation(
+    businessId,
+    ({ input, idempotencyKey }: { input: LoanInput; idempotencyKey: string }) =>
+      apiFetch<LoanDetail>(`${base(slug)}/loans`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+  );
+}
+
+export function useRepayLoan(slug: string, businessId: string, loanId: string) {
+  return useLoanMutation(
+    businessId,
+    ({ input, idempotencyKey }: { input: RepaymentInput; idempotencyKey: string }) =>
+      apiFetch<LoanDetail>(`${base(slug)}/loans/${encodeURIComponent(loanId)}/repayments`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+  );
+}
+
+/** Voids the loan, or one of its repayments when `repaymentId` is given. */
+export function useVoidLoan(slug: string, businessId: string, loanId: string) {
+  return useLoanMutation(
+    businessId,
+    ({ repaymentId, reason }: { repaymentId?: string; reason: string }) => {
+      const loan = `${base(slug)}/loans/${encodeURIComponent(loanId)}`;
+      const path = repaymentId
+        ? `${loan}/repayments/${encodeURIComponent(repaymentId)}/void`
+        : `${loan}/void`;
+      return apiFetch<LoanDetail>(path, { method: 'POST', body: { reason } });
+    },
+  );
+}

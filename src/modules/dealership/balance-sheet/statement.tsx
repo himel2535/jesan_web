@@ -1,0 +1,126 @@
+'use client';
+
+import { ArrowDown, ArrowUp, type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useFormat } from '@/core/i18n/use-format';
+import { absoluteMoney, isNegativeMoney, sameMoney } from '@/core/lib/money';
+import { cn } from '@/core/ui/cn';
+import { Money } from '../master-data/shared/display';
+
+export const panelClass =
+  'dash-scope rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] text-[var(--dash-fg)] shadow-[var(--dash-shadow)]';
+
+/** How much a figure moved, as the API computed it: up, down or unchanged. */
+export function Change({ value }: { value: string }) {
+  const format = useFormat();
+  if (sameMoney(value, '0'))
+    return <span className="text-[var(--dash-fg-muted)] tabular-nums">— {format.money('0')}</span>;
+  const down = isNegativeMoney(value);
+  const Icon = down ? ArrowDown : ArrowUp;
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 whitespace-nowrap tabular-nums',
+        down ? 'text-[var(--dash-danger)]' : 'text-[var(--dash-success)]',
+      )}
+    >
+      <Icon aria-hidden className="size-3.5" />
+      {down ? '−' : '+'}
+      {format.money(absoluteMoney(value))}
+    </span>
+  );
+}
+
+export interface StatementRow {
+  key: string;
+  label: string;
+  current: string;
+  previous?: string;
+  change?: string;
+}
+
+/**
+ * One side of the balance sheet: account, amount now, amount then and the change, with a bold
+ * total. On a narrow screen the earlier amount is left out; the change still tells it.
+ */
+export function StatementTable({
+  icon: Icon,
+  title,
+  rows,
+  total,
+  compare,
+  note,
+}: {
+  icon: LucideIcon;
+  title: string;
+  rows: StatementRow[];
+  total: StatementRow;
+  compare: boolean;
+  note?: string;
+}) {
+  const t = useTranslations('dealership.balanceSheet.table');
+  const cell = 'px-3 py-1.5 text-right';
+  const line = (row: StatementRow, strong: boolean) => (
+    <tr
+      key={row.key}
+      className={cn(
+        'border-b border-[var(--dash-border)] last:border-0',
+        strong && 'bg-[var(--dash-blue-card-bg)] font-bold',
+      )}
+    >
+      <th scope="row" className={cn('px-3 py-1.5 text-left', strong ? 'font-bold' : 'font-normal')}>
+        {row.label}
+      </th>
+      <td className={cell}>
+        <Money value={row.current} />
+      </td>
+      {compare ? (
+        <>
+          <td className={cn(cell, 'hidden sm:table-cell')}>
+            {row.previous !== undefined ? <Money value={row.previous} /> : null}
+          </td>
+          <td className={cell}>
+            {row.change !== undefined ? <Change value={row.change} /> : null}
+          </td>
+        </>
+      ) : null}
+    </tr>
+  );
+  return (
+    <section className={cn(panelClass, 'flex flex-col overflow-hidden')} data-print-keep>
+      <h2 className="flex items-center gap-2 px-3 pt-3 pb-1 text-base font-semibold">
+        <Icon aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
+        {title}
+      </h2>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-[var(--dash-fg-muted)]">
+            <tr className="border-b border-[var(--dash-border)]">
+              <th scope="col" className="px-3 py-1.5 text-left font-medium">
+                {t('account')}
+              </th>
+              <th scope="col" className={cn(cell, 'font-medium')}>
+                {compare ? t('current') : t('amount')}
+              </th>
+              {compare ? (
+                <>
+                  <th scope="col" className={cn(cell, 'hidden font-medium sm:table-cell')}>
+                    {t('previous')}
+                  </th>
+                  <th scope="col" className={cn(cell, 'font-medium')}>
+                    {t('change')}
+                  </th>
+                </>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => line(row, false))}
+            {line(total, true)}
+          </tbody>
+        </table>
+      </div>
+      {note ? <p className="px-3 py-2 text-xs text-[var(--dash-fg-muted)]">{note}</p> : null}
+    </section>
+  );
+}

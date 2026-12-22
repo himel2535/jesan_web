@@ -247,7 +247,23 @@
       "BANK_NAME_REQUIRED": "Enter the bank name.",
       "BRANCH_NAME_REQUIRED": "Enter the branch name.",
       "TO_ACCOUNT_INVALID": "Choose a different account to receive the money.",
-      "COMMISSION_METHOD_UNKNOWN": "This payment method is not available."
+      "COMMISSION_METHOD_UNKNOWN": "This payment method is not available.",
+      "LOAN_NOT_FOUND": "This loan was not found.",
+      "LOAN_REPAYMENT_NOT_FOUND": "This repayment was not found.",
+      "LOAN_ALREADY_VOID": "This loan is already void.",
+      "LOAN_REPAYMENT_ALREADY_VOID": "This repayment is already void.",
+      "LOAN_HAS_REPAYMENTS": "Void the repayments of this loan first.",
+      "LOAN_PRINCIPAL_TOO_LARGE": "This is more than what is still owed.",
+      "LOAN_METHOD_UNKNOWN": "This method cannot be used here.",
+      "LOAN_DATE_INVALID": "This date is not valid for the loan.",
+      "LOAN_DATE_IN_FUTURE": "The date cannot be in the future.",
+      "PRINCIPAL_TOO_SMALL": "The principal cannot be negative.",
+      "INTEREST_TOO_SMALL": "The interest cannot be negative.",
+      "EXPENSE_FROM_LOAN": "This is a loan repayment’s interest. Void the repayment instead.",
+      "DATE_INVALID": "This is not a real date.",
+      "DATE_IN_FUTURE": "The date cannot be in the future.",
+      "COMPARE_DATE_INVALID": "The day compared with must be earlier.",
+      "COMPARE_DATE_IN_FUTURE": "The date cannot be in the future."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -414,7 +430,8 @@
       "deliveries": "Deliveries",
       "collections": "Collections",
       "capital": "Capital & fund",
-      "bankAccounts": "Bank accounts"
+      "bankAccounts": "Bank accounts",
+      "balanceSheet": "Balance Sheet"
     },
     "common": {
       "searchLabel": "Search",
@@ -1320,6 +1337,8 @@
       "financing": "Capital and transfers",
       "capitalIn": "Capital put in",
       "capitalOut": "Capital taken out",
+      "loanIn": "Loans received",
+      "loanOut": "Loans repaid",
       "transferIn": "Received from other businesses",
       "transferOut": "Sent to other businesses",
       "account": "Account"
@@ -1362,7 +1381,9 @@
           "transfer_in": "Money received from another business",
           "transfer_out": "Money sent to another business",
           "method_transfer_in": "Moved in",
-          "method_transfer_out": "Moved out"
+          "method_transfer_out": "Moved out",
+          "loan_in": "Loan received",
+          "loan_out": "Loan repaid"
         },
         "direction": {
           "in": "Income",
@@ -2313,6 +2334,142 @@
         "totalOut": "Money out",
         "closing": "Closing balance",
         "empty": "Nothing moved in this period."
+      }
+    },
+    "balanceSheet": {
+      "title": "Balance Sheet",
+      "description": "What {business} owns, owes and has earned, as of any day, month or year.",
+      "views": {
+        "label": "Period",
+        "daily": "Daily",
+        "monthly": "Monthly",
+        "yearly": "Yearly"
+      },
+      "pick": {
+        "daily": "Day",
+        "monthly": "Month",
+        "yearly": "Fiscal year"
+      },
+      "compare": "Compare with previous",
+      "print": "Print / PDF",
+      "loansLink": "Loans",
+      "asOf": "As of {date}",
+      "comparedWith": "Previous: as of {date}",
+      "prev": "Prev",
+      "tiles": {
+        "assets": "Total assets",
+        "liabilities": "Total liabilities",
+        "equity": "Owner’s equity",
+        "profit": "Profit / loss to date"
+      },
+      "balanced": "Balanced",
+      "difference": "Difference {amount}",
+      "differenceNote": "The assets and the reported profit do not agree. Stock counted by hand, bags with no known cost, or a later correction to an older record can cause this.",
+      "costIncomplete": "Some bags have no known purchase price, so the stock value is not complete.",
+      "table": {
+        "account": "Account",
+        "amount": "Amount",
+        "current": "Current",
+        "previous": "Previous",
+        "change": "Change"
+      },
+      "assets": {
+        "title": "Assets",
+        "cash": "Cash",
+        "bankMobile": "Bank and mobile",
+        "stock": "Stock (at cost)",
+        "customerReceivable": "Customer receivables",
+        "supplierAdvance": "Supplier advances",
+        "interBusinessReceivable": "Due from other businesses",
+        "total": "Total"
+      },
+      "liabilities": {
+        "title": "Liabilities and equity",
+        "supplierPayable": "Supplier payables",
+        "customerAdvance": "Customer advances",
+        "interBusinessPayable": "Due to other businesses",
+        "bankLoan": "Bank and other loans",
+        "total": "Total"
+      },
+      "equity": {
+        "capital": "Owner’s capital",
+        "retained": "Retained profit",
+        "total": "Owner’s equity"
+      },
+      "records": {
+        "title": "Transactions in this period",
+        "filter": "Kind of record",
+        "nonCash": "Totals delivered and bought (paid or not)",
+        "empty": "Nothing in this period.",
+        "date": "Date",
+        "type": "Type",
+        "party": "Party",
+        "reference": "Reference",
+        "amount": "Amount",
+        "total": "Total",
+        "lists": {
+          "in": "Money in",
+          "out": "Money out",
+          "sales": "Sales",
+          "purchases": "Purchases"
+        },
+        "kinds": {
+          "all": "All",
+          "sales": "Sales",
+          "purchases": "Purchases",
+          "collections": "Collections",
+          "expenses": "Expenses",
+          "commission": "Commission",
+          "supplier_payments": "Supplier payments",
+          "loans": "Loans",
+          "capital": "Capital"
+        },
+        "types": {
+          "sale": "Sale",
+          "purchase": "Purchase",
+          "collection": "Collection",
+          "expense": "Expense",
+          "commission_receipt": "Commission",
+          "manual": "Hand entry",
+          "supplier_payment": "Supplier payment",
+          "capital_in": "Capital put in",
+          "capital_out": "Capital taken out",
+          "transfer_in": "Transfer in",
+          "transfer_out": "Transfer out",
+          "method_transfer_in": "Method change in",
+          "method_transfer_out": "Method change out",
+          "loan_in": "Loan received",
+          "loan_out": "Loan repaid"
+        }
+      },
+      "loans": {
+        "title": "Loans",
+        "newTitle": "New loan",
+        "description": "Money {business} borrowed from a bank or a person. A loan is a debt, not income.",
+        "back": "Back to the balance sheet",
+        "backToList": "All loans",
+        "new": "New loan",
+        "emptyTitle": "No loans",
+        "emptyDescription": "Money borrowed for this business appears here.",
+        "totalOutstanding": "Still owed",
+        "lender": "Lender",
+        "amount": "Loan amount",
+        "repaid": "Principal repaid",
+        "outstanding": "Still owed",
+        "interestPaid": "Interest paid",
+        "repayTitle": "Record a repayment",
+        "principal": "Principal",
+        "principalHint": "Reduces the debt.",
+        "interest": "Interest",
+        "interestHint": "Booked as an expense.",
+        "repaySave": "Save repayment",
+        "repaid_saved": "The repayment was saved.",
+        "voidLoan": "Void loan",
+        "voidRepayment": "Void repayment",
+        "voidConfirm": "Void",
+        "voided": "Voided.",
+        "voidLoanNote": "The loan and the money it brought in are cancelled.",
+        "voidRepaymentNote": "The repayment and its interest expense are cancelled together."
       }
     }
   },

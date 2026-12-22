@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/core/ui/cn';
 
-export type TileHue = 'blue' | 'green' | 'purple' | 'orange';
+export type TileHue = 'blue' | 'green' | 'purple' | 'orange' | 'pink';
 
 export const HUE: Record<TileHue, { card: string; icon: string }> = {
   blue: {
@@ -23,6 +23,10 @@ export const HUE: Record<TileHue, { card: string; icon: string }> = {
   orange: {
     card: 'bg-[var(--dash-orange-card-bg)] border-[var(--dash-orange-card-border)]',
     icon: 'bg-[var(--dash-orange-icon-bg)] text-[var(--dash-orange-accent)]',
+  },
+  pink: {
+    card: 'bg-[var(--dash-pink-card-bg)] border-[var(--dash-pink-card-border)]',
+    icon: 'bg-[var(--dash-pink-icon-bg)] text-[var(--dash-surface)]',
   },
 };
 
