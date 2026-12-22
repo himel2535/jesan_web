@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
 import { LoanDetailView } from '@/modules/dealership/balance-sheet/loans';
 import { PageHeader } from '@/core/ui/page-header';
+import { StatementPrintLink } from '@/modules/dealership/statements/print-link';
 
 export default async function LoanPage({
   params,
@@ -15,6 +16,11 @@ export default async function LoanPage({
   return (
     <>
       <PageHeader
+        actions={
+          <StatementPrintLink
+            href={`/b/${encodeURIComponent(slug)}/balance-sheet/loans/${id}/print`}
+          />
+        }
         title={t('loans.title')}
         description={t('loans.description', { business: gate.name })}
       />

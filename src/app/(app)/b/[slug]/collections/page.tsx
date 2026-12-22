@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
 import { CollectionsList } from '@/modules/dealership/sales/collections/collections-list';
 import { PageHeader } from '@/core/ui/page-header';
+import { ListPrintLink } from '@/modules/dealership/statements/print-link';
 
 export default async function CollectionsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -10,7 +11,11 @@ export default async function CollectionsPage({ params }: { params: Promise<{ sl
   const t = await getTranslations('dealership.sales.collections');
   return (
     <>
-      <PageHeader title={t('title')} description={t('description', { business: gate.name })} />
+      <PageHeader
+        actions={<ListPrintLink />}
+        title={t('title')}
+        description={t('description', { business: gate.name })}
+      />
       <CollectionsList slug={slug} businessId={gate.business.id} />
     </>
   );

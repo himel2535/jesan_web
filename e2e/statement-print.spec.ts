@@ -1,0 +1,35 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+/** Test-only account of e2e/mock-api.mjs (no real password). */
+async function owner(browser: Browser, next: string): Promise<Page> {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Email or phone').fill('owner@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((url) => url.pathname === next.split('?')[0]);
+  return page;
+}
+
+test('owner prints a customer statement, a list and the cash book', async ({ browser }) => {
+  const page = await owner(browser, '/b/example-cement/customers/cu1');
+  await page.getByRole('link', { name: 'Print statement' }).click();
+  await expect(page).toHaveURL(/\/customers\/cu1\/ledger\/print$/);
+  await expect(page.getByRole('heading', { name: 'Customer statement' })).toBeVisible();
+  await expect(page.getByText('Sample Store One')).toBeVisible();
+  await expect(page.getByText('Party signature')).toBeVisible();
+
+  await page.goto('/b/example-cement/collections');
+  await page.getByRole('link', { name: 'Print', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/collections\/print$/);
+  await expect(page.getByRole('heading', { name: 'Collections' })).toBeVisible();
+  await expect(page.getByText('All dates').first()).toBeVisible();
+
+  await page.goto('/b/example-cement/cashbook/print');
+  await expect(page.getByRole('heading', { name: 'Cash book' })).toBeVisible();
+
+  await page.goto('/b/example-cement/suppliers/s1/ledger/print');
+  await expect(page.getByRole('heading', { name: 'Supplier statement' })).toBeVisible();
+});

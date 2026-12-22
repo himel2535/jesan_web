@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
 import { TransfersList } from '@/modules/dealership/capital/transfers-list';
 import { PageHeader } from '@/core/ui/page-header';
+import { ListPrintLink } from '@/modules/dealership/statements/print-link';
 
 export default async function TransfersPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -11,6 +12,7 @@ export default async function TransfersPage({ params }: { params: Promise<{ slug
   return (
     <>
       <PageHeader
+        actions={<ListPrintLink />}
         title={t('transfers.title')}
         description={t('transfers.description', { business: gate.name })}
       />

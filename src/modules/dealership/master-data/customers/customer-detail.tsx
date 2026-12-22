@@ -46,6 +46,7 @@ import { DetailSkeleton, FormSkeleton, LoadError, Notice } from '../shared/state
 import type { Customer } from '../types';
 import { CreditLimit, hasDueFields } from './customers-list';
 import { CustomerForm } from './customer-form';
+import { StatementPrintLink } from '../../statements/print-link';
 
 export function CustomerDetail({
   slug,
@@ -82,6 +83,7 @@ function CustomerView({
   const recordDates = useRecordDates();
   const saved = useSearchParams().get('saved');
   const canManage = useCan('customer.manage');
+  const canSeeDue = useCan('customer.due.view');
   const canDeactivate = useCan('customer.deactivate');
   const canCollect = useCan('collection.create');
   const canSeeLedger = useCan('customer.due.view');
@@ -176,6 +178,13 @@ function CustomerView({
           </>
         }
         status={<ActivePill active={c.isActive} />}
+        extra={
+          canSeeDue ? (
+            <StatementPrintLink
+              href={`/b/${encodeURIComponent(slug)}/customers/${c.id}/ledger/print`}
+            />
+          ) : null
+        }
         primaryAction={
           canManage ? (
             <ItemButton
