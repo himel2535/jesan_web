@@ -198,6 +198,20 @@ function Body({ data }: { data: CombinedReportResponse }) {
           </KpiGrid>
         </ReportSection>
       ) : null}
+      {parts.moves.length > 0 ? (
+        <ReportSection title={tc('money.title')}>
+          <KpiGrid>
+            {parts.moves.map((figure) => card(figure, { hue: 'indigo', icon: Wallet }))}
+          </KpiGrid>
+        </ReportSection>
+      ) : null}
+      {parts.accounts.length > 0 ? (
+        <ReportSection title={tc('money.accounts')}>
+          <KpiGrid>
+            {parts.accounts.map((figure) => card(figure, { hue: 'aqua', icon: Wallet }))}
+          </KpiGrid>
+        </ReportSection>
+      ) : null}
       {parts.sections.map((section) => (
         <TableSection key={section.key} section={section} empty={t('print.empty')} />
       ))}
@@ -215,7 +229,7 @@ function TableSection({ section, empty }: { section: CombinedSection<never>; emp
           columns={section.columns.map((column, index) => ({ ...column, rowHeader: index === 0 }))}
           rows={section.rows}
           rowKey={section.rowKey}
-          footer={section.footer}
+          footer={section.footer.length ? section.footer : undefined}
           opening={section.opening}
         />
       )}

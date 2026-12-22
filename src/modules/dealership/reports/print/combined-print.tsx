@@ -50,6 +50,12 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
       {parts.byCategory.length > 0 ? (
         <FigureTable title={tc('byCategory')} figures={parts.byCategory} />
       ) : null}
+      {parts.moves.length > 0 ? (
+        <FigureTable title={tc('money.title')} figures={parts.moves} />
+      ) : null}
+      {parts.accounts.length > 0 ? (
+        <FigureTable title={tc('money.accounts')} figures={parts.accounts} />
+      ) : null}
       {parts.sections.map((section) => (
         <DocSection key={section.key} title={section.title} long>
           <PrintTable
@@ -57,7 +63,7 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
             columns={section.columns}
             rows={section.rows}
             rowKey={section.rowKey}
-            footer={section.footer}
+            footer={section.footer.length ? section.footer : undefined}
             opening={section.opening}
           />
         </DocSection>

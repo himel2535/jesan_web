@@ -33,3 +33,20 @@ test('owner prints a customer statement, a list and the cash book', async ({ bro
   await page.goto('/b/example-cement/suppliers/s1/ledger/print');
   await expect(page.getByRole('heading', { name: 'Supplier statement' })).toBeVisible();
 });
+
+test('owner reads the investment report and prints a customer report by name', async ({
+  browser,
+}) => {
+  const page = await owner(browser, '/b/example-cement/reports/investment');
+  await expect(page.getByRole('heading', { name: 'Investment report' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sample Investor (INV-001)' })).toBeVisible();
+  await page.getByRole('link', { name: 'Print this report' }).click();
+  await expect(page).toHaveURL(/\/reports\/investment\/print$/);
+  await expect(page.getByText('Sample Investor (INV-001)')).toBeVisible();
+
+  await page.goto('/b/example-cement/reports/statements');
+  await page.getByRole('combobox', { name: 'Customer name' }).click();
+  await page.getByRole('option', { name: /Sample Store One/ }).click();
+  await page.getByRole('link', { name: 'Print statement of Sample Store One' }).click();
+  await expect(page.getByRole('heading', { name: 'Customer statement' })).toBeVisible();
+});

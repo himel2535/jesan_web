@@ -3427,6 +3427,28 @@ http
           }),
         );
       }
+      if (rest === 'reports/investment' && req.method === 'GET') {
+        if (!need('capital.view')) return;
+        return send(res, 200, {
+          from: url.searchParams.get('from'),
+          to: url.searchParams.get('to'),
+          totals: { invested: '150000.00', withdrawn: '20000.00', net: '130000.00' },
+          investors: [
+            {
+              id: 'inv-sample',
+              code: 'INV-001',
+              name: 'Sample Investor',
+              timesInvested: 2,
+              invested: '150000.00',
+              timesWithdrawn: 1,
+              withdrawn: '20000.00',
+              net: '130000.00',
+            },
+          ],
+          businesses: [],
+          loans: { count: 1, taken: '30000.00', repaid: '0.00', outstanding: '30000.00' },
+        });
+      }
       if (rest === 'reports/combined' && req.method === 'GET') {
         if (!need('report.view')) return;
         const f = Object.fromEntries(url.searchParams);

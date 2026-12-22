@@ -4,13 +4,19 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/core/i18n/config';
 import { useFormat } from '@/core/i18n/use-format';
+import { accountText } from '../bank-accounts/label';
 import { useNameOf } from '../master-data/shared/display';
 import { useMethodLabel } from '../sales/shared';
 import { monthName } from './report-range';
 import { useBusinessDay } from './shared';
 import type { PrintColumn } from './print/sheet';
 import { openingCells } from './ui/report-ui';
-import type { CombinedReportResponse, CombinedRow, CombinedTransactions } from './types';
+import type {
+  CombinedMoneyRow,
+  CombinedReportResponse,
+  CombinedRow,
+  CombinedTransactions,
+} from './types';
 
 /**
  * One figure of the summary: what it is, the amount, and a line under it; with its change against
@@ -55,6 +61,7 @@ export function useCombinedParts(data: CombinedReportResponse) {
   const locale = useLocale() as Locale;
   const nameOf = useNameOf();
   const methodLabel = useMethodLabel();
+  const tl = useTranslations('dealership.accounts.ledger');
   const totals = data.totals;
   const change = data.change ?? {};
   const records = (count: number) => tc('cards.records', { count });
@@ -257,6 +264,30 @@ export function useCombinedParts(data: CombinedReportResponse) {
     label: c.label ?? c.key,
     value: format.money(c.amount),
     note: records(c.count),
+  }));
+
+  const moved = totals.money;
+  const moneyKeys = [
+    'capitalIn',
+    'capitalOut',
+    'loanTaken',
+    'loanRepaid',
+    'transferIn',
+    'transferOut',
+    'methodMoved',
+    'supplierPaid',
+  ] as const;
+  const moves: CombinedFigure[] = moneyKeys.flatMap((key) => {
+    const value = moved?.[key];
+    return value === undefined
+      ? []
+      : [{ key, label: tc(`money.${key}`), value: format.money(value) }];
+  });
+  const accounts: CombinedFigure[] = (moved?.accounts ?? []).map(({ account, balance }) => ({
+    key: account.id,
+    label: accountText(account),
+    value: format.money(balance),
+    negative: below(balance),
   }));
 
   const sections: AnySection[] = [];
@@ -512,7 +543,45 @@ export function useCombinedParts(data: CombinedReportResponse) {
     }
   }
 
+  if (data.transactions?.money?.length) {
+    type Move = CombinedMoneyRow;
+    const columns: PrintColumn<Move>[] = [
+      { key: 'date', header: t('columns.date'), cell: (row) => day(row.date) },
+      { key: 'type', header: tc('columns.details'), cell: (row) => tl(`types.${row.type}`) },
+      {
+        key: 'method',
+        header: tc('money.method'),
+        cell: (row) => (row.method ? methodLabel(row.method, row.account) : ''),
+      },
+      { key: 'note', header: tc('money.note'), cell: (row) => row.note ?? '' },
+      {
+        key: 'in',
+        header: tc('money.in'),
+        align: 'right',
+        cell: (row) => (row.direction === 'in' ? format.money(row.amount) : ''),
+      },
+      {
+        key: 'out',
+        header: tc('money.out'),
+        align: 'right',
+        cell: (row) => (row.direction === 'out' ? format.money(row.amount) : ''),
+      },
+    ];
+    sections.push(
+      section<Move>({
+        key: 'money',
+        title: tc('money.title'),
+        columns,
+        rows: data.transactions.money,
+        rowKey: (row) => row.id,
+        footer: [],
+      }),
+    );
+  }
+
   return {
+    moves,
+    accounts,
     figures,
     profit,
     bridge,

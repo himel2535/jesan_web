@@ -1426,7 +1426,9 @@
         "fiscalYear": "বার্ষিক হালনাগাদ",
         "purchases": "কেনা",
         "commission": "কমিশন",
-        "combined": "সম্মিলিত রিপোর্ট"
+        "combined": "সম্মিলিত রিপোর্ট",
+        "investment": "বিনিয়োগ রিপোর্ট",
+        "statements": "গ্রাহক ও সরবরাহকারী"
       },
       "common": {
         "from": "শুরু",
@@ -1718,6 +1720,22 @@
           "expenseAmount": "খরচ",
           "commissionAmount": "কমিশন",
           "details": "বিবরণ"
+        },
+        "money": {
+          "title": "বিনিয়োগ, ঋণ ও ট্রান্সফার",
+          "accounts": "ব্যাংক ও মোবাইল অ্যাকাউন্টের ব্যালেন্স",
+          "capitalIn": "বিনিয়োগ এসেছে",
+          "capitalOut": "বিনিয়োগ তোলা",
+          "loanTaken": "ঋণ নেওয়া",
+          "loanRepaid": "ঋণ শোধ",
+          "transferIn": "অন্য ব্যবসা থেকে এসেছে",
+          "transferOut": "অন্য ব্যবসায় গেছে",
+          "methodMoved": "মাধ্যম বদল",
+          "supplierPaid": "সরবরাহকারীকে পরিশোধ",
+          "method": "মাধ্যম",
+          "note": "নোট",
+          "in": "জমা",
+          "out": "খরচ"
         }
       },
       "print": {
@@ -1767,7 +1785,51 @@
         "stockMovements": "স্টকের আসা-যাওয়া",
         "expenses": "খরচ, ধরন অনুযায়ী",
         "commission": "পাওয়া কমিশন",
-        "fiscalYear": "জুলাই থেকে জুন, মাসে মাসে"
+        "fiscalYear": "জুলাই থেকে জুন, মাসে মাসে",
+        "investment": "কে কতবার কত দিলেন ও তুললেন, আর ঋণ",
+        "statements": "নাম বেছে তার রিপোর্ট প্রিন্ট করুন"
+      },
+      "investment": {
+        "title": "বিনিয়োগ রিপোর্ট",
+        "subtitle": "বিনিয়োগকারী, ব্যবসার মধ্যে লেনদেন ও ঋণ",
+        "from": "শুরুর তারিখ",
+        "to": "শেষ তারিখ",
+        "investor": "বিনিয়োগকারী",
+        "timesInvested": "কতবার দিলেন",
+        "invested": "বিনিয়োগ",
+        "timesWithdrawn": "কতবার তুললেন",
+        "withdrawn": "উত্তোলন",
+        "net": "নিট মূলধন",
+        "total": "মোট",
+        "investors": "বিনিয়োগকারীরা",
+        "noInvestors": "এই সময়ে কোনো বিনিয়োগ নেই।",
+        "businesses": "ব্যবসার মধ্যে লেনদেন",
+        "business": "ব্যবসা",
+        "direction": "দিক",
+        "type": "ধরন",
+        "times": "কতবার",
+        "amount": "টাকা",
+        "loans": "ঋণ",
+        "loanTaken": "নেওয়া ঋণ",
+        "loanRepaid": "শোধ",
+        "loanDue": "ঋণ বাকি"
+      },
+      "statements": {
+        "title": "গ্রাহক ও সরবরাহকারীর রিপোর্ট",
+        "subtitle": "নাম আর তারিখ বেছে প্রিন্ট করুন",
+        "from": "শুরুর তারিখ",
+        "to": "শেষ তারিখ",
+        "customer": "গ্রাহক",
+        "supplier": "সরবরাহকারী",
+        "pickCustomer": "গ্রাহকের নাম",
+        "pickSupplier": "সরবরাহকারীর নাম",
+        "chooseSupplier": "সরবরাহকারী বেছে নিন",
+        "searchSupplier": "নাম বা কোড খুঁজুন",
+        "noSupplier": "কোনো সরবরাহকারী নেই",
+        "loading": "লোড হচ্ছে…",
+        "print": "স্টেটমেন্ট প্রিন্ট",
+        "printFor": "{name}-এর স্টেটমেন্ট প্রিন্ট",
+        "open": "খাতা দেখুন"
       }
     },
     "dashboard": {
