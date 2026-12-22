@@ -157,7 +157,7 @@ export function MethodTransferForm({ slug, businessId }: { slug: string; busines
       <FormError message={formError} />
 
       <FormPanel>
-        <FormSection>
+        <FormSection title={t('sections.route')} headingId={fid('route')}>
           <p className="text-sm text-fg-muted">{tm('intro')}</p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Field
@@ -194,6 +194,10 @@ export function MethodTransferForm({ slug, businessId }: { slug: string; busines
               label={tm('toAccount')}
               error={errors.toAccountId}
             />
+          </div>
+        </FormSection>
+        <FormSection title={t('sections.money')} headingId={fid('money')}>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <MoneyInput
               id={fid('amount')}
               label={t('common.amount')}
@@ -215,6 +219,10 @@ export function MethodTransferForm({ slug, businessId }: { slug: string; busines
                 className={inputClass}
               />
             </Field>
+          </div>
+        </FormSection>
+        <FormSection title={t('sections.extra')} headingId={fid('extra')}>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <TextInput
               id={fid('reference')}
               label={tm('reference')}

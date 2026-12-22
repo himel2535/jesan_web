@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { can } from '@/core/auth/permissions';
+import type { ModuleManifest } from '@/core/module-system/types';
 import { dealershipManifest } from './manifest';
 import { getModuleManifest } from '@/modules/registry';
 import {
@@ -101,10 +102,11 @@ describe('dealership sidebar by permission', () => {
     expect(getModuleManifest('manufacturing')).toBeUndefined();
   });
 
-  it('shows Settings with only an opening-balance permission (no settings.view)', () => {
-    expect(keys(['opening.balance.view'])).toContain('settings');
-    expect(keys(['opening.balance.manage'])).toContain('settings');
-    expect(keys([])).not.toContain('settings');
+  it('shows Capital & fund with only an opening-balance permission', () => {
+    expect(keys(['opening.balance.view'])).toContain('capital');
+    expect(keys(['opening.balance.manage'])).toContain('capital');
+    expect(keys(['opening.balance.view'])).not.toContain('settings');
+    expect(keys([])).not.toContain('capital');
   });
 });
 
@@ -114,7 +116,8 @@ describe('module settings tabs', () => {
       path
         .split('.')
         .reduce<unknown>((acc, key) => (acc as Record<string, unknown>)?.[key], messages);
-    for (const section of dealershipManifest.settingsSections ?? []) {
+    const manifest: ModuleManifest = dealershipManifest;
+    for (const section of manifest.settingsSections ?? []) {
       expect(read(en, section.labelKey)).toBeTypeOf('string');
       expect(read(bn, section.labelKey)).toBeTypeOf('string');
     }

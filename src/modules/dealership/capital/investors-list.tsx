@@ -1,6 +1,14 @@
 'use client';
 
-import { Building2, Plus, UserRound, Users } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Building2,
+  Plus,
+  Scale,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -17,6 +25,7 @@ import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
 import { useInvestors } from './api';
 import { CapitalTabs, buttonLink, useBusinessDay, useSetFilters } from './shared';
+import { FilterBar, KpiGrid, KpiStat, flowClass, table } from './ui';
 import type { Investor, InvestorActive, InvestorFilters, InvestorSummary } from './types';
 
 function useInvestorFilters(): InvestorFilters {
@@ -46,22 +55,32 @@ export function useInvestorName() {
 
 function SummaryCards({ summary }: { summary: InvestorSummary }) {
   const t = useTranslations('dealership.capital.investors.summary');
-  const stat = (label: string, value: React.ReactNode, emphasis = false) => (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <p className="text-xs font-medium text-fg-muted">{label}</p>
-      <p className={cn('mt-1 text-lg', emphasis ? 'font-semibold' : 'font-medium')}>{value}</p>
-    </div>
-  );
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {stat(
-        t('investors'),
-        t('counts', { people: summary.investorCount, businesses: summary.businessCount }),
-      )}
-      {stat(t('invested'), <Money value={summary.totalInvested} />)}
-      {stat(t('withdrawn'), <Money value={summary.totalWithdrawn} />)}
-      {stat(t('net'), <Money value={summary.net} />, true)}
-    </div>
+    <KpiGrid>
+      <KpiStat
+        hue="purple"
+        icon={Users}
+        label={t('investors')}
+        value={
+          <span className="text-base">
+            {t('counts', { people: summary.investorCount, businesses: summary.businessCount })}
+          </span>
+        }
+      />
+      <KpiStat
+        hue="green"
+        icon={ArrowDownToLine}
+        label={t('invested')}
+        value={<Money value={summary.totalInvested} />}
+      />
+      <KpiStat
+        hue="orange"
+        icon={ArrowUpFromLine}
+        label={t('withdrawn')}
+        value={<Money value={summary.totalWithdrawn} />}
+      />
+      <KpiStat hue="blue" icon={Scale} label={t('net')} value={<Money value={summary.net} />} />
+    </KpiGrid>
   );
 }
 
@@ -108,45 +127,45 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
     <div className="space-y-4">
       <CapitalTabs slug={slug} />
       {query.data ? <SummaryCards summary={query.data.summary} /> : null}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            {label(`${id}-search`, ti('filters.search'))}
-            <input
-              id={`${id}-search`}
-              type="search"
-              defaultValue={filters.search ?? ''}
-              placeholder={ti('filters.searchPlaceholder')}
-              onChange={(e) => setFilters({ search: e.target.value.trim() || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-active`, ti('filters.active'))}
-            <select
-              id={`${id}-active`}
-              value={filters.active}
-              onChange={(e) =>
-                setFilters({
-                  active:
-                    e.target.value === 'true' ? undefined : (e.target.value as InvestorActive),
-                })
-              }
-              className={inputClass}
-            >
-              <option value="true">{ti('filters.activeOnly')}</option>
-              <option value="false">{ti('filters.inactiveOnly')}</option>
-              <option value="all">{ti('filters.all')}</option>
-            </select>
-          </div>
+      <FilterBar
+        action={
+          canManage ? (
+            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+              <Plus aria-hidden className="size-4" />
+              {ti('new')}
+            </Link>
+          ) : null
+        }
+      >
+        <div>
+          {label(`${id}-search`, ti('filters.search'))}
+          <input
+            id={`${id}-search`}
+            type="search"
+            defaultValue={filters.search ?? ''}
+            placeholder={ti('filters.searchPlaceholder')}
+            onChange={(e) => setFilters({ search: e.target.value.trim() || undefined })}
+            className={inputClass}
+          />
         </div>
-        {canManage ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {ti('new')}
-          </Link>
-        ) : null}
-      </div>
+        <div>
+          {label(`${id}-active`, ti('filters.active'))}
+          <select
+            id={`${id}-active`}
+            value={filters.active}
+            onChange={(e) =>
+              setFilters({
+                active: e.target.value === 'true' ? undefined : (e.target.value as InvestorActive),
+              })
+            }
+            className={inputClass}
+          >
+            <option value="true">{ti('filters.activeOnly')}</option>
+            <option value="false">{ti('filters.inactiveOnly')}</option>
+            <option value="all">{ti('filters.all')}</option>
+          </select>
+        </div>
+      </FilterBar>
 
       {query.isPending ? (
         <ListSkeleton />
@@ -164,35 +183,35 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {ti('columns.name')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {ti('columns.type')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {ti('columns.timesInvested')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {ti('columns.invested')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {ti('columns.timesWithdrawn')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {ti('columns.withdrawn')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {ti('columns.net')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {ti('columns.last')}
                       </th>
-                      <th scope="col" className="px-4 py-3">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{tc('details')}</span>
                       </th>
                     </tr>
@@ -202,11 +221,8 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
                       const href = investorHref(slug, row);
                       const name = investorName(row);
                       return (
-                        <tr
-                          key={href}
-                          className="border-b border-border last:border-0 hover:bg-surface-muted"
-                        >
-                          <th scope="row" className="px-4 py-3 font-medium">
+                        <tr key={href} className={table.row}>
+                          <th scope="row" className={table.th}>
                             <Link href={href} prefetch={false} className="hover:underline">
                               {name}
                             </Link>
@@ -221,21 +237,21 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
                               </span>
                             ) : null}
                           </th>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-3">
                             <TypeText investor={row} />
                           </td>
-                          <td className="px-4 py-3 text-right">{row.timesInvested}</td>
-                          <td className="px-4 py-3 text-right">
-                            <Money value={row.totalInvested} />
+                          <td className="px-3 py-3 text-right">{row.timesInvested}</td>
+                          <td className="px-3 py-3 text-right">
+                            <Money value={row.totalInvested} className={flowClass.in} />
                           </td>
-                          <td className="px-4 py-3 text-right">{row.timesWithdrawn}</td>
-                          <td className="px-4 py-3 text-right">
-                            <Money value={row.totalWithdrawn} />
+                          <td className="px-3 py-3 text-right">{row.timesWithdrawn}</td>
+                          <td className="px-3 py-3 text-right">
+                            <Money value={row.totalWithdrawn} className={flowClass.out} />
                           </td>
-                          <td className="px-4 py-3 text-right font-medium">
+                          <td className={cn(table.th, 'text-right')}>
                             <Money value={row.net} />
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-3 py-3 whitespace-nowrap">
                             {row.lastEntryDate ? day(row.lastEntryDate) : '—'}
                           </td>
                           <td className="px-4 py-2 text-right">

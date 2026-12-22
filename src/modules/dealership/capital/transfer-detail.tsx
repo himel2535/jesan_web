@@ -138,6 +138,7 @@ function TransferView({
       <DetailStats>
         <DetailStat
           emphasis
+          hue={x.side === 'in' ? 'green' : 'orange'}
           icon={<Wallet />}
           label={t('common.amount')}
           value={<Money value={x.amount} className="font-semibold" />}

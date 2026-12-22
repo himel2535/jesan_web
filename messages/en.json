@@ -1867,7 +1867,7 @@
     "openingBalances": {
       "tab": "Opening Balance",
       "title": "Opening Balance",
-      "description": "Months the business traded before joining the platform. You enter each month's purchase, sales, collection and expense figures; the customer due is computed from them (previous month's due plus this month's sales minus collection), never typed. It is what customers owed at the end of that month, a snapshot that is never added up. A month counts in a date range only when the range includes the 1st of that month.",
+      "description": "Months traded before joining the platform. You type each month's purchase, sales, collection and expense; the customer due is worked out from them.",
       "fiscalYear": "Fiscal year",
       "selectFiscalYear": "Fiscal year",
       "month": "Month",
@@ -1899,7 +1899,8 @@
         "investors": "Investors",
         "entries": "Capital entries",
         "transfers": "Transfers between businesses",
-        "methodTransfers": "Moves between methods"
+        "methodTransfers": "Moves between methods",
+        "openingBalance": "Opening balance"
       },
       "status": {
         "label": "Status",
@@ -1957,7 +1958,14 @@
             "withdrawal": "The money counted as taken out goes back into the business’s ledger."
           }
         },
-        "investor": "Investor"
+        "investor": "Investor",
+        "totals": {
+          "invested": "Money put in",
+          "withdrawn": "Money taken out",
+          "net": "Capital left",
+          "allTime": "All time",
+          "netNote": "Includes money moved between businesses"
+        }
       },
       "transfers": {
         "title": "Transfers between businesses",
@@ -2011,6 +2019,14 @@
             "repayment": "Both businesses’ records and ledger lines are cancelled together. It is refused if the receiving business no longer holds the money.",
             "capital": "Both businesses’ records and ledger lines are cancelled together. It is refused if the receiving business no longer holds the money."
           }
+        },
+        "totals": {
+          "movedIn": "Capital moved in",
+          "movedOut": "Capital moved out",
+          "movedNote": "All time",
+          "receivable": "They owe this business",
+          "payable": "This business owes",
+          "loanNote": "Loans still open"
         }
       },
       "control": {
@@ -2057,7 +2073,7 @@
         },
         "capital": {
           "title": "Owner’s capital",
-          "note": "How the owner’s money in this business is made up.",
+          "note": "What the owner put in and took out.",
           "invested": "Put in",
           "withdrawn": "Taken out",
           "transferredIn": "Moved in from other businesses",
@@ -2066,7 +2082,7 @@
         },
         "byMethod": {
           "title": "Where the money is",
-          "note": "By payment method.",
+          "note": "Money in each payment method.",
           "method": "Method",
           "in": "In",
           "out": "Out",
@@ -2074,7 +2090,7 @@
           "unassigned": "No method recorded",
           "sameAsCashBook": "The same figure as the closing balance of the cash book.",
           "available": "Can spend now",
-          "availableNote": "Each method is its own pocket: a payment is checked against the method it is paid by, not against the whole fund. Money from a commission receipt or from the typed earlier months counts in the first cash method. Money that is in a bank or mobile account is not counted here; see Bank accounts.",
+          "availableNote": "Each method is its own pocket. Money in a bank or mobile account is not counted here; see Bank accounts. Commission money and typed earlier months count in the first cash method.",
           "move": "Move money between methods"
         },
         "assets": {
@@ -2096,7 +2112,7 @@
         },
         "inter": {
           "title": "With the owner’s other businesses",
-          "note": "Loans only; capital moved for good is not here.",
+          "note": "Loans only. Capital moved for good is not here.",
           "empty": "No loans between businesses yet.",
           "business": "Business",
           "lent": "Lent",
@@ -2111,7 +2127,7 @@
         },
         "check": {
           "title": "Profit check",
-          "note": "Compares what the business kept with what the reports say it earned. It is slow, so it runs only when you ask.",
+          "note": "Checks the money kept against the report profit. It is slow, so it runs only when you ask.",
           "run": "Run the check",
           "balanced": "The figures agree.",
           "notBalanced": "The figures do not agree.",
@@ -2145,7 +2161,7 @@
         "entriesEmpty": "No money has been recorded in this investor’s name yet.",
         "transfersTitle": "Transfers with this business",
         "transfersEmpty": "No capital or loan transfers with this business.",
-        "listNote": "Totals count active entries only; voided ones are left out. A business row is read from the transfers: capital and loans it sent are what it put in; capital sent back and loans repaid are what it took out.",
+        "listNote": "Voided entries are not counted. A business row comes from the transfers between businesses.",
         "emptyTitle": "No investors yet",
         "emptyDescription": "Add an investor, then record the money they put in.",
         "filters": {
@@ -2223,7 +2239,7 @@
       },
       "methodTransfers": {
         "title": "Moves between methods",
-        "description": "Money {business} moved from one method to another (bank to cash, cash to bank, …). Nothing came in or went out, so profit and the total do not change.",
+        "description": "Money {business} moved from one method to another, such as bank to cash. The total does not change.",
         "new": "Move money",
         "newTitle": "Move money between methods",
         "newSubtitle": "Take cash out of the bank, pay cash into the bank, or move between bank and mobile banking.",
@@ -2247,7 +2263,15 @@
         "fromAccount": "From account",
         "toAccount": "To account",
         "noAccount": "Account not set",
-        "samePocket": "Choose two different places for the money."
+        "samePocket": "Choose two different places for the money.",
+        "pocketNote": "Can spend now"
+      },
+      "sections": {
+        "who": "Investor and date",
+        "where": "Where it goes",
+        "route": "From and to",
+        "money": "Payment",
+        "extra": "Extra (optional)"
       }
     },
     "bankAccounts": {
