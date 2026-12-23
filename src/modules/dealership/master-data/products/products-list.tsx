@@ -12,7 +12,7 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { FilterBar, table } from '../../capital/ui';
+import { FilterBar, table } from '@/core/ui/list';
 import { useStock } from '../../stock/api';
 import { useCategories, useProducts, useSaveProduct, useUnits } from '../api';
 import { Money, StatusBadge, useNameOf } from '../shared/display';

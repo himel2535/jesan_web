@@ -14,6 +14,7 @@ import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { Breadcrumbs, DetailHero, DetailPage, ItemButton } from '@/core/ui/detail-page';
 import { EmptyState } from '@/core/ui/empty-state';
+import { table } from '@/core/ui/list';
 import { PageHeader } from '@/core/ui/page-header';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
@@ -238,47 +239,47 @@ export function StockHistory({
               aria-busy={query.isFetching}
             >
               {isDesktop ? (
-                <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border text-fg-muted">
+                <div className={table.wrap}>
+                  <table className={table.table}>
+                    <thead className={table.head}>
                       <tr>
-                        <th scope="col" className="px-4 py-3 font-medium">
+                        <th scope="col" className={table.th}>
                           {t('movements.date')}
                         </th>
-                        <th scope="col" className="px-4 py-3 font-medium">
+                        <th scope="col" className={table.th}>
                           {t('movements.kind')}
                         </th>
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={cn(table.th, 'text-right')}>
                           {t('movements.quantity')}
                         </th>
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={cn(table.th, 'text-right')}>
                           {t('movements.balanceAfter')}
                         </th>
-                        <th scope="col" className="px-4 py-3 font-medium">
+                        <th scope="col" className={table.th}>
                           {t('movements.source')}
                         </th>
-                        <th scope="col" className="px-4 py-3 font-medium">
+                        <th scope="col" className={table.th}>
                           {t('movements.reason')}
                         </th>
-                        <th scope="col" className="px-4 py-3 font-medium">
+                        <th scope="col" className={table.th}>
                           {t('movements.by')}
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {items.map((m) => (
-                        <tr key={m.id} className="border-b border-border last:border-0">
-                          <th scope="row" className="px-4 py-3 font-normal whitespace-nowrap">
+                        <tr key={m.id} className={table.row}>
+                          <th scope="row" className={cn(table.td, 'font-normal whitespace-nowrap')}>
                             {day(m.movementDate)}
                           </th>
-                          <td className="px-4 py-3">{kindLabel(m.kind)}</td>
-                          <td className="px-4 py-3 text-right">{change(m)}</td>
-                          <td className="px-4 py-3 text-right tabular-nums">
+                          <td className={table.td}>{kindLabel(m.kind)}</td>
+                          <td className={cn(table.td, 'text-right')}>{change(m)}</td>
+                          <td className={cn(table.td, 'text-right tabular-nums')}>
                             {format.quantity(m.balanceAfter)}
                           </td>
-                          <td className="px-4 py-3">{source(m)}</td>
-                          <td className="px-4 py-3 text-fg-muted">{m.reason ?? '—'}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">{m.createdBy.name}</td>
+                          <td className={table.td}>{source(m)}</td>
+                          <td className={cn(table.td, 'text-fg-muted')}>{m.reason ?? '—'}</td>
+                          <td className={cn(table.td, 'whitespace-nowrap')}>{m.createdBy.name}</td>
                         </tr>
                       ))}
                     </tbody>

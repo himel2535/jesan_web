@@ -29,7 +29,7 @@ const CARD =
 export const REPORT_TABLE = {
   frame: cn('overflow-x-auto', CARD),
   table: 'w-full text-left text-sm',
-  head: 'border-b border-[var(--rpt-card-border)] text-[var(--dash-fg-muted)]',
+  head: 'border-b border-[var(--rpt-card-border)] bg-tint-sky text-fg',
   row: 'border-b border-[var(--rpt-card-border)] last:border-0',
   total: 'bg-[var(--rpt-total-bg)] text-[var(--rpt-total-fg)] text-base font-bold',
   opening:

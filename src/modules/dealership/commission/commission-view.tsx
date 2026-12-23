@@ -11,6 +11,7 @@ import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { useIsDesktop } from '@/core/ui/use-media-query';
@@ -255,41 +256,38 @@ function EntriesList({
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('receivedDate')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('amount')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('note')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{t('actions')}</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {query.data.items.map((entry) => (
-                      <tr
-                        key={entry.id}
-                        className="border-b border-border last:border-0 hover:bg-surface-muted"
-                      >
-                        <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
+                      <tr key={entry.id} className={table.row}>
+                        <th scope="row" className={cn(table.td, 'font-medium whitespace-nowrap')}>
                           {when(entry.receivedDate)}
                         </th>
-                        <td className="px-4 py-3 text-right tabular-nums">
+                        <td className={cn(table.td, 'text-right tabular-nums')}>
                           <Money value={entry.amount} />
                         </td>
-                        <td className="max-w-md px-4 py-3 break-words">
+                        <td className={cn(table.td, 'max-w-md break-words')}>
                           {entry.note ?? '—'}
                           <Paid entry={entry} />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className={table.td}>
                           <div className="flex justify-end gap-2">
                             <VoucherLink
                               slug={slug}

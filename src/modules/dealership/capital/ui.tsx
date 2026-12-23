@@ -6,9 +6,11 @@ import { cn } from '@/core/ui/cn';
 
 /**
  * The look every Capital & fund page shares: tinted figure cards (the same `--dash-*` hues as
- * the other modules' KPI cards), titled panels, one filter card and one table style. No rules
- * and no data here. Colours are contrast-checked in `dash-contrast.test.ts`.
+ * the other modules' KPI cards), titled panels and figure lists. The filter card and table style
+ * are app-wide now (`@/core/ui/list`), re-exported here so existing imports keep working. No
+ * rules and no data here. Colours are contrast-checked in `dash-contrast.test.ts`.
  */
+export { FilterBar, table } from '@/core/ui/list';
 
 export type CapitalHue = 'blue' | 'green' | 'purple' | 'orange' | 'teal';
 
@@ -163,27 +165,6 @@ export function FigureList({ rows }: { rows: FigureRow[] }) {
     </dl>
   );
 }
-
-/** Filters on the left, the page's one "add" action on the right. */
-export function FilterBar({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-3 rounded-card border border-border bg-surface p-3 shadow-sm sm:p-4">
-      <div className="flex min-w-0 flex-wrap items-end gap-3">{children}</div>
-      {action}
-    </div>
-  );
-}
-
-export const table = {
-  wrap: 'overflow-x-auto rounded-card border border-border bg-surface shadow-sm',
-  table: 'w-full text-left text-sm',
-  /** A tinted, full-contrast header row (bg-tint-sky/text-fg) so it reads apart from the data
-   * rows below it at a glance (contrast-checked in `dash-contrast.test.ts`). */
-  head: 'border-b border-border bg-tint-sky text-fg',
-  th: 'px-3 py-3 text-left font-semibold',
-  row: 'border-b border-border last:border-0 hover:bg-surface-muted',
-  td: 'px-4 py-3 text-left',
-};
 
 /** Money that came in reads green, money that went out amber; the words carry it too. */
 export const flowClass = {

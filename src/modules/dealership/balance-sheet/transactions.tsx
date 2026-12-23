@@ -91,7 +91,7 @@ function TransactionPanel({
             aria-busy={query.isFetching}
           >
             <table className="w-full text-[13px]">
-              <thead className="text-xs text-[var(--dash-fg-muted)]">
+              <thead className="bg-tint-sky text-xs text-fg">
                 <tr className="border-b border-[var(--dash-border)]">
                   <th scope="col" className={cn(cell, 'font-medium')}>
                     {t('date')}

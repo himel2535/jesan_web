@@ -7,6 +7,7 @@ import { useId } from 'react';
 import { businessToday } from '@/core/i18n/format';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -167,40 +168,40 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
       </div>
 
       {data.byMethod.length > 0 ? (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-fg-muted">
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.head}>
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {tc('method')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('in')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('out')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('net')}
                 </th>
               </tr>
             </thead>
             <tbody>
               {data.byMethod.map((row) => (
-                <tr key={row.method} className="border-b border-border last:border-0">
-                  <th scope="row" className="px-4 py-3 font-medium">
+                <tr key={row.method} className={table.row}>
+                  <th scope="row" className={cn(table.td, 'font-medium')}>
                     {methodName(row.method)}
                     {row.isCash ? (
                       <span className="ml-2 text-xs font-normal text-fg-muted">({t('cash')})</span>
                     ) : null}
                   </th>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  <td className={cn(table.td, 'text-right tabular-nums')}>
                     <Money value={row.in} />
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  <td className={cn(table.td, 'text-right tabular-nums')}>
                     <Money value={row.out} />
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  <td className={cn(table.td, 'text-right tabular-nums')}>
                     <Money value={row.net} />
                   </td>
                 </tr>
@@ -211,37 +212,37 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
       ) : null}
 
       {data.byAccount?.length ? (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-fg-muted">
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.head}>
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {t('account')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('in')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('out')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('net')}
                 </th>
               </tr>
             </thead>
             <tbody>
               {data.byAccount.map((row) => (
-                <tr key={row.account.id} className="border-b border-border last:border-0">
-                  <th scope="row" className="px-4 py-3 font-medium">
+                <tr key={row.account.id} className={table.row}>
+                  <th scope="row" className={cn(table.td, 'font-medium')}>
                     {methodName(row.account.channel)} · {accountText(row.account)}
                   </th>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  <td className={cn(table.td, 'text-right tabular-nums')}>
                     <Money value={row.in} />
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  <td className={cn(table.td, 'text-right tabular-nums')}>
                     <Money value={row.out} />
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  <td className={cn(table.td, 'text-right tabular-nums')}>
                     <Money value={row.net} />
                   </td>
                 </tr>
@@ -256,40 +257,37 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
       ) : (
         <>
           <div
-            className={cn(
-              'overflow-x-auto rounded-card border border-border bg-surface',
-              query.isPlaceholderData && 'opacity-60',
-            )}
+            className={cn(table.wrap, query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
+            <table className={table.table}>
+              <thead className={table.head}>
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('date')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('opening')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('collections')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('commission')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('otherIn')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('expenses')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('purchases')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('otherOut')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('closing')}
                   </th>
                 </tr>
@@ -300,10 +298,10 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                     className="border-b border-border font-medium text-fg-muted italic"
                     data-testid="cash-book-opening-row"
                   >
-                    <th scope="row" className="px-4 py-3 whitespace-nowrap">
+                    <th scope="row" className={cn(table.td, 'whitespace-nowrap')}>
                       {t('openingMonths')}
                     </th>
-                    <td colSpan={8} className="px-4 py-3 text-right tabular-nums">
+                    <td colSpan={8} className={cn(table.td, 'text-right tabular-nums')}>
                       <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-1">
                         <span>
                           {t('in')} <Money value={openingFlows.in} />
@@ -319,32 +317,32 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                   </tr>
                 ) : null}
                 {data.days.map((row) => (
-                  <tr key={row.date} className="border-b border-border last:border-0">
-                    <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
+                  <tr key={row.date} className={table.row}>
+                    <th scope="row" className={cn(table.td, 'font-medium whitespace-nowrap')}>
                       {day(row.date)}
                     </th>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.opening} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.collections} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.commission} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.otherIn} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.expenses} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.purchases} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={row.otherOut} />
                     </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums">
+                    <td className={cn(table.td, 'text-right font-medium tabular-nums')}>
                       <Money value={row.closing} />
                     </td>
                   </tr>

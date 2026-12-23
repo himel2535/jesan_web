@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -73,37 +74,34 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
       ) : (
         <>
           <div
-            className={cn(
-              'overflow-x-auto rounded-card border border-border bg-surface',
-              query.isPlaceholderData && 'opacity-60',
-            )}
+            className={cn(table.wrap, query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
+            <table className={table.table}>
+              <thead className={table.head}>
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('ledger.col.date')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('ledger.col.type')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('ledger.col.direction')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('ledger.col.method')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('ledger.col.amount')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('ledger.col.status')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('ledger.col.note')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     <span className="sr-only">{tv('print')}</span>
                   </th>
                 </tr>
@@ -112,14 +110,11 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
                 {query.data.items.map((item) => (
                   <tr
                     key={item.id}
-                    className={cn(
-                      'border-b border-border last:border-0',
-                      item.status === 'void' && 'line-through opacity-60',
-                    )}
+                    className={cn(table.row, item.status === 'void' && 'line-through opacity-60')}
                   >
-                    <td className="px-4 py-3 whitespace-nowrap">{day(item.entryDate)}</td>
-                    <td className="px-4 py-3">{t(`ledger.types.${item.type}`)}</td>
-                    <td className="px-4 py-3">
+                    <td className={cn(table.td, 'whitespace-nowrap')}>{day(item.entryDate)}</td>
+                    <td className={table.td}>{t(`ledger.types.${item.type}`)}</td>
+                    <td className={table.td}>
                       <span
                         className={cn(
                           'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
@@ -131,21 +126,21 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
                         {t(`ledger.direction.${item.direction}`)}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={table.td}>
                       {item.method ? methodLabel(item.method, item.account) : ''}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className={cn(table.td, 'text-right tabular-nums')}>
                       <Money value={item.amount} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={table.td}>
                       {item.status === 'void' ? (
                         <span className="inline-flex items-center rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger">
                           {t('ledger.status.void')}
                         </span>
                       ) : null}
                     </td>
-                    <td className="max-w-48 truncate px-4 py-3 text-fg-muted">{item.note}</td>
-                    <td className="px-4 py-2 text-right">
+                    <td className={cn(table.td, 'max-w-48 truncate text-fg-muted')}>{item.note}</td>
+                    <td className={cn(table.td, 'py-2 text-right')}>
                       <RowVoucher
                         href={ledgerVoucherHref(slug, item)}
                         label={tv('print')}

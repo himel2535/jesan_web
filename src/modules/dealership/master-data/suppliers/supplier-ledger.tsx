@@ -10,6 +10,7 @@ import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -129,41 +130,38 @@ export function SupplierLedger({
         <>
           <p className="text-sm text-fg-muted">{t('amountHint')}</p>
           <div
-            className={cn(
-              'overflow-x-auto rounded-card border border-border bg-surface',
-              query.isPlaceholderData && 'opacity-60',
-            )}
+            className={cn(table.wrap, query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
+            <table className={table.table}>
+              <thead className={table.head}>
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('entryDate')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('kind')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('source')}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className={cn(table.th, 'text-right')}>
                     {tc('amount')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {t('reason')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className={table.th}>
                     {tc('createdBy')}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((entry) => (
-                  <tr key={entry.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-3 whitespace-nowrap">{day(entry.entryDate)}</td>
-                    <td className="px-4 py-3">{t(`kinds.${entry.kind}`)}</td>
-                    <th scope="row" className="px-4 py-3 font-mono font-medium">
+                  <tr key={entry.id} className={table.row}>
+                    <td className={cn(table.td, 'whitespace-nowrap')}>{day(entry.entryDate)}</td>
+                    <td className={table.td}>{t(`kinds.${entry.kind}`)}</td>
+                    <th scope="row" className={cn(table.td, 'font-mono font-medium')}>
                       {canOpen(entry.source.type) ? (
                         <Link href={hrefOf(entry)} prefetch={false} className="hover:underline">
                           {entry.source.code}
@@ -172,11 +170,11 @@ export function SupplierLedger({
                         entry.source.code
                       )}
                     </th>
-                    <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                    <td className={cn(table.td, 'text-right whitespace-nowrap tabular-nums')}>
                       <SignedAmount value={entry.amount} />
                     </td>
-                    <td className="px-4 py-3">{entry.reason ?? '—'}</td>
-                    <td className="px-4 py-3 text-fg-muted">{entry.createdBy.name}</td>
+                    <td className={table.td}>{entry.reason ?? '—'}</td>
+                    <td className={cn(table.td, 'text-fg-muted')}>{entry.createdBy.name}</td>
                   </tr>
                 ))}
               </tbody>
