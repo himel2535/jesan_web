@@ -15,6 +15,7 @@ import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { useExpenseCategories, useExpenseMethods, useExpenses } from './api';
 import { ListSkeleton } from './skeletons';
 import {
@@ -81,7 +82,7 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
   return (
     <div className="space-y-4">
       <ExpensesSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             {label(`${id}-from`, t('filters.from'))}
@@ -155,7 +156,8 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
             </select>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ListPrintLink />
           {canManageCategories ? (
             <Link href={`${base}/categories`} prefetch={false} className={linkButton}>
               <Tags aria-hidden className="size-4" />
