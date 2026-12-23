@@ -735,7 +735,7 @@ describe('<DashboardView>', () => {
       'section',
     ) as HTMLElement;
     expect(within(cashFlow).getByText('Developed by')).toBeInTheDocument();
-    expect(within(cashFlow).getByText('CodTox-IT Ltd.')).toBeInTheDocument();
+    expect(within(cashFlow).getByText('CodeTox-IT Ltd.')).toBeInTheDocument();
     // The old loose "cash in hand" / "profit" notes no longer sit under the two figures.
     expect(within(cashFlow).queryByText(/profit, not cash/i)).toBeNull();
   });

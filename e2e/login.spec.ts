@@ -28,7 +28,7 @@ test('wide screen: the welcome text, the picture and the form fit without scroll
     expect(logo.y).toBeGreaterThan(0);
     expect(text.y + text.height).toBeLessThanOrEqual(image.y + 1);
     expect(image.x + image.width).toBeLessThanOrEqual(card.x);
-    const credit = (await page.getByText('CodTox-IT Ltd.').boundingBox())!;
+    const credit = (await page.getByText('CodeTox-IT Ltd.').boundingBox())!;
     expect(credit.y).toBeGreaterThan(card.y + card.height);
     expect(credit.y + credit.height).toBeLessThanOrEqual(size.height);
     const overflow = await page.evaluate(() => [
@@ -48,7 +48,7 @@ test('phone: logo and form only, the picture is never downloaded', async ({ page
   await expect(page.getByRole('img', { name: 'Jesan Group' })).toBeVisible();
   await expect(page.getByLabel('Email or phone')).toBeVisible();
   await expect(page.locator('.login-stage')).toBeHidden();
-  await expect(page.getByText('CodTox-IT Ltd.')).toBeVisible();
+  await expect(page.getByText('CodeTox-IT Ltd.')).toBeVisible();
   expect(requested.some((url) => scene.test(url))).toBe(false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

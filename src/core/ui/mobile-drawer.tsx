@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { NavItem } from '@/core/navigation/types';
 import { SidebarBrand } from './brand-logo';
+import { DeveloperCredit } from './developer-credit';
 import { NavLinks } from './nav-links';
 import { useDialog } from './use-dialog';
 
@@ -45,6 +46,7 @@ export function MobileDrawer({
       <nav>
         <NavLinks items={items} onNavigate={onClose} />
       </nav>
+      <DeveloperCredit className="mt-4 border-t border-border pt-3 pl-3" />
     </dialog>
   );
 }

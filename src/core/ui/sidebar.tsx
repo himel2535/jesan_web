@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { NavItem } from '@/core/navigation/types';
 import { SidebarBrand } from './brand-logo';
 import { cn } from './cn';
+import { DeveloperCredit } from './developer-credit';
 import { NavLinks } from './nav-links';
 
 export interface SidebarProps {
@@ -49,6 +50,10 @@ export function Sidebar({ title, items, collapsed, onToggle }: SidebarProps) {
       >
         <NavLinks items={items} collapsed={collapsed} />
       </nav>
+      <DeveloperCredit
+        markOnly={collapsed}
+        className={cn('border-t border-border pt-2.5', collapsed ? 'justify-center' : 'pl-3')}
+      />
     </aside>
   );
 }
