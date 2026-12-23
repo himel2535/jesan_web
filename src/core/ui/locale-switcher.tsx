@@ -7,9 +7,8 @@ import { LOCALE_COOKIE, locales, type Locale } from '@/core/i18n/config';
 import { setPreferenceCookie } from '@/core/lib/cookies';
 import { cn } from './cn';
 
-/** One click switches language: save the cookie, then re-render on the server (no URL prefix). */
-export function LocaleSwitcher() {
-  const t = useTranslations('locale');
+/** Switching language: save the cookie, then re-render on the server (no URL prefix). */
+export function useLocaleChoice() {
   const current = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -19,6 +18,13 @@ export function LocaleSwitcher() {
     setPreferenceCookie(LOCALE_COOKIE, next);
     startTransition(() => router.refresh());
   };
+  return { current, pending, choose };
+}
+
+/** One click switches language. */
+export function LocaleSwitcher() {
+  const t = useTranslations('locale');
+  const { current, pending, choose } = useLocaleChoice();
 
   return (
     <div

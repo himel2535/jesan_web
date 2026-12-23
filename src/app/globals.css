@@ -2,6 +2,7 @@
 @import '../core/theme/tokens.css';
 @import '../core/theme/glass.css';
 @import '../core/theme/night.css';
+@import '../core/theme/login.css';
 
 /* Tailwind v4 CSS-first config: tokens -> utility classes (bg-surface, text-fg-muted, …). */
 @theme inline {
@@ -26,6 +27,8 @@
   --color-tint-peach: var(--tint-peach);
   --color-tint-lilac: var(--tint-lilac);
   --color-logo-plate: var(--logo-plate);
+  /* Royal blue as text; only defined inside `.login-scope`. */
+  --color-accent-text: var(--accent-text);
 
   /* Printable document colors; only meaningful inside `.doc-scope` (src/core/theme/tokens.css). */
   --color-doc-paper: var(--doc-paper);
