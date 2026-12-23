@@ -48,7 +48,23 @@ const snapshot = (date: string, cash: string, check = {}): BalanceSnapshot => ({
   costComplete: true,
 });
 
-function api(check = {}) {
+const collection = {
+  id: 'r1',
+  date: '2026-10-12',
+  type: 'collection',
+  party: 'Sample Store One',
+  reference: 'COL-0007',
+  amount: '45000.00',
+};
+const tooLarge = () =>
+  json(400, {
+    statusCode: 400,
+    code: 'REPORT_TOO_LARGE',
+    message: 'Too many rows',
+    details: { limit: 2000, total: 2400 },
+  });
+
+function api(check = {}, salesTooLarge = false) {
   return mockApi({
     [`GET ${B}/balance-sheet`]: (call) =>
       json(200, {
@@ -60,8 +76,17 @@ function api(check = {}) {
             }
           : { previous: null, change: null }),
       }),
-    [`GET ${B}/balance-sheet/transactions`]: () =>
-      json(200, { items: [], page: 1, pageSize: 10, total: 37, totalAmount: '45000.00' }),
+    [`GET ${B}/balance-sheet/transactions`]: (call) => {
+      const all = call.url.includes('all=true');
+      if (salesTooLarge && call.url.includes('list=sales')) {
+        return all
+          ? tooLarge()
+          : json(200, { items: [], page: 1, pageSize: 10, total: 2400, totalAmount: '900.00' });
+      }
+      const items = call.url.includes('list=in') ? [collection] : [];
+      const totalAmount = items.length ? '45000.00' : '0.00';
+      return json(200, { items, page: 1, pageSize: 2000, total: items.length, totalAmount });
+    },
   });
 }
 
@@ -81,9 +106,15 @@ describe('<BalanceSheetPrint>', () => {
     });
     expect(cash).toHaveTextContent('৳70,000৳90,000−৳20,000');
     expect(screen.getByRole('table', { name: 'Liabilities and equity' })).toBeInTheDocument();
-    // The period's records as the API's totals and counts, not one page of ten.
+    // The period's records: totals first, then every one of them.
     const records = screen.getByRole('table', { name: 'Transactions in this period' });
-    expect(within(records).getByRole('row', { name: /Money in/ })).toHaveTextContent('37৳45,000');
+    expect(within(records).getByRole('row', { name: /Money in/ })).toHaveTextContent('1৳45,000');
+    const lists = mock.calls.filter((c) => c.path === `${B}/balance-sheet/transactions`);
+    expect(lists).toHaveLength(4);
+    expect(lists.every((c) => c.url.includes('all=true'))).toBe(true);
+    const moneyIn = within(screen.getByRole('table', { name: 'Money in' }));
+    expect(moneyIn.getByRole('row', { name: /COL-0007/ })).toHaveTextContent('Sample Store One');
+    expect(moneyIn.getByRole('row', { name: /^Total/ })).toHaveTextContent('৳45,000');
     expect(screen.getByText('Balanced')).toBeInTheDocument();
     expect(screen.getByText('Approved by')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the report' })).toHaveAttribute(
@@ -100,5 +131,15 @@ describe('<BalanceSheetPrint>', () => {
     expect(await screen.findByText('Difference ৳500')).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Previous' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Change' })).not.toBeInTheDocument();
+  });
+
+  it('still prints when a list is too long for one print, and says what is left out', async () => {
+    api({}, true);
+    renderInBusiness(<BalanceSheetPrint slug="example-cement" businessId={BID} />, { me: owner });
+    expect(await screen.findByText(/2,400 entries are too many for one print/)).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Sales' })).not.toBeInTheDocument();
+    const totals = within(screen.getByRole('table', { name: 'Transactions in this period' }));
+    expect(totals.getByRole('row', { name: /Sales/ })).toHaveTextContent('2,400৳900');
+    expect(screen.getByRole('table', { name: 'Money in' })).toBeInTheDocument();
   });
 });
