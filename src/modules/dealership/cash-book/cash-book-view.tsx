@@ -25,6 +25,7 @@ import {
 import { ListSkeleton } from '../expenses/skeletons';
 import { currentFiscalYearRange } from '../fiscal-period';
 import { accountText } from '../bank-accounts/label';
+import { ListPrintLink } from '../statements/print-link';
 
 /**
  * The daily cash book (`cashbook.view`): opening/closing balance, totals by method, and one row
@@ -165,6 +166,9 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         >
           {t('filters.lifetime')}
         </button>
+        <div className="ml-auto">
+          <ListPrintLink />
+        </div>
       </div>
 
       {data.byMethod.length > 0 ? (

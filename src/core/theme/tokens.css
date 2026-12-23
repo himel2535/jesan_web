@@ -749,15 +749,10 @@
   --doc-row-alt: #f8faee;
   /* The deep green of the pad's printed name, darkened just enough to clear AA on paper. */
   --doc-accent: #2a6130;
-  /* Decorative only (the header's wave), never behind text. */
-  --doc-accent-soft: #d3e557;
   --doc-accent-fg: #ffffff;
   --doc-danger: #b91c1c;
   /* Pastel totals row: the pad's lime, washed out, under dark ink. */
   --doc-total: #f3f7df;
-  /* The highlighted figures of a party report. */
-  --doc-good: #2a6130;
-  --doc-good-soft: #f3f7df;
   /*
    * The pad's wave, bottom layer to top: cream wash, the bright lime, the lime-green sweep
    * and the olive shadow. Decorative; only --doc-band-fg ever carries text (the printed name
