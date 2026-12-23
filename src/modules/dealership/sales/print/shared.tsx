@@ -44,10 +44,9 @@ export function useCustomerLines() {
 }
 
 /**
- * The "From" block of the party statement, which has a header of its own rather than the
- * printed letterhead: the business's own head when it has one (its printed name, address and
- * numbers), else the group and the business, as before. The sheets that carry the letterhead
- * do not use this — their head already says who issued them, and saying it twice reads badly.
+ * The "From" block of the account, investor and loan statements: the business's own head when
+ * it has one (its printed name, address and numbers), else the group and the business. The other
+ * sheets do not use this — their letterhead already says who issued them.
  */
 export function useIssuerLines(): string[] {
   const tp = useTranslations('print');

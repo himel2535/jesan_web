@@ -295,7 +295,7 @@ export function DocSection({
   const id = useId();
   return (
     <section className="space-y-2" aria-labelledby={id} data-print-keep={long ? undefined : true}>
-      <h2 id={id} className="text-sm font-bold">
+      <h2 id={id} className="text-sm font-bold print:break-after-avoid">
         {title}
       </h2>
       {children}

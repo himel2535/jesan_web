@@ -6,18 +6,14 @@ import {
   CreditCard,
   Layers,
   Landmark,
-  Printer,
   Scale,
   TrendingUp,
   Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo } from 'react';
-import { businessToday } from '@/core/i18n/format';
+import { useEffect, useId } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
-import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { Skeleton } from '@/core/ui/skeleton';
 import { inputClass } from '@/core/ui/text-field';
@@ -26,11 +22,13 @@ import { fiscalYearLabel, fiscalYearOf } from '../fiscal-period';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useBusinessDay, useSetFilters } from '../capital/shared';
+import { ListPrintLink } from '../statements/print-link';
 import { useLocale } from 'next-intl';
 import type { Locale } from '@/core/i18n/config';
 import { useBalanceSheet } from './api';
-import { PERIOD_VIEWS, anchorDate, periodOf, type PeriodView } from './period';
-import { Change, StatementTable, type StatementRow } from './statement';
+import { PERIOD_VIEWS, type PeriodView } from './period';
+import { useBalancePeriod, useBalanceSides } from './shared';
+import { Change, StatementTable } from './statement';
 import { Transactions } from './transactions';
 import type { BalanceSheet, BalanceSnapshot } from './types';
 
@@ -124,13 +122,8 @@ function PeriodPicker({ view, date, today }: { view: PeriodView; date: string; t
 export function BalanceSheetView({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.balanceSheet');
   const day = useBusinessDay();
-  const params = useSearchParams();
   const setFilters = useSetFilters();
-  const today = useMemo(() => businessToday(), []);
-  const view = PERIOD_VIEWS.find((v) => v === params.get('view')) ?? 'monthly';
-  const date = anchorDate(params.get('date'), today);
-  const compare = params.get('compare') !== '0';
-  const period = periodOf(view, date, today);
+  const { today, view, date, compare, period } = useBalancePeriod();
   const query = useBalanceSheet(
     slug,
     businessId,
@@ -190,10 +183,7 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
               <Landmark aria-hidden className="size-4" />
               {t('loansLink')}
             </Link>
-            <Button variant="secondary" onClick={() => window.print()}>
-              <Printer aria-hidden className="size-4" />
-              {t('print')}
-            </Button>
+            <ListPrintLink />
           </div>
         </div>
       </div>
@@ -243,33 +233,10 @@ function BalanceBadge({ check }: { check: BalanceSnapshot['check'] }) {
 function Sheet({ data }: { data: BalanceSheet }) {
   const t = useTranslations('dealership.balanceSheet');
   const day = useBusinessDay();
+  const sidesOf = useBalanceSides();
   const { current, previous, change } = data;
 
-  const row = <K extends string>(
-    key: K,
-    label: string,
-    now: Record<K, string>,
-    then: Record<K, string> | undefined,
-    moved: Record<K, string> | undefined,
-  ): StatementRow => ({
-    key,
-    label,
-    current: now[key],
-    previous: then?.[key],
-    change: moved?.[key],
-  });
-  const asset = (key: keyof typeof current.assets) =>
-    row(key, t(`assets.${key}`), current.assets, previous?.assets, change?.assets);
-  const liability = (key: keyof typeof current.liabilities) =>
-    row(
-      key,
-      t(`liabilities.${key}`),
-      current.liabilities,
-      previous?.liabilities,
-      change?.liabilities,
-    );
-  const equity = (key: keyof typeof current.equity) =>
-    row(key, t(`equity.${key}`), current.equity, previous?.equity, change?.equity);
+  const { assets, liabilities } = sidesOf(data);
 
   const tile = (now: string, then: string | undefined, moved: string | undefined) => ({
     value: <Money value={now} />,
@@ -326,41 +293,11 @@ function Sheet({ data }: { data: BalanceSheet }) {
       )}
 
       <div className="grid gap-1.5 xl:grid-cols-2">
-        <StatementTable
-          icon={Layers}
-          title={t('assets.title')}
-          compare={previous !== null}
-          rows={(
-            [
-              'cash',
-              'bankMobile',
-              'stock',
-              'customerReceivable',
-              'supplierAdvance',
-              'interBusinessReceivable',
-            ] as const
-          ).map(asset)}
-          total={asset('total')}
-          note={current.costComplete ? undefined : t('costIncomplete')}
-        />
+        <StatementTable icon={Layers} compare={previous !== null} {...assets} />
         <StatementTable
           icon={CreditCard}
-          title={t('liabilities.title')}
           compare={previous !== null}
-          rows={[
-            ...(
-              ['supplierPayable', 'customerAdvance', 'interBusinessPayable', 'bankLoan'] as const
-            ).map(liability),
-            equity('capital'),
-            equity('retained'),
-          ]}
-          total={{
-            key: 'total',
-            label: t('liabilities.total'),
-            current: current.liabilitiesAndEquity,
-            previous: previous?.liabilitiesAndEquity,
-            change: change?.liabilitiesAndEquity,
-          }}
+          {...liabilities}
           note={previous ? t('comparedWith', { date: day(previous.date) }) : undefined}
         />
       </div>

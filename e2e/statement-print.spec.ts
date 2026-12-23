@@ -19,6 +19,10 @@ test('owner prints a customer statement, a list and the cash book', async ({ bro
   await expect(page).toHaveURL(/\/customers\/cu1\/ledger\/print$/);
   await expect(page.getByRole('heading', { name: 'Customer full report' })).toBeVisible();
   await expect(page.getByText('Sample Store One (C-00001)')).toBeVisible();
+  // The same sheet as every other report: the business's printed head and its signature lines.
+  const sheet = page.locator('#main article');
+  await expect(sheet.locator('header').getByText('M/S Example Enterprise')).toBeVisible();
+  await expect(sheet.getByText('Approved by')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Account ledger' })).toBeVisible();
 
   await page.goto('/b/example-cement/collections');
@@ -27,7 +31,14 @@ test('owner prints a customer statement, a list and the cash book', async ({ bro
   await expect(page.getByRole('heading', { name: 'Collections' })).toBeVisible();
   await expect(page.getByText('All dates').first()).toBeVisible();
 
-  await page.goto('/b/example-cement/cashbook/print');
+  // The cash book's print button stands on the filters' own line, at its right end.
+  await page.goto('/b/example-cement/cashbook');
+  const print = page.getByRole('link', { name: 'Print', exact: true });
+  const button = (await print.boundingBox())!;
+  const lifetime = (await page.getByRole('button', { name: 'All time' }).boundingBox())!;
+  expect(Math.abs(button.y + button.height - (lifetime.y + lifetime.height))).toBeLessThan(2);
+  expect(button.x).toBeGreaterThan(lifetime.x + lifetime.width);
+  await print.click();
   await expect(page.getByRole('heading', { name: 'Cash book' })).toBeVisible();
 
   await page.goto('/b/example-cement/suppliers/s1/ledger/print');

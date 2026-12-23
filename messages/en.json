@@ -1894,8 +1894,6 @@
           "customer": "Customer full report",
           "supplier": "Supplier full report"
         },
-        "phone": "Phone",
-        "address": "Address",
         "products": "By product",
         "noProducts": "No product in this period.",
         "pending": "Orders still to deliver",
@@ -2528,7 +2526,6 @@
         "yearly": "Fiscal year"
       },
       "compare": "Compare with previous",
-      "print": "Print / PDF",
       "loansLink": "Loans",
       "asOf": "As of {date}",
       "comparedWith": "Previous: as of {date}",

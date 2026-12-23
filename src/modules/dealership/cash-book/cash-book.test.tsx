@@ -44,6 +44,21 @@ describe('<CashBookView>', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('prints the range on screen, from the filters’ own row', async () => {
+    nav.search = 'from=2026-11-01&to=2026-11-30&page=2';
+    mockApi({ [`GET ${B}/cash-book`]: () => json(200, cashBook()) });
+    renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
+      me: meWith(OWNER_PERMISSIONS),
+    });
+    const print = await screen.findByRole('link', { name: 'Print' });
+    expect(print).toHaveAttribute(
+      'href',
+      '/b/example-cement/cashbook/print?from=2026-11-01&to=2026-11-30',
+    );
+    const filters = screen.getByRole('button', { name: 'All time' }).parentElement!;
+    expect(filters).toContainElement(print);
+  });
+
   it('counts commission in the day row, the totals and the method breakdown', async () => {
     mockApi({ [`GET ${B}/cash-book`]: () => json(200, cashBook()) });
     renderInBusiness(<CashBookView slug="example-cement" businessId={BID} />, {
