@@ -37,12 +37,19 @@ const KPI: Record<CapitalHue, { card: string; disc: string }> = {
   },
 };
 
-export function KpiGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn('dash-scope grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4', className)}>
-      {children}
-    </div>
-  );
+/**
+ * The figure cards side by side. `columns` replaces the default of four: name as many as there
+ * are cards, so the row is filled edge to edge. It must replace and not add, because two column
+ * classes for the same screen size are settled by CSS order, not by which one comes last here.
+ */
+export function KpiGrid({
+  children,
+  columns = 'sm:grid-cols-2 lg:grid-cols-4',
+}: {
+  children: ReactNode;
+  columns?: string;
+}) {
+  return <div className={cn('dash-scope grid gap-1.5', columns)}>{children}</div>;
 }
 
 /** One figure: round icon and label on top, the amount large, a short line under it. */

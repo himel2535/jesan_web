@@ -148,3 +148,22 @@ test('capital lists: print and "add" sit at the right end of the filter line', a
     }
   }
 });
+
+test('capital entries: the three figure cards fill the row edge to edge', async ({ browser }) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/capital/entries');
+  const cards = owner.getByRole('main').getByRole('article');
+  const filters = owner.locator('main div', { has: owner.getByLabel('From', { exact: true }) });
+  for (const width of [768, 1280, 1440]) {
+    await owner.setViewportSize({ width, height: 900 });
+    await expect(cards).toHaveCount(3);
+    const first = (await cards.first().boundingBox())!;
+    const last = (await cards.last().boundingBox())!;
+    const main = (await filters.first().boundingBox())!;
+    expect(last.y, `one row at ${width}`).toBe(first.y);
+    expect(Math.abs(first.x - main.x), `left edge at ${width}`).toBeLessThan(2);
+    expect(
+      Math.abs(last.x + last.width - (main.x + main.width)),
+      `right edge at ${width}`,
+    ).toBeLessThan(2);
+  }
+});

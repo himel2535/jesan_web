@@ -49,7 +49,7 @@ function EntryTotals({ slug, businessId }: { slug: string; businessId: string })
   if (!position.data) return null;
   const { capital } = position.data;
   return (
-    <KpiGrid className="lg:grid-cols-3">
+    <KpiGrid columns="sm:grid-cols-3">
       <KpiStat
         hue="green"
         icon={ArrowDownToLine}

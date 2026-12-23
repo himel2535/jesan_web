@@ -78,7 +78,7 @@ function GoLiveBanner({
           </Link>
         }
       />
-      <KpiGrid className={goLive.softwareAdvance === undefined ? 'lg:grid-cols-3' : undefined}>
+      <KpiGrid columns={goLive.softwareAdvance === undefined ? 'sm:grid-cols-3' : undefined}>
         <KpiStat
           hue="blue"
           icon={NotebookPen}

@@ -50,7 +50,7 @@ function Pockets({ slug, businessId }: { slug: string; businessId: string }) {
   if (!position.data) return null;
   const pockets = position.data.fund.byMethod.filter((row) => row.method !== 'unassigned');
   return (
-    <KpiGrid className="xl:grid-cols-5">
+    <KpiGrid columns="sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
       {pockets.map((row, i) => (
         <KpiStat
           key={row.method}
