@@ -89,6 +89,50 @@
 }
 
 /*
+ * Aurora Glass theme (the app's default look). A light-based palette: deep-navy ink on a soft
+ * blue-mint mesh (the mesh itself is painted on <body> in globals.css from --aurora-mesh). Frosted
+ * glass lives in --surface-glass + the stronger --blur-glass set in globals.css, so Card, Sidebar
+ * and Modal turn frosted with no component changes; tables and the topbar stay solid (no blur),
+ * exactly as the light/dark themes. Every text/background pair below is checked by contrast.test.ts
+ * (added to its `themes` map), so these stay solid #rrggbb; translucency is only in the untested
+ * glass/shadow values. The inert [data-theme='system'] blocks above are kept as the OS-dark
+ * reference and are no longer reachable (see config.ts).
+ */
+[data-theme='glass'] {
+  color-scheme: light;
+  --bg: #e9eefb;
+  --surface: #ffffff;
+  --surface-glass: rgb(255 255 255 / 0.55);
+  --surface-muted: #e6ecf9;
+  --border: #d4ddf2;
+  --field: #eef3fc;
+  --field-border: #79859f;
+  --fg: #15223f;
+  --fg-muted: #46557a;
+  --primary: #dbe6fb;
+  --primary-fg: #0e1b44;
+  --success: #0f7034;
+  --warning: #854d0e;
+  --danger: #b91c1c;
+  --danger-fg: #ffffff;
+  --focus: #2563eb;
+  --tint-sky: #e4efff;
+  --tint-mint: #e2f6ec;
+  --tint-peach: #fdeede;
+  --tint-lilac: #ece6fb;
+  /* Soft, lightly blue-tinted depth (Stripe/Linear feel), not the neutral grey of light mode. */
+  --shadow-card-value: 0 1px 2px rgb(31 38 135 / 0.04), 0 8px 28px rgb(31 38 135 / 0.08);
+  --shadow-glass-value: 0 10px 36px rgb(31 38 135 / 0.1), inset 0 1px 1px rgb(255 255 255 / 0.65);
+  /* The fixed aurora mesh painted behind everything on <body> (globals.css). Decorative only, it
+   * never sits directly behind text (surfaces are opaque or frosted over it). */
+  --aurora-mesh:
+    radial-gradient(at 0% 0%, rgb(186 218 255 / 0.55) 0, transparent 55%),
+    radial-gradient(at 100% 0%, rgb(214 219 255 / 0.5) 0, transparent 55%),
+    radial-gradient(at 100% 100%, rgb(198 245 226 / 0.45) 0, transparent 55%),
+    radial-gradient(at 0% 100%, rgb(190 240 250 / 0.42) 0, transparent 55%);
+}
+
+/*
  * Dashboard-only tokens (Akij Cement dashboard reference design). Scoped to `.dash-scope`
  * (wrapping only the dashboard page), never `:root`, so no other page's colors change.
  * Light values are the reference's exact hex. Dark values aren't in the reference (it's a

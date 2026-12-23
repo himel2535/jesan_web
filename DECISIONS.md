@@ -1050,3 +1050,12 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - খরচের "ধরন" (category)-এর ডিফল্ট এই কাজে বদলানো হয়নি (মালিকের অনুরোধ শুধু "পদ্ধতি" ও সরবরাহকারী নিয়ে ছিল); দরকার হলে আলাদাভাবে জানাতে হবে।
 - প্রতিটা সেকশন-পেজের heading (`PageHeader` এর `title`) এখন পেজের ভেতরে না দেখিয়ে টপবারে বিজনেসের নামের ডান পাশে একটা badge (`<h1>`) হিসেবে দেখানো হয় — `PageTitleProvider`/`useRegisterPageTitle` (`src/core/ui/page-title.tsx`) দিয়ে। heading-এর নিচের "… of {business}" বর্ণনা সম্পূর্ণ বাদ (মালিকের অনুরোধ): `PageHeader` এখন শুধু `actions` (থাকলে) রেন্ডার করে। title client-এ hydrate হয়, তাই badge প্রথম রেন্ডারে এক মুহূর্ত খালি থাকে।
 - "পাওয়া যায়নি" (404) অবস্থাগুলো আগে `PageHeader` দিয়ে body-তে heading+বর্ণনা দেখাত; title টপবারে সরে যাওয়ায় এগুলো এখন কেন্দ্রস্থ `StatusPage` (`SearchX` আইকন, heading, বর্ণনা, "ফিরুন" লিংক) ব্যবহার করে — `categories/category-detail`, `expenses/categories/expense-category-detail`, `stock/stock-history`, `approvals/detail`।
+
+## ২০২৬-১২-২৩ — "Aurora Glass" থিম (System স্লট → Glass)
+
+- মালিকের নির্দেশে থিম টোগলের ৩য় স্লট "System" (OS-অনুসরণ) সরিয়ে নতুন **"Glass 💎"** থিম বসানো হলো; টোগল এখন **Light · Dark · Glass**। অনুপ্রেরণা: `toys_factory_erp` (hookerp)-এর glassmorphism UI (aurora mesh ব্যাকগ্রাউন্ড, frosted সারফেস, নীল-বেগুনি-মিন্ট প্যালেট)।
+- **ডিফল্ট থিম `system` → `glass`** (`config.ts`): নতুন/cookieless ইউজার এখন Glass দেখবে; পুরনো `theme=system` cookie গ্রেসফুলি `glass`-এ ফ্যালব্যাক করে (`resolveTheme`)।
+- Glass একটা **light-ভিত্তিক স্থির থিম** (OS ডার্ক/লাইট অনুসরণ আর নেই) — toys_factory নিজেই light-only। নতুন `[data-theme='glass']` টোকেন ব্লক (`tokens.css`); tested জোড়াগুলো solid `#rrggbb` (WCAG AA পাস, `contrast.test.ts`-এ যোগ), translucency শুধু `--surface-glass`/shadow-এ।
+- **Glass শুধু Card/Sidebar/Modal-এ** (প্রপোজাল §5/§9.5 অক্ষুণ্ণ) — টেবিল/topbar-এ blur নেই; এই থিমে `--blur-glass` ১২→১৮px (`globals.css`, `html[data-theme='glass']`)। aurora mesh `--aurora-mesh` টোকেন থেকে `<body>`-তে (`background-attachment: fixed`); `/dev/ui`-এর glass প্রিভিউয়ে `.glass-preview-mesh`।
+- ফন্ট jesan-এরটাই রাখা হলো (toys-এর Nunito-তে বদলানো আলাদা ব্র্যান্ড-সিদ্ধান্ত, এই কাজে নয়)।
+- নিষ্ক্রিয় `[data-theme='system']` CSS ব্লকগুলো (base + `.dash-scope` + `.rpt`) রাখা হলো OS-ডার্ক রেফারেন্স হিসেবে; `system` আর বাছাইযোগ্য নয় বলে এগুলো আর ম্যাচ করে না (ভবিষ্যতে ছাঁটা যায়)।

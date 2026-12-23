@@ -32,15 +32,15 @@ beforeEach(() => {
 
 describe('<ThemeToggle>', () => {
   it('switches the theme on <html> and remembers it in a cookie', async () => {
-    renderWithIntl(<ThemeToggle initialTheme="system" />);
-    expect(screen.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true');
+    renderWithIntl(<ThemeToggle initialTheme="glass" />);
+    expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Dark' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.cookie).toContain('theme=dark');
     expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'false');
   });
 });
 

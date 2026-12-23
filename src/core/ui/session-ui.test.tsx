@@ -85,7 +85,7 @@ describe('useCan / <Can> (UI convenience only)', () => {
 
 describe('<UserMenu>', () => {
   it('shows name and the role in this business; opens with the keyboard, Esc closes', async () => {
-    inBusiness(managerMe, <UserMenu theme="system" />);
+    inBusiness(managerMe, <UserMenu theme="glass" />);
     const toggle = screen.getByRole('button', { name: 'User menu' });
     toggle.focus();
     await userEvent.keyboard('{Enter}');

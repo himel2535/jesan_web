@@ -20,8 +20,13 @@ export default async function UiDemoPage() {
     </section>
   );
 
-  const preview = (theme: 'light' | 'dark', label: string) => (
-    <div data-theme={theme} className="space-y-8 rounded-card bg-bg p-5 text-fg">
+  const preview = (theme: 'light' | 'dark' | 'glass', label: string) => (
+    <div
+      data-theme={theme}
+      className={`space-y-8 rounded-card bg-bg p-5 text-fg ${
+        theme === 'glass' ? 'glass-preview-mesh' : ''
+      }`}
+    >
       <p className="text-sm font-semibold tracking-wide text-fg-muted uppercase">{label}</p>
 
       {section(
@@ -90,6 +95,7 @@ export default async function UiDemoPage() {
       <div className="grid gap-6 xl:grid-cols-2">
         {preview('light', t('lightTheme'))}
         {preview('dark', t('darkTheme'))}
+        {preview('glass', t('glassTheme'))}
       </div>
       <div className="mt-8">{section(t('table'), <DemoTable />)}</div>
     </>
