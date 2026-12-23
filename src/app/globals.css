@@ -4,6 +4,9 @@
 @import '../core/theme/night.css';
 @import '../core/theme/login.css';
 
+/* Agent skills are Markdown with sample class names; keep them out of the production CSS. */
+@source not '../../.claude';
+
 /* Tailwind v4 CSS-first config: tokens -> utility classes (bg-surface, text-fg-muted, …). */
 @theme inline {
   --color-bg: var(--bg);
