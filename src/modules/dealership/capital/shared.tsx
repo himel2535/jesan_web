@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import { useCan } from '@/core/auth/can';
 import { cn } from '@/core/ui/cn';
 import { StatusPill } from '@/core/ui/detail-page';
+import { inputClass } from '@/core/ui/text-field';
 import type { DocumentStatus } from './types';
 
 // The date, filter and method helpers are the expense page's own, used here unchanged.
@@ -85,6 +86,12 @@ export function CapitalTabs({ slug }: { slug: string }) {
     </nav>
   );
 }
+
+/**
+ * A filter's control on the capital lists: a little tighter on laptop screens, so five filters,
+ * "Print" and the "add" button still fit on one line beside the open sidebar.
+ */
+export const filterControl = cn(inputClass, 'xl:max-2xl:px-2 xl:max-2xl:text-sm');
 
 export const buttonLink =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';

@@ -21,6 +21,9 @@ test('the dashboard asks for each figure once, and for no more than it needs', a
   await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((url) => url.pathname === '/b/example-cement');
+  // Signing in already loads the dashboard once. Let that load finish, or its last requests are
+  // counted together with the reload's and every figure seems to be asked for twice.
+  await page.waitForLoadState('networkidle');
 
   const calls: string[] = [];
   page.on('request', (request) => {
