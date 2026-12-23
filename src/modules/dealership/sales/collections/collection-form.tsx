@@ -86,7 +86,7 @@ export function CollectionForm({
     { customerId: customer?.id, status: 'open', page: 1 },
     Boolean(customer),
   );
-  const chosenMethod = method || methods.data?.[0] || '';
+  const chosenMethod = method;
   const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -225,6 +225,7 @@ export function CollectionForm({
                 aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
                 className={inputClass}
               >
+                <option value="">{t('methodChoose')}</option>
                 {(methods.data ?? []).map((m) => (
                   <option key={m} value={m}>
                     {methodLabel(m)}

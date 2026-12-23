@@ -25,9 +25,11 @@ async function as(browser: Browser, who: keyof typeof ACCOUNTS, next: string): P
 /** Stock has to exist before anything can be delivered: buy some first. */
 async function buyStock(page: Page, product: RegExp, quantity: string) {
   await page.goto('/b/example-cement/purchases/new');
+  await page.getByLabel('Supplier *').selectOption({ index: 1 });
   await pickOption(page, 'Add a product', product.source.slice(8), product);
   await page.getByLabel('Quantity (Bag)').fill(quantity);
   await page.getByLabel('Unit price').fill('500');
+  await page.getByLabel('Payment method').selectOption('cash');
   await page.getByRole('button', { name: 'Save purchase' }).click();
   await expect(page.getByText('Purchase saved.')).toBeVisible();
 }
@@ -97,6 +99,7 @@ test('collecting more than is due shows the balance as an advance', async ({ bro
   const manager = await as(browser, 'manager', '/b/example-cement/collections/new');
   await pickOption(manager, 'Customer', 'Advance Shop', /C-00002/);
   await manager.getByLabel('Amount').fill('5000');
+  await manager.getByLabel('Method').selectOption('cash');
   await manager.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(manager.getByText('The collection was saved.')).toBeVisible();
   await manager.goto('/b/example-cement/customers/cu2/ledger');
@@ -194,6 +197,7 @@ test('the vehicle fare taken at delivery is a collection with its own column and
   await manager.getByRole('link', { name: 'Deliver', exact: true }).click();
   await manager.getByLabel('Quantity (Bag)').fill('100');
   await manager.getByLabel('Vehicle fare collected').fill('6000');
+  await manager.getByLabel('Payment method').selectOption('cash');
   await manager.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(manager.getByText('The delivery was saved.')).toBeVisible();
   // The delivery shows what was taken for the vehicle.

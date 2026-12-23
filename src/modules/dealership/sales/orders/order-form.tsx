@@ -104,7 +104,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
     setLines((all) => all.map((l, i) => (i === index ? { ...l, ...change } : l)));
 
   const promised = promisedDate(date, days);
-  const chosenMethod = method || methods.data?.[0] || '';
+  const chosenMethod = method;
 
   const validate = (): Errors => {
     const found: Errors = {};
@@ -497,6 +497,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                       onChange={(e) => setMethod(e.target.value)}
                       className={inputClass}
                     >
+                      <option value="">{tcol('methodChoose')}</option>
                       {(methods.data ?? []).map((m) => (
                         <option key={m} value={m}>
                           {methodLabel(m)}

@@ -85,7 +85,7 @@ describe('<CollectionForm>', () => {
       within(method)
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value),
-    ).toEqual(['cash', 'bkash', 'cheque']);
+    ).toEqual(['', 'cash', 'bkash', 'cheque']);
     await userEvent.type(screen.getByLabelText('Amount'), '20000');
     await userEvent.selectOptions(method, 'cheque');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
@@ -111,6 +111,7 @@ describe('<CollectionForm>', () => {
     await choose(/Customer/, /C-00001/);
     expect(calls.find((c) => c.path === `${B}/customers`)!.url).toContain('active=all');
     await userEvent.type(screen.getByLabelText('Amount'), '5000');
+    await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
     await userEvent.selectOptions(screen.getByLabelText('Against which order'), 'o1');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(calls.filter((c) => c.method === 'POST')[0]!.body).toMatchObject({ orderId: 'o1' });
@@ -148,6 +149,7 @@ describe('<CollectionForm>', () => {
     expect(screen.getByText(/Current due/)).toBeInTheDocument();
     expect(screen.getByText('৳12,500')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Amount'), '5000');
+    await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith('The collection was saved.'));
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ customerId: 'cu1' });
@@ -165,6 +167,7 @@ describe('<CollectionForm>', () => {
     );
     await choose(/গ্রাহক/, /C-00001/);
     await userEvent.type(screen.getByLabelText('টাকা'), '20000');
+    await userEvent.selectOptions(screen.getByLabelText('পদ্ধতি'), 'cash');
     await userEvent.click(screen.getByRole('button', { name: 'সেভ করুন' }));
     expect(await screen.findByText('দেওয়া আদায়ের পদ্ধতিগুলোর একটা বেছে নিন।')).toBeInTheDocument();
     expect(container).not.toHaveTextContent('English developer text');

@@ -162,6 +162,7 @@ const baseRoutes = {
   [`GET ${B}/products`]: () =>
     json(200, page([product('p1', 'P-0001', 'Sample OPC'), product('p3', 'P-0003', 'Sample PCC')])),
   [`GET ${B}/purchases/summary`]: () => json(200, totals()),
+  [`GET ${B}/supplier-payment-methods`]: () => json(200, { items: ['cash', 'bank'] }),
 };
 
 describe('<PurchasesList>', () => {
@@ -285,14 +286,16 @@ describe('<PurchaseForm>', () => {
     await choose(/Add a product/, name);
   }
 
-  it('lines, display totals (exact), principal supplier default; sends strings; one request with one key', async () => {
+  it('lines, display totals (exact), nothing chosen by default; sends strings; one request with one key', async () => {
     let resolve: (r: Response) => void = () => {};
     const { calls } = mockApi({
       ...baseRoutes,
       [`POST ${B}/purchases`]: () => new Promise<Response>((r) => (resolve = r)),
     });
     renderInBusiness(<PurchaseForm slug="example-cement" businessId={BID} />, { me: managerP });
-    expect(await screen.findByLabelText(/^Supplier \*/)).toHaveValue('s1');
+    const supplierSelect = await screen.findByLabelText(/^Supplier \*/);
+    expect(supplierSelect).toHaveValue('');
+    await userEvent.selectOptions(supplierSelect, 's1');
     await addLine(/P-0001 Sample OPC/);
     await addLine(/P-0003 Sample PCC/);
     // Already-added products cannot be added twice.
@@ -311,6 +314,7 @@ describe('<PurchaseForm>', () => {
     expect(screen.getByText('৳2,85,000')).toBeInTheDocument();
     expect(screen.getByText('৳3,94,000')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Paper number'), 'CH-1');
+    await userEvent.selectOptions(screen.getByLabelText('Payment method'), 'cash');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save purchase' }));
     const posts = calls.filter((c) => c.method === 'POST');
     expect(posts).toHaveLength(1);
@@ -318,6 +322,7 @@ describe('<PurchaseForm>', () => {
       purchaseDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       supplierId: 's1',
       supplierReference: 'CH-1',
+      paymentMethod: 'cash',
       items: [
         { productId: 'p1', quantity: '500', unitPrice: '570' },
         { productId: 'p3', quantity: '200', unitPrice: '545' },
@@ -343,6 +348,8 @@ describe('<PurchaseForm>', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Save purchase' }));
     expect(screen.getByText('Add at least one product.')).toBeInTheDocument();
     await addLine(/P-0001 Sample OPC/);
+    await userEvent.selectOptions(screen.getByLabelText(/^Supplier \*/), 's1');
+    await userEvent.selectOptions(screen.getByLabelText('Payment method'), 'cash');
     await userEvent.type(screen.getByLabelText('Quantity (Bag)'), '12.5');
     await userEvent.type(screen.getByLabelText('Unit price'), '12.345');
     await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));

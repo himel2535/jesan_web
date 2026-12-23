@@ -29,6 +29,7 @@ test('record an expense → the cash book counts it → void it → the cash boo
   await manager.getByRole('link', { name: 'Record an expense' }).click();
   await expect(manager.getByRole('heading', { name: 'Record an expense' })).toBeVisible();
   await manager.getByLabel('Amount').fill('2500');
+  await manager.getByLabel('Method').selectOption('cash');
   await manager.getByRole('button', { name: 'Save' }).click();
   await expect(manager.getByText('The expense was saved.')).toBeVisible();
   const heading = await manager.getByRole('heading', { name: /Expense EXP-\d+/ }).textContent();

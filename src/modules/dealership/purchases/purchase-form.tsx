@@ -76,10 +76,10 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Default supplier: the principal one (from data; no business name in code).
-  const principal = suppliers.data?.items.find((s) => s.isPrincipal);
-  const chosenSupplier = supplierId || principal?.id || '';
-  const chosenMethod = paymentMethod || paymentMethods.data?.[0] || '';
+  // The principal supplier (from data; no business name in code) is only marked in the list;
+  // nothing is chosen for the user, so a wrong supplier can never slip in by default.
+  const chosenSupplier = supplierId;
+  const chosenMethod = paymentMethod;
   const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const unitOf = (key: string) => units.data?.items.find((u) => u.key === key);
@@ -108,6 +108,9 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const validate = (): Errors => {
     const found: Errors = {};
     if (!date) found.purchaseDate = t('form.required');
+    if (!chosenSupplier) found.supplierId = t('form.supplierRequired');
+    if (payment !== 'credit' && !chosenMethod)
+      found.paymentMethod = t('form.paymentMethodRequired');
     if (payment !== 'credit' && account.missing) found.paymentAccountId = ta('required');
     if (lines.length === 0) found.lines = t('form.noLines');
     if (lines.length > PURCHASE_LIMITS.lines) found.lines = t('form.tooManyLines');
@@ -225,6 +228,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
               aria-describedby={errors.supplierId ? `${fid('supplier')}-error` : undefined}
               className={inputClass}
             >
+              <option value="">{t('form.supplierChoose')}</option>
               {(suppliers.data?.items ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.isPrincipal ? t('form.supplierPrincipal', { name: nameOf(s) }) : nameOf(s)}
@@ -396,6 +400,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                 aria-describedby={errors.paymentMethod ? `${fid('method')}-error` : undefined}
                 className={inputClass}
               >
+                <option value="">{t('form.paymentMethodChoose')}</option>
                 {(paymentMethods.data ?? []).map((m) => (
                   <option key={m} value={m}>
                     {methodLabel(m)}

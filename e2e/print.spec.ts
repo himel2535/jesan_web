@@ -37,9 +37,11 @@ async function newCustomer(page: Page) {
 /** Buy stock, order it, deliver it: the invoice needs a real delivery behind it. */
 async function deliverSomething(page: Page, product: RegExp) {
   await page.goto('/b/example-cement/purchases/new');
+  await page.getByLabel('Supplier *').selectOption({ index: 1 });
   await pickOption(page, 'Add a product', product.source.slice(8), product);
   await page.getByLabel('Quantity (Bag)').fill('200');
   await page.getByLabel('Unit price').fill('500');
+  await page.getByLabel('Payment method').selectOption('cash');
   await page.getByRole('button', { name: 'Save purchase' }).click();
   await expect(page.getByText('Purchase saved.')).toBeVisible();
 
