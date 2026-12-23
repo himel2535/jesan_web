@@ -5,7 +5,10 @@ import { relaySetCookies } from '@/core/auth/cookies';
 import { loginPath, safeNextPath } from '@/core/auth/next-path';
 import { webOrigin } from '@/core/auth/origin';
 
-const REFRESH_TIMEOUT_MS = 3000;
+// Matches DEFAULT_TIMEOUT_MS (core/api/client.ts): a free Render instance can take several
+// seconds to answer after going to sleep, and a cold backend shouldn't bounce a valid session
+// to /login just because a shorter timeout fired first (DECISIONS.md).
+const REFRESH_TIMEOUT_MS = 10_000;
 
 /**
  * Silent session resume for page loads (DECISIONS.md, "Session").

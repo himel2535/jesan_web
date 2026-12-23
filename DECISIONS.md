@@ -1109,3 +1109,9 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - সব থিমে আইকন বদল: Dashboard মেনু (বাড়ি), Today (বিদ্যুৎ), Commission Overview (রেখা, আগে ছিল না), Set target (লক্ষ্যচিহ্ন)।
 - `accent` টোকেন লেখার রঙ হিসেবেও ব্যবহার হয়, তাই সাদা করা যায় না; গাঢ় চাকতির রঙ আলাদা `--dash-*-disc`-এ, রিপোর্টে `--rpt-*-ink` থেকেই।
 - ছবির যে তীরগুলো কোনো তালিকা খোলে না (মাস, This FY, All Time), সেগুলো দেওয়া হয়নি: মৃত বাটন নয়।
+
+## ২০২৬-১২-২৪: বেল-লিংক prefetch বন্ধ + session resume timeout বাড়ানো (পারফরম্যান্স প্ল্যান, Phase 1, মালিক অনুমোদিত)
+
+- `NotificationBell`-এর topbar `Link`-এ (`/b/[slug]/approvals`) এখন `prefetch={false}`: আগে ডিফল্ট prefetch-এ বেল প্রায় প্রতি পেজেই অনুমোদনের পাতা prefetch করত, যা সাইডবার লিংকের নিজের নিয়মের (hover-ছাড়া prefetch নয়) ব্যতিক্রম ছিল অনিচ্ছাকৃতভাবে।
+- `src/app/api/v1/auth/resume/route.ts`-এর `REFRESH_TIMEOUT_MS`: ৩০০০ → ১০০০০ (`core/api/client.ts`-এর `DEFAULT_TIMEOUT_MS`-এর সাথে মেলানো), কারণ ব্যাকএন্ড (ঘুমন্ত Render instance) জাগতে কয়েক সেকেন্ড নিতে পারে; আগের ৩s-এ ঠান্ডা ব্যাকএন্ডে বৈধ সেশনও `/login`-এ পাঠিয়ে দিত।
+- স্থানীয় (macOS 12.7.6) `npm run test:e2e` চালানো যায়নি: Playwright-এর Chromium এই macOS ভার্সনে সমর্থিত নয় (আগে থেকেই জানা, DECISIONS.md "CI-ই মূল জায়গা; Mac-এ e2e ঐচ্ছিক")। lint, type-check, unit test, build — চারটাই পাস। e2e CI-তে যাচাই হবে।

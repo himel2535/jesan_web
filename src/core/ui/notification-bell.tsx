@@ -22,6 +22,7 @@ function BellLink({ slug }: { slug: string }) {
   return (
     <Link
       href={`/b/${encodeURIComponent(slug)}/approvals`}
+      prefetch={false}
       aria-label={t('notifications', { count: pendingCount })}
       className="relative inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface text-fg"
     >
