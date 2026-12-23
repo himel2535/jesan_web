@@ -28,6 +28,8 @@
   --tint-mint: #e7f5ec;
   --tint-peach: #fcf0e3;
   --tint-lilac: #f0ebfa;
+  /* Behind the brand logo (green and navy ink): it needs white paper only on dark surfaces. */
+  --logo-plate: transparent;
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
   --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.08);
 }
@@ -54,6 +56,7 @@
   --tint-mint: #18302a;
   --tint-peach: #3a2b1d;
   --tint-lilac: #2a2441;
+  --logo-plate: #ffffff;
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
   --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.45);
 }
@@ -83,6 +86,7 @@
     --tint-mint: #18302a;
     --tint-peach: #3a2b1d;
     --tint-lilac: #2a2441;
+    --logo-plate: #ffffff;
     --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
     --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.45);
   }
@@ -120,6 +124,7 @@
   --tint-mint: #e2f6ec;
   --tint-peach: #fdeede;
   --tint-lilac: #ece6fb;
+  --logo-plate: transparent;
   /* Soft, lightly blue-tinted depth (Stripe/Linear feel), not the neutral grey of light mode. */
   --shadow-card-value: 0 1px 2px rgb(31 38 135 / 0.04), 0 8px 28px rgb(31 38 135 / 0.08);
   --shadow-glass-value: 0 10px 36px rgb(31 38 135 / 0.1), inset 0 1px 1px rgb(255 255 255 / 0.65);
