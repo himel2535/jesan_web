@@ -5,6 +5,7 @@ import { safeNextPath } from '@/core/auth/next-path';
 import { getSession } from '@/core/auth/session';
 import { LoginForm } from '@/core/auth/ui/login-form';
 import { getShellPrefs } from '@/core/theme/server';
+import { BrandLogo } from '@/core/ui/brand-logo';
 import { cn } from '@/core/ui/cn';
 import { LocaleSwitcher } from '@/core/ui/locale-switcher';
 import { ThemeToggle } from '@/core/ui/theme-toggle';
@@ -40,7 +41,7 @@ export default async function LoginPage({
       <main id="main" className="flex flex-1 items-center justify-center px-4 pb-12">
         <div className="w-full max-w-md space-y-6 rounded-card glass p-6 sm:p-8">
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-fg-muted">{t('common.appName')}</p>
+            <BrandLogo alt={t('common.appName')} width={176} preload className="mx-auto mb-6" />
             <h1 className="text-page-title font-semibold text-fg">{t('auth.title')}</h1>
             <p className="text-sm text-fg-muted">{t('auth.subtitle')}</p>
           </div>

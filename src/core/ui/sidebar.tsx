@@ -3,6 +3,7 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { NavItem } from '@/core/navigation/types';
+import { SidebarBrand } from './brand-logo';
 import { cn } from './cn';
 import { NavLinks } from './nav-links';
 
@@ -25,12 +26,8 @@ export function Sidebar({ title, items, collapsed, onToggle }: SidebarProps) {
         collapsed ? 'w-16' : 'w-64',
       )}
     >
-      <div
-        className={cn('flex items-center gap-2', collapsed ? 'justify-center' : 'justify-between')}
-      >
-        {collapsed ? null : (
-          <span className="truncate px-2 text-base font-semibold text-fg">{title}</span>
-        )}
+      <div className={cn('flex items-center gap-2', collapsed ? 'flex-col' : 'justify-between')}>
+        <SidebarBrand title={title} collapsed={collapsed} />
         <button
           type="button"
           onClick={onToggle}
