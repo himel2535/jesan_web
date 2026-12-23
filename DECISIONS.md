@@ -1159,3 +1159,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 
 - তিন কার্ডের ডানে ফাঁকা থাকত: `KpiGrid`-এর ডিফল্ট `lg:grid-cols-4` আর পেজের দেওয়া `lg:grid-cols-3` একসঙ্গে বসত, আর CSS-এর ক্রমে ৪ জিতত। এখন `columns` ডিফল্টের জায়গায় বসে, যোগ হয় না।
 - একই কারণে শুরুর হিসাবের তিন কার্ড, ফান্ডের এক নজরে (১০২৪–১২৭৯px) ও ব্যাংক অ্যাকাউন্টের কার্ডও এখন কোডে লেখা কলাম মানে।
+
+## ২০২৬-১২-২৩: project-level agent skill ও Chrome DevTools MCP (মালিকের নির্দেশ)
+
+- `.claude/skills/`-এ `vercel-react-best-practices` (vercel-labs/agent-skills) ও `addyosmani/web-quality-skills`-এর ছয়টা skill, upstream থেকে হুবহু; উৎস, commit ও লাইসেন্স `.claude/skills/README.md`-তে। তাই Prettier-এর বাইরে।
+- skill আর CLAUDE.md-র নিয়মে অমিল হলে CLAUDE.md মানা হবে (যেমন skill SWR বলে, এখানে TanStack Query)।
+- Tailwind সব ফাইল থেকে class খোঁজে, তাই skill-এর নমুনা কোড production CSS-এ ~১.৩ KB অকেজো class ঢোকাত; `globals.css`-এ `@source not '../../.claude'` দিয়ে বাদ।
+- `.mcp.json`-এ `chrome-devtools-mcp@1.17.0` (exact), `--headless`। `--isolated`: প্রতিবার অস্থায়ী প্রোফাইল, লগইনের cookie জমে থাকে না। `--no-usage-statistics` ও `--no-performance-crux`: ব্যবহারের তথ্য ও মাপা পেজের URL Google-এ যায় না।
+- এই MCP দিয়ে লগইনের পেছনের পেজ মাপতে production পাসওয়ার্ড নয়; সীমিত test account।
