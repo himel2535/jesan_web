@@ -10,17 +10,18 @@ import { cn } from '@/core/ui/cn';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { useFundPosition, useFundTransfers, useInterBusiness } from './api';
 import {
   CapitalTabs,
   StatusText,
   buttonLink,
   dateParam,
+  filterControl,
   useBusinessDay,
   useMethodLabel,
   useSetFilters,
@@ -120,12 +121,15 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
       <TransferTotals slug={slug} businessId={businessId} />
       <FilterBar
         action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('transfers.new')}
-            </Link>
-          ) : null
+          <>
+            <ListPrintLink />
+            {canManage ? (
+              <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+                <Plus aria-hidden className="size-4" />
+                {t('transfers.new')}
+              </Link>
+            ) : null}
+          </>
         }
       >
         <div>
@@ -136,7 +140,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
             value={filters.from ?? ''}
             max={filters.to}
             onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -147,16 +151,16 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
             value={filters.to ?? ''}
             min={filters.from}
             onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
-        <div>
+        <div className="xl:max-2xl:w-40">
           {label(`${id}-kind`, t('transfers.kind'))}
           <select
             id={`${id}-kind`}
             value={filters.kind ?? ''}
             onChange={(e) => setFilters({ kind: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('transfers.kindAll')}</option>
             {TRANSFER_KINDS.map((k) => (
@@ -172,7 +176,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
             id={`${id}-side`}
             value={filters.side ?? ''}
             onChange={(e) => setFilters({ side: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('transfers.sideAll')}</option>
             <option value="out">{t('transfers.sides.out')}</option>
@@ -185,7 +189,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
             id={`${id}-status`}
             value={filters.status ?? ''}
             onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('status.all')}</option>
             <option value="active">{t('status.active')}</option>
