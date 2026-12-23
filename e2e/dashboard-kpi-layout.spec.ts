@@ -3,10 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 /** Test-only account of e2e/mock-api.mjs (no real password). */
 const OWNER = ['owner@example.com', 'e2e-owner-pass'] as const;
 
-async function openDashboard(page: Page) {
-  await page
-    .context()
-    .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+async function openDashboard(page: Page, theme: 'glass' | 'light' = 'glass') {
+  await page.context().addCookies([
+    { name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' },
+    { name: 'theme', value: theme, url: 'http://localhost:3000' },
+  ]);
   await page.goto('/login?next=%2Fb%2Fexample-cement');
   await page.getByLabel('Email or phone').fill(OWNER[0]);
   await page.getByLabel('Password', { exact: true }).fill(OWNER[1]);
@@ -28,7 +29,7 @@ const box = async (locator: ReturnType<Page['locator']>) => {
 
 test('desktop: title and figure are centred in KPI cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openDashboard(page);
+  await openDashboard(page, 'light');
   await shoot(page, 'kpi-desktop');
   const card = page.getByRole('main').locator('article', { hasText: 'Total Collection' }).first();
   const cardBox = await box(card);
@@ -43,14 +44,35 @@ test('desktop: title and figure are centred in KPI cards', async ({ page }) => {
   expect(amountBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
 });
 
+for (const width of [768, 1366, 1440, 1672]) {
+  test(`glass, ${width}px: title over figure on one left edge, clear of icon and arrow`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 941 });
+    await openDashboard(page);
+    // The longest title: on one line it leaves the figure free.
+    const card = page.getByRole('main').locator('article', { hasText: 'Purchase Quantity' });
+    const title = await box(card.getByText('Purchase Quantity', { exact: true }));
+    const figure = await box(card.locator('.dash-figure'));
+    const disc = await box(card.locator('.dash-disc'));
+    expect(Math.abs(title.x - figure.x)).toBeLessThan(2);
+    expect(title.height).toBeLessThan(24);
+    expect(figure.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+    expect(figure.x).toBeGreaterThan(disc.x + disc.width);
+    expect(title.x + title.width).toBeLessThanOrEqual((await box(card.locator('.dash-go'))).x);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
 test('mobile: the page does not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openDashboard(page);
   await shoot(page, 'kpi-mobile');
   const card = page.getByRole('main').locator('article', { hasText: 'Total Collection' }).first();
-  const cardBox = await box(card);
   const title = await box(card.getByText('Total Collection', { exact: true }));
-  expect(Math.abs(title.x + title.width / 2 - (cardBox.x + cardBox.width / 2))).toBeLessThan(3);
+  const figure = await box(card.locator('.dash-figure'));
+  expect(Math.abs(title.x - figure.x)).toBeLessThan(2);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

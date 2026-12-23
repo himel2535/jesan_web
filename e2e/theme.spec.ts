@@ -46,3 +46,32 @@ test('the night theme is chosen from the menu, survives a reload and prints on w
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   expect(errors).toEqual([]);
 });
+
+/** Glass is the default: one deep blue for the active menu and main actions, and white paper. */
+test('the glass theme: blue actions, round user button, nothing painted on paper', async ({
+  page,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  await page.goto('/login?next=%2Fb%2Fexample-cement%2Fcustomers');
+  await page.getByLabel('Email or phone').fill('owner@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'glass');
+
+  const active = page.getByRole('navigation').getByRole('link', { name: 'Customers' });
+  await expect(active).toHaveCSS('color', 'rgb(255, 255, 255)');
+  const create = page.getByRole('link', { name: 'New customer' });
+  await expect(create).toHaveCSS('background-image', /linear-gradient/);
+  await expect(create).toHaveCSS('border-radius', '12px');
+  await create.hover();
+  await expect(create).toHaveCSS('background-color', 'rgb(30, 64, 175)');
+  await expect(create).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('button', { name: 'User menu' })).toContainText('E');
+
+  await page.emulateMedia({ media: 'print' });
+  const light = await page.evaluate(() => getComputedStyle(document.body, '::before').content);
+  expect(light).toBe('none');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});

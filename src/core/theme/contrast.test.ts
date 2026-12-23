@@ -114,6 +114,35 @@ describe('night theme: panels, tables, sidebar and topbar', () => {
   });
 });
 
+describe('glass theme: actions, active menu and sidebar', () => {
+  const pairs: [string, string][] = [
+    ['primary-fg', 'action-top'],
+    ['primary-fg', 'action-end'],
+    ['primary-fg', 'action-hover'],
+    ['primary-fg', 'nav-active'],
+    // The label ends before this stop; past it the bar only gets lighter (glass.css).
+    ['primary-fg', 'nav-active-mid'],
+    ['fg', 'sidebar'],
+    ['fg', 'sidebar-end'],
+    ['fg-muted', 'sidebar'],
+    ['fg-muted', 'sidebar-end'],
+    ['fg-muted', 'surface-muted'],
+  ];
+
+  it.each(pairs)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
+    expect(contrast(themes.glass[text]!, themes.glass[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('every rule of glass.css is scoped to the theme, so the others cannot change', () => {
+    const rules = readFileSync(resolve(process.cwd(), 'src/core/theme/glass.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/url\("[^"]*"\)/g, '');
+    const selectors = [...rules.matchAll(/(?:^|[{}])\s*([^{}@;]+?)\s*\{/g)].map((m) => m[1]!);
+    expect(selectors.length).toBeGreaterThan(40);
+    for (const selector of selectors) expect(selector).toMatch(/^(html)?\[data-theme='glass'\]/);
+  });
+});
+
 describe('themes do not follow the OS', () => {
   it('no dark-OS rule reaches a theme that can be chosen', () => {
     // Glass is light: dark icon discs leaked into it on a dark OS through a :root:not() rule.

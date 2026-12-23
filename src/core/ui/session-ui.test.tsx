@@ -104,6 +104,14 @@ describe('<UserMenu>', () => {
     expect(toggle).toHaveFocus();
   });
 
+  it('shows the whole first letter of the name, hidden from screen readers', () => {
+    const named = { ...managerMe, user: { ...managerMe.user, name: ' কিরণ দাস' } };
+    inBusiness(named, <UserMenu theme="glass" />);
+    const initial = screen.getByText('কি');
+    expect(initial).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'User menu' })).toContainElement(initial);
+  });
+
   it('role in Bengali in bn', async () => {
     inBusiness(managerMe, <UserMenu theme="light" />, 'bn');
     await userEvent.click(screen.getByRole('button', { name: 'ব্যবহারকারী মেনু' }));

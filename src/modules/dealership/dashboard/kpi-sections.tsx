@@ -6,9 +6,9 @@ import {
   CalendarDays,
   CalendarRange,
   ShoppingCart,
-  Zap,
   Truck,
   Wallet,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';

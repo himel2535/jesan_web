@@ -37,7 +37,10 @@ export function BrandLogo({
   );
 }
 
-/** The menu icons' size (`size-5` in nav-links.tsx): the logo is one more icon in that column. */
+/**
+ * Pixels asked of the image server: enough for the glass theme's 36px logo. It is drawn at the menu
+ * icons' size (`w-5`, as `size-5` in nav-links.tsx), one more icon in that column, in the others.
+ */
 const LOGO_WIDTH = 40;
 
 /**
