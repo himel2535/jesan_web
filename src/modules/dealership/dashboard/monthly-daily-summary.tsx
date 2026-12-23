@@ -138,7 +138,7 @@ export function MonthlyDailySummary({
       aria-labelledby="dash-monthly-daily"
       className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0">
         <h2
           id="dash-monthly-daily"
           className="flex items-center gap-1.5 text-sm font-bold text-[var(--dash-fg)]"
