@@ -17,6 +17,7 @@ export default async function SettingsIndexPage({ params }: { params: Promise<{ 
   if (!sections.any && moduleTabs.length === 0) return null; // layout shows 403
   if (sections.users) redirect(settingsPath(slug, 'users'));
   if (sections.roles) redirect(settingsPath(slug, 'roles'));
+  if (sections.letterhead) redirect(settingsPath(slug, 'letterhead'));
   if (moduleTabs[0]) redirect(settingsPath(slug, moduleTabs[0].path));
   return (
     <EmptyState icon={Settings} title={t('nothingTitle')} description={t('nothingDescription')} />

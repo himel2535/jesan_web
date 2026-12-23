@@ -8,12 +8,14 @@ import type { ModuleSettingsSection } from '@/core/module-system/types';
  * - Users: `users.view` (list); `users.manage` adds the buttons.
  * - Roles & permissions: `roles.manage` only — deliberately not shown read-only to others
  *   (owner decision; DECISIONS.md).
+ * - Letterhead: `settings.manage` only — it changes what every customer sees on paper.
  */
 export function settingsSections(permissions: readonly string[]) {
   return {
     any: can(permissions, 'settings.view'),
     users: can(permissions, 'users.view'),
     roles: can(permissions, 'roles.manage'),
+    letterhead: can(permissions, 'settings.manage'),
   };
 }
 

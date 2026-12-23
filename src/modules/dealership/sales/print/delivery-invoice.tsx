@@ -16,7 +16,7 @@ import { LoadError } from '../../master-data/shared/states';
 import { useCollections, useDelivery } from '../api';
 import { DetailSkeleton } from '../skeletons';
 import { ProductName, useBusinessDay, useMethodLabel, useUnitInfo } from '../shared';
-import { DueLine, useCustomerLines, useIssuerLines, usePrintCustomer } from './shared';
+import { DueLine, useCustomerLines, usePrintCustomer } from './shared';
 
 const cell = 'px-3 py-2';
 
@@ -42,7 +42,6 @@ export function DeliveryInvoice({
   const day = useBusinessDay();
   const methodLabel = useMethodLabel();
   const units = useUnitInfo(slug, businessId);
-  const issuer = useIssuerLines();
   const customerLines = useCustomerLines();
 
   const query = useDelivery(slug, businessId, id);
@@ -82,9 +81,10 @@ export function DeliveryInvoice({
       backLabel={t('backToDelivery')}
       voided={d.status === 'void'}
     >
+      {/* Who it is for. Who it is from is the sheet's own printed head. */}
       <DocColumns
         left={<DocParty label={t('billTo')} lines={customerLines(d.customer, customer.record)} />}
-        right={<DocParty label={t('from')} lines={issuer} />}
+        right={null}
       />
 
       <DocFacts

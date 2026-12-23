@@ -31,6 +31,9 @@ export default async function SettingsLayout({
   const items = [
     ...(sections.users ? [{ href: settingsPath(slug, 'users'), label: t('tabUsers') }] : []),
     ...(sections.roles ? [{ href: settingsPath(slug, 'roles'), label: t('tabRoles') }] : []),
+    ...(sections.letterhead
+      ? [{ href: settingsPath(slug, 'letterhead'), label: t('tabLetterhead') }]
+      : []),
     ...moduleTabs.map((section) => ({
       href: settingsPath(slug, section.path),
       label: tAny(section.labelKey),

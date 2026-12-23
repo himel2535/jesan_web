@@ -12,12 +12,11 @@ import { cn } from '@/core/ui/cn';
 import {
   DocColumns,
   DocFacts,
-  DocParty,
   DocSignatures,
   PrintDocument,
   type DocFact,
 } from '@/core/ui/print-document';
-import { PrintLink, useIssuerLines } from '../../sales/print/shared';
+import { PrintLink } from '../../sales/print/shared';
 import { DetailSkeleton, LoadError } from '../../master-data/shared/states';
 
 /** `/b/x/reports/sales/print?…` → `/b/x/reports/sales?…`: the report the sheet came from. */
@@ -48,7 +47,7 @@ export function ReportPrintLink() {
 }
 
 /**
- * The printed report: the invoice's sheet (accent header, issuer, facts) with the report's period
+ * The printed report: the invoice's sheet (the business's printed head, facts) with its period
  * under the title and three signature lines at the foot. `facts` are the report's own (grouping
  * and the like); when it was printed and by whom are added here.
  */
@@ -71,7 +70,6 @@ export function ReportSheet({
 }) {
   const t = useTranslations('dealership.reports.print');
   const format = useFormat();
-  const issuer = useIssuerLines();
   const backHref = useReportBackHref();
   const me = useSession();
 
@@ -84,8 +82,9 @@ export function ReportSheet({
       closing={false}
       wide={wide}
     >
+      {/* The printed head already names the business; this row is the report's own facts. */}
       <DocColumns
-        left={<DocParty label={t('from')} lines={issuer} />}
+        left={null}
         right={
           <DocFacts
             items={[

@@ -90,7 +90,9 @@ describe('system theme', () => {
 
 /*
  * The printed sheet (`.doc-scope`): one set of values in both themes, because paper is white
- * either way. Only pairs that carry text are listed; --doc-accent-soft is the header wave.
+ * either way. Only pairs that carry text are listed; --doc-accent-soft and the --doc-band-*
+ * layers are the head's wave, which carries none — except where the printed name overlaps the
+ * lime, so --doc-band-fg is checked against both the lime and the cream wash under it.
  */
 describe('printable document tokens', () => {
   const doc = block('.doc-scope');
@@ -108,6 +110,11 @@ describe('printable document tokens', () => {
     ['doc-muted', 'doc-good-soft'],
     ['doc-accent', 'doc-total'],
     ['doc-accent-fg', 'doc-accent'],
+    ['doc-band-fg', 'doc-band'],
+    ['doc-band-fg', 'doc-band-2'],
+    ['doc-band-fg', 'doc-band-wash'],
+    ['doc-band-fg', 'doc-paper'],
+    ['doc-rule', 'doc-paper'],
   ];
 
   it.each(pairs)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {

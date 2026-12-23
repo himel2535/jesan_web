@@ -9,6 +9,7 @@ import { localizedName } from '@/core/auth/types';
 import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney } from '@/core/lib/money';
+import { useCurrentLetterhead } from '@/core/print/letterhead';
 import { cn } from '@/core/ui/cn';
 import { useCustomer } from '../../master-data/api';
 import { useNameOf } from '../../master-data/shared/display';
@@ -42,14 +43,24 @@ export function useCustomerLines() {
   };
 }
 
-/** "Jesan Group" and, under it, the business the document comes from. */
+/**
+ * The "From" block of the party statement, which has a header of its own rather than the
+ * printed letterhead: the business's own head when it has one (its printed name, address and
+ * numbers), else the group and the business, as before. The sheets that carry the letterhead
+ * do not use this — their head already says who issued them, and saying it twice reads badly.
+ */
 export function useIssuerLines(): string[] {
   const tp = useTranslations('print');
   const locale = useLocale();
   const business = useCurrentBusiness();
+  const { lines } = useCurrentLetterhead();
+  if (lines.any) {
+    return [lines.tradeName, lines.address, lines.phones.join(', ') || null].filter(
+      (line): line is string => Boolean(line),
+    );
+  }
   return [tp('issuerName'), business ? localizedName(business, locale) : ''].filter(Boolean);
 }
-
 /**
  * The customer's balance as a printed line. Negative is an advance, so it prints as a positive
  * amount with the word; the date says the figure is today's, not the document's day (the API has

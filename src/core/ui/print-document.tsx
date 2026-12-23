@@ -4,6 +4,7 @@ import { Printer } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
+import { useCurrentLetterhead, type LetterheadLines } from '@/core/print/letterhead';
 import { Button } from './button';
 import { cn } from './cn';
 
@@ -75,33 +76,12 @@ export function PrintDocument({
           'print:max-w-none print:rounded-none print:shadow-none',
         )}
       >
-        <header className="relative isolate overflow-hidden rounded-t-card bg-doc-accent px-8 pt-10 pb-16 text-doc-accent-fg print:rounded-none">
-          <svg
-            aria-hidden
-            viewBox="0 0 800 220"
-            preserveAspectRatio="none"
-            className="absolute inset-0 -z-10 size-full"
-          >
-            <path
-              d="M0 0h800v34c-150 66-300-18-470 30C230 86 110 84 0 58Z"
-              fill="var(--doc-accent-soft)"
-              opacity="0.55"
-            />
-            <path
-              d="M0 220h800v-56c-190 70-350-26-520 22-96 27-190 32-280 20Z"
-              fill="var(--doc-paper)"
-            />
-          </svg>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h1 className="text-3xl font-extrabold tracking-[0.12em] uppercase">{documentTitle}</h1>
-            {number ? (
-              <p className="text-sm font-bold">
-                {t('numberLabel')} <span className="font-mono">{number}</span>
-              </p>
-            ) : null}
-          </div>
-          {subtitle ? <p className="mt-2 text-base font-semibold">{subtitle}</p> : null}
-        </header>
+        <LetterheadHead
+          documentTitle={documentTitle}
+          number={number}
+          subtitle={subtitle}
+          numberLabel={t('numberLabel')}
+        />
 
         {voided ? (
           <p
@@ -125,6 +105,115 @@ export function PrintDocument({
   );
 }
 
+/**
+ * The head of every printed sheet, drawn the way the business's own paper pad is printed:
+ * the lime wave across the top, the trading name in deep green under it, then the proprietor,
+ * what the business deals in and its distributorship, the address and numbers between two
+ * hairlines, and last the row that the pad leaves blank for "SL No." and "DATE" — here the
+ * document's own name, number and date.
+ *
+ * The wording is the business's own (`GET settings/letterhead`), never this file's: a business
+ * that has set none prints its name alone, which is what a sheet did before the head existed.
+ */
+function LetterheadHead({
+  documentTitle,
+  number,
+  subtitle,
+  numberLabel,
+}: {
+  documentTitle: string;
+  number?: string;
+  subtitle?: string;
+  numberLabel: string;
+}) {
+  const { lines } = useCurrentLetterhead();
+  return (
+    <header className="rounded-t-card bg-doc-paper print:rounded-none" data-print-keep>
+      <LetterheadWave />
+      {/* `relative`: the wave above is positioned, so without it the wave paints over the name. */}
+      <div className="relative -mt-[6%] px-8 text-right sm:px-10">
+        {lines.tradeName ? (
+          <p className="text-[2rem] leading-none font-extrabold text-doc-band-fg sm:text-[2.4rem]">
+            {lines.tradeName}
+          </p>
+        ) : null}
+        <LetterheadLine text={lines.proprietor} className="mt-2 font-bold" />
+        <LetterheadLine text={lines.tagline} className="font-bold" />
+        {lines.distributor ? (
+          <p className="text-sm font-bold text-doc-band-fg underline underline-offset-4">
+            {lines.distributor}
+          </p>
+        ) : null}
+      </div>
+      <ContactRule lines={lines} />
+      <div className="mx-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-doc-rule py-2 sm:mx-10">
+        <h1 className="text-lg font-extrabold tracking-[0.12em] text-doc-accent uppercase">
+          {documentTitle}
+        </h1>
+        <p className="text-sm">
+          {number ? (
+            <span className="mr-4">
+              {numberLabel} <span className="font-mono font-bold">{number}</span>
+            </span>
+          ) : null}
+          {subtitle ? <span className="font-semibold">{subtitle}</span> : null}
+        </p>
+      </div>
+    </header>
+  );
+}
+
+function LetterheadLine({ text, className }: { text: string | null; className?: string }) {
+  if (!text) return null;
+  return <p className={cn('text-sm', className)}>{text}</p>;
+}
+
+/** Address and numbers on one line between two hairlines, as on the pad. */
+function ContactRule({ lines }: { lines: LetterheadLines }) {
+  const parts = [lines.address, ...lines.phones].filter((part): part is string => Boolean(part));
+  if (parts.length === 0) return null;
+  return (
+    <p className="mx-8 mt-3 border-y border-doc-rule py-1.5 text-center text-sm font-semibold sm:mx-10">
+      {parts.join(' · ')}
+    </p>
+  );
+}
+
+/**
+ * The pad's printed wave: a cream wash, the bright lime over it, the lime-green sweep and a
+ * soft olive shadow, with the paper curving back in at the foot. Decoration only — it carries
+ * no text and is hidden from screen readers. `print-color-adjust: exact` on `.doc-scope` keeps
+ * it on paper, where a browser would otherwise drop the ink.
+ */
+function LetterheadWave() {
+  return (
+    <div className="relative h-24 overflow-hidden rounded-t-card sm:h-28 print:rounded-none">
+      <svg
+        aria-hidden
+        viewBox="0 0 800 130"
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full"
+      >
+        <rect width="800" height="130" fill="var(--doc-band-wash)" />
+        <path d="M0 0h800v58c-150 46-320 10-470 36C210 110 110 106 0 84Z" fill="var(--doc-band)" />
+        <path
+          d="M0 0c150 34 300 2 450 30 110 20 230 16 350-12v34c-150 42-320 6-470 32C210 112 110 108 0 86Z"
+          fill="var(--doc-band-2)"
+        />
+        <path
+          d="M0 0c130 30 270 2 400 26 100 18 250 16 400-14v16C650 58 520 62 410 44 280 22 130 42 0 18Z"
+          fill="var(--doc-band-3)"
+          opacity="0.5"
+        />
+        <path
+          d="M0 130h800v-30c-150 42-320 6-470 32C210 136 110 132 0 112Z"
+          fill="var(--doc-paper)"
+        />
+      </svg>
+    </div>
+  );
+}
+
 /** The two parties at the top of a sheet: who it is for, and who issued it. */
 export function DocColumns({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
@@ -144,6 +233,8 @@ export function DocParty({
   lines: readonly (string | null | undefined)[];
 }) {
   const shown = lines.filter((line): line is string => Boolean(line));
+  // Nothing to say: the sheet's own head already names the issuer, so no empty "From" label.
+  if (shown.length === 0) return null;
   return (
     <>
       <p className="text-lg font-bold">{label}</p>
