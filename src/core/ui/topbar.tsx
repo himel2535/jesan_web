@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { Theme } from '@/core/theme/config';
 import { BusinessSwitcher } from './business-switcher';
 import { NotificationBell } from './notification-bell';
+import { usePageTitle } from './page-title';
 import { TopbarDate } from './topbar-date';
 import { UserMenu } from './user-menu';
 
@@ -14,6 +15,7 @@ import { UserMenu } from './user-menu';
  */
 export function Topbar({ theme, onOpenMenu }: { theme: Theme; onOpenMenu: () => void }) {
   const t = useTranslations();
+  const pageTitle = usePageTitle();
 
   return (
     <header className="sticky top-0 z-20 flex min-h-16 items-center gap-2 border-b border-border bg-surface/95 px-4 print:hidden">
@@ -26,6 +28,14 @@ export function Topbar({ theme, onOpenMenu }: { theme: Theme; onOpenMenu: () => 
         <Menu aria-hidden className="size-5" />
       </button>
       <BusinessSwitcher />
+      {pageTitle ? (
+        <h1
+          className="min-w-0 truncate rounded-full bg-surface-muted px-3 py-1 text-sm font-semibold text-fg"
+          title={pageTitle}
+        >
+          {pageTitle}
+        </h1>
+      ) : null}
       <div className="ml-auto flex items-center gap-2">
         <TopbarDate />
         <NotificationBell />

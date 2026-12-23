@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, FolderOpen, Languages, Pencil, Power, Tag } from 'lucide-react';
+import { ArrowUpDown, FolderOpen, Languages, Pencil, Power, SearchX, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -18,7 +18,7 @@ import {
   presentItems,
   type DetailField,
 } from '@/core/ui/detail-page';
-import { PageHeader } from '@/core/ui/page-header';
+import { StatusPage } from '@/core/ui/status-page';
 import { DeactivateDialog } from '../../master-data/shared/deactivate-dialog';
 import { ActivePill, useNameOf, useRecordDates } from '../../master-data/shared/display';
 import { DetailSkeleton, LoadError, Notice } from '../../master-data/shared/states';
@@ -62,16 +62,20 @@ export function ExpenseCategoryDetail({
   const category = found;
   if (!category) {
     return (
-      <div className="space-y-4">
-        <PageHeader title={tc('notFoundTitle')} description={tc('notFoundDescription')} />
-        <Link
-          href={`${base}/categories`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {tc('back')}
-        </Link>
-      </div>
+      <StatusPage
+        icon={SearchX}
+        title={tc('notFoundTitle')}
+        description={tc('notFoundDescription')}
+        action={
+          <Link
+            href={`${base}/categories`}
+            prefetch={false}
+            className="inline-block text-sm font-medium text-fg underline"
+          >
+            {tc('back')}
+          </Link>
+        }
+      />
     );
   }
 

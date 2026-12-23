@@ -1,6 +1,6 @@
 'use client';
 
-import { History, SlidersHorizontal } from 'lucide-react';
+import { History, SearchX, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -15,7 +15,7 @@ import { cn } from '@/core/ui/cn';
 import { Breadcrumbs, DetailHero, DetailPage, ItemButton } from '@/core/ui/detail-page';
 import { EmptyState } from '@/core/ui/empty-state';
 import { table } from '@/core/ui/list';
-import { PageHeader } from '@/core/ui/page-header';
+import { StatusPage } from '@/core/ui/status-page';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -94,12 +94,16 @@ export function StockHistory({
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
-        <div className="space-y-4">
-          <PageHeader title={t('notFoundTitle')} description={t('notFoundDescription')} />
-          <Link href={`${base}/stock`} prefetch={false} className="text-sm font-medium underline">
-            {t('movements.back')}
-          </Link>
-        </div>
+        <StatusPage
+          icon={SearchX}
+          title={t('notFoundTitle')}
+          description={t('notFoundDescription')}
+          action={
+            <Link href={`${base}/stock`} prefetch={false} className="text-sm font-medium underline">
+              {t('movements.back')}
+            </Link>
+          }
+        />
       );
     }
     return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
