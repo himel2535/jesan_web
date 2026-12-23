@@ -26,7 +26,7 @@ export const HUE: Record<TileHue, { card: string; icon: string }> = {
   },
   pink: {
     card: 'bg-[var(--dash-pink-card-bg)] border-[var(--dash-pink-card-border)]',
-    icon: 'bg-[var(--dash-pink-icon-bg)] text-[var(--dash-surface)]',
+    icon: 'bg-[var(--dash-pink-icon-bg)] text-[var(--dash-pink-accent)]',
   },
 };
 
@@ -62,7 +62,7 @@ export function KpiTile({
   return (
     <article
       className={cn(
-        'relative flex min-w-0 flex-col gap-0.5 rounded-card border p-2 xl:p-2.5',
+        'dash-tile relative flex min-w-0 flex-col gap-0.5 rounded-card border p-2 xl:p-2.5',
         'transition-shadow hover:shadow-[var(--dash-shadow)]',
         HUE[hue].card,
       )}
@@ -79,7 +79,7 @@ export function KpiTile({
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-8 shrink-0 items-center justify-center rounded-xl',
+            'dash-disc inline-flex size-8 shrink-0 items-center justify-center rounded-xl',
             HUE[hue].icon,
           )}
         >
@@ -101,7 +101,7 @@ export function KpiTile({
         ) : errorText ? (
           <p className="truncate text-sm text-[var(--dash-danger)]">{errorText}</p>
         ) : (
-          <p className="max-w-full truncate text-xl leading-tight font-bold text-[var(--dash-fg)] tabular-nums">
+          <p className="dash-figure max-w-full truncate text-xl leading-tight font-bold text-[var(--dash-fg)] tabular-nums">
             {value}
           </p>
         )}

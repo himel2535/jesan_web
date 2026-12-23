@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ChartColumnBig } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -148,8 +149,12 @@ export function SalesCollectionChart({
       className="flex min-h-0 min-w-0 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
     >
       <header className="flex items-center justify-between gap-2">
-        <h2 id="dash-sales-chart" className="truncate text-sm font-semibold text-[var(--dash-fg)]">
-          {t('chart.salesCollectionTitle')}
+        <h2
+          id="dash-sales-chart"
+          className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[var(--dash-fg)]"
+        >
+          <ChartColumnBig aria-hidden className="size-4 shrink-0 text-[var(--dash-primary)]" />
+          <span className="truncate">{t('chart.salesCollectionTitle')}</span>
         </h2>
         <PillSelect
           label={t('chart.range')}

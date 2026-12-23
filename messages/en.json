@@ -26,7 +26,8 @@
     "label": "Theme",
     "light": "Light",
     "dark": "Dark",
-    "glass": "Glass"
+    "glass": "Glass",
+    "night": "Midnight Royal Blue"
   },
   "locale": {
     "label": "Language",
@@ -290,6 +291,7 @@
     "lightTheme": "Light theme",
     "darkTheme": "Dark theme",
     "glassTheme": "Glass theme",
+    "nightTheme": "Midnight Royal Blue theme",
     "buttons": "Buttons",
     "primary": "Primary",
     "secondary": "Secondary",

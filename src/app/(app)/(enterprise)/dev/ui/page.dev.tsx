@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import type { Theme } from '@/core/theme/config';
 import { formatDate, formatMoney, formatNumber, formatQuantity } from '@/core/i18n/format';
 import { Button } from '@/core/ui/button';
 import { Card } from '@/core/ui/card';
@@ -20,11 +21,11 @@ export default async function UiDemoPage() {
     </section>
   );
 
-  const preview = (theme: 'light' | 'dark' | 'glass', label: string) => (
+  const preview = (theme: Theme, label: string) => (
     <div
       data-theme={theme}
       className={`space-y-8 rounded-card bg-bg p-5 text-fg ${
-        theme === 'glass' ? 'glass-preview-mesh' : ''
+        theme === 'glass' || theme === 'night' ? 'glass-preview-mesh' : ''
       }`}
     >
       <p className="text-sm font-semibold tracking-wide text-fg-muted uppercase">{label}</p>
@@ -96,6 +97,7 @@ export default async function UiDemoPage() {
         {preview('light', t('lightTheme'))}
         {preview('dark', t('darkTheme'))}
         {preview('glass', t('glassTheme'))}
+        {preview('night', t('nightTheme'))}
       </div>
       <div className="mt-8">{section(t('table'), <DemoTable />)}</div>
     </>

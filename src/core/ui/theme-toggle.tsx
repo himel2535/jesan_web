@@ -1,16 +1,16 @@
 'use client';
 
-import { Gem, Moon, Sun } from 'lucide-react';
+import { Gem, Moon, MoonStar, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { applyTheme } from '@/core/theme/apply';
 import { resolveTheme, themes, type Theme } from '@/core/theme/config';
 import { cn } from './cn';
 
-const icons = { light: Sun, dark: Moon, glass: Gem } as const;
+const icons = { light: Sun, dark: Moon, glass: Gem, night: MoonStar } as const;
 
 /**
- * Light / dark / system. The server already rendered <html data-theme> from the cookie, so there
+ * Light / dark / glass / night. The server already rendered <html data-theme> from the cookie, so there
  * is no flash on load; here we only switch the attribute and remember the choice.
  */
 export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {

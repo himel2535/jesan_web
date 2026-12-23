@@ -58,7 +58,7 @@ export function CommissionLines({
           name="current"
           dot={false}
           strokeWidth={2}
-          className="stroke-[var(--dash-chart-collection)]"
+          stroke="var(--dash-chart-line)"
           isAnimationActive={false}
         />
         <Line
@@ -68,7 +68,7 @@ export function CommissionLines({
           dot={false}
           strokeWidth={2}
           strokeDasharray="4 3"
-          className="stroke-[var(--dash-chart-purchase)]"
+          stroke="var(--dash-chart-line-previous)"
           isAnimationActive={false}
         />
       </LineChart>

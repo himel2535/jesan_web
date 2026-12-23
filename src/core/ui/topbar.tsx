@@ -18,7 +18,7 @@ export function Topbar({ theme, onOpenMenu }: { theme: Theme; onOpenMenu: () => 
   const pageTitle = usePageTitle();
 
   return (
-    <header className="sticky top-0 z-20 flex min-h-16 items-center gap-2 border-b border-border bg-surface/95 px-4 print:hidden">
+    <header className="app-topbar sticky top-0 z-20 flex min-h-16 items-center gap-2 border-b border-border bg-surface/95 px-4 print:hidden">
       <button
         type="button"
         onClick={onOpenMenu}

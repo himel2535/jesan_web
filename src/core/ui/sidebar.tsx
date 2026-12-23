@@ -20,7 +20,7 @@ export function Sidebar({ title, items, collapsed, onToggle }: SidebarProps) {
   return (
     <aside
       className={cn(
-        'sticky top-0 hidden h-dvh shrink-0 flex-col gap-4 rounded-none border-y-0 border-l-0 glass p-3 md:flex',
+        'app-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col gap-4 rounded-none border-y-0 border-l-0 glass p-3 md:flex',
         'print:hidden',
         collapsed ? 'w-16' : 'w-64',
       )}

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../core/theme/tokens.css';
+@import '../core/theme/night.css';
 
 /* Tailwind v4 CSS-first config: tokens -> utility classes (bg-surface, text-fg-muted, …). */
 @theme inline {
@@ -67,7 +68,7 @@ html[data-theme='glass'] {
   background-attachment: fixed;
 }
 
-[data-theme='glass'] .glass-preview-mesh {
+[data-theme='glass'].glass-preview-mesh {
   background-image: var(--aurora-mesh);
 }
 

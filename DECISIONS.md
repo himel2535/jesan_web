@@ -1059,3 +1059,15 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **Glass শুধু Card/Sidebar/Modal-এ** (প্রপোজাল §5/§9.5 অক্ষুণ্ণ) — টেবিল/topbar-এ blur নেই; এই থিমে `--blur-glass` ১২→১৮px (`globals.css`, `html[data-theme='glass']`)। aurora mesh `--aurora-mesh` টোকেন থেকে `<body>`-তে (`background-attachment: fixed`); `/dev/ui`-এর glass প্রিভিউয়ে `.glass-preview-mesh`।
 - ফন্ট jesan-এরটাই রাখা হলো (toys-এর Nunito-তে বদলানো আলাদা ব্র্যান্ড-সিদ্ধান্ত, এই কাজে নয়)।
 - নিষ্ক্রিয় `[data-theme='system']` CSS ব্লকগুলো (base + `.dash-scope` + `.rpt`) রাখা হলো OS-ডার্ক রেফারেন্স হিসেবে; `system` আর বাছাইযোগ্য নয় বলে এগুলো আর ম্যাচ করে না (ভবিষ্যতে ছাঁটা যায়)।
+
+## ২০২৬-১২-২৩ — "Midnight Royal Blue" থিম (৪র্থ থিম, `night`)
+
+- মালিকের দেওয়া ছবি ও রঙের তালিকা থেকে নতুন গাঢ় থিম; টোগল এখন **Light · Dark · Glass · Midnight Royal Blue**। মালিকের সিদ্ধান্তে **ডিফল্ট Glass-ই** থাকল।
+- রঙের অর্থ: সবুজ = বিক্রি/লাভ, বেগুনি = পরিমাণ/কমিশন, কমলা = কেনা, নীল = আদায়। রয়্যাল ব্লু শুধু সক্রিয় মেনু, প্রধান বাটন ও হাইলাইটে।
+- লেখার পেছনের সব রঙ solid hex (`tokens.css`), যেন কনট্রাস্ট টেস্ট আসল জোড়াই মাপে; পেছনের আলো, sheen ও কিনারার আভা `src/core/theme/night.css`-এ, সব নিয়ম `[data-theme='night']`-এর ভেতরে। blur আগের মতোই শুধু Card/Sidebar/Modal-এ; টেবিল ও প্যানেলে শুধু আঁকা sheen।
+- পেছনের আলো `body::before`-এর fixed স্তরে (`background-attachment: fixed` নয়): স্ক্রলে repaint হয় না, iOS-এও চলে; প্রিন্টে বাদ।
+- `app-*` ও `dash-*` ক্লাস (`dash-tile`, `dash-disc`, `dash-badge`, `dash-box`, `dash-pill`, `dash-figure`) শুধু থিমের hook। প্যানেলের সারির ব্যাজ/বক্স, বাটন ইত্যাদির আলাদা টোকেন অন্য তিন থিমে আগের রঙেরই alias।
+- মালিকের palette থেকে ছোট সরে আসা: রঙিন কার্ডের ভেতরে গৌণ লেখা `#94A9C8`-এর বদলে `#a3b6d3` (পড়ার সুবিধা); টেবিল/প্যানেলের ভরাট ছবির মতো গাঢ় `#04152f`, `#10264A` বাটন ও মেনুতে।
+- সব থিমে দুটো আইকন বদল (ছবির মতো): "Sales & Collection Overview"-এ চার্ট আইকন, "Cash in Hand"-এ wallet।
+- **বাগ ঠিক:** `prefers-color-scheme: dark`-এর একটা `:root:not([data-theme='light'])` নিয়ম ডার্ক OS-এ Glass থিমের ড্যাশবোর্ড আইকন কালো করে দিত; এখন শুধু `system` ব্লকে, টেস্টসহ।
+- কমিশন চার্টের রেখার `className` রঙ recharts-এর নিজের `stroke`-এর কাছে হেরে যেত; এখন `stroke` prop-এ টোকেন। অন্য থিমে আগের দেখা নীলই (`#3182bd`) রাখা হলো।

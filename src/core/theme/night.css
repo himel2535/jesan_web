@@ -1,0 +1,174 @@
+/*
+ * Midnight Royal Blue theme (`night`): the light behind the page and the glass finish. Colours are
+ * tokens (tokens.css); every rule here is under [data-theme='night'], so the other themes cannot
+ * change. No blur is added here: it stays in the `glass` utility (Card, Sidebar, Modal). Panels and
+ * tables get only a painted sheen. The `app-*` and `dash-*` classes are plain hooks set by the
+ * components. Unlayered on purpose, so these win over Tailwind's utilities.
+ */
+[data-theme='night'] {
+  --blur-glass: 18px;
+  --night-light:
+    radial-gradient(40rem 26rem at 46% -6%, rgb(37 99 235 / 0.5), transparent 72%),
+    radial-gradient(30rem 34rem at 17% 62%, rgb(37 99 235 / 0.38), transparent 74%),
+    radial-gradient(38rem 26rem at 102% 100%, rgb(37 99 235 / 0.42), transparent 72%),
+    linear-gradient(180deg, #051531, #030d20);
+  --night-sheen: linear-gradient(
+    180deg,
+    rgb(16 52 112 / 0.35),
+    rgb(10 34 78 / 0.1) 45%,
+    transparent
+  );
+}
+
+/* A fixed layer instead of `background-attachment: fixed`: no repaint on scroll, works on iOS. */
+[data-theme='night'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--night-light);
+}
+
+[data-theme='night'] .glass {
+  background-image: var(--night-sheen);
+}
+
+/* A dialog sits over tables of figures: nearly solid, so nothing behind it can be read. */
+[data-theme='night'] dialog.glass {
+  background-color: rgb(8 28 62 / 0.96);
+}
+
+[data-theme='night'] dialog::backdrop {
+  background: rgb(0 6 20 / 0.62);
+}
+
+/* Bordered panels and tables. Menus (`shadow-glass`) keep the lighter --surface. */
+[data-theme='night'] .rounded-card.bg-surface:not(.shadow-glass) {
+  background-color: var(--panel);
+  background-image: var(--night-sheen);
+  box-shadow: var(--shadow-card-value);
+}
+
+[data-theme='night'] .rounded-card.bg-surface table thead,
+[data-theme='night'] .rounded-card.bg-surface table thead :is(tr, th) {
+  background-color: var(--table-head);
+}
+
+[data-theme='night'] .rounded-card.bg-surface td.bg-surface,
+[data-theme='night'] .rounded-card.bg-surface tbody th.bg-surface {
+  background-color: var(--panel);
+}
+
+[data-theme='night'] .rounded-card.bg-surface table tbody tr:hover {
+  background-color: var(--table-hover);
+}
+
+/* Sidebar: a royal-blue line of light along its edge. */
+[data-theme='night'] .app-sidebar {
+  z-index: 21;
+  background-color: var(--sidebar-glass);
+  border-right-color: var(--sidebar-line);
+  box-shadow:
+    1px 0 0 rgb(37 99 235 / 0.5),
+    6px 0 26px rgb(37 99 235 / 0.45),
+    inset -10px 0 18px -10px rgb(37 99 235 / 0.45);
+}
+
+[data-theme='night'] .app-drawer {
+  background-color: var(--sidebar);
+}
+
+[data-theme='night'] nav a:not([aria-current]) > svg {
+  color: var(--sidebar-icon);
+}
+
+[data-theme='night'] .app-sidebar button[aria-expanded] {
+  color: var(--accent-icon);
+}
+
+[data-theme='night'] nav a[aria-current='page'].bg-primary {
+  background-color: var(--nav-active);
+  background-image: linear-gradient(135deg, var(--nav-active), var(--nav-active-end));
+}
+
+[data-theme='night'] .app-topbar {
+  background-color: var(--chrome);
+  border-color: var(--chrome-line);
+}
+
+/* The slanted beam; not on phones, where it would run behind the business name. */
+@media (min-width: 48rem) {
+  [data-theme='night'] .app-topbar {
+    background-image: linear-gradient(
+      118deg,
+      transparent 40%,
+      rgb(12 64 146 / 0.2) 45%,
+      rgb(12 72 164 / 0.8) 51.6%,
+      transparent 52%
+    );
+  }
+}
+
+[data-theme='night'] .bg-primary {
+  background-image: linear-gradient(180deg, transparent, rgb(0 20 80 / 0.16));
+  box-shadow:
+    inset 0 0 0 1px rgb(110 160 250 / 0.45),
+    0 4px 16px rgb(37 99 235 / 0.28);
+}
+
+[data-theme='night'] :is(.app-sidebar, .app-topbar) svg,
+[data-theme='night'] .dash-scope :is(h2, h3, .dash-tile, .dash-badge, .dash-disc) svg {
+  stroke-width: 2.5;
+}
+
+/* KPI cards: light enters at the top edge; the icon sits in a dark disc ringed in its own hue. */
+[data-theme='night'] .dash-tile {
+  background-image: linear-gradient(165deg, rgb(150 200 255 / 0.08), transparent 55%);
+  box-shadow: inset 0 1px 0 rgb(190 220 255 / 0.14);
+}
+
+[data-theme='night'] .dash-disc {
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent),
+    0 0 14px color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* Same line height as the default figure, so the loading placeholder still fits it exactly. */
+[data-theme='night'] .dash-figure {
+  font-size: 1.375rem;
+  line-height: 1.5625rem;
+}
+
+/* Rows inside a panel: a tinted box with a hairline and a filled round badge. */
+[data-theme='night'] .dash-box {
+  box-shadow: inset 0 0 0 1px rgb(111 160 232 / 0.26);
+}
+
+[data-theme='night'] .dash-badge {
+  border-radius: 9999px;
+  box-shadow: 0 0 0 4px rgb(2 12 30 / 0.45);
+}
+
+[data-theme='night'] .dash-pill {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* Dashboard and report panels take the same sheen as the other panels. */
+[data-theme='night'] .rounded-card[class*='bg-[var(--dash-surface)]'],
+[data-theme='night'] .rounded-card[class*='bg-[var(--rpt-card-bg)]'] {
+  background-image: var(--night-sheen);
+}
+
+/* Dev-only, non-fixed copy for /dev/ui. */
+[data-theme='night'].glass-preview-mesh {
+  background-image: var(--night-light);
+}
+
+/* Paper has no light behind it. */
+@media print {
+  [data-theme='night'] body::before {
+    content: none;
+  }
+}

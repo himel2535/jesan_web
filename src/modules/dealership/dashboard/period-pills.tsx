@@ -30,7 +30,7 @@ export function pillClass(selected: boolean, hue: PillHue, tone: PillTone): stri
   }
   return cn(
     tone === 'card' ? 'bg-[var(--dash-surface)]/70' : 'bg-[var(--dash-bg)]',
-    'text-[var(--dash-fg-muted)] hover:bg-[var(--dash-surface)]',
+    'dash-pill text-[var(--dash-pill-fg)] hover:bg-[var(--dash-surface)]',
   );
 }
 

@@ -314,7 +314,7 @@ export function DetailStat({
       <span
         aria-hidden
         className={cn(
-          'inline-flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-5',
+          'dash-disc inline-flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-5',
           DISC[hue],
         )}
       >

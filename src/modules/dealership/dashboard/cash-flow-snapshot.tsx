@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Banknote, Landmark } from 'lucide-react';
+import { Landmark, Wallet } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -35,9 +35,9 @@ export function CashFlowSnapshot({
   const rows = [
     {
       key: 'cash',
-      icon: <Banknote aria-hidden className="size-4" />,
-      tone: 'bg-[var(--dash-green-card-bg)]',
-      badge: 'bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]',
+      icon: <Wallet aria-hidden className="size-4" />,
+      tone: 'bg-[var(--dash-green-box-bg)]',
+      badge: 'bg-[var(--dash-green-badge-bg)] text-[var(--dash-green-badge-fg)]',
       label: t('cashFlow.cashInHand'),
       value: forbidden ? undefined : cashbook.data?.availableCashAndBank,
     },
@@ -55,18 +55,18 @@ export function CashFlowSnapshot({
         <Landmark aria-hidden className="size-4 text-[var(--dash-primary)]" />
         {t('cashFlow.title')}
       </h2>
-      <ul className="flex flex-col gap-[5px]">
+      <ul className="flex flex-col gap-[var(--dash-gap)]">
         {rows
           .filter((row) => row.key !== 'cash' || !forbidden)
           .map((row) => (
             <li
               key={row.key}
-              className={cn('flex min-w-0 items-center gap-2 rounded-lg p-2', row.tone)}
+              className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-2', row.tone)}
             >
               <span
                 aria-hidden
                 className={cn(
-                  'inline-flex size-8 shrink-0 items-center justify-center rounded-lg',
+                  'dash-badge inline-flex size-8 shrink-0 items-center justify-center rounded-lg',
                   row.badge,
                 )}
               >

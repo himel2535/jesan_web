@@ -57,12 +57,12 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
   const fiscalSummary = useDashboardFinanceSummary(slug, businessId, fiscalRange);
 
   return (
-    <div className="dash-scope flex flex-col gap-[5px] lg:grid lg:max-h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:grid-rows-[auto_minmax(180px,1fr)_minmax(180px,1.05fr)] lg:overflow-y-auto">
+    <div className="dash-scope flex flex-col gap-[var(--dash-gap)] lg:grid lg:max-h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:grid-rows-[auto_minmax(180px,1fr)_minmax(180px,1.05fr)] lg:overflow-y-auto">
       <h1 className="sr-only">{t('title')}</h1>
 
       <KpiSections slug={slug} businessId={businessId} today={today} />
 
-      <div className="grid min-h-0 gap-[5px] lg:grid-cols-12">
+      <div className="grid min-h-0 gap-[var(--dash-gap)] lg:grid-cols-12">
         <div
           className={`min-h-[220px] min-w-0 lg:min-h-0 ${canCommission ? 'lg:col-span-5' : 'lg:col-span-9'}`}
         >
@@ -98,7 +98,7 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
         </div>
       </div>
 
-      <div className="grid min-h-0 min-w-0 gap-[5px] lg:grid-cols-12">
+      <div className="grid min-h-0 min-w-0 gap-[var(--dash-gap)] lg:grid-cols-12">
         {/*
           The owner asked for a wider Financial Summary and a narrower Monthly / Daily:
           the profit figures and their formula need the room, while the small daily/monthly
