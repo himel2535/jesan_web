@@ -32,5 +32,17 @@ test('the night theme is chosen from the menu, survives a reload and prints on w
   const light = await page.evaluate(() => getComputedStyle(document.body, '::before').content);
   expect(light).toBe('none');
   await expect(sheet).toHaveCSS('color', 'rgb(24, 24, 27)');
+  // The balance sheet prints as it looks, so it goes to paper in the light theme.
+  await page.emulateMedia({ media: null });
+  await page.goto('/b/example-cement/balance-sheet');
+  await expect(page.getByRole('button', { name: 'Print / PDF' })).toBeVisible();
+  await page.evaluate(() => {
+    window.addEventListener('beforeprint', () => {
+      document.body.dataset.printedIn = document.documentElement.dataset.theme;
+    });
+  });
+  await page.pdf();
+  await expect(page.locator('body')).toHaveAttribute('data-printed-in', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   expect(errors).toEqual([]);
 });

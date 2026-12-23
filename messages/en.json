@@ -2805,6 +2805,7 @@
     "navLabel": "Settings sections",
     "tabUsers": "Users",
     "tabRoles": "Roles & permissions",
+    "tabLetterhead": "Letterhead",
     "nothingTitle": "Nothing to manage here",
     "nothingDescription": "Your role can open Settings, but no section is available to it yet.",
     "readOnly": "View only: only the platform owner can make changes here.",
@@ -2966,6 +2967,41 @@
       "submit": "Delete all business data",
       "resetting": "Resetting…",
       "success": "Database reset: {count, plural, one {# table was} other {# tables were}} emptied."
+    },
+    "letterhead": {
+      "title": "Printed letterhead",
+      "description": "What this business prints at the head of every invoice, voucher and report — the same lines as on its paper pad. Leave a line blank to keep it off the paper.",
+      "fields": {
+        "tradeName": {
+          "en": "Printed name (English)",
+          "bn": "Printed name (Bangla)"
+        },
+        "proprietor": {
+          "en": "Proprietor (English)",
+          "bn": "Proprietor (Bangla)"
+        },
+        "tagline": {
+          "en": "What the business deals in (English)",
+          "bn": "What the business deals in (Bangla)"
+        },
+        "distributor": {
+          "en": "Distributorship line (English)",
+          "bn": "Distributorship line (Bangla)"
+        },
+        "address": {
+          "en": "Address (English)",
+          "bn": "Address (Bangla)"
+        }
+      },
+      "phonesTitle": "Contact numbers",
+      "phoneLabel": "Number {number}",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Letterhead saved",
+      "reset": "Undo changes",
+      "loadError": "The letterhead could not be loaded.",
+      "retry": "Try again",
+      "tab": "Letterhead"
     }
   },
   "permissions": {

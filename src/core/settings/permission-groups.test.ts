@@ -64,10 +64,35 @@ describe('pendingChanges', () => {
 
 describe('settings sections by permission (UI only)', () => {
   it('owner sees everything; manager sees users only; accountant sees nothing; salesman no settings', () => {
-    expect(settingsSections(OWNER_PERMISSIONS)).toEqual({ any: true, users: true, roles: true });
-    expect(settingsSections(MANAGER_PERMISSIONS)).toEqual({ any: true, users: true, roles: false });
-    expect(settingsSections(['settings.view'])).toEqual({ any: true, users: false, roles: false });
-    expect(settingsSections(['sale.create'])).toEqual({ any: false, users: false, roles: false });
+    expect(settingsSections(OWNER_PERMISSIONS)).toEqual({
+      any: true,
+      users: true,
+      roles: true,
+      letterhead: true,
+    });
+    expect(settingsSections(MANAGER_PERMISSIONS)).toEqual({
+      any: true,
+      users: true,
+      roles: false,
+      letterhead: false,
+    });
+    expect(settingsSections(['settings.view'])).toEqual({
+      any: true,
+      users: false,
+      roles: false,
+      letterhead: false,
+    });
+    expect(settingsSections(['sale.create'])).toEqual({
+      any: false,
+      users: false,
+      roles: false,
+      letterhead: false,
+    });
+  });
+
+  it('the letterhead tab needs settings.manage, not settings.view', () => {
+    expect(settingsSections(['settings.view', 'settings.manage']).letterhead).toBe(true);
+    expect(settingsSections(['settings.view']).letterhead).toBe(false);
   });
 });
 

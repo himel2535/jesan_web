@@ -38,6 +38,12 @@
   --color-doc-total: var(--doc-total);
   --color-doc-good: var(--doc-good);
   --color-doc-good-soft: var(--doc-good-soft);
+  --color-doc-band-wash: var(--doc-band-wash);
+  --color-doc-band: var(--doc-band);
+  --color-doc-band-2: var(--doc-band-2);
+  --color-doc-band-3: var(--doc-band-3);
+  --color-doc-band-fg: var(--doc-band-fg);
+  --color-doc-rule: var(--doc-rule);
 
   --shadow-card: var(--shadow-card-value);
   --shadow-glass: var(--shadow-glass-value);

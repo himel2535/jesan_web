@@ -597,18 +597,31 @@
   --doc-paper: #ffffff;
   --doc-fg: #18181b;
   --doc-muted: #52525b;
-  --doc-border: #d4d4d8;
-  --doc-row-alt: #f4f6fb;
-  --doc-accent: #1d3c8f;
-  /* Decorative only (the header wave), never behind text. */
-  --doc-accent-soft: #3f6bd1;
+  --doc-border: #d7dcc4;
+  --doc-row-alt: #f8faee;
+  /* The deep green of the pad's printed name, darkened just enough to clear AA on paper. */
+  --doc-accent: #2a6130;
+  /* Decorative only (the header's wave), never behind text. */
+  --doc-accent-soft: #d3e557;
   --doc-accent-fg: #ffffff;
   --doc-danger: #b91c1c;
-  /* Pastel totals row: soft blue under dark ink, the same on screen and on paper. */
-  --doc-total: #e3ecfd;
+  /* Pastel totals row: the pad's lime, washed out, under dark ink. */
+  --doc-total: #f3f7df;
   /* The highlighted figures of a party report. */
-  --doc-good: #047857;
-  --doc-good-soft: #ecfdf5;
+  --doc-good: #2a6130;
+  --doc-good-soft: #f3f7df;
+  /*
+   * The pad's wave, bottom layer to top: cream wash, the bright lime, the lime-green sweep
+   * and the olive shadow. Decorative; only --doc-band-fg ever carries text (the printed name
+   * where it overlaps the wave), so that pair alone is contrast-checked.
+   */
+  --doc-band-wash: #faf4c7;
+  --doc-band: #eaef58;
+  --doc-band-2: #d3e557;
+  --doc-band-3: #acac27;
+  --doc-band-fg: #2a6130;
+  /* The hairline rules of the head (address line, SL No./date row). */
+  --doc-rule: #35584c;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }

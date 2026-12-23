@@ -16,7 +16,7 @@ import { LoadError } from '../../master-data/shared/states';
 import { useCollection } from '../api';
 import { DetailSkeleton } from '../skeletons';
 import { useBusinessDay, useMethodLabel } from '../shared';
-import { DueLine, useCustomerLines, useIssuerLines, usePrintCustomer } from './shared';
+import { DueLine, useCustomerLines, usePrintCustomer } from './shared';
 
 /**
  * The printable money receipt for one payment — an advance, a payment taken with the sale, or a
@@ -39,7 +39,6 @@ export function CollectionReceipt({
   const day = useBusinessDay();
   const dt = useDynamicT();
   const methodLabel = useMethodLabel();
-  const issuer = useIssuerLines();
   const customerLines = useCustomerLines();
 
   const query = useCollection(slug, businessId, id);
@@ -64,7 +63,7 @@ export function CollectionReceipt({
         left={
           <DocParty label={t('receivedFrom')} lines={customerLines(c.customer, customer.record)} />
         }
-        right={<DocParty label={t('from')} lines={issuer} />}
+        right={null}
       />
 
       <DocFacts

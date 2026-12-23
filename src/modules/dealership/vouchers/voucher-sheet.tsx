@@ -15,7 +15,6 @@ import {
   type DocFact,
 } from '@/core/ui/print-document';
 import { useBusinessDay } from '../capital/shared';
-import { useIssuerLines } from '../sales/print/shared';
 
 export interface VoucherSheetProps {
   title: string;
@@ -64,10 +63,8 @@ export function VoucherSheet({
   const t = useTranslations('dealership.vouchers');
   const format = useFormat();
   const day = useBusinessDay();
-  const issuer = useIssuerLines();
   const inWords = useAmountInWords();
 
-  const issuerBlock = <DocParty label={t('from')} lines={issuer} />;
   return (
     <PrintDocument
       documentTitle={title}
@@ -77,9 +74,10 @@ export function VoucherSheet({
       voided={voided}
       closing={false}
     >
+      {/* The party this voucher is for; the sheet's printed head says who issued it. */}
       <DocColumns
-        left={party ? <DocParty label={party.label} lines={party.lines} /> : issuerBlock}
-        right={party ? issuerBlock : null}
+        left={party ? <DocParty label={party.label} lines={party.lines} /> : null}
+        right={null}
       />
       <DocFacts
         items={[

@@ -72,10 +72,10 @@ describe('<SalesPrint>', () => {
     expect(url).toContain('all=true');
     expect(url).toContain('from=2026-11-01&to=2026-11-30');
     expect(url).toContain('groupBy=transaction');
-    // The period under the title and in the facts; who printed it; the issuer.
+    // The period under the title and in the facts; who printed it; the business's printed head.
     expect(screen.getAllByText('November 2026').length).toBeGreaterThan(0);
     expect(screen.getByText(managerMe.user.name)).toBeInTheDocument();
-    expect(screen.getByText('Jesan Group')).toBeInTheDocument();
+    expect(screen.getByText('Example Cement')).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Sales report' });
     expect(within(table).getByText('DEL-0001')).toBeInTheDocument();
     expect(within(table).getByText('Sample Store One')).toBeInTheDocument();
