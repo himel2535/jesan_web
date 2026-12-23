@@ -5,16 +5,16 @@ import { Landmark, Wallet } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { DeveloperCredit } from '@/core/ui/developer-credit';
 import { useDashboardCashbook } from './api';
 import { PurchaseTargetCard } from './purchase-target-card';
-import { SponsorBadge } from './sponsor-badge';
 import type { DayRange } from './periods';
 
 /**
  * The reference's Cash Flow Snapshot: what is actually in hand, and the
  * owner's monthly purchase target with progress. Customer due already has a
  * home in Key Information, so it is not repeated here — the panel keeps to
- * one money figure plus the target, and ends with a small sponsor credit.
+ * one money figure plus the target, and ends with the developer's credit.
  */
 export function CashFlowSnapshot({
   slug,
@@ -46,7 +46,7 @@ export function CashFlowSnapshot({
   return (
     <section
       aria-labelledby="dash-cash-flow"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
+      className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
       <h2
         id="dash-cash-flow"
@@ -61,7 +61,7 @@ export function CashFlowSnapshot({
           .map((row) => (
             <li
               key={row.key}
-              className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-2', row.tone)}
+              className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-1', row.tone)}
             >
               <span
                 aria-hidden
@@ -82,9 +82,7 @@ export function CashFlowSnapshot({
           ))}
       </ul>
       <PurchaseTargetCard slug={slug} businessId={businessId} today={today} />
-      <div className="mt-auto">
-        <SponsorBadge />
-      </div>
+      <DeveloperCredit className="mt-auto justify-center border-t border-[var(--dash-border)] pt-1.5" />
     </section>
   );
 }

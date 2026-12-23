@@ -196,7 +196,7 @@ export function CustomerPicker({
       emptyText={t('noCustomers')}
       loadingText={t('loading')}
       renderItem={(c) => (
-        <span className="flex w-full items-center justify-between gap-3">
+        <span className="flex w-full items-center justify-between gap-1.5">
           <span className="min-w-0">
             <span className="font-mono text-xs text-fg-muted">{c.code}</span>{' '}
             <span className="font-medium">

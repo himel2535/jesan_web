@@ -1,6 +1,5 @@
 'use client';
 
-import { FileText } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -12,6 +11,7 @@ import { cn } from '@/core/ui/cn';
 import {
   DocColumns,
   DocFacts,
+  DocParty,
   DocSignatures,
   PrintDocument,
   type DocFact,
@@ -56,6 +56,10 @@ export function ReportSheet({
   period,
   facts = [],
   kpis = [],
+  party,
+  backHref,
+  backLabel,
+  countersign,
   wide = false,
   children,
 }: {
@@ -64,27 +68,34 @@ export function ReportSheet({
   facts?: readonly DocFact[];
   /** The main totals, boxed in a row above the table, each with its change. */
   kpis?: readonly SheetKpi[];
+  /** Who the report is about, facing the facts. */
+  party?: { label: string; lines: readonly (string | null | undefined)[] };
+  /** Where "back" goes when it is not the report the sheet's own path sits under. */
+  backHref?: string;
+  backLabel?: string;
+  /** The middle signature line; "Checked by" unless the sheet says otherwise. */
+  countersign?: string;
   /** Many columns: printed across the page (A4 landscape). */
   wide?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('dealership.reports.print');
   const format = useFormat();
-  const backHref = useReportBackHref();
+  const reportHref = useReportBackHref();
   const me = useSession();
 
   return (
     <PrintDocument
       documentTitle={title}
       subtitle={period}
-      backHref={backHref}
-      backLabel={t('back')}
+      backHref={backHref ?? reportHref}
+      backLabel={backLabel ?? t('back')}
       closing={false}
       wide={wide}
     >
       {/* The printed head already names the business; this row is the report's own facts. */}
       <DocColumns
-        left={null}
+        left={party ? <DocParty label={party.label} lines={party.lines} /> : null}
         right={
           <DocFacts
             items={[
@@ -101,7 +112,11 @@ export function ReportSheet({
       />
       {kpis.length > 0 ? <SheetKpis items={kpis} /> : null}
       {children}
-      <DocSignatures left={t('preparedBy')} middle={t('checkedBy')} right={t('approvedBy')} />
+      <DocSignatures
+        left={t('preparedBy')}
+        middle={countersign ?? t('checkedBy')}
+        right={t('approvedBy')}
+      />
     </PrintDocument>
   );
 }
@@ -130,7 +145,7 @@ export function PrintTable<R>({
   rowKey,
   footer,
   opening,
-  tone = 'accent',
+  compact = columns.length > COMPACT_COLUMNS,
 }: {
   label: string;
   columns: readonly PrintColumn<R>[];
@@ -139,38 +154,24 @@ export function PrintTable<R>({
   footer?: readonly ReactNode[];
   /** The "Opening Balance" row (`openingCells`), one cell per column, above the rows. */
   opening?: readonly ReactNode[] | null;
-  /** `soft`: a pale head and the same type and row height in every table, however wide. */
-  tone?: 'accent' | 'soft';
+  /** Smaller type and tighter cells; on its own past `COMPACT_COLUMNS`. */
+  compact?: boolean;
 }) {
   const t = useTranslations('dealership.reports.print');
-  const soft = tone === 'soft';
   if (rows.length === 0 && !opening) {
-    return soft ? (
-      <p className="flex items-center justify-center gap-2 rounded-lg bg-doc-row-alt px-3 py-3 text-sm text-doc-muted">
-        <FileText aria-hidden className="size-4" />
-        {t('empty')}
-      </p>
-    ) : (
-      <p className="border border-doc-border px-3 py-4 text-center text-sm">{t('empty')}</p>
-    );
+    return <p className="border border-doc-border px-3 py-4 text-center text-sm">{t('empty')}</p>;
   }
-  const compact = !soft && columns.length > COMPACT_COLUMNS;
-  const cell = compact ? 'px-2 py-1.5' : soft ? 'px-3 py-2.5' : 'px-3 py-2';
+  const cell = compact ? 'px-2 py-1.5' : 'px-3 py-2';
   const align = (column: PrintColumn<R>) =>
     column.align === 'right' ? 'text-right tabular-nums whitespace-nowrap' : 'break-words';
   return (
     <div className="overflow-x-auto print:overflow-visible">
       <table
-        className={cn(
-          'w-full border-collapse',
-          compact ? 'text-xs' : soft ? 'text-[0.8125rem]' : 'text-sm',
-        )}
+        className={cn('w-full border-collapse', compact ? 'text-xs' : 'text-sm')}
         aria-label={label}
         data-compact={compact || undefined}
       >
-        <thead
-          className={soft ? 'bg-doc-total text-doc-accent' : 'bg-doc-accent text-doc-accent-fg'}
-        >
+        <thead className="bg-doc-accent text-doc-accent-fg">
           <tr>
             {columns.map((column) => (
               <th
@@ -198,10 +199,7 @@ export function PrintTable<R>({
             </tr>
           ) : null}
           {rows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              className={cn('border-b border-doc-border', !soft && 'even:bg-doc-row-alt')}
-            >
+            <tr key={rowKey(row)} className="border-b border-doc-border even:bg-doc-row-alt">
               {columns.map((column) => (
                 <td key={column.key} className={cn(cell, align(column))}>
                   {column.cell(row)}
@@ -211,8 +209,9 @@ export function PrintTable<R>({
           ))}
         </tbody>
         {footer ? (
-          <tfoot>
-            <tr className="border-t-2 border-doc-accent bg-doc-total font-bold text-doc-accent">
+          // A row group on paper: a real footer repeats the whole total at the foot of every page.
+          <tfoot className="print:table-row-group">
+            <tr className="border-t-2 border-doc-accent bg-doc-total font-bold text-doc-accent print:break-before-avoid">
               {columns.map((column, index) => (
                 <td key={column.key} className={cn(cell, align(column))}>
                   {footer[index]}

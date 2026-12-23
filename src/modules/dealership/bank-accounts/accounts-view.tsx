@@ -64,7 +64,7 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
     return balance === undefined ? null : <Money value={balance} />;
   };
   const actions = (account: PaymentAccount) => (
-    <div className="flex items-center justify-end gap-3">
+    <div className="flex items-center justify-end gap-1.5">
       {canSeeBalances ? (
         <DetailsLink href={`${base}/${account.id}`} name={accountText(account)} />
       ) : null}
@@ -81,7 +81,7 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div role="status">
         {notice ? <p className="text-sm font-medium text-success">{notice}</p> : null}
       </div>
@@ -89,7 +89,7 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
         <LoadError error={balances.error} onRetry={() => void balances.refetch()} />
       ) : null}
       {canSeeBalances && balances.data ? (
-        <KpiGrid className="lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+        <KpiGrid columns="sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
           <KpiStat
             hue="blue"
             icon={Landmark}
@@ -177,12 +177,12 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
         ) : (
           <ul className="space-y-2">
             {list.data.items.map((account) => (
-              <li key={account.id} className="rounded-card border border-border bg-surface p-4">
+              <li key={account.id} className="rounded-card border border-border bg-surface p-2">
                 <p className="font-medium">{title(account)}</p>
                 <p className="text-sm text-fg-muted">
                   {account.accountName} · <span className="font-mono">{numberOf(account)}</span>
                 </p>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
                   <p className="text-lg font-semibold">{balanceOf(account)}</p>
                   {actions(account)}
                 </div>

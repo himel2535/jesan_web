@@ -146,7 +146,7 @@ export function ProductForm({
 
         <FormPanel>
           <FormSection>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <Field
@@ -203,7 +203,7 @@ export function ProductForm({
               </Field>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <TextInput
                 id={`${id}-en`}
                 label={t('common.nameEn')}

@@ -10,17 +10,18 @@ import { cn } from '@/core/ui/cn';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { useCapitalEntries, useFundPosition } from './api';
 import {
   CapitalTabs,
   StatusText,
   buttonLink,
   dateParam,
+  filterControl,
   useBusinessDay,
   useMethodLabel,
   useSetFilters,
@@ -48,7 +49,7 @@ function EntryTotals({ slug, businessId }: { slug: string; businessId: string })
   if (!position.data) return null;
   const { capital } = position.data;
   return (
-    <KpiGrid className="lg:grid-cols-3">
+    <KpiGrid columns="sm:grid-cols-3">
       <KpiStat
         hue="green"
         icon={ArrowDownToLine}
@@ -99,17 +100,20 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <EntryTotals slug={slug} businessId={businessId} />
       <FilterBar
         action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('entries.new')}
-            </Link>
-          ) : null
+          <>
+            <ListPrintLink />
+            {canManage ? (
+              <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+                <Plus aria-hidden className="size-4" />
+                {t('entries.new')}
+              </Link>
+            ) : null}
+          </>
         }
       >
         <div>
@@ -120,7 +124,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             value={filters.from ?? ''}
             max={filters.to}
             onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -131,16 +135,16 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             value={filters.to ?? ''}
             min={filters.from}
             onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
-        <div>
+        <div className="xl:max-2xl:w-40">
           {label(`${id}-kind`, t('entries.kind'))}
           <select
             id={`${id}-kind`}
             value={filters.kind ?? ''}
             onChange={(e) => setFilters({ kind: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('entries.kindAll')}</option>
             {CAPITAL_KINDS.map((k) => (
@@ -156,7 +160,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             id={`${id}-status`}
             value={filters.status ?? ''}
             onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('status.all')}</option>
             <option value="active">{t('status.active')}</option>
@@ -257,13 +261,13 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             ) : (
               <ul className="space-y-2">
                 {items.map((entry) => (
-                  <li key={entry.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={entry.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${entry.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{entry.code}</span>
                         <StatusText status={entry.status} />
                       </span>
@@ -277,7 +281,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                       <span className="text-fg-muted">{t('common.amount')}: </span>
                       <Money value={entry.amount} />
                     </p>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-1.5 flex justify-end">
                       <DetailsLink href={`${base}/${entry.id}`} name={entry.code} />
                     </div>
                   </li>

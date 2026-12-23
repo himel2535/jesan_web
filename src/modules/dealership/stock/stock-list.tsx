@@ -102,7 +102,7 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
     );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <ListToolbar searchPlaceholder={tp('searchPlaceholder')}>
         <div>
           <label htmlFor={`${id}-category`} className="mb-1.5 block text-sm font-medium text-fg">
@@ -201,8 +201,8 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
             ) : (
               <ul className="space-y-2">
                 {items.map((row) => (
-                  <li key={row.id} className="rounded-card border border-border bg-surface p-4">
-                    <p className="flex items-start justify-between gap-3">
+                  <li key={row.id} className="rounded-card border border-border bg-surface p-2">
+                    <p className="flex items-start justify-between gap-1.5">
                       <span className="font-medium">{nameOf(row)}</span>
                       <span className="font-semibold tabular-nums">{qty(row)}</span>
                     </p>
@@ -215,7 +215,7 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
                         {lastPrice(row)}
                       </p>
                     ) : null}
-                    <div className="mt-3 flex flex-wrap justify-end gap-1">{actions(row)}</div>
+                    <div className="mt-1.5 flex flex-wrap justify-end gap-1">{actions(row)}</div>
                   </li>
                 ))}
               </ul>

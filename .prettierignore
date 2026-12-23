@@ -3,3 +3,5 @@ node_modules
 package-lock.json
 *.pdf
 docs/API.md
+# Third-party agent skills, kept byte for byte as upstream
+.claude/skills

@@ -52,7 +52,7 @@ export function PurchaseTargetCard({
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="dash-target flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--dash-border)] bg-[var(--dash-target-bg)] p-2">
+    <div className="dash-target flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--dash-border)] bg-[var(--dash-target-bg)] p-1">
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden

@@ -25,6 +25,7 @@ import {
 import { ListSkeleton } from '../expenses/skeletons';
 import { currentFiscalYearRange } from '../fiscal-period';
 import { accountText } from '../bank-accounts/label';
+import { ListPrintLink } from '../statements/print-link';
 
 /**
  * The daily cash book (`cashbook.view`): opening/closing balance, totals by method, and one row
@@ -77,7 +78,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
     .filter((item) => /[1-9]/.test(item.value ?? ''));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <SummaryTile
           hue="blue"
@@ -111,7 +112,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
 
       {financing.length > 0 ? (
         <div
-          className="rounded-card border border-border bg-surface px-4 py-3 text-sm"
+          className="rounded-card border border-border bg-surface px-2 py-1.5 text-sm"
           data-testid="cash-book-financing"
         >
           <p className="mb-1 font-medium">{t('financing')}</p>
@@ -128,7 +129,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-1.5">
         <div>
           {label(`${id}-from`, t('filters.from'))}
           <input
@@ -165,6 +166,9 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         >
           {t('filters.lifetime')}
         </button>
+        <div className="ml-auto">
+          <ListPrintLink />
+        </div>
       </div>
 
       {data.byMethod.length > 0 ? (

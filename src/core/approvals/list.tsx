@@ -46,7 +46,7 @@ export function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => 
   const message = useErrorMessage().message;
   const final = error instanceof ApiError && (error.status === 403 || error.status === 404);
   return (
-    <div role="alert" className="space-y-3 rounded-card border border-border p-6 text-center">
+    <div role="alert" className="space-y-1.5 rounded-card border border-border p-3 text-center">
       <p className="text-fg">{final ? message(error) : t('loadError')}</p>
       {final ? null : (
         <Button variant="secondary" onClick={onRetry}>
@@ -118,8 +118,8 @@ export function ApprovalsList({ slug, scope }: { slug: string; scope: 'mine' | '
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end gap-1.5">
         <div>
           <label htmlFor={`${id}-status`} className="mb-1.5 block text-sm font-medium text-fg">
             {t('status.label')}
@@ -254,8 +254,8 @@ export function ApprovalsList({ slug, scope }: { slug: string; scope: 'mine' | '
             ) : (
               <ul className="space-y-2">
                 {items.map((r) => (
-                  <li key={r.id} className="rounded-card border border-border bg-surface p-4">
-                    <div className="flex items-start justify-between gap-3">
+                  <li key={r.id} className="rounded-card border border-border bg-surface p-2">
+                    <div className="flex items-start justify-between gap-1.5">
                       <div className="min-w-0">{what(r)}</div>
                       <StatusPill status={r.status} />
                     </div>
@@ -263,7 +263,7 @@ export function ApprovalsList({ slug, scope }: { slug: string; scope: 'mine' | '
                       {r.requestedBy.name} ·{' '}
                       {format.date(r.requestedAt, { dateStyle: 'medium', timeStyle: 'short' })}
                     </p>
-                    <div className="mt-3 flex justify-end">{details(r)}</div>
+                    <div className="mt-1.5 flex justify-end">{details(r)}</div>
                   </li>
                 ))}
               </ul>

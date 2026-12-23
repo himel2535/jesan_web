@@ -118,6 +118,19 @@ describe('<AppShell>', () => {
     expect(document.cookie).toContain('sidebar=collapsed');
   });
 
+  it('credits the developer under the menu, as the mark alone when collapsed', async () => {
+    renderShell();
+    const sidebar = screen.getByRole('complementary');
+    expect(within(sidebar).getByText('CodeTox-IT Ltd.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+
+    expect(within(sidebar).queryByText('CodeTox-IT Ltd.')).not.toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole('img', { name: 'Developed by CodeTox-IT Ltd.' }),
+    ).toBeInTheDocument();
+  });
+
   it('prefetches only hover-enabled links, and only on hover or focus', async () => {
     renderShell();
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });

@@ -58,7 +58,7 @@ export function NavLinks({
   const pathname = usePathname();
 
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-0.5">
       {items.map((item) => (
         <NavLink
           key={item.key}

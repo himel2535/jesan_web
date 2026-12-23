@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { NavItem } from '@/core/navigation/types';
 import { SidebarBrand } from './brand-logo';
 import { cn } from './cn';
+import { DeveloperCredit } from './developer-credit';
 import { NavLinks } from './nav-links';
 
 export interface SidebarProps {
@@ -42,10 +43,17 @@ export function Sidebar({ title, items, collapsed, onToggle }: SidebarProps) {
           )}
         </button>
       </div>
-      {/* The menu scrolls inside itself on short screens; the page never has to. */}
-      <nav aria-label={t('nav.label')} className="min-h-0 flex-1 overflow-y-auto">
+      {/* The menu scrolls inside itself on short screens, without a scrollbar (owner's choice). */}
+      <nav
+        aria-label={t('nav.label')}
+        className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden"
+      >
         <NavLinks items={items} collapsed={collapsed} />
       </nav>
+      <DeveloperCredit
+        markOnly={collapsed}
+        className={cn('border-t border-border pt-2.5', collapsed ? 'justify-center' : 'pl-3')}
+      />
     </aside>
   );
 }

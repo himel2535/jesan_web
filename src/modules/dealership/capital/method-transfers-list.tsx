@@ -10,17 +10,18 @@ import { cn } from '@/core/ui/cn';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { useFundPosition, useMethodTransfers } from './api';
 import {
   CapitalTabs,
   StatusText,
   buttonLink,
   dateParam,
+  filterControl,
   useBusinessDay,
   useMethodLabel,
   useSetFilters,
@@ -49,7 +50,7 @@ function Pockets({ slug, businessId }: { slug: string; businessId: string }) {
   if (!position.data) return null;
   const pockets = position.data.fund.byMethod.filter((row) => row.method !== 'unassigned');
   return (
-    <KpiGrid className="xl:grid-cols-5">
+    <KpiGrid columns="sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
       {pockets.map((row, i) => (
         <KpiStat
           key={row.method}
@@ -92,17 +93,20 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <Pockets slug={slug} businessId={businessId} />
       <FilterBar
         action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('methodTransfers.new')}
-            </Link>
-          ) : null
+          <>
+            <ListPrintLink />
+            {canManage ? (
+              <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+                <Plus aria-hidden className="size-4" />
+                {t('methodTransfers.new')}
+              </Link>
+            ) : null}
+          </>
         }
       >
         <div>
@@ -113,7 +117,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             value={filters.from ?? ''}
             max={filters.to}
             onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -124,7 +128,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             value={filters.to ?? ''}
             min={filters.from}
             onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -133,7 +137,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             id={`${id}-status`}
             value={filters.status ?? ''}
             onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('status.all')}</option>
             <option value="active">{t('status.active')}</option>
@@ -233,13 +237,13 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             ) : (
               <ul className="space-y-2">
                 {items.map((row) => (
-                  <li key={row.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={row.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${row.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{row.code}</span>
                         <StatusText status={row.status} />
                       </span>
@@ -255,7 +259,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
                       <span className="text-fg-muted">{t('common.amount')}: </span>
                       <Money value={row.amount} />
                     </p>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-1.5 flex justify-end">
                       <DetailsLink href={`${base}/${row.id}`} name={row.code} />
                     </div>
                   </li>

@@ -72,7 +72,7 @@ export function CustomerLedger({
     `${base}/${entry.source.type === 'delivery' ? 'deliveries' : 'collections'}/${entry.source.id}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <SummaryTile
           hue="blue"
@@ -113,7 +113,7 @@ export function CustomerLedger({
         />
       </SummaryTileGrid>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-1.5">
         <div>
           {label(`${id}-from`, tf('from'))}
           <input

@@ -1,5 +1,7 @@
 {
   "common": {
+    "developedBy": "Developed by",
+    "developerName": "CodeTox-IT Ltd.",
     "appName": "Jesan Group",
     "groupName": "Jesan Group",
     "loading": "Loading…",
@@ -1892,8 +1894,6 @@
           "customer": "Customer full report",
           "supplier": "Supplier full report"
         },
-        "phone": "Phone",
-        "address": "Address",
         "products": "By product",
         "noProducts": "No product in this period.",
         "pending": "Orders still to deliver",
@@ -2015,9 +2015,7 @@
         "title": "Cash Flow Snapshot",
         "cashInHand": "Cash in Hand",
         "cashInHandNote": "Cash in Hand = cash + bank + money with no method, so the Opening Balance months you typed are counted too.",
-        "netProfitNote": "Net Profit is calculated from Sales, COGS, Expenses and Commission.",
-        "sponsor": "Sponsored by CodTox Ltd.",
-        "sponsorLogoAlt": "CodTox"
+        "netProfitNote": "Net Profit is calculated from Sales, COGS, Expenses and Commission."
       },
       "target": {
         "title": "Monthly Purchase Target",
@@ -2528,7 +2526,6 @@
         "yearly": "Fiscal year"
       },
       "compare": "Compare with previous",
-      "print": "Print / PDF",
       "loansLink": "Loans",
       "asOf": "As of {date}",
       "comparedWith": "Previous: as of {date}",
@@ -2577,6 +2574,7 @@
         "title": "Transactions in this period",
         "filter": "Kind of record",
         "nonCash": "Totals delivered and bought (paid or not)",
+        "tooMany": "{total} entries are too many for one print, so only their total is shown above. Choose a shorter period to print each one.",
         "empty": "Nothing in this period.",
         "date": "Date",
         "type": "Type",

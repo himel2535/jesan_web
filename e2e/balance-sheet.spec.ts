@@ -45,6 +45,28 @@ test('owner reads the balance sheet by day, month and year with its records', as
   await expect(owner.getByRole('region', { name: 'Sales' }).getByText('City Store')).toBeVisible();
 });
 
+test('the balance sheet prints on the letterhead sheet, for the period on screen', async ({
+  browser,
+}) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/balance-sheet');
+  await owner.getByRole('switch', { name: 'Compare with previous' }).click();
+  await expect(owner).toHaveURL(/compare=0/);
+  await owner.getByRole('link', { name: 'Print', exact: true }).click();
+  await expect(owner).toHaveURL(/\/balance-sheet\/print\?compare=0$/);
+  const sheet = owner.locator('#main article');
+  await expect(sheet.getByRole('heading', { level: 1, name: 'Balance Sheet' })).toBeVisible();
+  await expect(sheet.getByRole('table', { name: 'Assets' })).toContainText('৳19,50,000');
+  await expect(sheet.getByRole('columnheader', { name: 'Previous' })).toHaveCount(0);
+  // Every record of the period, list by list.
+  const moneyIn = sheet.getByRole('table', { name: 'Money in' });
+  await expect(moneyIn.getByRole('row', { name: /COL-0007/ })).toContainText('Sample Traders');
+  await expect(moneyIn.getByRole('row', { name: /LOAN-0001/ })).toBeVisible();
+  await expect(sheet.getByRole('table', { name: 'Purchases' })).toContainText('PUR-0002');
+  await expect(sheet.getByText('Approved by')).toBeVisible();
+  await owner.getByRole('link', { name: 'Back to the report' }).click();
+  await expect(owner).toHaveURL(/\/balance-sheet\?compare=0$/);
+});
+
 test('owner records a loan and repays part of it', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/balance-sheet/loans/new');
   await owner.getByLabel('Lender').fill('Sample Bank');
@@ -61,4 +83,6 @@ test('owner records a loan and repays part of it', async ({ browser }) => {
 test('a manager cannot open the balance sheet', async ({ browser }) => {
   const manager = await as(browser, 'manager', '/b/example-cement/balance-sheet');
   await expect(manager.getByRole('button', { name: 'Daily' })).toHaveCount(0);
+  await manager.goto('/b/example-cement/balance-sheet/print');
+  await expect(manager.getByRole('heading', { name: 'No access' })).toBeVisible();
 });

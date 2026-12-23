@@ -37,12 +37,19 @@ const KPI: Record<CapitalHue, { card: string; disc: string }> = {
   },
 };
 
-export function KpiGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn('dash-scope grid gap-3 sm:grid-cols-2 lg:grid-cols-4', className)}>
-      {children}
-    </div>
-  );
+/**
+ * The figure cards side by side. `columns` replaces the default of four: name as many as there
+ * are cards, so the row is filled edge to edge. It must replace and not add, because two column
+ * classes for the same screen size are settled by CSS order, not by which one comes last here.
+ */
+export function KpiGrid({
+  children,
+  columns = 'sm:grid-cols-2 lg:grid-cols-4',
+}: {
+  children: ReactNode;
+  columns?: string;
+}) {
+  return <div className={cn('dash-scope grid gap-1.5', columns)}>{children}</div>;
 }
 
 /** One figure: round icon and label on top, the amount large, a short line under it. */
@@ -61,7 +68,7 @@ export function KpiStat({
 }) {
   return (
     <article
-      className={cn('dash-tile flex min-w-0 flex-col gap-2 rounded-card border p-4', KPI[hue].card)}
+      className={cn('dash-tile flex min-w-0 flex-col gap-1 rounded-card border p-2', KPI[hue].card)}
     >
       <div className="flex items-center gap-2.5">
         <span
@@ -106,12 +113,12 @@ export function Panel({
   return (
     <section
       className={cn(
-        'dash-scope min-w-0 space-y-3 rounded-card border p-4 text-[var(--dash-fg)] shadow-[var(--dash-shadow)] sm:p-5',
+        'dash-scope min-w-0 space-y-1.5 rounded-card border p-2 text-[var(--dash-fg)] shadow-[var(--dash-shadow)] sm:p-2.5',
         tinted ? KPI[hue].card : 'border-[var(--dash-border)] bg-[var(--dash-surface)]',
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-1.5">
+        <div className="flex min-w-0 items-start gap-1.5">
           <span
             aria-hidden
             className={cn(
@@ -148,7 +155,7 @@ export function FigureList({ rows }: { rows: FigureRow[] }) {
         <div
           key={row.label}
           className={cn(
-            'flex items-baseline justify-between gap-4 border-b border-[var(--dash-border)] px-2 py-2.5 last:border-0',
+            'flex items-baseline justify-between gap-2 border-b border-[var(--dash-border)] px-1 py-1.25 last:border-0',
             row.total &&
               'mt-1 rounded-lg border-0 bg-[var(--dash-blue-card-bg)] text-base font-bold',
           )}

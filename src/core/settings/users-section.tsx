@@ -62,8 +62,8 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <p className="text-sm text-fg-muted">{t('users.intro')}</p>
         {canManage ? (
           <div className="flex flex-wrap gap-2">
@@ -80,7 +80,7 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
       </div>
 
       {!canManage ? (
-        <p className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg-muted">
+        <p className="flex items-center gap-2 rounded-lg border border-border bg-surface px-1.5 py-1 text-sm text-fg-muted">
           <Eye aria-hidden className="size-4 shrink-0" />
           {t('readOnly')}
         </p>
@@ -97,7 +97,7 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
       {query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
-        <div role="alert" className="space-y-3 rounded-card border border-border p-6 text-center">
+        <div role="alert" className="space-y-1.5 rounded-card border border-border p-3 text-center">
           <p className="text-fg">{t(`users.error.${settingsErrorKind(query.error)}`)}</p>
           <Button variant="secondary" onClick={() => void query.refetch()}>
             {t('retry')}

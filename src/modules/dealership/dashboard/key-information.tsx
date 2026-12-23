@@ -38,7 +38,7 @@ function Row({
   return (
     <li
       data-tone={tone}
-      className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-2', surface)}
+      className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-1', surface)}
     >
       <span
         aria-hidden
@@ -124,7 +124,7 @@ export function KeyInformation({
   return (
     <section
       aria-labelledby="dash-key-info"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
+      className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
       <h2
         id="dash-key-info"

@@ -61,7 +61,7 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <FilterBar
         action={
           canManage ? (
@@ -149,13 +149,13 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
       ) : (
         <ul className="space-y-2">
           {query.data.map((category) => (
-            <li key={category.id} className="rounded-card border border-border bg-surface p-4">
+            <li key={category.id} className="rounded-card border border-border bg-surface p-2">
               <Link
                 href={`${base}/${category.id}`}
                 prefetch={false}
                 className="block hover:underline"
               >
-                <span className="flex items-start justify-between gap-3">
+                <span className="flex items-start justify-between gap-1.5">
                   <span className="font-medium">{nameOf(category)}</span>
                   <StatusBadge active={category.isActive} />
                 </span>
@@ -163,7 +163,7 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
                   {t('categories.sortOrder')}: {format.number(category.sortOrder)}
                 </span>
               </Link>
-              <div className="mt-3 flex items-center justify-end gap-1">{actions(category)}</div>
+              <div className="mt-1.5 flex items-center justify-end gap-1">{actions(category)}</div>
             </li>
           ))}
         </ul>

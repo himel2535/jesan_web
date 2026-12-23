@@ -1,43 +1,20 @@
 'use client';
 
-import {
-  ArrowLeft,
-  BadgeCheck,
-  BarChart3,
-  BookOpen,
-  CalendarDays,
-  Clock,
-  History,
-  MapPin,
-  Package,
-  Phone,
-  Printer,
-  Truck,
-  User,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useId, type ReactNode } from 'react';
-import { useSession } from '@/core/auth/session-context';
+import type { ReactNode } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney, sumMoney } from '@/core/lib/money';
-import { Button } from '@/core/ui/button';
-import { cn } from '@/core/ui/cn';
-import { DocSignatures } from '@/core/ui/print-document';
+import { DocSection } from '@/core/ui/print-document';
 import { useCustomer, useSupplier } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
 import type { SupplierLedgerPage } from '../master-data/types';
-import { useIssuerLines } from '../sales/print/shared';
 import { dateParam } from '../sales/shared';
 import type { LedgerPage } from '../sales/types';
 import { businessPath, useAllRows, usePeriodText } from '../statements/data';
 import { linesOf, usePartyColumns, type PartyColumn } from './party-columns';
 import { usePartyReport, type PartyKind, type PartyReport } from './party-data';
-import { PrintTable, SheetState } from './print/sheet';
+import { PrintTable, ReportSheet, SheetKpis, SheetState } from './print/sheet';
 import { useBusinessDay } from './shared';
 
 interface Props {
@@ -45,56 +22,11 @@ interface Props {
   businessId: string;
 }
 
-const PANEL = 'rounded-xl border border-doc-border bg-doc-paper p-4';
-
-function Heading({
-  icon: Icon,
-  id,
-  children,
-}: {
-  icon: LucideIcon;
-  id?: string;
-  children: string;
-}) {
-  return (
-    <h2 id={id} className="flex items-center gap-2 text-sm font-bold text-doc-accent">
-      <Icon aria-hidden className="size-4 shrink-0" />
-      {children}
-    </h2>
-  );
-}
-
-/** A titled card; a long table runs on to the next page, its head repeated. */
-function Block({
-  icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) {
-  const id = useId();
-  return (
-    <section className={cn(PANEL, 'space-y-3')} aria-labelledby={id}>
-      <Heading icon={icon} id={id}>
-        {title}
-      </Heading>
-      {children}
-    </section>
-  );
-}
-
+/** One titled table of the report; a long one runs on to the next page, its head repeated. */
 function Table<R extends object>({
-  icon,
   title,
-  rows,
-  columns,
-  rowKey,
-  opening,
-  footer,
+  ...table
 }: {
-  icon: LucideIcon;
   title: string;
   rows: readonly R[];
   columns: readonly PartyColumn<R>[];
@@ -103,65 +35,9 @@ function Table<R extends object>({
   footer?: readonly ReactNode[];
 }) {
   return (
-    <Block icon={icon} title={title}>
-      <PrintTable
-        tone="soft"
-        label={title}
-        columns={columns}
-        rows={rows}
-        rowKey={rowKey}
-        opening={opening}
-        footer={footer}
-      />
-    </Block>
-  );
-}
-
-function Fact({
-  icon: Icon,
-  label,
-  value,
-  wide = false,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  /** A long value (a name) takes the whole row. */
-  wide?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        'flex min-w-0 items-start gap-2.5 border-b border-doc-border py-2',
-        wide && 'lg:col-span-2 print:col-span-2',
-      )}
-    >
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-doc-accent" />
-      <dt className="shrink-0 text-doc-muted">{label}:</dt>
-      <dd className="min-w-0 flex-1 text-right font-semibold break-words">{value}</dd>
-    </div>
-  );
-}
-
-function Highlight({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-doc-border bg-doc-paper text-doc-good">
-        <Icon aria-hidden className="size-5" />
-      </span>
-      <p className="min-w-0">
-        <span className="block text-xs text-doc-muted">{label}</span>
-        <span className="block text-lg font-bold tabular-nums">{value}</span>
-      </p>
-    </div>
+    <DocSection title={title} long>
+      <PrintTable label={title} {...table} />
+    </DocSection>
   );
 }
 
@@ -202,7 +78,7 @@ export function OwnPartyReport({
   );
 }
 
-/** Everything on one customer or supplier, on screen as it comes out on paper. */
+/** Everything on one customer or supplier, on the same sheet as every other report. */
 function PartyFullReport({
   slug,
   businessId,
@@ -214,7 +90,6 @@ function PartyFullReport({
   const t = useTranslations('dealership.reports.party');
   const ts = useTranslations('dealership.statements');
   const tr = useTranslations('dealership.reports.print');
-  const tp = useTranslations('print');
   const tk = useTranslations(
     kind === 'customer' ? 'dealership.sales.ledger' : 'dealership.purchases.ledger',
   );
@@ -222,8 +97,6 @@ function PartyFullReport({
   const day = useBusinessDay();
   const nameOf = useNameOf();
   const periodText = usePeriodText();
-  const issuer = useIssuerLines();
-  const me = useSession();
   const params = useSearchParams();
   const columns = usePartyColumns(slug, businessId, kind);
   const from = dateParam(params, 'from');
@@ -311,186 +184,108 @@ function PartyFullReport({
   const closing = ledger.data.periodClosingBalance ?? record.currentBalance;
 
   return (
-    <div className="doc-scope">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link
-          href={backHref}
-          prefetch={false}
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-fg underline"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          {fromReports ? tr('back') : ts('back')}
-        </Link>
-        <Button onClick={() => window.print()}>
-          <Printer aria-hidden className="size-4" />
-          {tp('print')}
-        </Button>
-      </div>
-
-      <article className="print-wide mx-auto w-full max-w-[80rem] space-y-3 text-doc-fg print:max-w-none">
-        <header className="flex items-center gap-4 rounded-xl bg-linear-to-r from-doc-accent to-doc-accent-soft px-5 py-5 text-doc-accent-fg sm:px-7">
-          <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full border border-doc-accent-fg/30">
-            {kind === 'customer' ? (
-              <Users aria-hidden className="size-7" />
-            ) : (
-              <Truck aria-hidden className="size-7" />
-            )}
-          </span>
-          <div className="min-w-0 border-l border-doc-accent-fg/30 pl-4">
-            <h1 className="text-xl font-extrabold tracking-wide uppercase sm:text-2xl">{title}</h1>
-            <p className="mt-1 text-sm">{period}</p>
-          </div>
-        </header>
-
-        <div className={cn(PANEL, 'grid gap-6 md:grid-cols-2 print:grid-cols-2')} data-print-keep>
-          <div className="space-y-4">
-            <div className="space-y-1 border-b border-doc-border pb-3">
-              <Heading icon={User}>{tr('from')}</Heading>
-              {issuer.map((line, index) => (
-                <p
-                  key={`${index}-${line ?? ''}`}
-                  className={cn('pl-6 text-sm', index === 0 ? 'font-bold' : 'text-doc-muted')}
-                >
-                  {line}
-                </p>
-              ))}
-            </div>
-            <div className="space-y-2">
-              <Heading icon={History}>{ts('allTime')}</Heading>
-              <dl className="space-y-1 pl-6 text-sm">
-                {[
-                  [ts('openingDue'), balance(record.openingBalance)],
-                  [ts(`${kind}Paid`), money(c?.collectedAmount ?? s?.paidAmount)],
-                  [
-                    ts('creditLimit'),
-                    record.creditLimit ? format.money(record.creditLimit) : ts('noLimit'),
-                  ],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4">
-                    <dt className="text-doc-muted">{label}:</dt>
-                    <dd className="text-right font-semibold tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-          <div className="space-y-4">
-            <dl className="grid gap-x-6 text-sm lg:grid-cols-2 print:grid-cols-2">
-              <Fact
-                wide
-                icon={User}
-                label={ts(kind)}
-                value={`${nameOf(record)} (${record.code})`}
-              />
-              <Fact icon={Phone} label={t('phone')} value={record.phone ?? '—'} />
-              <Fact
-                icon={MapPin}
-                label={t('address')}
-                value={[record.address, c?.area].filter(Boolean).join(', ') || '—'}
-              />
-              <Fact icon={CalendarDays} label={tr('period')} value={period} />
-              <Fact icon={User} label={tr('printedBy')} value={me.user.name} />
-              <Fact
-                wide
-                icon={Clock}
-                label={tr('printedOn')}
-                value={format.date(new Date(), { dateStyle: 'medium', timeStyle: 'short' })}
-              />
-            </dl>
-            <div className="grid gap-4 rounded-xl bg-doc-good-soft p-4 sm:grid-cols-2 print:grid-cols-2">
-              <Highlight
-                icon={BadgeCheck}
-                label={ts(`${kind}Goods`)}
-                value={money(c?.deliveredAmount ?? s?.purchasedAmount)}
-              />
-              <Highlight
-                icon={Wallet}
-                label={ts(`${kind}Today`)}
-                value={balance(record.currentBalance)}
-              />
-            </div>
-          </div>
-        </div>
-
-        <Table
-          icon={Package}
-          title={t('products')}
-          rows={report.products}
-          columns={columns.products(report.products)}
-          rowKey={(row) => row.product.id}
+    <ReportSheet
+      wide
+      title={title}
+      period={period}
+      party={{
+        label: ts(kind),
+        lines: [
+          `${nameOf(record)} (${record.code})`,
+          record.phone,
+          [record.address, c?.area].filter(Boolean).join(', '),
+        ],
+      }}
+      facts={[
+        {
+          label: ts('creditLimit'),
+          value: record.creditLimit ? format.money(record.creditLimit) : ts('noLimit'),
+        },
+      ]}
+      backHref={backHref}
+      backLabel={fromReports ? tr('back') : ts('back')}
+      countersign={ts('partySignature')}
+    >
+      {/* These run over all time, whatever the period: the heading says so. */}
+      <DocSection title={ts('allTime')}>
+        <SheetKpis
+          items={[
+            { key: 'opening', label: ts('openingDue'), value: balance(record.openingBalance) },
+            {
+              key: 'goods',
+              label: ts(`${kind}Goods`),
+              value: money(c?.deliveredAmount ?? s?.purchasedAmount),
+            },
+            {
+              key: 'paid',
+              label: ts(`${kind}Paid`),
+              value: money(c?.collectedAmount ?? s?.paidAmount),
+            },
+            { key: 'today', label: ts(`${kind}Today`), value: balance(record.currentBalance) },
+          ]}
         />
-        {pending ? (
-          <Table
-            icon={Clock}
-            title={t('pending')}
-            rows={pending}
-            columns={columns.lines(pending, 'order')}
-            rowKey={(row) => row.key}
-          />
-        ) : null}
-        {orders ? (
-          <Table
-            icon={BarChart3}
-            title={t('orders')}
-            rows={orders}
-            columns={columns.lines(orders, 'order')}
-            rowKey={(row) => row.key}
-          />
-        ) : null}
-        {deliveries ? (
-          <Table
-            icon={Truck}
-            title={t('deliveries')}
-            rows={deliveries}
-            columns={columns.lines(deliveries, 'delivery')}
-            rowKey={(row) => row.key}
-          />
-        ) : null}
-        {purchases ? (
-          <Table
-            icon={Truck}
-            title={t('purchases')}
-            rows={purchases}
-            columns={columns.lines(purchases, 'purchase')}
-            rowKey={(row) => row.key}
-          />
-        ) : null}
-        {collected ? (
-          <Table
-            icon={Wallet}
-            title={t(kind === 'customer' ? 'collections' : 'payments')}
-            rows={collected.items}
-            columns={columns.payments}
-            rowKey={(row) => row.id}
-          />
-        ) : null}
-        {/* A short ledger moves to a new page with the signature lines, so they never stand alone. */}
-        <div className="space-y-3" data-print-keep={entries.length <= 12 ? true : undefined}>
-          <Table
-            icon={BookOpen}
-            title={t('ledger')}
-            rows={entries}
-            columns={ledgerColumns}
-            rowKey={(e) => e.id}
-            opening={[null, null, ts('openingBalance'), null, null, balance(opening)]}
-            footer={[
-              ts('total'),
-              null,
-              null,
-              format.money(side(false)),
-              format.money(absoluteMoney(side(true))),
-              balance(closing),
-            ]}
-          />
-          <div className="hidden print:block print:[&>div]:pt-6">
-            <DocSignatures
-              left={tr('preparedBy')}
-              middle={ts('partySignature')}
-              right={tr('approvedBy')}
-            />
-          </div>
-        </div>
-      </article>
-    </div>
+      </DocSection>
+      <Table
+        title={t('products')}
+        rows={report.products}
+        columns={columns.products(report.products)}
+        rowKey={(row) => row.product.id}
+      />
+      {pending ? (
+        <Table
+          title={t('pending')}
+          rows={pending}
+          columns={columns.lines(pending, 'order')}
+          rowKey={(row) => row.key}
+        />
+      ) : null}
+      {orders ? (
+        <Table
+          title={t('orders')}
+          rows={orders}
+          columns={columns.lines(orders, 'order')}
+          rowKey={(row) => row.key}
+        />
+      ) : null}
+      {deliveries ? (
+        <Table
+          title={t('deliveries')}
+          rows={deliveries}
+          columns={columns.lines(deliveries, 'delivery')}
+          rowKey={(row) => row.key}
+        />
+      ) : null}
+      {purchases ? (
+        <Table
+          title={t('purchases')}
+          rows={purchases}
+          columns={columns.lines(purchases, 'purchase')}
+          rowKey={(row) => row.key}
+        />
+      ) : null}
+      {collected ? (
+        <Table
+          title={t(kind === 'customer' ? 'collections' : 'payments')}
+          rows={collected.items}
+          columns={columns.payments}
+          rowKey={(row) => row.id}
+        />
+      ) : null}
+      <Table
+        title={t('ledger')}
+        rows={entries}
+        columns={ledgerColumns}
+        rowKey={(e) => e.id}
+        opening={[null, null, ts('openingBalance'), null, null, balance(opening)]}
+        footer={[
+          ts('total'),
+          null,
+          null,
+          format.money(side(false)),
+          format.money(absoluteMoney(side(true))),
+          balance(closing),
+        ]}
+      />
+    </ReportSheet>
   );
 }

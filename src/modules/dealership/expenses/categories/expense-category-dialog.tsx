@@ -84,7 +84,7 @@ export function ExpenseCategoryDialog({
       onClose={() => (save.isPending ? undefined : onClose())}
       title={category ? t('editTitle', { name: category.nameEn }) : t('newTitle')}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <FormError message={serverError} />
         <TextInput
           id={`${id}-en`}

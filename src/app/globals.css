@@ -4,6 +4,9 @@
 @import '../core/theme/night.css';
 @import '../core/theme/login.css';
 
+/* Agent skills are Markdown with sample class names; keep them out of the production CSS. */
+@source not '../../.claude';
+
 /* Tailwind v4 CSS-first config: tokens -> utility classes (bg-surface, text-fg-muted, …). */
 @theme inline {
   --color-bg: var(--bg);
@@ -37,12 +40,9 @@
   --color-doc-border: var(--doc-border);
   --color-doc-row-alt: var(--doc-row-alt);
   --color-doc-accent: var(--doc-accent);
-  --color-doc-accent-soft: var(--doc-accent-soft);
   --color-doc-accent-fg: var(--doc-accent-fg);
   --color-doc-danger: var(--doc-danger);
   --color-doc-total: var(--doc-total);
-  --color-doc-good: var(--doc-good);
-  --color-doc-good-soft: var(--doc-good-soft);
   --color-doc-band-wash: var(--doc-band-wash);
   --color-doc-band: var(--doc-band);
   --color-doc-band-2: var(--doc-band-2);

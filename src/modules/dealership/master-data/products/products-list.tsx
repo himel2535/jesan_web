@@ -88,7 +88,7 @@ export function ProductsList({ slug, businessId }: { slug: string; businessId: s
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <FilterBar
         action={
           canManage ? (
@@ -257,9 +257,9 @@ function ProductCard({
   const t = useTranslations('dealership');
   const nameOf = useNameOf();
   return (
-    <li className="rounded-card border border-border bg-surface p-4">
+    <li className="rounded-card border border-border bg-surface p-2">
       <Link href={href} prefetch={false} className="block hover:underline">
-        <span className="flex items-start justify-between gap-3">
+        <span className="flex items-start justify-between gap-1.5">
           <span className="font-medium">{nameOf(product)}</span>
           <StatusBadge active={product.isActive} />
         </span>
@@ -285,7 +285,7 @@ function ProductCard({
           ) : null}
         </span>
       </Link>
-      <div className="mt-3 flex items-center justify-end gap-1">{actions}</div>
+      <div className="mt-1.5 flex items-center justify-end gap-1">{actions}</div>
     </li>
   );
 }

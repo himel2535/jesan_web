@@ -269,7 +269,7 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
         <div
           role="status"
           className={cn(
-            'rounded-card border px-4 py-3 text-sm',
+            'rounded-card border px-2 py-1.5 text-sm',
             goLiveGap ? 'border-warning text-warning' : 'border-success text-success',
           )}
         >
@@ -431,9 +431,9 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
           {data.months.map((m) => (
             <li
               key={m.period}
-              className="rounded-card border border-[var(--rpt-card-border)] bg-[var(--rpt-card-bg)] p-4"
+              className="rounded-card border border-[var(--rpt-card-border)] bg-[var(--rpt-card-bg)] p-2"
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-1.5">
                 <span className="font-medium">{monthLabel(m.fiscalYear, m.month, locale)}</span>
                 <SourceBadge source={m.source} />
               </div>
@@ -483,7 +483,7 @@ function Body({ data }: { data: FiscalYearReportResponse }) {
           ))}
           <li
             className={cn(
-              'rounded-card border border-[var(--rpt-card-border)] p-4',
+              'rounded-card border border-[var(--rpt-card-border)] p-2',
               REPORT_TABLE.total,
             )}
           >

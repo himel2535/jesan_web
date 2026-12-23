@@ -53,7 +53,7 @@ export function LetterheadSection({ slug, businessId }: { slug: string; business
   const query = useLetterhead(slug, businessId);
   if (query.isPending) {
     return (
-      <div aria-busy="true" className="space-y-3">
+      <div aria-busy="true" className="space-y-1.5">
         {Array.from({ length: 7 }, (_, i) => (
           <Skeleton key={i} className="h-11 w-full" />
         ))}
@@ -62,7 +62,7 @@ export function LetterheadSection({ slug, businessId }: { slug: string; business
   }
   if (query.isError) {
     return (
-      <div role="alert" className="space-y-3 rounded-card border border-border p-6 text-center">
+      <div role="alert" className="space-y-1.5 rounded-card border border-border p-3 text-center">
         <p className="text-fg">{t('loadError')}</p>
         <Button variant="secondary" onClick={() => void query.refetch()}>
           {t('retry')}
@@ -116,15 +116,15 @@ function LetterheadEditor({
   return (
     <FormCard onSubmit={onSubmit}>
       {errors.form ? (
-        <p role="alert" className="rounded-card border border-danger p-3 text-sm text-danger">
+        <p role="alert" className="rounded-card border border-danger p-1.5 text-sm text-danger">
           {errors.form}
         </p>
       ) : null}
       <FormPanel>
         <FormSection title={t('title')} description={t('description')} headingId={`${id}-heading`}>
-          <div className="space-y-4">
+          <div className="space-y-2">
             {ROWS.map((row) => (
-              <div key={row.key} className="grid gap-4 sm:grid-cols-2">
+              <div key={row.key} className="grid gap-2 sm:grid-cols-2">
                 {(['en', 'bn'] as const).map((language) => {
                   const name = row[language];
                   const error = errors.fields[name];
@@ -153,7 +153,7 @@ function LetterheadEditor({
           </div>
         </FormSection>
         <FormSection title={t('phonesTitle')} headingId={`${id}-phones`}>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             {Array.from({ length: MAX_LETTERHEAD_PHONES }, (_, index) => {
               const name = `phone${String(index)}` as keyof LetterheadForm;
               return (

@@ -728,13 +728,14 @@ describe('<DashboardView>', () => {
     expect(within(cashFlow).queryByText('Customer Due')).toBeNull();
   });
 
-  it('shows "Sponsored by CodTox Ltd." at the bottom of the Cash Flow Snapshot', async () => {
+  it('credits the developer at the bottom of the Cash Flow Snapshot', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
       'section',
     ) as HTMLElement;
-    expect(within(cashFlow).getByText(/Sponsored by CodTox Ltd\./)).toBeInTheDocument();
+    expect(within(cashFlow).getByText('Developed by')).toBeInTheDocument();
+    expect(within(cashFlow).getByText('CodeTox-IT Ltd.')).toBeInTheDocument();
     // The old loose "cash in hand" / "profit" notes no longer sit under the two figures.
     expect(within(cashFlow).queryByText(/profit, not cash/i)).toBeNull();
   });

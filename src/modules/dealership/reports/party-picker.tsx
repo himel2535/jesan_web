@@ -91,7 +91,7 @@ export function PartyPicker({
           className={cn(inputClass, 'w-full pl-9')}
         />
       </div>
-      <div className="mt-3 max-h-[55vh] overflow-y-auto rounded-lg border border-border bg-surface">
+      <div className="mt-1.5 max-h-[55vh] overflow-y-auto rounded-lg border border-border bg-surface">
         {kind === 'customer' ? <CustomerRows {...rows} /> : <SupplierRows {...rows} />}
       </div>
     </Modal>

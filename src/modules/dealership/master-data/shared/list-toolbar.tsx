@@ -47,7 +47,7 @@ export function ListToolbar({
   }, [text, setParams]);
 
   return (
-    <div role="search" className="flex flex-wrap items-end gap-3">
+    <div role="search" className="flex flex-wrap items-end gap-1.5">
       {searchPlaceholder !== undefined ? (
         <div className="min-w-56 flex-1">
           <label htmlFor={`${id}-search`} className="mb-1.5 block text-sm font-medium text-fg">

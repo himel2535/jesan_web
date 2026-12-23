@@ -72,7 +72,7 @@ export function DeactivateDialog({
       onCancel={close}
       onConfirm={() => void confirm()}
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         <p>{currentlyActive ? t('deactivateBody') : t('activateBody')}</p>
         <ReasonInput
           id={`${id}-reason`}

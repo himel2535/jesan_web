@@ -279,7 +279,7 @@ function InvestorView({
 
 function SectionShell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3">
+    <section className="space-y-1.5">
       <h2 className="text-base font-semibold">{title}</h2>
       {children}
     </section>
@@ -311,7 +311,7 @@ function InvestorEntries({
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.items.length === 0 ? (
-        <p className="rounded-card border border-border bg-surface p-4 text-sm text-fg-muted">
+        <p className="rounded-card border border-border bg-surface p-2 text-sm text-fg-muted">
           {ti('entriesEmpty')}
         </p>
       ) : (
@@ -332,7 +332,7 @@ function InvestorEntries({
                     {methodLabel(entry.method, entry.account)}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-sm">
+                <div className="flex items-center gap-1.5 text-sm">
                   <Money
                     value={entry.amount}
                     className={flowClass[entry.kind === 'investment' ? 'in' : 'out']}
@@ -374,7 +374,7 @@ function BusinessTransfers({
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.items.length === 0 ? (
-        <p className="rounded-card border border-border bg-surface p-4 text-sm text-fg-muted">
+        <p className="rounded-card border border-border bg-surface p-2 text-sm text-fg-muted">
           {ti('transfersEmpty')}
         </p>
       ) : (
@@ -395,7 +395,7 @@ function BusinessTransfers({
                     {t(`transfers.kinds.${x.kind}`)} · {methodLabel(x.method, x.account)}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-sm">
+                <div className="flex items-center gap-1.5 text-sm">
                   <Money value={x.amount} className={flowClass[x.side]} />
                   <StatusText status={x.status} />
                 </div>

@@ -202,8 +202,8 @@ describe('system theme', () => {
 
 /*
  * The printed sheet (`.doc-scope`): one set of values in both themes, because paper is white
- * either way. Only pairs that carry text are listed; --doc-accent-soft and the --doc-band-*
- * layers are the head's wave, which carries none — except where the printed name overlaps the
+ * either way. Only pairs that carry text are listed; the --doc-band-* layers
+ * are the head's wave, which carries none — except where the printed name overlaps the
  * lime, so --doc-band-fg is checked against both the lime and the cream wash under it.
  */
 describe('printable document tokens', () => {
@@ -217,9 +217,6 @@ describe('printable document tokens', () => {
     ['doc-danger', 'doc-paper'],
     ['doc-fg', 'doc-total'],
     ['doc-accent', 'doc-total'],
-    ['doc-good', 'doc-paper'],
-    ['doc-fg', 'doc-good-soft'],
-    ['doc-muted', 'doc-good-soft'],
     ['doc-accent', 'doc-total'],
     ['doc-accent-fg', 'doc-accent'],
     ['doc-band-fg', 'doc-band'],

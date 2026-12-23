@@ -78,9 +78,9 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end gap-1.5">
+        <div className="flex flex-wrap items-end gap-1.5">
           <div className="pb-0.5">
             <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
           </div>
@@ -263,13 +263,13 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
             ) : (
               <ul className="space-y-2">
                 {items.map((d) => (
-                  <li key={d.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={d.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/deliveries/${d.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{d.code}</span>
                         <StatusText status={d.status} />
                       </span>
@@ -295,7 +295,7 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                         </span>
                       ) : null}
                     </p>
-                    <div className="mt-3 flex justify-end gap-2">
+                    <div className="mt-1.5 flex justify-end gap-2">
                       <PrintLink
                         href={`${base}/deliveries/${d.id}/invoice`}
                         label={tp('printInvoice')}

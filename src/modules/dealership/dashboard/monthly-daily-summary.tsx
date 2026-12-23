@@ -52,7 +52,7 @@ function Block({
   ];
 
   return (
-    <div className={cn('dash-box flex min-w-0 flex-col gap-1 rounded-lg p-2', tone)}>
+    <div className={cn('dash-box flex min-w-0 flex-col gap-1 rounded-lg p-1', tone)}>
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden
@@ -136,9 +136,9 @@ export function MonthlyDailySummary({
   return (
     <section
       aria-labelledby="dash-monthly-daily"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
+      className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0">
         <h2
           id="dash-monthly-daily"
           className="flex items-center gap-1.5 text-sm font-bold text-[var(--dash-fg)]"

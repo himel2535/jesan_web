@@ -55,7 +55,7 @@ export function ReportsIndex({
   return (
     <nav
       aria-label={label}
-      className="dash-scope flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_17rem]"
+      className="dash-scope flex flex-wrap gap-1.5 [&>*]:min-w-0 [&>*]:flex-[1_1_17rem]"
     >
       {reports.map((report) => {
         const look = LOOK[report.path] ?? { icon: LayoutDashboard, hue: 'blue' as const };
@@ -64,7 +64,7 @@ export function ReportsIndex({
           <Link
             key={report.path}
             href={`${base}/${report.path}`}
-            className="group flex min-h-20 items-center gap-3 rounded-card border border-[var(--rpt-card-border)] bg-[var(--rpt-card-bg)] p-4 shadow-[var(--dash-shadow)] transition-colors hover:border-[var(--dash-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-primary)]"
+            className="group flex min-h-20 items-center gap-1.5 rounded-card border border-[var(--rpt-card-border)] bg-[var(--rpt-card-bg)] p-2 shadow-[var(--dash-shadow)] transition-colors hover:border-[var(--dash-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dash-primary)]"
           >
             <span
               aria-hidden

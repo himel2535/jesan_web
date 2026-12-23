@@ -29,8 +29,8 @@ export function DangerZone() {
 
   return (
     <>
-      <Card className="mt-8 border border-danger" aria-labelledby="danger-zone-title" role="region">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="mt-4 border border-danger" aria-labelledby="danger-zone-title" role="region">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-1">
             <h2
               id="danger-zone-title"
@@ -96,7 +96,7 @@ function ResetDatabaseDialog({ onClose }: { onClose: () => void }) {
       onClose={() => (mutation.isPending ? undefined : onClose())}
       title={t('dialogTitle')}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('dialogIntro')}</p>
         <div role="alert">
           {serverError ? (

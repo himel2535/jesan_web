@@ -147,7 +147,7 @@ export function CollectionForm({
       <FormPanel>
         <FormSection title={tc('customer')} headingId={fid('customer-heading')}>
           {customer ? (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
               <p className="font-medium">
                 <span className="font-mono text-xs text-fg-muted">{customer.code}</span>{' '}
                 {nameOf(customer)}
@@ -194,7 +194,7 @@ export function CollectionForm({
         </FormSection>
 
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <Field
               id={fid('amount')}
               label={tc('amount')}
