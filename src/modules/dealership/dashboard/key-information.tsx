@@ -36,7 +36,10 @@ function Row({
     red: 'bg-[var(--dash-danger-soft)]',
   }[tone];
   return (
-    <li className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-2', surface)}>
+    <li
+      data-tone={tone}
+      className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-2', surface)}
+    >
       <span
         aria-hidden
         className={cn(

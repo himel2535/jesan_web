@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../core/theme/tokens.css';
+@import '../core/theme/glass.css';
 @import '../core/theme/night.css';
 
 /* Tailwind v4 CSS-first config: tokens -> utility classes (bg-surface, text-fg-muted, …). */
@@ -57,26 +58,6 @@
   --radius-card: 1rem;
   --text-page-title: 1.75rem;
   --text-page-title--line-height: 2.25rem;
-}
-
-/*
- * Aurora Glass theme. A touch more backdrop blur for a deeper frost (Card/Sidebar/Modal only —
- * the `glass` utility below reads --blur-glass), and the fixed mesh painted behind the whole app.
- * `html[...]` keeps this ahead of the :root value from @theme regardless of source order. The
- * mesh sits under `bg-bg`'s background-color (transparent gradient stops let it show), so no
- * text ever loses contrast. `.glass-preview-mesh` is a dev-only, non-fixed copy for /dev/ui.
- */
-html[data-theme='glass'] {
-  --blur-glass: 18px;
-}
-
-[data-theme='glass'] body {
-  background-image: var(--aurora-mesh);
-  background-attachment: fixed;
-}
-
-[data-theme='glass'].glass-preview-mesh {
-  background-image: var(--aurora-mesh);
 }
 
 /* Bengali first for the Bengali UI, Latin first for English. */

@@ -8,7 +8,7 @@ import { fiscalMonthKeys, fiscalYearOf } from '../fiscal-period';
 import { monthKeyOf } from './periods';
 import { useDashboardCommissionSeries } from './api';
 import type { CommissionSeriesResponse } from './types';
-import { Info } from 'lucide-react';
+import { Info, TrendingUp } from 'lucide-react';
 
 /** Takes the place of the lines while recharts loads, so the box keeps its size. */
 function ChartPlaceholder() {
@@ -77,7 +77,11 @@ export function CommissionPanel({
       aria-labelledby="dash-commission"
       className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
     >
-      <h2 id="dash-commission" className="text-sm font-semibold text-[var(--dash-fg)]">
+      <h2
+        id="dash-commission"
+        className="flex items-center gap-1.5 text-sm font-semibold text-[var(--dash-fg)]"
+      >
+        <TrendingUp aria-hidden className="size-4 text-[var(--dash-primary)]" />
         {t('commission.title')}
       </h2>
       <div className="flex min-h-0 flex-1 flex-col gap-2">

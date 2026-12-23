@@ -6,7 +6,7 @@ import {
   CalendarDays,
   CalendarRange,
   ShoppingCart,
-  Sun,
+  Zap,
   Truck,
   Wallet,
   type LucideIcon,
@@ -131,7 +131,9 @@ function MetricCard({
     current.value === undefined ? null : isQuantity ? (
       <>
         {format.quantity(current.value)}{' '}
-        <span className="text-sm font-semibold text-[var(--dash-fg-muted)]">{unitName}</span>
+        <span className="dash-unit text-sm font-semibold text-[var(--dash-fg-muted)]">
+          {unitName}
+        </span>
       </>
     ) : (
       format.moneyRounded(current.value)
@@ -145,6 +147,7 @@ function MetricCard({
   return (
     <KpiTile
       hue={hue}
+      metric={metric}
       icon={<Icon aria-hidden className="size-4" />}
       title={title}
       linkLabel={t('openLabel', { title })}
@@ -176,7 +179,11 @@ function Row({
 }) {
   const id = `dash-${scope}-heading`;
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1">
+    <section
+      aria-labelledby={id}
+      data-scope={scope}
+      className="dash-kpi-row flex min-w-0 flex-col gap-1"
+    >
       <h2 id={id} className="flex items-center gap-1.5 text-sm font-bold text-[var(--dash-fg)]">
         <Icon aria-hidden className="size-4 text-[var(--dash-primary)]" />
         {heading}
@@ -217,11 +224,11 @@ export function KpiSections({
   const unit = useDefaultUnit(slug, businessId);
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]">
+    <div className="dash-kpis flex min-w-0 flex-col gap-1.5 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]">
       <Row
         scope="day"
         heading={t('daily.title')}
-        icon={Sun}
+        icon={Zap}
         slug={slug}
         businessId={businessId}
         today={today}

@@ -27,7 +27,7 @@ export function Sidebar({ title, items, collapsed, onToggle }: SidebarProps) {
       )}
     >
       <div className={cn('flex items-center gap-2', collapsed ? 'flex-col' : 'justify-between')}>
-        <SidebarBrand title={title} collapsed={collapsed} />
+        <SidebarBrand title={title} tagline={t('shell.tagline')} collapsed={collapsed} />
         <button
           type="button"
           onClick={onToggle}

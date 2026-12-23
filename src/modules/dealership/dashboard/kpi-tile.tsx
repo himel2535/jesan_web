@@ -40,6 +40,7 @@ export const HUE: Record<TileHue, { card: string; icon: string }> = {
  */
 export function KpiTile({
   hue,
+  metric,
   icon,
   title,
   linkLabel,
@@ -50,6 +51,8 @@ export function KpiTile({
   errorText,
 }: {
   hue: TileHue;
+  /** Which figure this is; only a hook for a theme that colours cards by figure. */
+  metric?: string;
   icon: ReactNode;
   title: string;
   linkLabel: string;
@@ -61,6 +64,7 @@ export function KpiTile({
 }) {
   return (
     <article
+      data-metric={metric}
       className={cn(
         'dash-tile relative flex min-w-0 flex-col gap-0.5 rounded-card border p-2 xl:p-2.5',
         'transition-shadow hover:shadow-[var(--dash-shadow)]',
@@ -75,7 +79,7 @@ export function KpiTile({
       />
 
       {/* Two side cells of the same width, so the title sits in the exact middle of the card. */}
-      <div className="pointer-events-none grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2">
+      <div className="dash-tile-head pointer-events-none grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2">
         <span
           aria-hidden
           className={cn(
@@ -85,16 +89,16 @@ export function KpiTile({
         >
           {icon}
         </span>
-        <p className="line-clamp-2 min-w-0 text-center text-[13px] leading-tight font-semibold text-[var(--dash-fg)]">
+        <p className="dash-tile-title line-clamp-2 min-w-0 text-center text-[13px] leading-tight font-semibold text-[var(--dash-fg)]">
           {title}
         </p>
         <ChevronRight
           aria-hidden
-          className="size-4 shrink-0 justify-self-end text-[var(--dash-fg-muted)]"
+          className="dash-go size-4 shrink-0 justify-self-end text-[var(--dash-fg-muted)]"
         />
       </div>
 
-      <div className="pointer-events-none flex min-w-0 flex-1 items-center justify-center text-center">
+      <div className="dash-tile-body pointer-events-none flex min-w-0 flex-1 items-center justify-center text-center">
         {loading ? (
           // Same height as the figure it stands for (text-xl, leading-tight), so nothing moves.
           <div className="h-[1.5625rem] w-28 animate-pulse rounded bg-[var(--dash-border)]" />

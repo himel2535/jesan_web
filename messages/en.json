@@ -15,6 +15,7 @@
     "approvals": "Approvals"
   },
   "shell": {
+    "tagline": "Business Management",
     "skipToContent": "Skip to content",
     "openMenu": "Open menu",
     "collapseSidebar": "Collapse sidebar",
