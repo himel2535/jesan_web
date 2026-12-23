@@ -1,13 +1,13 @@
 'use client';
 
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Gem, Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { applyTheme } from '@/core/theme/apply';
 import { resolveTheme, themes, type Theme } from '@/core/theme/config';
 import { cn } from './cn';
 
-const icons = { light: Sun, dark: Moon, system: Monitor } as const;
+const icons = { light: Sun, dark: Moon, glass: Gem } as const;
 
 /**
  * Light / dark / system. The server already rendered <html data-theme> from the cookie, so there

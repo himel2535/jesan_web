@@ -10,7 +10,7 @@ import './globals.css';
  */
 export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <html lang="bn" data-theme="system">
+    <html lang="bn" data-theme="glass">
       <body className="flex min-h-dvh items-center justify-center bg-bg p-6 font-sans text-fg">
         <main className="max-w-md space-y-4 text-center">
           <h1 className="text-xl font-semibold">{bn.errors.title}</h1>

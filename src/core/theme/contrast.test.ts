@@ -60,6 +60,7 @@ const pairs: [string, string][] = [
 const themes = {
   light: block("[data-theme='light']"),
   dark: block("[data-theme='dark']"),
+  glass: block("[data-theme='glass']"),
 };
 
 describe.each(Object.entries(themes))('%s theme contrast', (_name, tokens) => {
