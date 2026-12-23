@@ -24,6 +24,7 @@
   --color-tint-mint: var(--tint-mint);
   --color-tint-peach: var(--tint-peach);
   --color-tint-lilac: var(--tint-lilac);
+  --color-logo-plate: var(--logo-plate);
 
   /* Printable document colors; only meaningful inside `.doc-scope` (src/core/theme/tokens.css). */
   --color-doc-paper: var(--doc-paper);

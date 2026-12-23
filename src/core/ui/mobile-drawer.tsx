@@ -3,6 +3,7 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { NavItem } from '@/core/navigation/types';
+import { SidebarBrand } from './brand-logo';
 import { NavLinks } from './nav-links';
 import { useDialog } from './use-dialog';
 
@@ -31,7 +32,7 @@ export function MobileDrawer({
       className="app-drawer m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-border bg-surface p-3 text-fg shadow-glass md:hidden print:hidden"
     >
       <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="truncate px-2 text-base font-semibold">{title}</span>
+        <SidebarBrand title={title} />
         <button
           type="button"
           onClick={onClose}

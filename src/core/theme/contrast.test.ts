@@ -75,6 +75,16 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, tokens) => {
     expect(contrast(tokens.field!, tokens.surface!)).toBeGreaterThanOrEqual(1.05);
   });
 
+  it('brand logo ink stands out from what it sits on (3:1, non-text)', () => {
+    const plate = tokens['logo-plate']!;
+    for (const under of plate === 'transparent' ? [tokens.bg!, tokens.surface!] : [plate]) {
+      // The logo's two inks: the green of the name and the navy of "GROUP".
+      for (const ink of ['#015f0b', '#003386']) {
+        expect(contrast(ink, under)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it('focus ring is visible against the background (3:1, non-text)', () => {
     expect(contrast(tokens.focus!, tokens.bg!)).toBeGreaterThanOrEqual(3);
   });
