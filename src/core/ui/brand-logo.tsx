@@ -37,18 +37,35 @@ export function BrandLogo({
   );
 }
 
-/** The menu icons' size (`size-5` in nav-links.tsx): the logo is one more icon in that column. */
-const MENU_ICON_WIDTH = 20;
+/**
+ * Pixels asked of the image server: enough for the glass theme's 36px logo. It is drawn at the menu
+ * icons' size (`w-5`, as `size-5` in nav-links.tsx), one more icon in that column, in the others.
+ */
+const LOGO_WIDTH = 40;
 
 /**
  * Head of the sidebar and of the phone drawer: the logo, then the name, laid out like a menu link
  * (same height, `px-3` and `gap-3`), so logo and name line up with the icons and labels below.
  */
-export function SidebarBrand({ title, collapsed = false }: { title: string; collapsed?: boolean }) {
+export function SidebarBrand({
+  title,
+  tagline,
+  collapsed = false,
+}: {
+  title: string;
+  /** Second line under the name; only the glass theme shows it. */
+  tagline?: string;
+  collapsed?: boolean;
+}) {
   return (
     <span className={cn('flex min-h-10 min-w-0 items-center gap-3', !collapsed && 'pl-3')}>
-      <BrandLogo alt={collapsed ? title : ''} width={MENU_ICON_WIDTH} />
-      {collapsed ? null : <span className="truncate text-base font-semibold text-fg">{title}</span>}
+      <BrandLogo alt={collapsed ? title : ''} width={LOGO_WIDTH} className="app-logo h-auto w-5" />
+      {collapsed ? null : (
+        <span className="min-w-0">
+          <span className="app-brand block truncate text-base font-semibold text-fg">{title}</span>
+          <span className="app-tagline hidden truncate text-[11px] text-fg-muted">{tagline}</span>
+        </span>
+      )}
     </span>
   );
 }

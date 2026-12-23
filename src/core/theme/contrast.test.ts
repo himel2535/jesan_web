@@ -114,14 +114,15 @@ describe('night theme: panels, tables, sidebar and topbar', () => {
   });
 });
 
-// The sign-in page re-values the app's tokens inside `.login-scope`; light and glass share one set.
+// The sign-in page re-values the app's tokens inside `.login-scope`.
 describe.each([
   ['light', block('.login-scope')],
+  ['glass', { ...block('.login-scope'), ...block("[data-theme='glass'] .login-scope") }],
   ['dark', { ...block('.login-scope'), ...block("[data-theme='dark'] .login-scope") }],
   ['night', { ...block('.login-scope'), ...block("[data-theme='night'] .login-scope") }],
 ])('sign-in page (%s)', (name, scope) => {
   const tokens: Record<string, string> = {
-    ...themes[name as 'light' | 'dark' | 'night'],
+    ...themes[name as keyof typeof themes],
     ...scope,
   };
 
@@ -148,6 +149,35 @@ describe.each([
     expect(contrast(tokens['field-border']!, tokens.surface!)).toBeGreaterThanOrEqual(3);
     expect(contrast(tokens['field-border']!, tokens.field!)).toBeGreaterThanOrEqual(3);
     expect(contrast(tokens.focus!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('glass theme: actions, active menu and sidebar', () => {
+  const pairs: [string, string][] = [
+    ['primary-fg', 'action-top'],
+    ['primary-fg', 'action-end'],
+    ['primary-fg', 'action-hover'],
+    ['primary-fg', 'nav-active'],
+    // The label ends before this stop; past it the bar only gets lighter (glass.css).
+    ['primary-fg', 'nav-active-mid'],
+    ['fg', 'sidebar'],
+    ['fg', 'sidebar-end'],
+    ['fg-muted', 'sidebar'],
+    ['fg-muted', 'sidebar-end'],
+    ['fg-muted', 'surface-muted'],
+  ];
+
+  it.each(pairs)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
+    expect(contrast(themes.glass[text]!, themes.glass[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('every rule of glass.css is scoped to the theme, so the others cannot change', () => {
+    const rules = readFileSync(resolve(process.cwd(), 'src/core/theme/glass.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/url\("[^"]*"\)/g, '');
+    const selectors = [...rules.matchAll(/(?:^|[{}])\s*([^{}@;]+?)\s*\{/g)].map((m) => m[1]!);
+    expect(selectors.length).toBeGreaterThan(40);
+    for (const selector of selectors) expect(selector).toMatch(/^(html)?\[data-theme='glass'\]/);
   });
 });
 

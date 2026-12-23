@@ -42,11 +42,14 @@ const THEMES = {
   dark: "[data-theme='dark'] .dash-scope",
   system: "[data-theme='system'] .dash-scope",
   night: "[data-theme='night'] .dash-scope",
+  glass: "[data-theme='glass'] .dash-scope",
 } as const;
 
 describe.each(Object.entries(THEMES))('report tokens (%s)', (_name, selector) => {
   // The system-dark block only carries the report tokens; the rest comes from the dark one.
-  const t = { ...block(THEMES.dark), ...block(selector) };
+  // Glass is a light theme: what it does not set comes from the light one.
+  const under = selector === THEMES.glass ? THEMES.light : THEMES.dark;
+  const t = { ...block(under), ...block(selector) };
   const base = selector === THEMES.light ? block(THEMES.light) : t;
   const get = (key: string) => {
     const value = base[key] ?? t[key];
@@ -74,5 +77,8 @@ describe.each(Object.entries(THEMES))('report tokens (%s)', (_name, selector) =>
   it.each(HUES)('%s: the glyph reads on its disc, the trend line on the card (≥ 3:1)', (hue) => {
     expect(contrast(get(`rpt-${hue}-ink`), get(`rpt-${hue}-disc`))).toBeGreaterThanOrEqual(3);
     expect(contrast(get(`rpt-${hue}-ink`), get('rpt-card-bg'))).toBeGreaterThanOrEqual(3);
+    // Glass fills the disc with the ink and draws the glyph white (glass.css).
+    if (selector === THEMES.glass)
+      expect(contrast('#ffffff', get(`rpt-${hue}-ink`))).toBeGreaterThanOrEqual(3);
   });
 });

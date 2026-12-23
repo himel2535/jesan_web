@@ -93,48 +93,48 @@
 }
 
 /*
- * Aurora Glass theme (the app's default look). A light-based palette: deep-navy ink on a soft
- * blue-mint mesh (the mesh itself is painted on <body> in globals.css from --aurora-mesh). Frosted
- * glass lives in --surface-glass + the stronger --blur-glass set in globals.css, so Card, Sidebar
- * and Modal turn frosted with no component changes; tables and the topbar stay solid (no blur),
- * exactly as the light/dark themes. Every text/background pair below is checked by contrast.test.ts
- * (added to its `themes` map), so these stay solid #rrggbb; translucency is only in the untested
- * glass/shadow values. The inert [data-theme='system'] blocks above are kept as the OS-dark
- * reference and are no longer reachable (see config.ts).
+ * Glass theme (the app's default look; owner's reference design of 2026-12-23): powder-blue
+ * sidebar, near-white blue page, white cards and one deep royal blue on the active menu and the
+ * main actions. Every value under text is solid, so the contrast tests read the real pair; the
+ * waves, gradients and highlights are painted by glass.css. The inert [data-theme='system'] blocks
+ * are kept as the OS-dark reference and are no longer reachable (see config.ts).
  */
 [data-theme='glass'] {
   color-scheme: light;
-  --bg: #e9eefb;
+  --bg: #f5f8fe;
   --surface: #ffffff;
-  --surface-glass: rgb(255 255 255 / 0.55);
-  --surface-muted: #e6ecf9;
-  --border: #d4ddf2;
-  --field: #eef3fc;
-  --field-border: #79859f;
-  --fg: #15223f;
-  --fg-muted: #46557a;
-  --primary: #dbe6fb;
-  --primary-fg: #0e1b44;
+  --surface-glass: rgb(255 255 255 / 0.88);
+  --surface-muted: #e9f0fc;
+  --border: #d7e3f5;
+  --field: #f3f7fe;
+  --field-border: #7585a6;
+  --fg: #172554;
+  --fg-muted: #46557d;
+  --primary: #1a50d2;
+  --primary-fg: #ffffff;
   --success: #0f7034;
   --warning: #854d0e;
   --danger: #b91c1c;
   --danger-fg: #ffffff;
   --focus: #2563eb;
-  --tint-sky: #e4efff;
-  --tint-mint: #e2f6ec;
-  --tint-peach: #fdeede;
-  --tint-lilac: #ece6fb;
+  --tint-sky: #e4eefd;
+  --tint-mint: #dff4ef;
+  --tint-peach: #feeee0;
+  --tint-lilac: #ece8fd;
   --logo-plate: transparent;
-  /* Soft, lightly blue-tinted depth (Stripe/Linear feel), not the neutral grey of light mode. */
-  --shadow-card-value: 0 1px 2px rgb(31 38 135 / 0.04), 0 8px 28px rgb(31 38 135 / 0.08);
-  --shadow-glass-value: 0 10px 36px rgb(31 38 135 / 0.1), inset 0 1px 1px rgb(255 255 255 / 0.65);
-  /* The fixed aurora mesh painted behind everything on <body> (globals.css). Decorative only, it
-   * never sits directly behind text (surfaces are opaque or frosted over it). */
-  --aurora-mesh:
-    radial-gradient(at 0% 0%, rgb(186 218 255 / 0.55) 0, transparent 55%),
-    radial-gradient(at 100% 0%, rgb(214 219 255 / 0.5) 0, transparent 55%),
-    radial-gradient(at 100% 100%, rgb(198 245 226 / 0.45) 0, transparent 55%),
-    radial-gradient(at 0% 100%, rgb(190 240 250 / 0.42) 0, transparent 55%);
+  --shadow-card-value: 0 1px 2px rgb(30 64 175 / 0.04), 0 6px 20px rgb(30 64 175 / 0.07);
+  --shadow-glass-value: 0 10px 32px rgb(30 64 175 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  /* Main actions: light enters at the top, deep royal blue at the foot. */
+  --action-top: #2159da;
+  --action-end: #0c42c4;
+  --action-hover: #1e40af;
+  /* The active menu entry: deepest at the icon, lighter only past the end of the label. */
+  --nav-active: #0a3ec1;
+  --nav-active-mid: #2b63e0;
+  --nav-active-end: #5a98fb;
+  --sidebar: #eaf1fc;
+  --sidebar-end: #dce8fa;
+  --sidebar-line: #c9d9f3;
 }
 
 /*
@@ -495,6 +495,72 @@
 }
 
 /*
+ * Glass theme: dashboard, KPI cards and report pages, from the owner's reference. Soft two-step
+ * card fills (painted in glass.css), deep filled discs with a white glyph. Which hue a KPI card
+ * takes, and the shade of the sales disc in each row, is set in glass.css.
+ */
+[data-theme='glass'] .dash-scope {
+  --dash-gap: 10px;
+  --dash-bg: #edf2fb;
+  --dash-surface: #ffffff;
+  --dash-fg: #111c4e;
+  --dash-fg-muted: #46557d;
+  --dash-border: #dfe8f6;
+  --dash-primary: #1d5fe0;
+  --dash-primary-fill: #1a50d2;
+  --dash-success: #0b6b57;
+  --dash-danger: #b5121b;
+  --dash-danger-soft: #fde8e8;
+  --dash-warning: #92400e;
+  --dash-shadow: 0 1px 2px rgb(30 64 175 / 0.04), 0 4px 16px rgb(30 64 175 / 0.07);
+  --dash-blue-card-bg: #d9e9fd;
+  --dash-blue-card-border: #c3dbf8;
+  --dash-blue-icon-bg: #d3e4fd;
+  --dash-blue-accent: #1a56c9;
+  --dash-blue-disc: #156ff0;
+  --dash-green-card-bg: #dbf2ef;
+  --dash-green-card-border: #bfe4df;
+  --dash-green-icon-bg: #c9ebe5;
+  --dash-green-accent: #0b6b57;
+  --dash-green-disc: #077c73;
+  --dash-purple-card-bg: #ebe6fe;
+  --dash-purple-card-border: #dcd4fa;
+  --dash-purple-icon-bg: #ded5fc;
+  --dash-purple-accent: #5f2bc4;
+  --dash-purple-disc: #632cc9;
+  --dash-orange-card-bg: #fee9d9;
+  --dash-orange-card-border: #fad9c0;
+  --dash-orange-icon-bg: #fddcc2;
+  --dash-orange-accent: #b04a08;
+  --dash-orange-disc: #d9741a;
+  --dash-pink-icon-bg: #e02f4f;
+  --dash-blue-badge-bg: #0a51a8;
+  --dash-blue-badge-fg: #ffffff;
+  --dash-green-badge-bg: #0b8560;
+  --dash-green-badge-fg: #ffffff;
+  --dash-purple-badge-bg: #632cc9;
+  --dash-purple-badge-fg: #ffffff;
+  --dash-orange-badge-bg: #d9741a;
+  --dash-orange-badge-fg: #ffffff;
+  --dash-danger-badge-bg: #ee4456;
+  --dash-danger-badge-fg: #ffffff;
+  --dash-blue-box-bg: #dfebfd;
+  --dash-green-box-bg: #e0f4f0;
+  --dash-purple-btn-bg: #1a50d2;
+  --dash-purple-btn-fg: #ffffff;
+  --dash-due-fg: #cb1626;
+  --dash-pill-fg: #2b3a6b;
+  --dash-chart-collection: #1c7bfa;
+  --dash-chart-sales: #18a583;
+  --dash-chart-purchase: #9057ee;
+  --dash-expense-dot: #f07a35;
+  --dash-commission-dot: #9057ee;
+  --dash-due-dot: #f59145;
+  --dash-chart-line: #1a6fe6;
+  --dash-chart-line-previous: #7aa7ea;
+}
+
+/*
  * Night theme: dashboard, KPI cards and report pages. Green = sales/profit, purple = quantity and
  * commission, orange = purchase, blue = collection. Same solid-value rule as the block above.
  */
@@ -596,7 +662,7 @@
  * Sign-in page (owner's reference design): soft white and royal blue. The names are the app's own
  * tokens, re-valued inside `.login-scope`, so the shared fields, buttons and menus follow without
  * classes of their own. Royal blue is the accent the dashboard already uses (#2563eb family).
- * Light and glass share the light set; dark and night have their own. Pairs that carry text are
+ * Light and glass share the light set (glass keeps its own button blue); dark and night have theirs. Pairs that carry text are
  * checked by contrast.test.ts; the --login-* ones are decoration (login.css).
  */
 .login-scope {
@@ -620,6 +686,12 @@
   --login-disc: #dbe7ff;
   --login-card-line: rgb(255 255 255 / 0.9);
   --login-card-shadow: 0 24px 60px -12px rgb(37 80 180 / 0.22), 0 2px 8px rgb(37 80 180 / 0.06);
+}
+
+/* The dashboard's own button blue in the default theme (--action-top, --action-end). */
+[data-theme='glass'] .login-scope {
+  --primary: #2159da;
+  --login-primary-end: #0c42c4;
 }
 
 [data-theme='dark'] .login-scope {

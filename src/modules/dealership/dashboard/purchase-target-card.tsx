@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Pencil, Target, Trash2, X } from 'lucide-react';
+import { ArrowRight, Check, Pencil, Target, Trash2, X } from 'lucide-react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -52,7 +52,7 @@ export function PurchaseTargetCard({
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--dash-border)] bg-[var(--dash-target-bg)] p-2">
+    <div className="dash-target flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--dash-border)] bg-[var(--dash-target-bg)] p-2">
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden
@@ -142,9 +142,10 @@ function UnsetState({
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="inline-flex h-8 min-w-0 items-center justify-center gap-1 self-start rounded-lg bg-[var(--dash-purple-btn-bg)] px-2 text-xs font-semibold text-[var(--dash-purple-btn-fg)] hover:opacity-90"
+          className="dash-action inline-flex h-8 min-w-0 items-center justify-center gap-1 self-start rounded-lg bg-[var(--dash-purple-btn-bg)] px-2 text-xs font-semibold text-[var(--dash-purple-btn-fg)] hover:opacity-90"
         >
-          <Pencil aria-hidden className="size-3.5" /> {t('target.setLabel', { unit: unitName })}
+          <Target aria-hidden className="size-3.5" /> {t('target.setLabel', { unit: unitName })}
+          <ArrowRight aria-hidden className="dash-action-go hidden size-4" />
         </button>
       </div>
     );

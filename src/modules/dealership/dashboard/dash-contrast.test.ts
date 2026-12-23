@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
  * reads `:root` and `[data-theme]`, so the dashboard pairs are checked here, with the same formula.
  */
 const css = readFileSync(resolve(process.cwd(), 'src/core/theme/tokens.css'), 'utf8');
+const glassCss = readFileSync(resolve(process.cwd(), 'src/core/theme/glass.css'), 'utf8');
 
 /**
  * Every block for `selector`, merged in source order: later blocks override earlier ones. Matched
@@ -49,10 +50,14 @@ const THEMES = {
   light: '.dash-scope',
   dark: "[data-theme='dark'] .dash-scope",
   night: "[data-theme='night'] .dash-scope",
+  glass: "[data-theme='glass'] .dash-scope",
 } as const;
 
 describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selector) => {
-  const t = block(selector);
+  // Glass is a light theme: what it does not set comes from the base block.
+  const t = selector.includes('glass')
+    ? { ...block('.dash-scope'), ...block(selector) }
+    : block(selector);
   const get = (key: string) => {
     const value = t[key];
     if (!value) throw new Error(`missing --${key} in ${selector}`);
@@ -122,6 +127,35 @@ describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selecto
 
   it('detail pages: the hero icon and section accents show on the surface (≥ 3:1)', () => {
     expect(contrast(get('dash-blue-accent'), get('dash-surface'))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('glass theme: deep discs, badges and boxes', () => {
+  const t = { ...block('.dash-scope'), ...block("[data-theme='glass'] .dash-scope") };
+  const on = (text: string, background: string) => contrast(t[text]!, t[background]!);
+
+  it('white glyphs read on every disc and badge, also on the sales disc of each row (≥ 3:1)', () => {
+    for (const hue of ['blue', 'green', 'purple', 'orange'])
+      expect(contrast('#ffffff', t[`dash-${hue}-disc`]!)).toBeGreaterThanOrEqual(3);
+    for (const hue of ['blue', 'green', 'purple', 'orange', 'danger'])
+      expect(on(`dash-${hue}-badge-fg`, `dash-${hue}-badge-bg`)).toBeGreaterThanOrEqual(3);
+    const rows = [...glassCss.matchAll(/--dash-green-disc: (#[0-9a-f]{6});/g)].map((m) => m[1]!);
+    expect(rows).toHaveLength(3);
+    for (const disc of rows) expect(contrast('#ffffff', disc)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('text reads on the boxes inside a panel, the pills and the target button (≥ 4.5:1)', () => {
+    for (const box of ['dash-blue-box-bg', 'dash-green-box-bg', 'dash-orange-card-bg'])
+      for (const text of ['dash-fg', 'dash-fg-muted'])
+        expect(on(text, box), `${text} on ${box}`).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-due-fg', 'dash-danger-soft')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-pill-fg', 'dash-bg')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-purple-btn-fg', 'dash-purple-btn-bg')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('chart series and lines show on the panel (≥ 3:1), last year may be fainter', () => {
+    for (const line of ['collection', 'sales', 'purchase', 'line'])
+      expect(on(`dash-chart-${line}`, 'dash-surface')).toBeGreaterThanOrEqual(3);
   });
 });
 

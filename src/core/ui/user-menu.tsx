@@ -17,6 +17,12 @@ import { ThemeToggle } from './theme-toggle';
 const itemClass =
   'flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-surface-muted disabled:opacity-50';
 
+/** First letter of a name, whole: a Bengali letter keeps its vowel sign. */
+function firstLetter(name: string): string {
+  const [first] = new Intl.Segmenter().segment(name.trim());
+  return first?.segment.toUpperCase() ?? '';
+}
+
 /** Topbar user menu: who is signed in, language, theme, change password, sign out. */
 export function UserMenu({ theme }: { theme: Theme }) {
   const t = useTranslations();
@@ -46,8 +52,15 @@ export function UserMenu({ theme }: { theme: Theme }) {
   return (
     <Dropdown
       label={t('shell.userMenu')}
-      triggerClassName="size-10 justify-center rounded-full border border-border"
-      trigger={<UserRound aria-hidden className="size-5" />}
+      triggerClassName="app-user size-10 justify-center rounded-full border border-border"
+      trigger={
+        <>
+          <UserRound aria-hidden className="app-user-icon size-5" />
+          <span aria-hidden className="app-user-initial hidden text-lg font-bold">
+            {firstLetter(user.name)}
+          </span>
+        </>
+      }
     >
       {(close) => (
         <div className="flex flex-col gap-2">
