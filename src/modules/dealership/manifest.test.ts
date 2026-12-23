@@ -57,12 +57,12 @@ describe('dealership sidebar by permission', () => {
       'collections',
       'stock',
       'expenses',
+      'commission',
       'cashbook',
       'accounts',
       'bankAccounts',
       'capital',
       'balanceSheet',
-      'commission',
       'reports',
       'settings',
     ]);
