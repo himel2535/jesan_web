@@ -61,7 +61,7 @@ export default async function EnterpriseDashboardPage() {
                 <BusinessCard
                   href={businessBasePath(business.slug)}
                   hue={hueForIndex(index)}
-                  logoSrc={businessLogoSrc(business.nameEn)}
+                  logoSrc={businessLogoSrc((business.principalSupplier ?? business).nameEn)}
                   heading={
                     business.cardHeading
                       ? localizedName(business.cardHeading, locale)
