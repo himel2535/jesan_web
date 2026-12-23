@@ -37,16 +37,18 @@ export function BrandLogo({
   );
 }
 
+/** The menu icons' size (`size-5` in nav-links.tsx): the logo is one more icon in that column. */
+const MENU_ICON_WIDTH = 20;
+
 /**
- * Head of the sidebar and of the phone drawer: the logo, then the name. The logo starts on the
- * same line as the menu icons below it (their link has the same `px-3`).
+ * Head of the sidebar and of the phone drawer: the logo, then the name, laid out like a menu link
+ * (same height, `px-3` and `gap-3`), so logo and name line up with the icons and labels below.
  */
 export function SidebarBrand({ title, collapsed = false }: { title: string; collapsed?: boolean }) {
-  if (collapsed) return <BrandLogo alt={title} width={40} />;
   return (
-    <span className="flex min-w-0 items-center gap-3 pl-3">
-      <BrandLogo alt="" width={56} />
-      <span className="truncate text-base font-semibold text-fg">{title}</span>
+    <span className={cn('flex min-h-10 min-w-0 items-center gap-3', !collapsed && 'pl-3')}>
+      <BrandLogo alt={collapsed ? title : ''} width={MENU_ICON_WIDTH} />
+      {collapsed ? null : <span className="truncate text-base font-semibold text-fg">{title}</span>}
     </span>
   );
 }
