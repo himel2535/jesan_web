@@ -209,8 +209,9 @@ export function PrintTable<R>({
           ))}
         </tbody>
         {footer ? (
-          <tfoot>
-            <tr className="border-t-2 border-doc-accent bg-doc-total font-bold text-doc-accent">
+          // A row group on paper: a real footer repeats the whole total at the foot of every page.
+          <tfoot className="print:table-row-group">
+            <tr className="border-t-2 border-doc-accent bg-doc-total font-bold text-doc-accent print:break-before-avoid">
               {columns.map((column, index) => (
                 <td key={column.key} className={cn(cell, align(column))}>
                   {footer[index]}

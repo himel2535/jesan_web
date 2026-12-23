@@ -57,6 +57,11 @@ test('the balance sheet prints on the letterhead sheet, for the period on screen
   await expect(sheet.getByRole('heading', { level: 1, name: 'Balance Sheet' })).toBeVisible();
   await expect(sheet.getByRole('table', { name: 'Assets' })).toContainText('৳19,50,000');
   await expect(sheet.getByRole('columnheader', { name: 'Previous' })).toHaveCount(0);
+  // Every record of the period, list by list.
+  const moneyIn = sheet.getByRole('table', { name: 'Money in' });
+  await expect(moneyIn.getByRole('row', { name: /COL-0007/ })).toContainText('Sample Traders');
+  await expect(moneyIn.getByRole('row', { name: /LOAN-0001/ })).toBeVisible();
+  await expect(sheet.getByRole('table', { name: 'Purchases' })).toContainText('PUR-0002');
   await expect(sheet.getByText('Approved by')).toBeVisible();
   await owner.getByRole('link', { name: 'Back to the report' }).click();
   await expect(owner).toHaveURL(/\/balance-sheet\?compare=0$/);

@@ -6,17 +6,15 @@ import { absoluteMoney, isNegativeMoney, sameMoney } from '@/core/lib/money';
 import { DocSection } from '@/core/ui/print-document';
 import { useBusinessDay } from '../capital/shared';
 import { PrintTable, ReportSheet, SheetState, type PrintColumn } from '../reports/print/sheet';
-import { useBalanceSheet, useBalanceTransactions } from './api';
+import { useBalanceSheet, usePrintedTransactions } from './api';
 import { useBalancePeriod, useBalanceSides } from './shared';
 import type { StatementRow } from './statement';
-import type { TransactionList } from './types';
-
-const LISTS = ['in', 'out', 'sales', 'purchases'] as const satisfies readonly TransactionList[];
+import type { Transaction } from './types';
 
 /**
  * The balance sheet on the business's own letterhead, like every other printed report. It takes
- * the page's period and comparison from the URL. The period's records come as their totals and
- * counts: jesan-api pages them ten at a time, and part of a list must not pass for all of it.
+ * the page's period and comparison from the URL. The two sides and the totals come first, then
+ * every record of the period: money in, money out, sales and purchases.
  */
 export function BalanceSheetPrint({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.balanceSheet');
@@ -32,20 +30,19 @@ export function BalanceSheetPrint({ slug, businessId }: { slug: string; business
     period.to,
     compare ? period.compareDate : undefined,
   );
-  const window = { group: 'all', from: period.from, to: period.to, page: 1 } as const;
-  const records = {
-    in: useBalanceTransactions(slug, businessId, { list: 'in', ...window }),
-    out: useBalanceTransactions(slug, businessId, { list: 'out', ...window }),
-    sales: useBalanceTransactions(slug, businessId, { list: 'sales', ...window }),
-    purchases: useBalanceTransactions(slug, businessId, { list: 'purchases', ...window }),
-  };
-  const queries = [sheet, ...LISTS.map((list) => records[list])];
-  const totals = LISTS.flatMap((list) => {
-    const data = records[list].data;
-    return data ? [{ list, count: data.total, amount: data.totalAmount }] : [];
-  });
+  const { from, to } = period;
+  const lists = [
+    usePrintedTransactions(slug, businessId, { list: 'in', from, to }),
+    usePrintedTransactions(slug, businessId, { list: 'out', from, to }),
+    usePrintedTransactions(slug, businessId, { list: 'sales', from, to }),
+    usePrintedTransactions(slug, businessId, { list: 'purchases', from, to }),
+  ];
+  const queries = [sheet, ...lists];
+  const records = lists.flatMap(({ list, data, complete }) =>
+    data ? [{ list, data, complete, title: t(`records.lists.${list}`) }] : [],
+  );
 
-  if (!sheet.data || totals.length < LISTS.length) {
+  if (!sheet.data || records.length < lists.length) {
     return (
       <SheetState
         error={queries.find((query) => query.error)?.error}
@@ -86,6 +83,18 @@ export function BalanceSheetPrint({ slug, businessId }: { slug: string; business
           },
         ]
       : []),
+  ];
+  const recordColumns: PrintColumn<Transaction>[] = [
+    { key: 'date', header: t('records.date'), cell: (row) => day(row.date) },
+    { key: 'type', header: t('records.type'), cell: (row) => t(`records.types.${row.type}`) },
+    { key: 'party', header: t('records.party'), cell: (row) => row.party ?? '—' },
+    { key: 'reference', header: t('records.reference'), cell: (row) => row.reference ?? '—' },
+    {
+      key: 'amount',
+      header: t('records.amount'),
+      align: 'right',
+      cell: (row) => format.money(row.amount),
+    },
   ];
   const range =
     period.from === period.to ? day(period.to) : `${day(period.from)} – ${day(period.to)}`;
@@ -137,25 +146,43 @@ export function BalanceSheetPrint({ slug, businessId }: { slug: string; business
             {
               key: 'type',
               header: t('records.type'),
-              cell: (row) => t(`records.lists.${row.list}`),
+              cell: (row) => row.title,
             },
             {
               key: 'count',
               header: ts('rows'),
               align: 'right',
-              cell: (row) => format.number(row.count),
+              cell: (row) => format.number(row.data.total),
             },
             {
               key: 'amount',
               header: t('records.amount'),
               align: 'right',
-              cell: (row) => format.money(row.amount),
+              cell: (row) => format.money(row.data.totalAmount),
             },
           ]}
-          rows={totals}
+          rows={records}
           rowKey={(row) => row.list}
         />
       </DocSection>
+      {records.map(({ list, title, data, complete }) => (
+        <DocSection key={list} title={title} long>
+          {complete ? (
+            <PrintTable
+              label={title}
+              compact
+              columns={recordColumns}
+              rows={data.items}
+              rowKey={(row) => row.id}
+              footer={[t('records.total'), null, null, null, format.money(data.totalAmount)]}
+            />
+          ) : (
+            <p className="border border-doc-border px-3 py-4 text-center text-sm">
+              {t('records.tooMany', { total: format.number(data.total) })}
+            </p>
+          )}
+        </DocSection>
+      ))}
     </ReportSheet>
   );
 }

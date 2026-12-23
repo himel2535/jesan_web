@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
+import { ApiError } from '@/core/api/errors';
 import { MONEY_REFRESH } from '../capital/api';
 import { dealershipKeys } from '../master-data/api';
 import type {
@@ -51,7 +52,10 @@ export function useBalanceTransactions(
     from: string;
     to: string;
     page: number;
+    /** Every row at once, for a printed sheet (`page` is ignored). */
+    all?: boolean;
   },
+  enabled = true,
 ) {
   const query: Record<string, string | number> = {
     list: filters.list,
@@ -60,13 +64,39 @@ export function useBalanceTransactions(
     page: filters.page,
   };
   if (filters.list === 'in' || filters.list === 'out') query.group = filters.group;
+  if (filters.all) query.all = 'true';
   return useQuery({
     queryKey: dealershipKeys.list(businessId, 'balanceSheet', { view: 'records', ...query }),
     queryFn: ({ signal }) =>
       apiFetch<TransactionPage>(`${base(slug)}/balance-sheet/transactions`, { query, signal }),
     placeholderData: keepPreviousData,
+    enabled,
     ...ALWAYS_FRESH,
   });
+}
+
+/**
+ * Every record of one list for the printed sheet. A list longer than one print can hold comes
+ * back as its total and count (`complete: false`), so a busy year's balance sheet still prints
+ * and the sheet says what it left out.
+ */
+export function usePrintedTransactions(
+  slug: string,
+  businessId: string,
+  filters: { list: TransactionList; from: string; to: string },
+) {
+  const query = { ...filters, group: 'all', page: 1 } as const;
+  const every = useBalanceTransactions(slug, businessId, { ...query, all: true });
+  const tooLong = every.error instanceof ApiError && every.error.code === 'REPORT_TOO_LARGE';
+  const totals = useBalanceTransactions(slug, businessId, query, tooLong);
+  const used = tooLong ? totals : every;
+  return {
+    list: filters.list,
+    data: used.data,
+    error: used.error,
+    refetch: used.refetch,
+    complete: !tooLong,
+  };
 }
 
 export function useLoans(slug: string, businessId: string, page: number) {

@@ -4834,10 +4834,12 @@ http
           const f = Object.fromEntries(url.searchParams);
           const group = f.group ?? 'all';
           const items = BALANCE_RECORDS[f.list].filter((r) => group === 'all' || r.group === group);
+          const paged = reportPage(items);
+          if (!paged) return;
           return send(res, 200, {
             from: f.from,
             to: f.to,
-            ...pageOf(items, page),
+            ...paged,
             totalAmount: fixed(items.reduce((acc, r) => acc + Number(r.amount), 0)),
           });
         }

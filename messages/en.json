@@ -2574,6 +2574,7 @@
         "title": "Transactions in this period",
         "filter": "Kind of record",
         "nonCash": "Totals delivered and bought (paid or not)",
+        "tooMany": "{total} entries are too many for one print, so only their total is shown above. Choose a shorter period to print each one.",
         "empty": "Nothing in this period.",
         "date": "Date",
         "type": "Type",
