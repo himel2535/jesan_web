@@ -10,6 +10,7 @@ import { LoginPreferences } from '@/core/auth/ui/login-preferences';
 import { businessToday, formatNumber } from '@/core/i18n/format';
 import { getShellPrefs } from '@/core/theme/server';
 import { BrandLogo } from '@/core/ui/brand-logo';
+import { DeveloperCredit } from '@/core/ui/developer-credit';
 
 export async function generateMetadata() {
   const t = await getTranslations('auth');
@@ -96,17 +97,21 @@ export default async function LoginPage({
             {t('status.backendDown')}
           </p>
         )}
-        <p className="flex items-center gap-7">
+        <div className="flex items-center gap-7">
           <span
             aria-hidden
             className="hidden h-px w-60 bg-linear-to-r from-transparent to-field-border opacity-50 lg:block"
           />
-          {t('auth.copyright', { year, name })}
+          <div className="flex flex-col items-center gap-3 lg:flex-row lg:gap-5">
+            <p>{t('auth.copyright', { year, name })}</p>
+            <span aria-hidden className="hidden h-7 w-px bg-field-border opacity-50 lg:block" />
+            <DeveloperCredit />
+          </div>
           <span
             aria-hidden
             className="hidden h-px w-60 bg-linear-to-l from-transparent to-field-border opacity-50 lg:block"
           />
-        </p>
+        </div>
       </footer>
     </div>
   );

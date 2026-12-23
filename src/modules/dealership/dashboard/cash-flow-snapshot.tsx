@@ -5,16 +5,16 @@ import { Landmark, Wallet } from 'lucide-react';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { DeveloperCredit } from '@/core/ui/developer-credit';
 import { useDashboardCashbook } from './api';
 import { PurchaseTargetCard } from './purchase-target-card';
-import { SponsorBadge } from './sponsor-badge';
 import type { DayRange } from './periods';
 
 /**
  * The reference's Cash Flow Snapshot: what is actually in hand, and the
  * owner's monthly purchase target with progress. Customer due already has a
  * home in Key Information, so it is not repeated here — the panel keeps to
- * one money figure plus the target, and ends with a small sponsor credit.
+ * one money figure plus the target, and ends with the developer's credit.
  */
 export function CashFlowSnapshot({
   slug,
@@ -82,9 +82,7 @@ export function CashFlowSnapshot({
           ))}
       </ul>
       <PurchaseTargetCard slug={slug} businessId={businessId} today={today} />
-      <div className="mt-auto">
-        <SponsorBadge />
-      </div>
+      <DeveloperCredit className="mt-auto justify-center border-t border-[var(--dash-border)] pt-1.5" />
     </section>
   );
 }
