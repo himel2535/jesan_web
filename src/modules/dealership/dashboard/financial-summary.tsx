@@ -12,10 +12,10 @@ import { MonthFilter, useMonthFilter } from './month-filter';
 const DOT: Record<string, string> = {
   sales: 'bg-[var(--dash-chart-collection)]',
   collection: 'bg-[var(--dash-chart-sales)]',
-  due: 'bg-[var(--dash-orange-accent)]',
+  due: 'bg-[var(--dash-due-dot,var(--dash-orange-accent))]',
   cogs: 'bg-[var(--dash-chart-purchase)]',
-  expense: 'bg-[var(--dash-danger)]',
-  commission: 'bg-[var(--dash-purple-accent)]',
+  expense: 'bg-[var(--dash-expense-dot,var(--dash-danger))]',
+  commission: 'bg-[var(--dash-commission-dot,var(--dash-purple-accent))]',
 };
 
 /**

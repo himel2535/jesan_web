@@ -32,7 +32,7 @@ export function MobileDrawer({
       className="app-drawer m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-border bg-surface p-3 text-fg shadow-glass md:hidden print:hidden"
     >
       <div className="mb-4 flex items-center justify-between gap-2">
-        <SidebarBrand title={title} />
+        <SidebarBrand title={title} tagline={t('shell.tagline')} />
         <button
           type="button"
           onClick={onClose}
