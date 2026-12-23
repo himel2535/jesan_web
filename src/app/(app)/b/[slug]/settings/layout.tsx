@@ -40,7 +40,7 @@ export default async function SettingsLayout({
   return (
     <>
       <PageHeader title={t('title')} description={t('description', { business: lookup.name })} />
-      <TabNav label={t('navLabel')} items={items} />
+      <TabNav label={t('navLabel')} items={items} variant="pill" />
       {children}
       <DangerZone />
     </>

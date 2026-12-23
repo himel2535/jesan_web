@@ -12,5 +12,5 @@ export function ApprovalsTabs({ slug }: { slug: string }) {
     ...(useCan('change.view.all') ? [{ href: `${base}/all`, label: t('all') }] : []),
     ...(useCan('change.view.own') ? [{ href: `${base}/mine`, label: t('mine') }] : []),
   ];
-  return <TabNav label={t('label')} items={items} />;
+  return <TabNav label={t('label')} items={items} variant="pill" />;
 }
