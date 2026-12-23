@@ -1,17 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useSession } from '@/core/auth/session-context';
 import { useFormat } from '@/core/i18n/use-format';
-import { absoluteMoney, isNegativeMoney, sumMoney } from '@/core/lib/money';
-import {
-  DocColumns,
-  DocFacts,
-  DocParty,
-  DocSection,
-  DocSignatures,
-} from '@/core/ui/print-document';
+import { DocColumns, DocFacts, DocParty, DocSignatures } from '@/core/ui/print-document';
 import { PrintDocument, type DocFact } from '@/core/ui/print-document';
 import type { LedgerItem } from '../accounts/types';
 import { useLoan } from '../balance-sheet/api';
@@ -19,14 +12,11 @@ import { accountText } from '../bank-accounts/label';
 import type { AccountStatement } from '../bank-accounts/types';
 import { useBusinessInvestor, useInvestor } from '../capital/api';
 import type { CapitalEntry, FundTransfer, Investor } from '../capital/types';
-import { useCustomer, useSupplier } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
-import type { LedgerPage } from '../sales/types';
-import type { SupplierLedgerPage } from '../master-data/types';
-import { PrintTable, SheetState, type PrintColumn, type SheetKpi } from '../reports/print/sheet';
+import { PrintTable, SheetState, type SheetKpi } from '../reports/print/sheet';
 import { SheetKpis } from '../reports/print/sheet';
 import { useIssuerLines } from '../sales/print/shared';
-import { useBusinessDay, useMethodLabel, useUnitInfo } from '../sales/shared';
+import { useBusinessDay, useMethodLabel } from '../sales/shared';
 import { Code, useBalanceText } from './cells';
 import { businessPath, useAllRows, usePeriodText, useUrlFilters } from './data';
 
@@ -44,7 +34,6 @@ function StatementSheet({
   party,
   facts = [],
   kpis,
-  toolbar,
   children,
 }: {
   title: string;
@@ -54,8 +43,6 @@ function StatementSheet({
   party: readonly (string | null | undefined)[];
   facts?: readonly DocFact[];
   kpis: readonly SheetKpi[];
-  /** A choice made before printing; never on paper. */
-  toolbar?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations('dealership.statements');
@@ -72,7 +59,6 @@ function StatementSheet({
       closing={false}
       wide
     >
-      {toolbar ? <div className="print:hidden">{toolbar}</div> : null}
       <DocColumns
         left={<DocParty label={partyLabel} lines={party} />}
         right={<DocParty label={tr('from')} lines={issuer} />}
@@ -96,291 +82,6 @@ function StatementSheet({
         right={tr('approvedBy')}
       />
     </PrintDocument>
-  );
-}
-
-interface PartyLine {
-  id: string;
-  entryDate: string;
-  kind: string;
-  amount: string;
-  source: { code: string | null };
-  reason: string | null;
-  balanceAfter?: string;
-  lines?: {
-    product: { id: string; nameEn: string; nameBn: string; unitKey: string };
-    quantity: string;
-    unitPrice?: string;
-    lineTotal?: string;
-  }[];
-}
-
-/**
- * The lines of a customer's or a supplier's statement. A positive amount adds to the balance
- * (goods), a negative one takes from it (money paid); the running balance is the server's.
- */
-function PartyLines({
-  slug,
-  businessId,
-  rows,
-  title,
-  kindOf,
-  addHeader,
-  lessHeader,
-  opening,
-  closing,
-  showGoods,
-}: Sheet & {
-  rows: PartyLine[];
-  title: string;
-  kindOf: (kind: string) => string;
-  addHeader: string;
-  lessHeader: string;
-  opening: string;
-  closing: string;
-  showGoods: boolean;
-}) {
-  const t = useTranslations('dealership.statements');
-  const day = useBusinessDay();
-  const format = useFormat();
-  const nameOf = useNameOf();
-  const units = useUnitInfo(slug, businessId);
-  const balance = useBalanceText();
-  const signed = (wantNegative: boolean) =>
-    rows.filter((row) => isNegativeMoney(row.amount) === wantNegative).map((row) => row.amount);
-
-  const goods = (row: PartyLine) =>
-    (row.lines ?? []).map((line, index) => (
-      <span key={`${line.product.id}-${index}`} className="block text-doc-muted">
-        {nameOf(line.product)}: {format.number(line.quantity)} {units.nameOf(line.product.unitKey)}
-        {line.unitPrice !== undefined ? ` × ${format.money(line.unitPrice)}` : ''}
-        {line.lineTotal !== undefined ? ` = ${format.money(line.lineTotal)}` : ''}
-      </span>
-    ));
-
-  const columns: PrintColumn<PartyLine>[] = [
-    { key: 'date', header: t('date'), cell: (r) => day(r.entryDate) },
-    { key: 'code', header: t('number'), cell: (r) => <Code code={r.source.code} /> },
-    {
-      key: 'details',
-      header: t('details'),
-      cell: (r) => (
-        <>
-          {kindOf(r.kind)}
-          {r.reason ? <span className="text-doc-muted"> — {r.reason}</span> : null}
-          {showGoods ? goods(r) : null}
-        </>
-      ),
-    },
-    {
-      key: 'add',
-      header: addHeader,
-      align: 'right',
-      cell: (r) => (isNegativeMoney(r.amount) ? '' : format.money(r.amount)),
-    },
-    {
-      key: 'less',
-      header: lessHeader,
-      align: 'right',
-      cell: (r) => (isNegativeMoney(r.amount) ? format.money(absoluteMoney(r.amount)) : ''),
-    },
-    {
-      key: 'balance',
-      header: t('balance'),
-      align: 'right',
-      cell: (r) => (r.balanceAfter === undefined ? '' : balance(r.balanceAfter)),
-    },
-  ];
-  const added = signed(false);
-  const less = signed(true);
-  return (
-    <PrintTable
-      label={title}
-      columns={columns}
-      rows={rows}
-      rowKey={(r) => r.id}
-      opening={[null, null, t('openingBalance'), null, null, balance(opening)]}
-      footer={[
-        t('total'),
-        null,
-        null,
-        format.money(sumMoney(added) ?? '0.00'),
-        format.money(absoluteMoney(sumMoney(less) ?? '0.00')),
-        balance(closing),
-      ]}
-    />
-  );
-}
-
-function GoodsToggle({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
-  const t = useTranslations('dealership.statements');
-  return (
-    <label className="inline-flex min-h-10 items-center gap-2 text-sm">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {t('showGoods')}
-    </label>
-  );
-}
-
-export function CustomerStatement({ slug, businessId, id }: Sheet & { id: string }) {
-  const t = useTranslations('dealership.statements');
-  const tl = useTranslations('dealership.sales.ledger');
-  const format = useFormat();
-  const nameOf = useNameOf();
-  const period = usePeriodText();
-  const balance = useBalanceText();
-  const [showGoods, setShowGoods] = useState(true);
-  const filters = useUrlFilters(['from', 'to']);
-  const query = useAllRows<
-    LedgerPage & { periodOpeningBalance?: string; periodClosingBalance?: string }
-  >(slug, businessId, 'ledger', `customers/${encodeURIComponent(id)}/ledger`, filters);
-  const record = useCustomer(slug, businessId, id);
-  if (!query.data || record.isPending) {
-    return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
-  }
-  const { customer, items } = query.data;
-  const opening = query.data.periodOpeningBalance ?? customer.openingBalance;
-  const closing = query.data.periodClosingBalance ?? customer.currentBalance;
-  const title = t('titles.customer');
-  return (
-    <StatementSheet
-      title={title}
-      period={period(filters.from, filters.to)}
-      backHref={`${businessPath(slug)}/customers/${id}/ledger`}
-      partyLabel={t('customer')}
-      party={[
-        nameOf({ ...customer, nameBn: customer.nameBn ?? null }),
-        customer.code,
-        record.data?.phone,
-        [record.data?.address, record.data?.area].filter(Boolean).join(', '),
-      ]}
-      kpis={[
-        { key: 'opening', label: t('customerOpening'), value: balance(opening) },
-        { key: 'closing', label: t('customerClosing'), value: balance(closing) },
-        { key: 'today', label: t('customerToday'), value: balance(customer.currentBalance) },
-        { key: 'count', label: t('rows'), value: format.number(items.length) },
-      ]}
-      toolbar={<GoodsToggle checked={showGoods} onChange={setShowGoods} />}
-    >
-      {record.data?.currentBalance !== undefined ? (
-        <DocSection title={t('allTime')}>
-          <DocFacts
-            items={[
-              { label: t('openingDue'), value: balance(record.data.openingBalance ?? '0') },
-              {
-                label: t('customerGoods'),
-                value: format.money(record.data.deliveredAmount ?? '0'),
-              },
-              { label: t('customerPaid'), value: format.money(record.data.collectedAmount ?? '0') },
-              { label: t('customerToday'), value: balance(record.data.currentBalance) },
-              {
-                label: t('creditLimit'),
-                value: record.data.creditLimit
-                  ? format.money(record.data.creditLimit)
-                  : t('noLimit'),
-              },
-              ...(record.data?.pendingDeliveryQuantity !== undefined
-                ? [
-                    {
-                      label: t('pending'),
-                      value: format.quantity(record.data.pendingDeliveryQuantity),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </DocSection>
-      ) : null}
-      <PartyLines
-        slug={slug}
-        businessId={businessId}
-        rows={items}
-        title={title}
-        kindOf={(kind) => tl(`kinds.${kind}` as Parameters<typeof tl>[0])}
-        addHeader={t('goodsGiven')}
-        lessHeader={t('moneyReceived')}
-        opening={opening}
-        closing={closing}
-        showGoods={showGoods}
-      />
-    </StatementSheet>
-  );
-}
-
-export function SupplierStatement({ slug, businessId, id }: Sheet & { id: string }) {
-  const t = useTranslations('dealership.statements');
-  const tl = useTranslations('dealership.purchases.ledger');
-  const format = useFormat();
-  const nameOf = useNameOf();
-  const period = usePeriodText();
-  const balance = useBalanceText();
-  const [showGoods, setShowGoods] = useState(true);
-  const filters = useUrlFilters(['from', 'to']);
-  const query = useAllRows<
-    SupplierLedgerPage & { periodOpeningBalance?: string; periodClosingBalance?: string }
-  >(slug, businessId, 'supplierLedger', `suppliers/${encodeURIComponent(id)}/ledger`, filters);
-  const record = useSupplier(slug, businessId, id);
-  if (!query.data || record.isPending) {
-    return <SheetState error={query.error} onRetry={() => void query.refetch()} />;
-  }
-  const { supplier, items } = query.data;
-  const opening = query.data.periodOpeningBalance ?? supplier.openingBalance;
-  const closing = query.data.periodClosingBalance ?? supplier.currentBalance;
-  const title = t('titles.supplier');
-  return (
-    <StatementSheet
-      title={title}
-      period={period(filters.from, filters.to)}
-      backHref={`${businessPath(slug)}/suppliers/${id}/ledger`}
-      partyLabel={t('supplier')}
-      party={[
-        nameOf({ ...supplier, nameBn: supplier.nameBn ?? null }),
-        supplier.code,
-        record.data?.phone,
-        record.data?.address,
-      ]}
-      kpis={[
-        { key: 'opening', label: t('supplierOpening'), value: balance(opening) },
-        { key: 'closing', label: t('supplierClosing'), value: balance(closing) },
-        { key: 'today', label: t('supplierToday'), value: balance(supplier.currentBalance) },
-        { key: 'count', label: t('rows'), value: format.number(items.length) },
-      ]}
-      toolbar={<GoodsToggle checked={showGoods} onChange={setShowGoods} />}
-    >
-      {record.data?.currentBalance !== undefined ? (
-        <DocSection title={t('allTime')}>
-          <DocFacts
-            items={[
-              { label: t('openingDue'), value: balance(record.data.openingBalance ?? '0') },
-              {
-                label: t('supplierGoods'),
-                value: format.money(record.data.purchasedAmount ?? '0'),
-              },
-              { label: t('supplierPaid'), value: format.money(record.data.paidAmount ?? '0') },
-              { label: t('supplierToday'), value: balance(record.data.currentBalance) },
-              {
-                label: t('creditLimit'),
-                value: record.data.creditLimit
-                  ? format.money(record.data.creditLimit)
-                  : t('noLimit'),
-              },
-            ]}
-          />
-        </DocSection>
-      ) : null}
-      <PartyLines
-        slug={slug}
-        businessId={businessId}
-        rows={items}
-        title={title}
-        kindOf={(kind) => tl(`kinds.${kind}` as Parameters<typeof tl>[0])}
-        addHeader={t('goodsTaken')}
-        lessHeader={t('moneyPaid')}
-        opening={opening}
-        closing={closing}
-        showGoods={showGoods}
-      />
-    </StatementSheet>
   );
 }
 

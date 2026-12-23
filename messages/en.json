@@ -1840,7 +1840,6 @@
         "overLimit": "Over the credit limit",
         "pending": "Still to deliver (quantity)",
         "notGiven": "Not given",
-        "print": "Print ledger statement",
         "open": "Full ledger",
         "lines": "Transactions",
         "noLines": "No transaction in this period. The dues above include the opening due.",
@@ -1922,7 +1921,8 @@
           "deliveredAmount": "Delivered value",
           "purchasedQuantity": "Purchased",
           "purchasedAmount": "Purchase value"
-        }
+        },
+        "ledger": "Account ledger"
       }
     },
     "dashboard": {

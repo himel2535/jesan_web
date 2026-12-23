@@ -1,5 +1,5 @@
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
-import { CustomerStatement } from '@/modules/dealership/statements/statement-prints';
+import { OwnPartyReport } from '@/modules/dealership/reports/party-print';
 
 export default async function CustomerStatementPage({
   params,
@@ -9,5 +9,5 @@ export default async function CustomerStatementPage({
   const { slug, id } = await params;
   const gate = await dealershipPage(slug, 'customer.due.view');
   if (!gate.ok) return gate.element;
-  return <CustomerStatement slug={slug} businessId={gate.business.id} id={id} />;
+  return <OwnPartyReport slug={slug} businessId={gate.business.id} kind="customer" id={id} />;
 }

@@ -35,6 +35,8 @@
   --color-doc-accent-fg: var(--doc-accent-fg);
   --color-doc-danger: var(--doc-danger);
   --color-doc-total: var(--doc-total);
+  --color-doc-good: var(--doc-good);
+  --color-doc-good-soft: var(--doc-good-soft);
 
   --shadow-card: var(--shadow-card-value);
   --shadow-glass: var(--shadow-glass-value);

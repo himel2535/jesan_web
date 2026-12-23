@@ -102,6 +102,10 @@ describe('printable document tokens', () => {
     ['doc-danger', 'doc-paper'],
     ['doc-fg', 'doc-total'],
     ['doc-accent', 'doc-total'],
+    ['doc-good', 'doc-paper'],
+    ['doc-fg', 'doc-good-soft'],
+    ['doc-muted', 'doc-good-soft'],
+    ['doc-accent', 'doc-total'],
     ['doc-accent-fg', 'doc-accent'],
   ];
 
