@@ -10,17 +10,18 @@ import { cn } from '@/core/ui/cn';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { useCapitalEntries, useFundPosition } from './api';
 import {
   CapitalTabs,
   StatusText,
   buttonLink,
   dateParam,
+  filterControl,
   useBusinessDay,
   useMethodLabel,
   useSetFilters,
@@ -104,12 +105,15 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
       <EntryTotals slug={slug} businessId={businessId} />
       <FilterBar
         action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('entries.new')}
-            </Link>
-          ) : null
+          <>
+            <ListPrintLink />
+            {canManage ? (
+              <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+                <Plus aria-hidden className="size-4" />
+                {t('entries.new')}
+              </Link>
+            ) : null}
+          </>
         }
       >
         <div>
@@ -120,7 +124,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             value={filters.from ?? ''}
             max={filters.to}
             onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -131,16 +135,16 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             value={filters.to ?? ''}
             min={filters.from}
             onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
-        <div>
+        <div className="xl:max-2xl:w-40">
           {label(`${id}-kind`, t('entries.kind'))}
           <select
             id={`${id}-kind`}
             value={filters.kind ?? ''}
             onChange={(e) => setFilters({ kind: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('entries.kindAll')}</option>
             {CAPITAL_KINDS.map((k) => (
@@ -156,7 +160,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             id={`${id}-status`}
             value={filters.status ?? ''}
             onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('status.all')}</option>
             <option value="active">{t('status.active')}</option>

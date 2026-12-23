@@ -10,17 +10,18 @@ import { cn } from '@/core/ui/cn';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { useFundPosition, useMethodTransfers } from './api';
 import {
   CapitalTabs,
   StatusText,
   buttonLink,
   dateParam,
+  filterControl,
   useBusinessDay,
   useMethodLabel,
   useSetFilters,
@@ -97,12 +98,15 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
       <Pockets slug={slug} businessId={businessId} />
       <FilterBar
         action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('methodTransfers.new')}
-            </Link>
-          ) : null
+          <>
+            <ListPrintLink />
+            {canManage ? (
+              <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+                <Plus aria-hidden className="size-4" />
+                {t('methodTransfers.new')}
+              </Link>
+            ) : null}
+          </>
         }
       >
         <div>
@@ -113,7 +117,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             value={filters.from ?? ''}
             max={filters.to}
             onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -124,7 +128,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             value={filters.to ?? ''}
             min={filters.from}
             onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           />
         </div>
         <div>
@@ -133,7 +137,7 @@ export function MethodTransfersList({ slug, businessId }: { slug: string; busine
             id={`${id}-status`}
             value={filters.status ?? ''}
             onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={inputClass}
+            className={filterControl}
           >
             <option value="">{t('status.all')}</option>
             <option value="active">{t('status.active')}</option>

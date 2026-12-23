@@ -119,3 +119,32 @@ test('a manager has no capital menu and a direct visit is refused', async ({ bro
   await manager.goto('/b/example-cement/capital');
   await expect(manager.getByText('Capital & fund', { exact: true })).toHaveCount(0);
 });
+
+test('capital lists: print and "add" sit at the right end of the filter line', async ({
+  browser,
+}) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/capital');
+  const pages = ['entries', 'transfers', 'method-transfers'];
+  for (const width of [1280, 1366, 1440, 1536]) {
+    await owner.setViewportSize({ width, height: 900 });
+    for (const path of pages) {
+      await owner.goto(`/b/example-cement/capital/${path}?status=active`);
+      const print = owner.getByRole('main').getByRole('link', { name: 'Print', exact: true });
+      await expect(print).toHaveCount(1);
+      await expect(print).toHaveAttribute('href', new RegExp(`/${path}/print\\?status=active$`));
+      const add = owner.locator(`main a[href$="/capital/${path}/new"]`);
+      const boxes = await Promise.all(
+        [owner.getByLabel('From', { exact: true }), owner.getByLabel('Status'), print, add].map(
+          (l) => l.boundingBox(),
+        ),
+      );
+      const [from, status, printBox, addBox] = boxes.map((b) => b!);
+      const bottom = (b: { y: number; height: number }) => b.y + b.height;
+      for (const box of [status, printBox, addBox]) {
+        expect(Math.abs(bottom(box!) - bottom(from!)), `${path} at ${width}`).toBeLessThan(4);
+      }
+      expect(printBox!.x).toBeGreaterThan(status!.x + status!.width);
+      expect(addBox!.x).toBeGreaterThan(printBox!.x);
+    }
+  }
+});
