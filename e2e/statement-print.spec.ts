@@ -45,8 +45,19 @@ test('owner reads the investment report and prints a customer report by name', a
   await expect(page.getByText('Sample Investor (INV-001)')).toBeVisible();
 
   await page.goto('/b/example-cement/reports/statements');
-  await page.getByRole('combobox', { name: 'Customer name' }).click();
-  await page.getByRole('option', { name: /Sample Store One/ }).click();
+  await page.getByRole('searchbox', { name: 'Find a customer' }).fill('Sample Store One');
+  await page.getByRole('button', { name: /Sample Store One/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sample Store One' })).toBeVisible();
+  await expect(page.getByText('Credit limit').first()).toBeVisible();
+  await page.getByRole('button', { name: 'This fiscal year' }).click();
+  await expect(page).toHaveURL(/from=/);
   await page.getByRole('link', { name: 'Print statement of Sample Store One' }).click();
   await expect(page.getByRole('heading', { name: 'Customer statement' })).toBeVisible();
+});
+
+test('the supplier tab shows what we owe one supplier', async ({ browser }) => {
+  const page = await owner(browser, '/b/example-cement/reports/statements');
+  await page.getByRole('button', { name: 'Supplier', exact: true }).click();
+  await page.getByRole('list').getByRole('button').first().click();
+  await expect(page.getByText('We owe now').first()).toBeVisible();
 });

@@ -1815,21 +1815,63 @@
         "loanDue": "Still owed"
       },
       "statements": {
-        "title": "Customer and supplier reports",
-        "subtitle": "Pick a name and dates, then print",
+        "subtitle": "Pick a name to see the whole account, then print",
+        "backToList": "Back to the list",
+        "searchPlaceholder": "Name, code or phone",
+        "noResult": "No name found",
+        "inactive": "Inactive",
+        "more": "Show more",
+        "noAccess": "You may not see customer or supplier dues",
+        "chooseHint": "Pick a name from the list to see dues, limit, transactions and print.",
+        "totalDue": "All customers owe",
+        "totalAdvance": "Customers paid in advance",
+        "settled": "Settled",
+        "advance": "Advance",
+        "customerDue": "Due",
+        "supplierDue": "We owe",
+        "customerDueNow": "Due now",
+        "supplierDueNow": "We owe now",
+        "customerAdvance": "Advance held",
+        "supplierAdvance": "Advance given",
+        "openingDue": "Opening due",
+        "customerGoods": "Goods delivered",
+        "supplierGoods": "Goods bought",
+        "customerPaid": "Money received",
+        "supplierPaid": "Money paid",
+        "creditLimit": "Credit limit",
+        "noLimit": "No limit set",
+        "overLimit": "Over the credit limit",
+        "pending": "Still to deliver (quantity)",
+        "notGiven": "Not given",
+        "print": "Print statement",
+        "open": "Full ledger",
+        "lines": "Transactions",
+        "noLines": "No transaction in this period. The dues above include the opening due.",
+        "date": "Date",
+        "details": "Details",
+        "number": "Number",
+        "by": "Entered by",
         "from": "From",
         "to": "To",
+        "title": "Customer and supplier reports",
         "customer": "Customer",
         "supplier": "Supplier",
-        "pickCustomer": "Customer name",
-        "pickSupplier": "Supplier name",
-        "chooseSupplier": "Choose a supplier",
-        "searchSupplier": "Search name or code",
-        "noSupplier": "No supplier found",
-        "loading": "Loading…",
-        "print": "Print statement",
         "printFor": "Print statement of {name}",
-        "open": "Open ledger"
+        "customerList": "Customers",
+        "supplierList": "Suppliers",
+        "search": {
+          "customer": "Find a customer",
+          "supplier": "Find a supplier"
+        },
+        "choose": {
+          "customer": "Choose a customer",
+          "supplier": "Choose a supplier"
+        },
+        "periods": {
+          "all": "All time",
+          "month": "This month",
+          "year": "This fiscal year"
+        }
       }
     },
     "dashboard": {
@@ -2676,7 +2718,22 @@
         "account": "Account statement",
         "investor": "Investor statement",
         "loan": "Loan statement"
-      }
+      },
+      "allTime": "Account over all time",
+      "customerOpening": "Due at the start",
+      "customerClosing": "Due at the end",
+      "customerToday": "Due today",
+      "supplierOpening": "We owed at the start",
+      "supplierClosing": "We owed at the end",
+      "supplierToday": "We owe today",
+      "openingDue": "Opening due",
+      "customerGoods": "Total goods delivered",
+      "supplierGoods": "Total goods bought",
+      "customerPaid": "Total money received",
+      "supplierPaid": "Total money paid",
+      "creditLimit": "Credit limit",
+      "noLimit": "No limit set",
+      "pending": "Still to deliver"
     }
   },
   "settings": {

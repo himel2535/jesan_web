@@ -1815,21 +1815,63 @@
         "loanDue": "ঋণ বাকি"
       },
       "statements": {
-        "title": "গ্রাহক ও সরবরাহকারীর রিপোর্ট",
-        "subtitle": "নাম আর তারিখ বেছে প্রিন্ট করুন",
+        "subtitle": "নাম বেছে পুরো হিসাব দেখুন, তারপর প্রিন্ট করুন",
+        "backToList": "তালিকায় ফিরুন",
+        "searchPlaceholder": "নাম, কোড বা ফোন",
+        "noResult": "কোনো নাম পাওয়া যায়নি",
+        "inactive": "নিষ্ক্রিয়",
+        "more": "আরও দেখান",
+        "noAccess": "গ্রাহক বা সরবরাহকারীর বাকি দেখার অনুমতি নেই",
+        "chooseHint": "তালিকা থেকে নাম বেছে নিলে বাকি, সীমা, লেনদেন আর প্রিন্ট পাবেন।",
+        "totalDue": "সব গ্রাহকের মোট বাকি",
+        "totalAdvance": "গ্রাহকদের মোট অগ্রিম",
+        "settled": "বাকি নেই",
+        "advance": "অগ্রিম",
+        "customerDue": "বাকি",
+        "supplierDue": "দেনা",
+        "customerDueNow": "এখন বাকি",
+        "supplierDueNow": "এখন দেনা",
+        "customerAdvance": "অগ্রিম জমা আছে",
+        "supplierAdvance": "অগ্রিম দেওয়া আছে",
+        "openingDue": "শুরুর বাকি",
+        "customerGoods": "মাল দেওয়া",
+        "supplierGoods": "মাল কেনা",
+        "customerPaid": "টাকা পাওয়া",
+        "supplierPaid": "টাকা দেওয়া",
+        "creditLimit": "বাকির সীমা",
+        "noLimit": "সীমা দেওয়া নেই",
+        "overLimit": "বাকির সীমা পার হয়েছে",
+        "pending": "ডেলিভারি বাকি (পরিমাণ)",
+        "notGiven": "দেওয়া হয়নি",
+        "print": "স্টেটমেন্ট প্রিন্ট",
+        "open": "পুরো খাতা",
+        "lines": "লেনদেন",
+        "noLines": "এই সময়ে কোনো লেনদেন নেই। উপরের বাকির মধ্যে শুরুর বাকি ধরা আছে।",
+        "date": "তারিখ",
+        "details": "বিবরণ",
+        "number": "নম্বর",
+        "by": "লিখেছেন",
         "from": "শুরুর তারিখ",
         "to": "শেষ তারিখ",
+        "title": "গ্রাহক ও সরবরাহকারীর রিপোর্ট",
         "customer": "গ্রাহক",
         "supplier": "সরবরাহকারী",
-        "pickCustomer": "গ্রাহকের নাম",
-        "pickSupplier": "সরবরাহকারীর নাম",
-        "chooseSupplier": "সরবরাহকারী বেছে নিন",
-        "searchSupplier": "নাম বা কোড খুঁজুন",
-        "noSupplier": "কোনো সরবরাহকারী নেই",
-        "loading": "লোড হচ্ছে…",
-        "print": "স্টেটমেন্ট প্রিন্ট",
         "printFor": "{name}-এর স্টেটমেন্ট প্রিন্ট",
-        "open": "খাতা দেখুন"
+        "customerList": "গ্রাহকের তালিকা",
+        "supplierList": "সরবরাহকারীর তালিকা",
+        "search": {
+          "customer": "গ্রাহক খুঁজুন",
+          "supplier": "সরবরাহকারী খুঁজুন"
+        },
+        "choose": {
+          "customer": "একজন গ্রাহক বেছে নিন",
+          "supplier": "একজন সরবরাহকারী বেছে নিন"
+        },
+        "periods": {
+          "all": "সব সময়",
+          "month": "এই মাস",
+          "year": "এই অর্থবছর"
+        }
       }
     },
     "dashboard": {
@@ -2676,7 +2718,22 @@
         "account": "অ্যাকাউন্ট স্টেটমেন্ট",
         "investor": "বিনিয়োগকারীর স্টেটমেন্ট",
         "loan": "ঋণের স্টেটমেন্ট"
-      }
+      },
+      "allTime": "সব সময়ের হিসাব",
+      "customerOpening": "সময়ের শুরুতে বাকি",
+      "customerClosing": "সময়ের শেষে বাকি",
+      "customerToday": "আজ পর্যন্ত বাকি",
+      "supplierOpening": "সময়ের শুরুতে দেনা",
+      "supplierClosing": "সময়ের শেষে দেনা",
+      "supplierToday": "আজ পর্যন্ত দেনা",
+      "openingDue": "শুরুর বাকি",
+      "customerGoods": "মোট মাল দেওয়া",
+      "supplierGoods": "মোট মাল কেনা",
+      "customerPaid": "মোট টাকা পাওয়া",
+      "supplierPaid": "মোট টাকা দেওয়া",
+      "creditLimit": "বাকির সীমা",
+      "noLimit": "সীমা দেওয়া নেই",
+      "pending": "ডেলিভারি বাকি"
     }
   },
   "settings": {

@@ -5,7 +5,13 @@ import { useState, type ReactNode } from 'react';
 import { useSession } from '@/core/auth/session-context';
 import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney, sumMoney } from '@/core/lib/money';
-import { DocColumns, DocFacts, DocParty, DocSignatures } from '@/core/ui/print-document';
+import {
+  DocColumns,
+  DocFacts,
+  DocParty,
+  DocSection,
+  DocSignatures,
+} from '@/core/ui/print-document';
 import { PrintDocument, type DocFact } from '@/core/ui/print-document';
 import type { LedgerItem } from '../accounts/types';
 import { useLoan } from '../balance-sheet/api';
@@ -246,16 +252,45 @@ export function CustomerStatement({ slug, businessId, id }: Sheet & { id: string
         nameOf({ ...customer, nameBn: customer.nameBn ?? null }),
         customer.code,
         record.data?.phone,
-        record.data?.address,
+        [record.data?.address, record.data?.area].filter(Boolean).join(', '),
       ]}
       kpis={[
-        { key: 'opening', label: t('openingBalance'), value: balance(opening) },
-        { key: 'closing', label: t('closingBalance'), value: balance(closing) },
-        { key: 'today', label: t('dueToday'), value: balance(customer.currentBalance) },
+        { key: 'opening', label: t('customerOpening'), value: balance(opening) },
+        { key: 'closing', label: t('customerClosing'), value: balance(closing) },
+        { key: 'today', label: t('customerToday'), value: balance(customer.currentBalance) },
         { key: 'count', label: t('rows'), value: format.number(items.length) },
       ]}
       toolbar={<GoodsToggle checked={showGoods} onChange={setShowGoods} />}
     >
+      {record.data?.currentBalance !== undefined ? (
+        <DocSection title={t('allTime')}>
+          <DocFacts
+            items={[
+              { label: t('openingDue'), value: balance(record.data.openingBalance ?? '0') },
+              {
+                label: t('customerGoods'),
+                value: format.money(record.data.deliveredAmount ?? '0'),
+              },
+              { label: t('customerPaid'), value: format.money(record.data.collectedAmount ?? '0') },
+              { label: t('customerToday'), value: balance(record.data.currentBalance) },
+              {
+                label: t('creditLimit'),
+                value: record.data.creditLimit
+                  ? format.money(record.data.creditLimit)
+                  : t('noLimit'),
+              },
+              ...(record.data?.pendingDeliveryQuantity !== undefined
+                ? [
+                    {
+                      label: t('pending'),
+                      value: format.quantity(record.data.pendingDeliveryQuantity),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </DocSection>
+      ) : null}
       <PartyLines
         slug={slug}
         businessId={businessId}
@@ -305,13 +340,34 @@ export function SupplierStatement({ slug, businessId, id }: Sheet & { id: string
         record.data?.address,
       ]}
       kpis={[
-        { key: 'opening', label: t('openingBalance'), value: balance(opening) },
-        { key: 'closing', label: t('closingBalance'), value: balance(closing) },
-        { key: 'today', label: t('dueToday'), value: balance(supplier.currentBalance) },
+        { key: 'opening', label: t('supplierOpening'), value: balance(opening) },
+        { key: 'closing', label: t('supplierClosing'), value: balance(closing) },
+        { key: 'today', label: t('supplierToday'), value: balance(supplier.currentBalance) },
         { key: 'count', label: t('rows'), value: format.number(items.length) },
       ]}
       toolbar={<GoodsToggle checked={showGoods} onChange={setShowGoods} />}
     >
+      {record.data?.currentBalance !== undefined ? (
+        <DocSection title={t('allTime')}>
+          <DocFacts
+            items={[
+              { label: t('openingDue'), value: balance(record.data.openingBalance ?? '0') },
+              {
+                label: t('supplierGoods'),
+                value: format.money(record.data.purchasedAmount ?? '0'),
+              },
+              { label: t('supplierPaid'), value: format.money(record.data.paidAmount ?? '0') },
+              { label: t('supplierToday'), value: balance(record.data.currentBalance) },
+              {
+                label: t('creditLimit'),
+                value: record.data.creditLimit
+                  ? format.money(record.data.creditLimit)
+                  : t('noLimit'),
+              },
+            ]}
+          />
+        </DocSection>
+      ) : null}
       <PartyLines
         slug={slug}
         businessId={businessId}
