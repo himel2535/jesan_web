@@ -26,7 +26,8 @@
     "label": "থিম",
     "light": "সাদা",
     "dark": "কালো",
-    "glass": "গ্লাস"
+    "glass": "গ্লাস",
+    "night": "মিডনাইট রয়্যাল ব্লু"
   },
   "locale": {
     "label": "ভাষা",
@@ -290,6 +291,7 @@
     "lightTheme": "সাদা থিম",
     "darkTheme": "কালো থিম",
     "glassTheme": "গ্লাস থিম",
+    "nightTheme": "মিডনাইট রয়্যাল ব্লু থিম",
     "buttons": "বাটন",
     "primary": "প্রধান",
     "secondary": "দ্বিতীয়",

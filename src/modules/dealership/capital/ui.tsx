@@ -33,7 +33,7 @@ const KPI: Record<CapitalHue, { card: string; disc: string }> = {
   },
   teal: {
     card: 'border-[var(--dash-aqua-card-border)] bg-[var(--dash-aqua-card-bg)]',
-    disc: 'bg-[var(--dash-aqua-icon-bg)] text-[var(--dash-icon-fg)]',
+    disc: 'bg-[var(--dash-aqua-icon-bg)] text-[var(--dash-aqua-accent)]',
   },
 };
 
@@ -60,12 +60,14 @@ export function KpiStat({
   note?: ReactNode;
 }) {
   return (
-    <article className={cn('flex min-w-0 flex-col gap-2 rounded-card border p-4', KPI[hue].card)}>
+    <article
+      className={cn('dash-tile flex min-w-0 flex-col gap-2 rounded-card border p-4', KPI[hue].card)}
+    >
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-9 shrink-0 items-center justify-center rounded-full',
+            'dash-disc inline-flex size-9 shrink-0 items-center justify-center rounded-full',
             KPI[hue].disc,
           )}
         >
@@ -113,7 +115,7 @@ export function Panel({
           <span
             aria-hidden
             className={cn(
-              'inline-flex size-9 shrink-0 items-center justify-center rounded-xl',
+              'dash-disc inline-flex size-9 shrink-0 items-center justify-center rounded-xl',
               KPI[hue].disc,
             )}
           >

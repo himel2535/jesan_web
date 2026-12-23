@@ -52,11 +52,11 @@ export function PurchaseTargetCard({
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--dash-border)] p-2">
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--dash-border)] bg-[var(--dash-target-bg)] p-2">
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--dash-purple-icon-bg)] text-[var(--dash-purple-accent)]"
+          className="dash-badge inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--dash-purple-badge-bg)] text-[var(--dash-purple-badge-fg)]"
         >
           <Target className="size-4" />
         </span>
@@ -142,7 +142,7 @@ function UnsetState({
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="inline-flex h-8 min-w-0 items-center justify-center gap-1 self-start rounded-lg bg-[var(--dash-purple-icon-bg)] px-2 text-xs font-semibold text-[var(--dash-purple-accent)] hover:opacity-90"
+          className="inline-flex h-8 min-w-0 items-center justify-center gap-1 self-start rounded-lg bg-[var(--dash-purple-btn-bg)] px-2 text-xs font-semibold text-[var(--dash-purple-btn-fg)] hover:opacity-90"
         >
           <Pencil aria-hidden className="size-3.5" /> {t('target.setLabel', { unit: unitName })}
         </button>

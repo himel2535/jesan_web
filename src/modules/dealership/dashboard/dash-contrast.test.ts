@@ -8,13 +8,17 @@ import { describe, expect, it } from 'vitest';
  */
 const css = readFileSync(resolve(process.cwd(), 'src/core/theme/tokens.css'), 'utf8');
 
-/** Every block for `selector`, merged in source order: later blocks override earlier ones. */
+/**
+ * Every block for `selector`, merged in source order: later blocks override earlier ones. Matched
+ * from the start of a line, so `.dash-scope` never picks up `[data-theme='dark'] .dash-scope`.
+ */
 function block(selector: string): Record<string, string> {
   const merged: Record<string, string> = {};
   let from = 0;
   for (;;) {
-    const start = css.indexOf(`${selector} {`, from);
-    if (start < 0) break;
+    const at = css.indexOf(`\n${selector} {`, from);
+    if (at < 0) break;
+    const start = at + 1;
     const open = css.indexOf('{', start);
     const body = css.slice(open + 1, css.indexOf('}', open));
     for (const m of body.matchAll(/--([\w-]+):\s*([^;]+);/g))
@@ -44,6 +48,7 @@ const HUES = ['blue', 'green', 'purple', 'orange'] as const;
 const THEMES = {
   light: '.dash-scope',
   dark: "[data-theme='dark'] .dash-scope",
+  night: "[data-theme='night'] .dash-scope",
 } as const;
 
 describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selector) => {
@@ -117,5 +122,37 @@ describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selecto
 
   it('detail pages: the hero icon and section accents show on the surface (≥ 3:1)', () => {
     expect(contrast(get('dash-blue-accent'), get('dash-surface'))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('night theme: the roles it sets apart', () => {
+  const t = block("[data-theme='night'] .dash-scope");
+  const on = (text: string, background: string) => contrast(t[text]!, t[background]!);
+
+  it('text reads on the boxes inside a panel (≥ 4.5:1)', () => {
+    for (const box of ['dash-blue-box-bg', 'dash-green-box-bg', 'dash-target-bg', 'dash-surface'])
+      for (const text of ['dash-fg', 'dash-fg-muted', 'dash-success', 'dash-danger'])
+        expect(on(text, box), `${text} on ${box}`).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-due-fg', 'dash-danger-soft')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-today-fg', 'dash-orange-card-bg')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-pill-fg', 'dash-bg')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-pill-fg', 'dash-surface')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-purple-btn-fg', 'dash-purple-btn-bg')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-primary-fg', 'dash-purple-accent')).toBeGreaterThanOrEqual(4.5);
+    expect(on('dash-purple-accent', 'dash-purple-card-bg')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('glyphs show on their badge or disc, and chart series on the panel (≥ 3:1)', () => {
+    for (const hue of ['blue', 'green', 'purple', 'orange', 'danger'])
+      expect(on(`dash-${hue}-badge-fg`, `dash-${hue}-badge-bg`)).toBeGreaterThanOrEqual(3);
+    for (const hue of ['pink', 'aqua', 'indigo'])
+      expect(on(`dash-${hue}-accent`, `dash-${hue}-icon-bg`)).toBeGreaterThanOrEqual(3);
+    for (const line of ['collection', 'sales', 'purchase', 'line', 'line-previous'])
+      expect(on(`dash-chart-${line}`, 'dash-surface')).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['pink', 'indigo'])('%s: text reads on the card (≥ 4.5:1)', (hue) => {
+    for (const text of ['dash-fg', 'dash-fg-muted', 'dash-success', 'dash-danger'])
+      expect(on(text, `dash-${hue}-card-bg`)).toBeGreaterThanOrEqual(4.5);
   });
 });

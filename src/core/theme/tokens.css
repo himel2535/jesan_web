@@ -138,6 +138,54 @@
 }
 
 /*
+ * Midnight Royal Blue theme (`night`, owner's reference design): a deep-navy base, royal blue only
+ * on the active menu, main actions and highlights. Every value under text is solid, so the contrast
+ * tests read the real pair; the light behind the page, the sheen and the frosted sidebar/card/modal
+ * are painted by night.css. `--panel` is the fill of tables and other bordered panels, one step
+ * darker than `--surface` (buttons, menus), as in the reference.
+ */
+[data-theme='night'] {
+  color-scheme: dark;
+  --bg: #07162e;
+  --surface: #10264a;
+  --surface-glass: rgb(8 28 62 / 0.82);
+  --surface-muted: #16315c;
+  --border: #233f68;
+  --field: #081a36;
+  --field-border: #6680ad;
+  --fg: #f1f5ff;
+  --fg-muted: #94a9c8;
+  --primary: #2563eb;
+  --primary-fg: #ffffff;
+  --success: #3ddc9f;
+  --warning: #f7a945;
+  --danger: #ff7d7d;
+  --danger-fg: #2a0808;
+  --focus: #6ea8ff;
+  --tint-sky: #13305e;
+  --tint-mint: #0b3a40;
+  --tint-peach: #38322f;
+  --tint-lilac: #232a6b;
+  --shadow-card-value: 0 8px 24px rgb(0 6 20 / 0.4), inset 0 1px 0 rgb(120 170 240 / 0.16);
+  --shadow-glass-value: 0 16px 44px rgb(0 6 20 / 0.55), inset 0 1px 0 rgb(120 170 240 / 0.18);
+  --panel: #04152f;
+  --logo-plate: #ffffff;
+  /* The active menu entry: a deeper royal blue than the action buttons. */
+  --nav-active: #1746a2;
+  --nav-active-end: #113880;
+  --chrome: #051635;
+  --chrome-line: #213d65;
+  --chrome-control: #0b1c3d;
+  --sidebar-glass: rgb(11 27 56 / 0.94);
+  --sidebar: #0b1b38;
+  --sidebar-line: #4f86d8;
+  --sidebar-icon: #b9cdf0;
+  --accent-icon: #5b98ff;
+  --table-head: #0a2454;
+  --table-hover: #0b2145;
+}
+
+/*
  * Dashboard-only tokens (Akij Cement dashboard reference design). Scoped to `.dash-scope`
  * (wrapping only the dashboard page), never `:root`, so no other page's colors change.
  * Light values are the reference's exact hex. Dark values aren't in the reference (it's a
@@ -203,6 +251,35 @@
   --dash-indigo-card-bg: #eef0ff;
   --dash-indigo-card-border: #d1d6ff;
   --dash-indigo-icon-bg: #4f46e5;
+
+  /*
+   * Roles that share a hue's colours in light, dark and glass, and are set apart only by the night
+   * theme: the icon badge and the box of a row inside a panel, buttons, single figures, lines.
+   */
+  --dash-gap: 5px;
+  --dash-pink-accent: var(--dash-surface);
+  --dash-aqua-accent: var(--dash-icon-fg);
+  --dash-blue-badge-bg: var(--dash-blue-icon-bg);
+  --dash-blue-badge-fg: var(--dash-blue-accent);
+  --dash-green-badge-bg: var(--dash-green-icon-bg);
+  --dash-green-badge-fg: var(--dash-green-accent);
+  --dash-purple-badge-bg: var(--dash-purple-icon-bg);
+  --dash-purple-badge-fg: var(--dash-purple-accent);
+  --dash-orange-badge-bg: var(--dash-orange-icon-bg);
+  --dash-orange-badge-fg: var(--dash-orange-accent);
+  --dash-danger-badge-bg: var(--dash-danger-soft);
+  --dash-danger-badge-fg: var(--dash-danger);
+  --dash-blue-box-bg: var(--dash-blue-card-bg);
+  --dash-green-box-bg: var(--dash-green-card-bg);
+  --dash-target-bg: transparent;
+  --dash-purple-btn-bg: var(--dash-purple-icon-bg);
+  --dash-purple-btn-fg: var(--dash-purple-accent);
+  --dash-due-fg: var(--dash-fg);
+  --dash-today-fg: var(--dash-fg);
+  --dash-pill-fg: var(--dash-fg-muted);
+  /* The commission lines; what light, dark and glass have always drawn (the library's blue). */
+  --dash-chart-line: #3182bd;
+  --dash-chart-line-previous: #3182bd;
 }
 
 [data-theme='dark'] .dash-scope {
@@ -398,7 +475,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .dash-scope {
+  [data-theme='system'] .dash-scope {
     --dash-shadow: none;
     --dash-danger-soft: #3a1b1b;
     --dash-warning: #fbbf24;
@@ -415,6 +492,104 @@
     --dash-purple-accent: #a78bfa;
     --dash-orange-accent: #fb923c;
   }
+}
+
+/*
+ * Night theme: dashboard, KPI cards and report pages. Green = sales/profit, purple = quantity and
+ * commission, orange = purchase, blue = collection. Same solid-value rule as the block above.
+ */
+[data-theme='night'] .dash-scope {
+  --dash-bg: #0d2650;
+  --dash-surface: #04152f;
+  --dash-fg: #f1f5ff;
+  --dash-fg-muted: #a3b6d3;
+  --dash-border: #233f68;
+  --dash-primary: #5b98ff;
+  --dash-primary-fill: #2563eb;
+  --dash-primary-fg: #14082e;
+  --dash-success: #4fe0b4;
+  --dash-danger: #ff7d7d;
+  --dash-danger-soft: #2a141f;
+  --dash-warning: #f7a945;
+  --dash-icon-fg: #ffffff;
+  --dash-icon-fg-on-orange: #ffffff;
+  --dash-shadow: var(--shadow-card-value);
+  --dash-gap: 8px;
+  --dash-blue-card-bg: #07316b;
+  --dash-blue-card-border: #2b63ad;
+  --dash-blue-icon-bg: #041f4f;
+  --dash-blue-accent: #58a0ff;
+  --dash-green-card-bg: #083842;
+  --dash-green-card-border: #1f6a68;
+  --dash-green-icon-bg: #042924;
+  --dash-green-accent: #2fe38a;
+  --dash-purple-card-bg: #1c256b;
+  --dash-purple-card-border: #4450a8;
+  --dash-purple-icon-bg: #170d4d;
+  --dash-purple-accent: #b182ff;
+  --dash-orange-card-bg: #333036;
+  --dash-orange-card-border: #7a6650;
+  --dash-orange-icon-bg: #3a2510;
+  --dash-orange-accent: #f9a03c;
+  --dash-pink-card-bg: #2e162a;
+  --dash-pink-card-border: #7d3550;
+  --dash-pink-icon-bg: #38101f;
+  --dash-pink-accent: #ff7f9f;
+  --dash-aqua-card-bg: #073350;
+  --dash-aqua-card-border: #25688a;
+  --dash-aqua-icon-bg: #04293f;
+  --dash-aqua-accent: #4fc3f7;
+  --dash-indigo-card-bg: #15296d;
+  --dash-indigo-card-border: #3c57ad;
+  --dash-indigo-icon-bg: #0d1a55;
+  --dash-indigo-accent: #8fa4ff;
+  --dash-blue-badge-bg: #1268df;
+  --dash-blue-badge-fg: #ffffff;
+  --dash-green-badge-bg: #0b8a50;
+  --dash-green-badge-fg: #ffffff;
+  --dash-purple-badge-bg: #6a35e0;
+  --dash-purple-badge-fg: #ffffff;
+  --dash-orange-badge-bg: #a0690c;
+  --dash-orange-badge-fg: #ffffff;
+  --dash-danger-badge-bg: #a82434;
+  --dash-danger-badge-fg: #ffffff;
+  --dash-blue-box-bg: #09245a;
+  --dash-green-box-bg: #063142;
+  --dash-target-bg: #0e2144;
+  --dash-purple-btn-bg: #4522b4;
+  --dash-purple-btn-fg: #ffffff;
+  --dash-due-fg: #ff6f73;
+  --dash-today-fg: #ffcf70;
+  --dash-pill-fg: #e3ecfb;
+  --dash-chart-collection: #1f83f2;
+  --dash-chart-sales: #12b886;
+  --dash-chart-purchase: #8450f7;
+  --dash-chart-line: #2ea2ff;
+  --dash-chart-line-previous: #5f93dc;
+  --rpt-card-bg: #04152f;
+  --rpt-card-border: #233f68;
+  --rpt-total-bg: #133163;
+  --rpt-total-fg: #f1f5ff;
+  --rpt-due-bg: #0a3a42;
+  --rpt-due-border: #1f6a68;
+  --rpt-due-fg: #3ddc9f;
+  --rpt-danger-bg: #2a141f;
+  --rpt-danger-border: #6b2734;
+  --rpt-chip-bg: #10264a;
+  --rpt-blue-disc: #041f4f;
+  --rpt-blue-ink: #58a0ff;
+  --rpt-green-disc: #042924;
+  --rpt-green-ink: #2fe38a;
+  --rpt-purple-disc: #170d4d;
+  --rpt-purple-ink: #b182ff;
+  --rpt-orange-disc: #3a2510;
+  --rpt-orange-ink: #f9a03c;
+  --rpt-pink-disc: #38101f;
+  --rpt-pink-ink: #ff7f9f;
+  --rpt-aqua-disc: #04293f;
+  --rpt-aqua-ink: #4fc3f7;
+  --rpt-indigo-disc: #0d1a55;
+  --rpt-indigo-ink: #8fa4ff;
 }
 
 /*

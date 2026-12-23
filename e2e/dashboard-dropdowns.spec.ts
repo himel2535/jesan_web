@@ -24,7 +24,7 @@ const TEXT = {
   },
 } as const;
 
-async function openDashboard(page: Page, lang: 'en' | 'bn', theme: 'light' | 'dark') {
+async function openDashboard(page: Page, lang: 'en' | 'bn', theme: 'light' | 'dark' | 'night') {
   const text = TEXT[lang];
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: text.cookie, url: 'http://localhost:3000' },
@@ -45,7 +45,7 @@ async function shoot(page: Page, name: string) {
 }
 
 for (const lang of ['en', 'bn'] as const) {
-  for (const theme of ['light', 'dark'] as const) {
+  for (const theme of ['light', 'dark', 'night'] as const) {
     test(`dashboard filters open, pick and request the right window (${lang}, ${theme})`, async ({
       page,
     }) => {

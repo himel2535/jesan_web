@@ -22,12 +22,17 @@ export function SummaryTile({
   highlighted?: boolean;
 }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border p-2.5', HUE[hue].card)}>
+    <div
+      className={cn(
+        'dash-tile flex min-w-0 flex-col gap-1 rounded-card border p-2.5',
+        HUE[hue].card,
+      )}
+    >
       <div className="flex items-center gap-2">
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-7 shrink-0 items-center justify-center rounded-lg',
+            'dash-disc inline-flex size-7 shrink-0 items-center justify-center rounded-lg',
             HUE[hue].icon,
           )}
         >
@@ -66,7 +71,7 @@ export function SummaryTileGrid({
   return (
     <div
       className={cn(
-        'dash-scope grid grid-cols-1 gap-[5px] rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]',
+        'dash-scope grid grid-cols-1 gap-[var(--dash-gap)] rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]',
         className,
       )}
     >

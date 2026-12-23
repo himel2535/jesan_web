@@ -22,6 +22,7 @@ function Block({
   tone,
   badge,
   heading,
+  headingTone = 'text-[var(--dash-fg)]',
   slug,
   businessId,
   range,
@@ -31,6 +32,7 @@ function Block({
   tone: string;
   badge: string;
   heading: string;
+  headingTone?: string;
   slug: string;
   businessId: string;
   range: DayRange;
@@ -50,18 +52,18 @@ function Block({
   ];
 
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 rounded-lg p-2', tone)}>
+    <div className={cn('dash-box flex min-w-0 flex-col gap-1 rounded-lg p-2', tone)}>
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-7 shrink-0 items-center justify-center rounded-lg',
+            'dash-badge inline-flex size-7 shrink-0 items-center justify-center rounded-lg',
             badge,
           )}
         >
           {icon}
         </span>
-        <p className="truncate text-xs font-bold text-[var(--dash-fg)]">{heading}</p>
+        <p className={cn('truncate text-xs font-bold', headingTone)}>{heading}</p>
       </div>
       <dl className="flex min-w-0 flex-col gap-0.5 text-xs">
         {figures.map((figure) => (
@@ -108,8 +110,8 @@ export function MonthlyDailySummary({
   const monthBlock = (
     <Block
       icon={<CalendarDays aria-hidden className="size-4" />}
-      tone="bg-[var(--dash-blue-card-bg)]"
-      badge="bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
+      tone="bg-[var(--dash-blue-box-bg)]"
+      badge="bg-[var(--dash-blue-badge-bg)] text-[var(--dash-blue-badge-fg)]"
       heading={t('summary.runningMonth', { month: monthLabel })}
       slug={slug}
       businessId={businessId}
@@ -121,8 +123,9 @@ export function MonthlyDailySummary({
     <Block
       icon={<Sun aria-hidden className="size-4" />}
       tone="bg-[var(--dash-orange-card-bg)]"
-      badge="bg-[var(--dash-orange-icon-bg)] text-[var(--dash-orange-accent)]"
+      badge="bg-[var(--dash-orange-badge-bg)] text-[var(--dash-orange-badge-fg)]"
       heading={t('summary.todayOn', { date: dayLabel })}
+      headingTone="text-[var(--dash-today-fg)]"
       slug={slug}
       businessId={businessId}
       range={day}
@@ -154,7 +157,7 @@ export function MonthlyDailySummary({
           onChange={setScope}
         />
       </header>
-      <div className="flex flex-col gap-[5px]">
+      <div className="flex flex-col gap-[var(--dash-gap)]">
         {scope === 'thisMonth' ? (
           <>
             {monthBlock}

@@ -26,20 +26,23 @@ function Row({
   alert?: string;
 }) {
   const box = {
-    green: 'bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]',
-    blue: 'bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]',
-    red: 'bg-[var(--dash-danger-soft)] text-[var(--dash-danger)]',
+    green: 'bg-[var(--dash-green-badge-bg)] text-[var(--dash-green-badge-fg)]',
+    blue: 'bg-[var(--dash-blue-badge-bg)] text-[var(--dash-blue-badge-fg)]',
+    red: 'bg-[var(--dash-danger-badge-bg)] text-[var(--dash-danger-badge-fg)]',
   }[tone];
   const surface = {
-    green: 'bg-[var(--dash-green-card-bg)]',
-    blue: 'bg-[var(--dash-blue-card-bg)]',
+    green: 'bg-[var(--dash-green-box-bg)]',
+    blue: 'bg-[var(--dash-blue-box-bg)]',
     red: 'bg-[var(--dash-danger-soft)]',
   }[tone];
   return (
-    <li className={cn('flex min-w-0 items-center gap-2 rounded-lg p-2', surface)}>
+    <li className={cn('dash-box flex min-w-0 items-center gap-2 rounded-lg p-2', surface)}>
       <span
         aria-hidden
-        className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-lg', box)}
+        className={cn(
+          'dash-badge inline-flex size-8 shrink-0 items-center justify-center rounded-lg',
+          box,
+        )}
       >
         {icon}
       </span>
@@ -48,7 +51,12 @@ function Row({
           <span className="truncate">{label}</span>
           {period && <span className="shrink-0 text-[11px] opacity-80">{period}</span>}
         </p>
-        <p className="truncate text-base font-bold text-[var(--dash-fg)] tabular-nums">
+        <p
+          className={cn(
+            'truncate text-base font-bold tabular-nums',
+            tone === 'red' ? 'text-[var(--dash-due-fg)]' : 'text-[var(--dash-fg)]',
+          )}
+        >
           {value ?? '—'}
         </p>
       </div>
@@ -122,7 +130,7 @@ export function KeyInformation({
         <Info aria-hidden className="size-4 text-[var(--dash-primary)]" />
         {t('keyInfo.title')}
       </h2>
-      <ul className="flex flex-col gap-[5px]">
+      <ul className="flex flex-col gap-[var(--dash-gap)]">
         {showCost && (
           <Row
             icon={<Receipt aria-hidden className="size-4" />}

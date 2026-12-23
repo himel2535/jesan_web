@@ -65,7 +65,7 @@ export function FundControlCard({ slug, businessId }: { slug: string; businessId
         <div className="flex min-w-0 items-start gap-3">
           <span
             aria-hidden
-            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
+            className="dash-disc inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
           >
             {on ? <ShieldCheck className="size-6" /> : <ShieldOff className="size-6" />}
           </span>

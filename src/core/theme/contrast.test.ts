@@ -61,6 +61,7 @@ const themes = {
   light: block("[data-theme='light']"),
   dark: block("[data-theme='dark']"),
   glass: block("[data-theme='glass']"),
+  night: block("[data-theme='night']"),
 };
 
 describe.each(Object.entries(themes))('%s theme contrast', (_name, tokens) => {
@@ -86,6 +87,40 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, tokens) => {
 
   it('focus ring is visible against the background (3:1, non-text)', () => {
     expect(contrast(tokens.focus!, tokens.bg!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('night theme: panels, tables, sidebar and topbar', () => {
+  const night = themes.night;
+  const pairs: [string, string][] = [
+    ...['panel', 'table-head', 'table-hover'].flatMap((bg): [string, string][] => [
+      ['fg', bg],
+      ['fg-muted', bg],
+      ['success', bg],
+      ['warning', bg],
+      ['danger', bg],
+    ]),
+    ['fg', 'sidebar'],
+    ['sidebar-icon', 'sidebar'],
+    ['fg', 'chrome'],
+    ['fg', 'chrome-control'],
+    ['primary-fg', 'nav-active'],
+    ['primary-fg', 'nav-active-end'],
+    ['fg-muted', 'surface-muted'],
+  ];
+
+  it.each(pairs)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
+    expect(contrast(night[text]!, night[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('themes do not follow the OS', () => {
+  it('no dark-OS rule reaches a theme that can be chosen', () => {
+    // Glass is light: dark icon discs leaked into it on a dark OS through a :root:not() rule.
+    const queries = css.split('@media (prefers-color-scheme: dark)').slice(1);
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries)
+      expect(/^\s*\{\s*([^{]+?)\s*\{/.exec(query)?.[1]).toMatch(/^\[data-theme='system'\]/);
   });
 });
 

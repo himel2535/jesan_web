@@ -163,10 +163,10 @@ export function FinancialSummary({
             size: on narrow widths they stack, on wider ones they share the row.
           */
           <div className={cn('grid min-w-0 grid-cols-1 gap-2', 'sm:grid-cols-2')}>
-            <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-card-bg)] p-3 text-center">
+            <div className="dash-box flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-box-bg)] p-3 text-center">
               <span
                 aria-hidden
-                className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-green-icon-bg)] text-[var(--dash-green-accent)]"
+                className="dash-badge inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-green-badge-bg)] text-[var(--dash-green-badge-fg)]"
               >
                 <TrendingUp className="size-4" />
               </span>
@@ -196,10 +196,10 @@ export function FinancialSummary({
                 </p>
               )}
             </div>
-            <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-card-bg)] p-3 text-center">
+            <div className="dash-box flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-box-bg)] p-3 text-center">
               <span
                 aria-hidden
-                className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"
+                className="dash-badge inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-blue-badge-bg)] text-[var(--dash-blue-badge-fg)]"
               >
                 <Wallet className="size-4" />
               </span>

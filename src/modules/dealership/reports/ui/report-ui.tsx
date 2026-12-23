@@ -73,7 +73,7 @@ export function ReportPage({
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-14 shrink-0 items-center justify-center rounded-full',
+            'dash-disc inline-flex size-14 shrink-0 items-center justify-center rounded-full',
             DISC[hue],
           )}
         >
@@ -209,7 +209,7 @@ export function KpiCard({
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-10 shrink-0 items-center justify-center rounded-full',
+            'dash-disc inline-flex size-10 shrink-0 items-center justify-center rounded-full',
             DISC[hue],
           )}
         >

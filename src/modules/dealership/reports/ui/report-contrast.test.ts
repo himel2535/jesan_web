@@ -41,6 +41,7 @@ const THEMES = {
   light: '.dash-scope',
   dark: "[data-theme='dark'] .dash-scope",
   system: "[data-theme='system'] .dash-scope",
+  night: "[data-theme='night'] .dash-scope",
 } as const;
 
 describe.each(Object.entries(THEMES))('report tokens (%s)', (_name, selector) => {

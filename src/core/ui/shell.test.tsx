@@ -42,6 +42,14 @@ describe('<ThemeToggle>', () => {
     expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'false');
   });
+
+  it('offers Midnight Royal Blue as the fourth theme', async () => {
+    renderWithIntl(<ThemeToggle initialTheme="glass" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Midnight Royal Blue' }));
+
+    expect(document.documentElement.dataset.theme).toBe('night');
+    expect(document.cookie).toContain('theme=night');
+  });
 });
 
 describe('<LocaleSwitcher>', () => {
