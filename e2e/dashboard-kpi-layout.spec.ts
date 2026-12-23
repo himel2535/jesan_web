@@ -78,3 +78,22 @@ test('mobile: the page does not scroll sideways', async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('laptop: no scrollbar beside the menu, and the dashboard fits a 1440x900 screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openDashboard(page);
+  const fits = await page
+    .locator('.dash-scope:has(> .dash-kpis)')
+    .evaluate((el) => el.scrollHeight <= el.clientHeight);
+  expect(fits).toBe(true);
+
+  // The menu still scrolls on a short screen; only its bar is hidden.
+  await page.setViewportSize({ width: 1440, height: 600 });
+  const menu = page.locator('.app-sidebar nav');
+  await expect(menu).toHaveCSS('scrollbar-width', 'none');
+  await menu.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(menu.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+});
