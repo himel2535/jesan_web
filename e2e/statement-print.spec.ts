@@ -17,9 +17,9 @@ test('owner prints a customer statement, a list and the cash book', async ({ bro
   const page = await owner(browser, '/b/example-cement/customers/cu1');
   await page.getByRole('link', { name: 'Print statement' }).click();
   await expect(page).toHaveURL(/\/customers\/cu1\/ledger\/print$/);
-  await expect(page.getByRole('heading', { name: 'Customer statement' })).toBeVisible();
-  await expect(page.getByText('Sample Store One')).toBeVisible();
-  await expect(page.getByText('Party signature')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customer full report' })).toBeVisible();
+  await expect(page.getByText('Sample Store One (C-00001)')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account ledger' })).toBeVisible();
 
   await page.goto('/b/example-cement/collections');
   await page.getByRole('link', { name: 'Print', exact: true }).first().click();
@@ -31,7 +31,7 @@ test('owner prints a customer statement, a list and the cash book', async ({ bro
   await expect(page.getByRole('heading', { name: 'Cash book' })).toBeVisible();
 
   await page.goto('/b/example-cement/suppliers/s1/ledger/print');
-  await expect(page.getByRole('heading', { name: 'Supplier statement' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Supplier full report' })).toBeVisible();
 });
 
 test('owner reads the investment report and prints a customer report by name', async ({
@@ -56,9 +56,6 @@ test('owner reads the investment report and prints a customer report by name', a
   await page.getByRole('link', { name: 'Print full report' }).click();
   await expect(page.getByRole('heading', { name: 'Customer full report' })).toBeVisible();
   await expect(page.getByText('ORD-0001').first()).toBeVisible();
-  await page.goBack();
-  await page.getByRole('link', { name: 'Print ledger statement' }).click();
-  await expect(page.getByRole('heading', { name: 'Customer statement' })).toBeVisible();
 });
 
 test('choosing a supplier shows what was bought at what rate', async ({ browser }) => {

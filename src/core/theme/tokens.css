@@ -388,6 +388,9 @@
   --doc-danger: #b91c1c;
   /* Pastel totals row: soft blue under dark ink, the same on screen and on paper. */
   --doc-total: #e3ecfd;
+  /* The highlighted figures of a party report. */
+  --doc-good: #047857;
+  --doc-good-soft: #ecfdf5;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }

@@ -195,13 +195,11 @@ function AccountCard({
   kind,
   account,
   printHref,
-  statementHref,
   ledgerHref,
 }: {
   kind: Kind;
   account: Account;
   printHref: string;
-  statementHref: string;
   ledgerHref: string;
 }) {
   const t = useTranslations('dealership.reports.statements');
@@ -276,14 +274,6 @@ function AccountCard({
             {t('printAll')}
           </Link>
           <Link
-            href={statementHref}
-            prefetch={false}
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-base font-semibold text-fg hover:bg-surface-muted"
-          >
-            <FileText aria-hidden className="size-5" />
-            {t('print')}
-          </Link>
-          <Link
             href={ledgerHref}
             prefetch={false}
             className="inline-flex min-h-10 items-center text-sm font-medium text-fg underline"
@@ -322,13 +312,6 @@ function usePeriod() {
     page: parsePageParam(params.get('page')),
   };
 }
-
-const queryOf = (from?: string, to?: string) => {
-  const range = new URLSearchParams();
-  if (from) range.set('from', from);
-  if (to) range.set('to', to);
-  return range.size ? `?${range.toString()}` : '';
-};
 
 const reportPrint = (slug: string, kind: Kind, id: string, from?: string, to?: string) => {
   const query = new URLSearchParams({ type: kind, id });
@@ -698,7 +681,6 @@ function CustomerReport({ slug, businessId, id }: Props & { id: string }) {
               pending: c.pendingDeliveryQuantity,
             }}
             printHref={reportPrint(slug, 'customer', id, period.from, period.to)}
-            statementHref={`${base}/print${queryOf(period.from, period.to)}`}
             ledgerHref={base}
           />
           <PeriodFilter />
@@ -756,7 +738,6 @@ function SupplierReport({ slug, businessId, id }: Props & { id: string }) {
               creditLimit: s.creditLimit ?? null,
             }}
             printHref={reportPrint(slug, 'supplier', id, period.from, period.to)}
-            statementHref={`${base}/print${queryOf(period.from, period.to)}`}
             ledgerHref={base}
           />
           <PeriodFilter />
