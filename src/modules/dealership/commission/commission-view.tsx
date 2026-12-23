@@ -110,7 +110,7 @@ function CommissionKpis({
     format.date(`${monthKey(fiscalYear, m)}-01T00:00:00+06:00`, { month: 'long' });
 
   return (
-    <div className="dash-scope grid gap-3 sm:grid-cols-2">
+    <div className="dash-scope grid gap-1.5 sm:grid-cols-2">
       <CommissionKpiCard
         hue="green"
         icon={<PiggyBank aria-hidden className="size-4" />}
@@ -169,7 +169,7 @@ export function CommissionView({ slug, businessId }: { slug: string; businessId:
   const [created, setCreated] = useState<CommissionEntry | null>(null);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <Notice>{notice}</Notice>
       {created ? (
         <VoucherLink slug={slug} path={`commission/${created.id}`} code={created.code} />
@@ -236,8 +236,8 @@ function EntriesList({
     ) : null;
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-3">
+    <section className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
         {canManage ? (
           <Button onClick={onNew}>
             <Plus aria-hidden className="size-4" />
@@ -306,8 +306,8 @@ function EntriesList({
             ) : (
               <ul className="space-y-2">
                 {query.data.items.map((entry) => (
-                  <li key={entry.id} className="rounded-card border border-border bg-surface p-4">
-                    <div className="flex items-start justify-between gap-3">
+                  <li key={entry.id} className="rounded-card border border-border bg-surface p-2">
+                    <div className="flex items-start justify-between gap-1.5">
                       <p className="font-medium">{when(entry.receivedDate)}</p>
                       <p className="font-semibold tabular-nums">
                         <Money value={entry.amount} />
@@ -315,7 +315,7 @@ function EntriesList({
                     </div>
                     <p className="mt-1 text-sm break-words text-fg-muted">{entry.note ?? '—'}</p>
                     <Paid entry={entry} />
-                    <div className="mt-3 flex gap-2">
+                    <div className="mt-1.5 flex gap-2">
                       <VoucherLink
                         slug={slug}
                         path={`commission/${entry.id}`}

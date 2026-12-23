@@ -110,7 +110,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
 
       <FormPanel>
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <Field id={fid('date')} label={t('expenseDate')} error={errors.expenseDate}>
               <input
                 id={fid('date')}

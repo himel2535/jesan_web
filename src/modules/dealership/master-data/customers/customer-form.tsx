@@ -165,7 +165,7 @@ export function CustomerForm({
   };
 
   const dueFields = (readOnly: boolean) => (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="grid gap-2.5 sm:grid-cols-2">
       <div className="space-y-1.5">
         <MoneyInput
           signed
@@ -199,7 +199,7 @@ export function CustomerForm({
       <Notice>{sent}</Notice>
       <FormPanel>
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <TextInput
               id={`${id}-en`}
               label={t('common.nameEn')}
@@ -218,7 +218,7 @@ export function CustomerForm({
               maxLength={LIMITS.name}
             />
           </div>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <TextInput
               id={`${id}-phone`}
               label={t('common.phone')}

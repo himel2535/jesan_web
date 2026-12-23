@@ -59,11 +59,11 @@ export function BusinessCard({
       onMouseEnter={prefetch}
       onFocus={prefetch}
       className={cn(
-        'group flex min-h-40 flex-col justify-between gap-4 rounded-card border-l-4 glass p-5 text-fg transition-shadow hover:shadow-card',
+        'group flex min-h-32 flex-col justify-between gap-2 rounded-card border-l-4 glass p-2.5 text-fg transition-shadow hover:shadow-card',
         DASH_HUE_CLASSES[hue].border,
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-1.5">
         <span
           className={cn(
             'inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg',

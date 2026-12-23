@@ -10,7 +10,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, description, icon: Icon = Inbox, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-card border border-dashed border-border px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-1.5 rounded-card border border-dashed border-border px-3 py-6 text-center">
       <Icon aria-hidden className="size-10 text-fg-muted" />
       <p className="text-base font-medium text-fg">{title}</p>
       {description ? <p className="max-w-sm text-sm text-fg-muted">{description}</p> : null}

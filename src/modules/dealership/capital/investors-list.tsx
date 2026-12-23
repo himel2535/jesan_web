@@ -124,7 +124,7 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       {query.data ? <SummaryCards summary={query.data.summary} /> : null}
       <FilterBar
@@ -269,9 +269,9 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
                   const href = investorHref(slug, row);
                   const name = investorName(row);
                   return (
-                    <li key={href} className="rounded-card border border-border bg-surface p-4">
+                    <li key={href} className="rounded-card border border-border bg-surface p-2">
                       <Link href={href} prefetch={false} className="block hover:underline">
-                        <span className="flex items-start justify-between gap-3">
+                        <span className="flex items-start justify-between gap-1.5">
                           <span className="font-medium">{name}</span>
                           <TypeText investor={row} />
                         </span>
@@ -293,7 +293,7 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
                           <Money value={row.net} />
                         </dd>
                       </dl>
-                      <div className="mt-3 flex justify-end">
+                      <div className="mt-1.5 flex justify-end">
                         <DetailsLink href={href} name={name} />
                       </div>
                     </li>

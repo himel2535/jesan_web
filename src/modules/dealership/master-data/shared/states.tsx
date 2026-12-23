@@ -18,7 +18,7 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
   const t = useTranslations('dealership.common');
   const kind = apiErrorKind(error);
   return (
-    <div role="alert" className="space-y-3 rounded-card border border-border p-6 text-center">
+    <div role="alert" className="space-y-1.5 rounded-card border border-border p-3 text-center">
       <p className="text-fg">{kind === 'unknown' ? t('loadError') : t(`error.${kind}`)}</p>
       {kind === 'noPermission' || kind === 'notFound' ? null : (
         <Button variant="secondary" onClick={onRetry}>

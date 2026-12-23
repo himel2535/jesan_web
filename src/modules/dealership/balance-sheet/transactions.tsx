@@ -83,7 +83,7 @@ function TransactionPanel({
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.items.length === 0 ? (
-        <p className="px-3 py-6 text-center text-sm text-[var(--dash-fg-muted)]">{t('empty')}</p>
+        <p className="px-3 py-3 text-center text-sm text-[var(--dash-fg-muted)]">{t('empty')}</p>
       ) : (
         <>
           <div
@@ -136,7 +136,7 @@ function TransactionPanel({
       )}
       {query.data ? (
         <div className={cn('mt-auto px-3 pt-2', tone.head)}>
-          <p className="flex justify-between gap-3 text-sm font-bold">
+          <p className="flex justify-between gap-1.5 text-sm font-bold">
             <span>{t('total')}</span>
             <Money value={query.data.totalAmount} />
           </p>
@@ -201,7 +201,7 @@ export function Transactions({
 
   return (
     <section className={cn(panelClass, 'overflow-hidden')}>
-      <h2 className="flex items-center gap-2 px-3 pt-3 text-base font-semibold">
+      <h2 className="flex items-center gap-2 px-3 pt-1.5 text-base font-semibold">
         <Receipt aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
         {t('title')}
       </h2>
@@ -229,7 +229,7 @@ export function Transactions({
           </button>
         ))}
       </div>
-      <div className={cn('grid gap-3 px-3 pb-3', !single && 'xl:grid-cols-2')}>
+      <div className={cn('grid gap-1.5 px-3 pb-1.5', !single && 'xl:grid-cols-2')}>
         {kind === 'sales' || kind === 'purchases' ? (
           <TransactionPanel
             key={kind}

@@ -202,7 +202,7 @@ function OrderView({
       {saved === 'created-no-advance' && failedAdvance ? (
         <div
           role="alert"
-          className="space-y-2 rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-4 py-3 text-sm text-[var(--dash-fg)]"
+          className="space-y-2 rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-2 py-1.5 text-sm text-[var(--dash-fg)]"
         >
           <p>{t('form.createdNoAdvance', { reason: failedAdvance })}</p>
           <Link

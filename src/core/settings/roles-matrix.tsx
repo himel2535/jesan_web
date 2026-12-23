@@ -37,7 +37,7 @@ export function RolesMatrix({ slug, businessId }: { slug: string; businessId: st
   if (query.isPending) return <MatrixSkeleton />;
   if (query.isError || !query.data) {
     return (
-      <div role="alert" className="space-y-3 rounded-card border border-border p-6 text-center">
+      <div role="alert" className="space-y-1.5 rounded-card border border-border p-3 text-center">
         <p className="text-fg">{t('loadError')}</p>
         <Button variant="secondary" onClick={() => void query.refetch()}>
           {t('retry')}
@@ -50,7 +50,7 @@ export function RolesMatrix({ slug, businessId }: { slug: string; businessId: st
 
 function MatrixSkeleton() {
   return (
-    <div aria-busy="true" className="space-y-3">
+    <div aria-busy="true" className="space-y-1.5">
       <Skeleton className="h-10 w-full" />
       {Array.from({ length: 10 }, (_, i) => (
         <Skeleton key={i} className="h-8 w-full" />
@@ -216,7 +216,7 @@ function MatrixEditor({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <p className="text-sm text-fg-muted">{t('intro')}</p>
       <p id={lockedReasonId} hidden>
         {t('lockedReason')}
@@ -226,7 +226,7 @@ function MatrixEditor({
       </p>
 
       {/* Save bar */}
-      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-1.5 rounded-card border border-border bg-surface px-2 py-1.5">
         <p className="text-sm text-fg-muted" aria-live="polite">
           {t('changeCount', { count: changeCount })}
         </p>
@@ -384,8 +384,8 @@ function MatrixEditor({
         onCancel={() => setConfirming(false)}
         onConfirm={() => void save(changes)}
       >
-        <p className="mb-3">{t('confirmIntro')}</p>
-        <div className="max-h-[50vh] space-y-4 overflow-y-auto">
+        <p className="mb-1.5">{t('confirmIntro')}</p>
+        <div className="max-h-[50vh] space-y-2 overflow-y-auto">
           {changes.map((change) => (
             <section key={change.role.key} aria-label={roleName(change.role)}>
               <h3 className="font-semibold">{roleName(change.role)}</h3>
@@ -448,7 +448,7 @@ function MobileRoleList({
   if (!role) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div role="group" aria-label={t('chooseRole')} className="flex flex-wrap gap-2">
         {roles.map((r) => (
           <button
@@ -467,16 +467,16 @@ function MobileRoleList({
         ))}
       </div>
       {role.locked ? <p className="text-sm text-fg-muted">{t('lockedReason')}</p> : null}
-      <div className="space-y-4" onKeyDown={onKeyDown}>
+      <div className="space-y-2" onKeyDown={onKeyDown}>
         {modules.map((moduleGroup) => (
-          <section key={moduleGroup.module} className="space-y-3">
+          <section key={moduleGroup.module} className="space-y-1.5">
             <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
               {moduleLabel(moduleGroup.module)}
             </h3>
             {moduleGroup.groups.map((group) => (
               <fieldset
                 key={group.subject}
-                className="rounded-card border border-border bg-surface p-3"
+                className="rounded-card border border-border bg-surface p-1.5"
               >
                 <legend className="px-1 font-semibold">{subjectLabel(group.subject)}</legend>
                 <ul className="divide-y divide-border">

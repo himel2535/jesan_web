@@ -135,7 +135,7 @@ export function SupplierPaymentForm({
         </FormSection>
 
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <Field
               id={fid('amount')}
               label={tc('amount')}

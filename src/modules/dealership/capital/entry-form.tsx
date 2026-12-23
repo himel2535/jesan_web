@@ -111,7 +111,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
 
       <FormPanel>
         <FormSection title={t('sections.who')} headingId={fid('who')}>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <InvestorPicker
               slug={slug}
               businessId={businessId}
@@ -158,7 +158,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
           </div>
         </FormSection>
         <FormSection title={t('sections.money')} headingId={fid('money')}>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <Field id={fid('method')} label={t('common.method')} error={errors.method}>
               <select
                 id={fid('method')}
@@ -188,7 +188,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
           </div>
         </FormSection>
         <FormSection title={t('sections.extra')} headingId={fid('extra')}>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <TextInput
               id={fid('reference')}
               label={t('entries.reference')}

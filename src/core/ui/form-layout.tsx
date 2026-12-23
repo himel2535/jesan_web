@@ -6,7 +6,7 @@ import { cn } from './cn';
  * hairline-separated sections, and the Save / Cancel row below it. Only layout; no logic.
  */
 export function FormCard({ className, ...props }: FormHTMLAttributes<HTMLFormElement>) {
-  return <form noValidate className={cn('space-y-5', className)} {...props} />;
+  return <form noValidate className={cn('space-y-2.5', className)} {...props} />;
 }
 
 export function FormPanel({ className, children }: { className?: string; children: ReactNode }) {
@@ -42,7 +42,7 @@ export function FormSection({
   return (
     <section
       aria-labelledby={title ? headingId : undefined}
-      className={cn('space-y-4 p-5 sm:p-6', className)}
+      className={cn('space-y-2.5 p-2.5 sm:p-3', className)}
     >
       {title ? (
         <div>
@@ -92,11 +92,11 @@ export function FormStep({ step, title, help, tint, headingId, children }: FormS
     <section
       aria-labelledby={headingId}
       className={cn(
-        'space-y-4 rounded-card border border-border p-5 text-fg sm:p-6',
+        'space-y-2.5 rounded-card border border-border p-2.5 text-fg sm:p-3',
         tint ? stepTint[tint] : 'bg-surface',
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-1.5">
         <span
           aria-hidden
           className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-sm font-semibold tabular-nums"

@@ -102,7 +102,7 @@ export function FinancialSummary({
   return (
     <section
       aria-labelledby="dash-financial"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
+      className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2
@@ -115,7 +115,7 @@ export function FinancialSummary({
         <MonthFilter title={t('summary.title')} filter={filter} tone="panel" withFiscalYear />
       </header>
 
-      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+      <div className="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <ul className="flex min-w-0 flex-col gap-1">
           {profitRows.map((row) => (
             <li key={row.key} className="flex min-w-0 items-baseline justify-between gap-2 text-sm">
@@ -162,8 +162,8 @@ export function FinancialSummary({
             questions about the same window), so they sit side by side at the same
             size: on narrow widths they stack, on wider ones they share the row.
           */
-          <div className={cn('grid min-w-0 grid-cols-1 gap-2', 'sm:grid-cols-2')}>
-            <div className="dash-box flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-box-bg)] p-3 text-center">
+          <div className={cn('grid min-w-0 grid-cols-1 gap-1', 'sm:grid-cols-2')}>
+            <div className="dash-box flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-green-box-bg)] p-1.5 text-center">
               <span
                 aria-hidden
                 className="dash-badge inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-green-badge-bg)] text-[var(--dash-green-badge-fg)]"
@@ -196,7 +196,7 @@ export function FinancialSummary({
                 </p>
               )}
             </div>
-            <div className="dash-box flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-box-bg)] p-3 text-center">
+            <div className="dash-box flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--dash-blue-box-bg)] p-1.5 text-center">
               <span
                 aria-hidden
                 className="dash-badge inline-flex size-8 items-center justify-center rounded-full bg-[var(--dash-blue-badge-bg)] text-[var(--dash-blue-badge-fg)]"
@@ -216,7 +216,7 @@ export function FinancialSummary({
       {costIncomplete && (
         <p
           data-testid="finance-cost-incomplete"
-          className="rounded-lg bg-[var(--dash-orange-card-bg)] px-2.5 py-2 text-[11px] leading-snug font-medium text-[var(--dash-fg)]"
+          className="rounded-lg bg-[var(--dash-orange-card-bg)] px-1.25 py-1 text-[11px] leading-snug font-medium text-[var(--dash-fg)]"
         >
           {t('summary.costIncomplete')}
         </p>

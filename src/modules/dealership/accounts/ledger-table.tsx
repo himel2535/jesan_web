@@ -45,8 +45,8 @@ export function LedgerTable({ slug, businessId }: { slug: string; businessId: st
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end gap-1.5">
         <div>
           <label htmlFor={`${id}-type`} className="mb-1.5 block text-sm font-medium text-fg">
             {t('ledger.typeFilter')}
@@ -176,7 +176,7 @@ function RowVoucher({
 function TableSkeleton() {
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-surface">
-      <div className="space-y-3 p-4">
+      <div className="space-y-1.5 p-2">
         {Array.from({ length: 5 }, (_, i) => (
           <div key={i} className="h-8 animate-pulse rounded bg-surface-muted" />
         ))}

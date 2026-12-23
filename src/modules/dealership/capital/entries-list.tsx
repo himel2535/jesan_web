@@ -99,7 +99,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <EntryTotals slug={slug} businessId={businessId} />
       <FilterBar
@@ -257,13 +257,13 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
             ) : (
               <ul className="space-y-2">
                 {items.map((entry) => (
-                  <li key={entry.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={entry.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${entry.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{entry.code}</span>
                         <StatusText status={entry.status} />
                       </span>
@@ -277,7 +277,7 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                       <span className="text-fg-muted">{t('common.amount')}: </span>
                       <Money value={entry.amount} />
                     </p>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-1.5 flex justify-end">
                       <DetailsLink href={`${base}/${entry.id}`} name={entry.code} />
                     </div>
                   </li>

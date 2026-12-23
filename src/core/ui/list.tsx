@@ -19,8 +19,8 @@ export const table = {
 /** Filters on the left, the page's one "add" action on the right. */
 export function FilterBar({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 rounded-card border border-border bg-surface p-3 shadow-sm sm:p-4">
-      <div className="flex min-w-0 flex-wrap items-end gap-3">{children}</div>
+    <div className="flex flex-wrap items-end justify-between gap-1.5 rounded-card border border-border bg-surface p-1.5 shadow-sm sm:p-2">
+      <div className="flex min-w-0 flex-wrap items-end gap-1.5">{children}</div>
       {action}
     </div>
   );

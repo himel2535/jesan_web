@@ -161,9 +161,9 @@ export function EntryDialog({
       onClose={() => (saving ? undefined : onClose())}
       title={entry ? t('editEntry') : t('newEntry')}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         {entry ? (
-          <div className="grid grid-cols-2 gap-3 text-sm">
+          <div className="grid grid-cols-2 gap-1.5 text-sm">
             <div>
               <span className="block text-fg-muted">{t('fiscalYear')}</span>
               <span className="font-medium">{fiscalYearLabel(entry.fiscalYear, locale)}</span>
@@ -182,7 +182,7 @@ export function EntryDialog({
             ) : null}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-1.5">
             <Field id={`${id}-fy`} label={t('fiscalYear')}>
               <select
                 id={`${id}-fy`}
@@ -214,7 +214,7 @@ export function EntryDialog({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {visibleFields.map((field) =>
             field.kind === 'money' ? (
               <MoneyInput

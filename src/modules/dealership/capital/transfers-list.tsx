@@ -115,7 +115,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <TransferTotals slug={slug} businessId={businessId} />
       <FilterBar
@@ -293,13 +293,13 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
             ) : (
               <ul className="space-y-2">
                 {items.map((row) => (
-                  <li key={row.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={row.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${row.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{row.code}</span>
                         <StatusText status={row.status} />
                       </span>
@@ -315,7 +315,7 @@ export function TransfersList({ slug, businessId }: { slug: string; businessId: 
                       <span className="text-fg-muted">{t('common.amount')}: </span>
                       <Money value={row.amount} />
                     </p>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-1.5 flex justify-end">
                       <DetailsLink href={`${base}/${row.id}`} name={row.code} />
                     </div>
                   </li>

@@ -88,7 +88,7 @@ export function StatementTable({
   );
   return (
     <section className={cn(panelClass, 'flex flex-col overflow-hidden')} data-print-keep>
-      <h2 className="flex items-center gap-2 px-3 pt-3 pb-1 text-base font-semibold">
+      <h2 className="flex items-center gap-2 px-3 pt-1.5 pb-0.5 text-base font-semibold">
         <Icon aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
         {title}
       </h2>

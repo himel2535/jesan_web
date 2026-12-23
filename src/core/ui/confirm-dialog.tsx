@@ -37,7 +37,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={() => (pending ? undefined : onCancel())} title={title}>
-      <div className="space-y-4">
+      <div className="space-y-2">
         <div className="text-sm text-fg">{children}</div>
         <div role="alert">
           {error ? (

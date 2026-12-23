@@ -358,7 +358,7 @@ export function ChangeRequestDialog({
       onClose={() => (busy ? undefined : onClose())}
       title={t('title', { name: target.name })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('intro')}</p>
         <div role="alert">
           {formError ? (
@@ -394,7 +394,7 @@ export function ChangeRequestDialog({
         {mode === 'void' ? (
           <p className="rounded-lg border border-warning px-3 py-2 text-sm">{t('voidNote')}</p>
         ) : (
-          <fieldset className="space-y-3">
+          <fieldset className="space-y-1.5">
             <legend className="mb-1 text-sm font-semibold">{t('choose')}</legend>
             {target.fields.map((field) => {
               const label = field.label ?? labels.field(field.key);
@@ -402,7 +402,7 @@ export function ChangeRequestDialog({
               const on = Boolean(chosen[field.key]);
               const error = errors[field.key];
               return (
-                <div key={field.key} className="space-y-2 rounded-lg border border-border p-3">
+                <div key={field.key} className="space-y-2 rounded-lg border border-border p-1.5">
                   <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
                     <input
                       type="checkbox"

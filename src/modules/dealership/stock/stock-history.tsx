@@ -165,9 +165,9 @@ export function StockHistory({
           ) : null
         }
       />
-      <div className="space-y-4">
+      <div className="space-y-2">
         <Notice>{notice}</Notice>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-1.5">
           <div>
             <label htmlFor={`${id}-from`} className="mb-1.5 block text-sm font-medium text-fg">
               {t('movements.from')}
@@ -292,8 +292,8 @@ export function StockHistory({
               ) : (
                 <ul className="space-y-2">
                   {items.map((m) => (
-                    <li key={m.id} className="rounded-card border border-border bg-surface p-4">
-                      <p className="flex items-start justify-between gap-3">
+                    <li key={m.id} className="rounded-card border border-border bg-surface p-2">
+                      <p className="flex items-start justify-between gap-1.5">
                         <span className="font-medium">{kindLabel(m.kind)}</span>
                         {change(m)}
                       </p>

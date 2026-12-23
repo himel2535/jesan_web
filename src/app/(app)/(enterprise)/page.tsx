@@ -32,7 +32,7 @@ export default async function EnterpriseDashboardPage() {
 
   return (
     <div className="dash-scope">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-[var(--dash-border)] pb-4">
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-dashed border-[var(--dash-border)] pb-2">
         <div>
           <h1 className="text-page-title font-semibold text-[var(--dash-fg)]">
             {t('dashboard.title')}
@@ -50,7 +50,7 @@ export default async function EnterpriseDashboardPage() {
           description={t('dashboard.emptyDescription')}
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {businesses.map((business, index) => {
             const manifest = getModuleManifest(business.type);
             const typeLabel = manifest
@@ -75,7 +75,7 @@ export default async function EnterpriseDashboardPage() {
             );
           })}
           <li>
-            <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--dash-border)] p-5 text-center text-[var(--dash-fg-muted)]">
+            <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--dash-border)] p-2.5 text-center text-[var(--dash-fg-muted)]">
               <span className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--dash-border)]">
                 <Plus aria-hidden className="size-5" />
               </span>
@@ -86,11 +86,11 @@ export default async function EnterpriseDashboardPage() {
             </div>
           </li>
           <li>
-            <div className="flex min-h-40 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-5">
+            <div className="flex min-h-32 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2.5">
               <span className="w-fit rounded-full bg-[var(--dash-purple-card-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--dash-purple-accent)]">
                 {t('dashboard.comingSoon.badge')}
               </span>
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-1.5">
                 <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-[var(--dash-purple-icon-bg)] text-[var(--dash-purple-accent)]">
                   <Footprints aria-hidden className="size-5" />
                 </span>

@@ -59,10 +59,10 @@ export function FundControlCard({ slug, businessId }: { slug: string; businessId
   return (
     <section
       aria-labelledby="fund-control-title"
-      className="dash-scope space-y-3 rounded-card border border-[var(--dash-blue-card-border)] bg-[var(--dash-blue-card-bg)] p-4 text-[var(--dash-fg)] shadow-[var(--dash-shadow)] sm:p-5"
+      className="dash-scope space-y-1.5 rounded-card border border-[var(--dash-blue-card-border)] bg-[var(--dash-blue-card-bg)] p-2 text-[var(--dash-fg)] shadow-[var(--dash-shadow)] sm:p-2.5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-1.5">
+        <div className="flex min-w-0 items-start gap-1.5">
           <span
             aria-hidden
             className="dash-disc inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--dash-blue-icon-bg)] text-[var(--dash-blue-accent)]"

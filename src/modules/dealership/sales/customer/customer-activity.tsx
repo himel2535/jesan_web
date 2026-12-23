@@ -63,8 +63,8 @@ export function CustomerActivity({
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-1.5">
         <div>
           {label(`${id}-from`, tf('from'))}
           <input
@@ -107,7 +107,7 @@ export function CustomerActivity({
                 {orders.data.items.map((o) => (
                   <li
                     key={o.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-1.5 rounded-card border border-border bg-surface px-2 py-1.5 text-sm"
                   >
                     <Link
                       href={`${base}/sales/${o.id}`}
@@ -153,7 +153,7 @@ export function CustomerActivity({
               {deliveries.data.items.map((d) => (
                 <li
                   key={d.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-1.5 rounded-card border border-border bg-surface px-2 py-1.5 text-sm"
                 >
                   <Link
                     href={`${base}/deliveries/${d.id}`}

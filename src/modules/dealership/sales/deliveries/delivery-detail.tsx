@@ -148,7 +148,7 @@ function DeliveryView({
       {d.creditLimitExceeded ? (
         <p
           role="note"
-          className="rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-4 py-3 text-sm text-[var(--dash-fg)]"
+          className="rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-2 py-1.5 text-sm text-[var(--dash-fg)]"
         >
           {t('creditWarning')}
         </p>

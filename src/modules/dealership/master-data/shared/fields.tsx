@@ -122,7 +122,7 @@ export function SensitiveSection({
 }) {
   const t = useTranslations('dealership.common');
   return (
-    <fieldset className="space-y-4 rounded-card border border-border p-4">
+    <fieldset className="space-y-2.5 rounded-card border border-border p-2">
       <legend className="px-1 text-sm font-semibold">{t('sensitiveTitle')}</legend>
       <p className="text-sm text-fg-muted">
         {editable ? t('sensitiveHint') : t('sensitiveReadOnly')}

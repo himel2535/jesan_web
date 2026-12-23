@@ -24,7 +24,7 @@ export function SummaryTile({
   return (
     <div
       className={cn(
-        'dash-tile flex min-w-0 flex-col gap-1 rounded-card border p-2.5',
+        'dash-tile flex min-w-0 flex-col gap-1 rounded-card border p-1.25',
         HUE[hue].card,
       )}
     >
@@ -71,7 +71,7 @@ export function SummaryTileGrid({
   return (
     <div
       className={cn(
-        'dash-scope grid grid-cols-1 gap-[var(--dash-gap)] rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]',
+        'dash-scope grid grid-cols-1 gap-[var(--dash-gap)] rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1 shadow-[var(--dash-shadow)]',
         className,
       )}
     >

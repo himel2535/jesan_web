@@ -162,14 +162,14 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
       <FormError message={formError} />
       <FormPanel>
         <FormSection description={tf('intro')}>
-          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
+          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-2 sm:grid-cols-[auto_1fr]">
             <dt className="text-sm text-fg-muted">{tc('order')}</dt>
             <dd className="font-mono font-medium">{o.code}</dd>
             <dt className="text-sm text-fg-muted">{tc('customer')}</dt>
             <dd className="font-medium">{nameOf(o.customer)}</dd>
           </dl>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <Field id={fid('date')} label={t('deliveryDate')} error={errors.deliveryDate}>
               <input
                 id={fid('date')}
@@ -188,7 +188,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
         </FormSection>
 
         <FormSection title={to('detail.items')} headingId={fid('lines')}>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
             {open.length > 0 ? (
               <Button
                 variant="secondary"
@@ -209,14 +209,14 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
           {open.length === 0 ? (
             <p className="text-sm text-fg-muted">{tf('nothingLeft')}</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-1.5">
               {open.map((item, i) => {
                 const key = `items.${item.id}.quantity`;
                 const decimals = units.decimalsOf(item.product.unitKey);
                 return (
                   <li
                     key={item.id}
-                    className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)] sm:items-start"
+                    className="grid gap-1.5 rounded-card border border-border bg-surface p-2 sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)] sm:items-start"
                   >
                     <div className="min-w-0">
                       <p className="text-sm text-fg-muted">{tc('product')}</p>
@@ -256,7 +256,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
               })}
             </ul>
           )}
-          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-4 sm:grid-cols-[auto_1fr]">
+          <dl className="grid gap-x-6 gap-y-1 rounded-card border border-border bg-surface p-2 sm:grid-cols-[auto_1fr]">
             <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
             <dd className="font-semibold tabular-nums" aria-live="polite">
               {totalQuantity !== null && typed.length > 0 ? format.quantity(totalQuantity) : '—'}
@@ -265,7 +265,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
         </FormSection>
 
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <TextInput
               id={fid('transport')}
               label={t('transportReference')}
@@ -288,7 +288,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
 
         {canTakeFare ? (
           <FormSection>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <Field
                 id={fid('freight')}
                 label={tf('freightAmount')}

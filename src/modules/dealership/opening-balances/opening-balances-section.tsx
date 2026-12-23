@@ -61,7 +61,7 @@ function GoLiveBanner({
   const gap = !sameMoney(goLive.difference, '0');
 
   return (
-    <div role="status" className="space-y-3">
+    <div role="status" className="space-y-1.5">
       <Panel
         icon={gap ? TriangleAlert : CircleCheck}
         hue={gap ? 'orange' : 'green'}
@@ -162,7 +162,7 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <p className="max-w-prose text-sm text-fg-muted">{t('description')}</p>
 
@@ -321,8 +321,8 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
             ) : (
               <ul className="space-y-2">
                 {items.map((row) => (
-                  <li key={row.id} className="rounded-card border border-border bg-surface p-4">
-                    <div className="flex items-start justify-between gap-3">
+                  <li key={row.id} className="rounded-card border border-border bg-surface p-2">
+                    <div className="flex items-start justify-between gap-1.5">
                       <span className="font-medium">
                         {monthLabel(row.fiscalYear, row.month, locale)}
                       </span>

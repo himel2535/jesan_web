@@ -74,7 +74,7 @@ export function CombinedReport({ slug, businessId }: { slug: string; businessId:
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <div
-          className={query.isPlaceholderData ? 'space-y-5 opacity-60' : 'space-y-5'}
+          className={query.isPlaceholderData ? 'space-y-2.5 opacity-60' : 'space-y-2.5'}
           aria-busy={query.isFetching}
         >
           <Body data={query.data} />

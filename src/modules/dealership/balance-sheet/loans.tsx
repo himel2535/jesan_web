@@ -31,7 +31,7 @@ type Errors = Record<string, string | undefined>;
 
 const basePath = (slug: string) => `/b/${encodeURIComponent(slug)}/balance-sheet/loans`;
 
-const cardClass = 'rounded-card border border-border bg-surface p-4';
+const cardClass = 'rounded-card border border-border bg-surface p-2';
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -53,8 +53,8 @@ export function LoansList({ slug, businessId }: { slug: string; businessId: stri
   const query = useLoans(slug, businessId, page);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <Link href={`/b/${encodeURIComponent(slug)}/balance-sheet`} className="text-sm underline">
           {t('back')}
         </Link>
@@ -85,7 +85,7 @@ export function LoansList({ slug, businessId }: { slug: string; businessId: stri
           <ul className="space-y-2">
             {query.data.items.map((loan) => (
               <li key={loan.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-1.5">
                   <Link
                     href={`${basePath(slug)}/${loan.id}`}
                     prefetch={false}
@@ -98,7 +98,7 @@ export function LoansList({ slug, businessId }: { slug: string; businessId: stri
                   </Link>
                   <StatusText status={loan.status} />
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <dl className="mt-1.5 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-4">
                   <Figure label={t('amount')} value={loan.amount} />
                   <Figure label={t('repaid')} value={loan.repaid} />
                   <Figure label={t('outstanding')} value={loan.outstanding} />
@@ -240,7 +240,7 @@ export function LoanForm({ slug, businessId }: { slug: string; businessId: strin
       <FormError message={formError} />
       <FormPanel>
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <TextInput
               id={`${id}-lender`}
               label={t('lender')}
@@ -350,10 +350,10 @@ function RepaymentForm({
   if (fields.methods.isPending) return <FormSkeleton />;
 
   return (
-    <form onSubmit={onSubmit} className={`${cardClass} space-y-4`} noValidate>
+    <form onSubmit={onSubmit} className={`${cardClass} space-y-2.5`} noValidate>
       <h2 className="text-base font-semibold">{t('repayTitle')}</h2>
       <FormError message={formError} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <MoneyInput
           id={`${id}-principal`}
           label={t('principal')}
@@ -417,7 +417,7 @@ function LoanRecord({
   const hasRepayments = loan.repayments.some((r) => r.status === 'active');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <Link href={basePath(slug)} className="text-sm underline">
         {t('backToList')}
       </Link>
@@ -427,7 +427,7 @@ function LoanRecord({
         </p>
       ) : null}
       <section className={cardClass}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-1.5">
           <div>
             <h2 className="text-lg font-semibold">{loan.lenderName}</h2>
             <p className="text-sm text-fg-muted">
@@ -440,7 +440,7 @@ function LoanRecord({
             <VoucherLink slug={slug} path={`balance-sheet/loans/${loan.id}`} code={loan.code} />
           </div>
         </div>
-        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <dl className="mt-1.5 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-4">
           <Figure label={t('amount')} value={loan.amount} />
           <Figure label={t('repaid')} value={loan.repaid} />
           <Figure label={t('outstanding')} value={loan.outstanding} />
@@ -470,7 +470,7 @@ function LoanRecord({
         <ul className="space-y-2">
           {loan.repayments.map((r) => (
             <li key={r.id} className={cardClass}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <p className="text-sm">
                   <span className="font-mono font-medium">{r.code}</span> · {day(r.entryDate)} ·{' '}
                   {methodLabel(r.method, r.account)}
@@ -484,7 +484,7 @@ function LoanRecord({
                   />
                 </div>
               </div>
-              <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              <dl className="mt-2 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-4">
                 <Figure label={t('principal')} value={r.principal} />
                 <Figure label={t('interest')} value={r.interest} />
               </dl>

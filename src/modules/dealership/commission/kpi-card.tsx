@@ -42,7 +42,7 @@ export function CommissionKpiCard({
     <article
       aria-busy={busy}
       className={cn(
-        'dash-tile flex min-w-0 flex-col gap-2 rounded-card border p-3 shadow-[var(--dash-shadow)]',
+        'dash-tile flex min-w-0 flex-col gap-1 rounded-card border p-1.5 shadow-[var(--dash-shadow)]',
         HUE[hue].card,
         busy && 'opacity-60',
       )}

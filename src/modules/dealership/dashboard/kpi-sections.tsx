@@ -182,7 +182,7 @@ function Row({
     <section
       aria-labelledby={id}
       data-scope={scope}
-      className="dash-kpi-row flex min-w-0 flex-col gap-1"
+      className="dash-kpi-row flex min-w-0 flex-col gap-0.5"
     >
       <h2 id={id} className="flex items-center gap-1.5 text-sm font-bold text-[var(--dash-fg)]">
         <Icon aria-hidden className="size-4 text-[var(--dash-primary)]" />
@@ -224,7 +224,7 @@ export function KpiSections({
   const unit = useDefaultUnit(slug, businessId);
 
   return (
-    <div className="dash-kpis flex min-w-0 flex-col gap-1.5 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2 shadow-[var(--dash-shadow)]">
+    <div className="dash-kpis flex min-w-0 flex-col gap-0.75 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1 shadow-[var(--dash-shadow)]">
       <Row
         scope="day"
         heading={t('daily.title')}

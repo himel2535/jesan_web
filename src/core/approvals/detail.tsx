@@ -185,14 +185,14 @@ export function ApprovalDetail({ slug, id }: { slug: string; id: string }) {
 
       <div role="status" aria-live="polite">
         {notice ? (
-          <p className="rounded-card border border-[var(--dash-success)] bg-[var(--dash-green-card-bg)] px-4 py-3 text-sm font-medium text-[var(--dash-success)]">
+          <p className="rounded-card border border-[var(--dash-success)] bg-[var(--dash-green-card-bg)] px-2 py-1.5 text-sm font-medium text-[var(--dash-success)]">
             {notice}
           </p>
         ) : null}
       </div>
 
       {stale ? (
-        <div className="flex gap-3 rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-4 py-3 text-sm">
+        <div className="flex gap-1.5 rounded-card border border-[var(--dash-warning)] bg-[var(--dash-orange-card-bg)] px-2 py-1.5 text-sm">
           <TriangleAlert aria-hidden className="size-5 shrink-0 text-[var(--dash-warning)]" />
           <div className="space-y-1">
             <p className="font-semibold text-[var(--dash-fg)]">{t('stale.title')}</p>
@@ -235,7 +235,7 @@ export function ApprovalDetail({ slug, id }: { slug: string; id: string }) {
         <DetailSection icon={<MessageSquareText />} title={t('detail.reason')}>
           <p className="py-2 text-sm whitespace-pre-wrap text-[var(--dash-fg)]">{r.reason}</p>
           {r.decisionNote ? (
-            <div className="mt-2 border-t border-[var(--dash-border)] pt-3">
+            <div className="mt-2 border-t border-[var(--dash-border)] pt-1.5">
               <h3 className="text-sm font-semibold text-[var(--dash-fg)]">
                 {t('detail.decisionNote')}
               </h3>
@@ -394,7 +394,7 @@ function DecisionDialog({
       onCancel={() => (decide.isPending ? undefined : onClose())}
       onConfirm={() => void confirm()}
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         <p>{body}</p>
         {decision === 'cancel' ? null : (
           <Field

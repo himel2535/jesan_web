@@ -102,7 +102,7 @@ export function InvestorForm({
       <FormError message={formError} />
       <FormPanel>
         <FormSection>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <TextInput
               id={fid('name')}
               label={t('fields.name')}

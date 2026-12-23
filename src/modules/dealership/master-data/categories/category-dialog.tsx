@@ -88,7 +88,7 @@ export function CategoryDialog({
         category ? t('categories.editTitle', { name: category.nameEn }) : t('categories.newTitle')
       }
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <FormError message={serverError} />
         <TextInput
           id={`${id}-en`}

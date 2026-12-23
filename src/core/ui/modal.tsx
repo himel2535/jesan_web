@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
         <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>
@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
           <X aria-hidden className="size-5" />
         </button>
       </div>
-      <div className="px-5 py-4">{children}</div>
+      <div className="px-2.5 py-2">{children}</div>
     </dialog>
   );
 }

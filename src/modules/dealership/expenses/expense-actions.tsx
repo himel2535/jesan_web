@@ -144,7 +144,7 @@ function VoidExpenseDialog({
       onCancel={() => (voidExpense.isPending ? undefined : onClose())}
       onConfirm={() => void confirm()}
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         <p>{t('body')}</p>
         <ReasonInput
           id={`${id}-reason`}
@@ -254,10 +254,10 @@ function CorrectExpenseDialog({
       onClose={() => (correct.isPending ? undefined : onClose())}
       title={t('correct.title', { code: expense.code })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('correct.intro')}</p>
         <FormError message={formError} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Field id={fid('date')} label={t('expenseDate')} error={errors.expenseDate}>
             <input
               id={fid('date')}

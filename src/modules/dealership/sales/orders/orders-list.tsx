@@ -96,10 +96,10 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <SalesSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-1.5">
+        <div className="flex flex-wrap items-end gap-1.5">
           <div className="pb-0.5">
             <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
           </div>
@@ -231,14 +231,14 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
             ) : (
               <ul className="space-y-2">
                 {items.map((o) => (
-                  <li key={o.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={o.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${o.id}`}
                       prefetch={false}
                       onMouseEnter={() => router.prefetch(`${base}/${o.id}`)}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{o.code}</span>
                         <StatusText status={o.status} />
                       </span>
@@ -262,7 +262,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
                         </span>
                       ) : null}
                     </p>
-                    <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="mt-1.5 flex items-center justify-between gap-1.5">
                       <DeliveryProgress status={o.deliveryStatus} />
                       <DetailsLink href={`${base}/${o.id}`} name={o.code} />
                     </div>
