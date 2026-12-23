@@ -44,6 +44,7 @@ const HUES = ['blue', 'green', 'purple', 'orange'] as const;
 const THEMES = {
   light: '.dash-scope',
   dark: "[data-theme='dark'] .dash-scope",
+  glass: "[data-theme='glass'] .dash-scope",
 } as const;
 
 describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selector) => {

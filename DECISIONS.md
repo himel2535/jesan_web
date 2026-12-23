@@ -1059,3 +1059,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **Glass শুধু Card/Sidebar/Modal-এ** (প্রপোজাল §5/§9.5 অক্ষুণ্ণ) — টেবিল/topbar-এ blur নেই; এই থিমে `--blur-glass` ১২→১৮px (`globals.css`, `html[data-theme='glass']`)। aurora mesh `--aurora-mesh` টোকেন থেকে `<body>`-তে (`background-attachment: fixed`); `/dev/ui`-এর glass প্রিভিউয়ে `.glass-preview-mesh`।
 - ফন্ট jesan-এরটাই রাখা হলো (toys-এর Nunito-তে বদলানো আলাদা ব্র্যান্ড-সিদ্ধান্ত, এই কাজে নয়)।
 - নিষ্ক্রিয় `[data-theme='system']` CSS ব্লকগুলো (base + `.dash-scope` + `.rpt`) রাখা হলো OS-ডার্ক রেফারেন্স হিসেবে; `system` আর বাছাইযোগ্য নয় বলে এগুলো আর ম্যাচ করে না (ভবিষ্যতে ছাঁটা যায়)।
+
+## ২০২৬-১২-২৩ — Glass থিমে dashboard-এর রং ঠিক করা
+
+- **বাগ:** `tokens.css`-এ `@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .dash-scope { … } }` ব্লকটা লেখা হয়েছিল যখন থিম ছিল light/dark/system ("not light" = dark বা system)। `glass` যোগ হওয়ায় সেটাও এই selector-এ পড়ে যেত, ফলে OS ডার্ক হলে glass থিমের dashboard-এ **dark মান** ঢুকে মিশ্র অবস্থা হতো: `--dash-danger-soft` হতো `#3a1b1b` (গাঢ় মেরুন) অথচ লেখা `--dash-fg` `#101b46` (গাঢ় নেভি) — "Total Due"-র সংখ্যা পড়া যেত না; icon disc-ও গাঢ় হয়ে যেত আর card-এর shadow উধাও হতো।
+- **সমাধান:** ব্লকটা পুরো সরানো হলো। এটা `[data-theme='dark'] .dash-scope` ব্লকের **হুবহু নকল** (যাচাই করা হয়েছে), আর dark থিম OS নির্বিশেষে ওটা দিয়েই কভার হয়; `system` আর নেই। তাই dark-এ কিছুই বদলায়নি।
+- **নতুন `[data-theme='glass'] .dash-scope`:** glass থিমের জন্য আলাদা dashboard প্যালেট — ইঙ্ক থিমের নিজের `--fg`/`--fg-muted` (`#15223f`/`#46557a`), নরম pastel KPI card, **হালকা icon disc + গাঢ় accent glyph** (মালিকের অনুরোধ: আইকন হালকা), `--dash-danger-soft` `#fdecef` (Total Due এখন ১৩.৮:১), আর ধূসরের বদলে নীলাভ নরম shadow।
+- `dash-contrast.test.ts`-এর `THEMES`-এ `glass` যোগ করা হলো, যাতে এই জোড়াগুলো আর কখনো ভাঙতে না পারে (১৭টা নতুন টেস্ট)।
+- জানা সীমা (এই কাজে ছোঁয়া হয়নি): `dash-contrast.test.ts`/`report-contrast.test.ts`-এর `block()` সাবস্ট্রিং দিয়ে মেলায়, তাই `'.dash-scope'` selector-টা `[data-theme='…'] .dash-scope` ব্লকগুলোও মিলিয়ে ফেলে — "light" এন্ট্রিটা আসলে মার্জ করা মান যাচাই করে। আলাদা কাজে ঠিক করা যায়।

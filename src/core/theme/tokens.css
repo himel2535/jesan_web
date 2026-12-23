@@ -304,6 +304,66 @@
 }
 
 /*
+ * Aurora Glass theme, dashboard tokens. The glass theme is light-based, so without this it would
+ * simply inherit the light `.dash-scope` values; this block tunes them to the aurora palette:
+ * the ink matches the theme's own --fg/--fg-muted, cards are airier pastels that still read on
+ * the bluish page, and the KPI icon discs are deliberately PALE with a strong accent glyph
+ * (soft disc + saturated glyph), rather than a dark disc. The shadow is a soft blue-tinted lift
+ * instead of neutral grey, so cards look like they float over the mesh.
+ * Every pair here is checked by dash-contrast.test.ts (added to its THEMES map).
+ */
+[data-theme='glass'] .dash-scope {
+  --dash-bg: #eef2fb;
+  --dash-surface: #ffffff;
+  --dash-fg: #15223f;
+  --dash-fg-muted: #46557a;
+  --dash-border: #dbe4f5;
+  --dash-primary: #1b55c4;
+  --dash-primary-fill: #1b55c4;
+  --dash-success: #0f7034;
+  --dash-danger: #b01818;
+  --dash-danger-soft: #fdecef;
+  --dash-warning: #9a5a08;
+  --dash-icon-fg: #ffffff;
+  --dash-icon-fg-on-orange: #15223f;
+  --dash-shadow: 0 2px 10px rgb(31 38 135 / 0.06);
+
+  /* Soft pastel KPI cards. */
+  --dash-blue-card-bg: #e8f1ff;
+  --dash-blue-card-border: #d2e3fb;
+  --dash-green-card-bg: #e6f7ef;
+  --dash-green-card-border: #c8ebd9;
+  --dash-purple-card-bg: #f0ebfd;
+  --dash-purple-card-border: #ded3fa;
+  --dash-orange-card-bg: #fff0e4;
+  --dash-orange-card-border: #fad9c2;
+
+  /* Pale icon discs + saturated glyph (the "lighter icons" the dashboard asks for). */
+  --dash-blue-icon-bg: #dbe9ff;
+  --dash-blue-accent: #1d4ed8;
+  --dash-green-icon-bg: #d2f0e2;
+  --dash-green-accent: #047857;
+  --dash-purple-icon-bg: #e7dcff;
+  --dash-purple-accent: #6d28d9;
+  --dash-orange-icon-bg: #ffe3cc;
+  --dash-orange-accent: #c2410c;
+
+  /* Solid-disc hues (white glyph) and chart series. */
+  --dash-aqua-card-bg: #e6f8f6;
+  --dash-aqua-card-border: #c3ebe6;
+  --dash-aqua-icon-bg: #0f766e;
+  --dash-pink-card-bg: #fff0f4;
+  --dash-pink-card-border: #ffd6e0;
+  --dash-pink-icon-bg: #be123c;
+  --dash-indigo-card-bg: #eceeff;
+  --dash-indigo-card-border: #d5d9ff;
+  --dash-indigo-icon-bg: #4338ca;
+  --dash-chart-collection: #3b82f6;
+  --dash-chart-sales: #10b981;
+  --dash-chart-purchase: #8b5cf6;
+}
+
+/*
  * Report pages (src/modules/dealership/reports/ui), inside `.dash-scope`: white KPI cards with a
  * pale round icon disc and a strong ink (glyph, trend line), the pastel totals band, the green
  * "customer due" card and the red dues card. Light and dark; pairs checked by
@@ -389,26 +449,6 @@
     --rpt-pink-ink: #fb7185;
     --rpt-indigo-disc: #262a5c;
     --rpt-indigo-ink: #818cf8;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .dash-scope {
-    --dash-shadow: none;
-    --dash-danger-soft: #3a1b1b;
-    --dash-warning: #fbbf24;
-    --dash-primary-fill: #2563eb;
-    --dash-chart-collection: #60a5fa;
-    --dash-chart-sales: #34d399;
-    --dash-chart-purchase: #a78bfa;
-    --dash-blue-icon-bg: #1d3350;
-    --dash-green-icon-bg: #173a2a;
-    --dash-purple-icon-bg: #2e2350;
-    --dash-orange-icon-bg: #4a2e18;
-    --dash-blue-accent: #60a5fa;
-    --dash-green-accent: #4ade80;
-    --dash-purple-accent: #a78bfa;
-    --dash-orange-accent: #fb923c;
   }
 }
 
