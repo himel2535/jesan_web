@@ -8,8 +8,10 @@ import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
 import { EmptyState } from '@/core/ui/empty-state';
+import { cn } from '@/core/ui/cn';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
+import { FilterBar, table } from '../../capital/ui';
 import { useCategories, useSaveCategory } from '../api';
 import { StatusBadge, useNameOf } from '../shared/display';
 import { useCategoryRequestTarget } from '../shared/correction';
@@ -60,28 +62,29 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="text-sm text-fg-muted">{t('categories.intro')}</p>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm font-medium">
-            <span className="mb-1.5 block">{t('common.statusFilter')}</span>
-            <select
-              value={active}
-              onChange={(e) => setActive(e.target.value as ActiveFilter)}
-              className={inputClass}
-            >
-              <option value="all">{t('common.all')}</option>
-              <option value="true">{t('common.active')}</option>
-              <option value="false">{t('common.inactive')}</option>
-            </select>
-          </label>
-          {canManage ? (
+      <FilterBar
+        action={
+          canManage ? (
             <Button onClick={() => (setNotice(null), setEditing('new'))}>
               {t('categories.new')}
             </Button>
-          ) : null}
-        </div>
-      </div>
+          ) : null
+        }
+      >
+        <p className="min-w-0 self-center text-sm text-fg-muted">{t('categories.intro')}</p>
+        <label className="text-sm font-medium">
+          <span className="mb-1.5 block">{t('common.statusFilter')}</span>
+          <select
+            value={active}
+            onChange={(e) => setActive(e.target.value as ActiveFilter)}
+            className={inputClass}
+          >
+            <option value="all">{t('common.all')}</option>
+            <option value="true">{t('common.active')}</option>
+            <option value="false">{t('common.inactive')}</option>
+          </select>
+        </label>
+      </FilterBar>
       <Notice>{notice}</Notice>
 
       {query.isPending ? (
@@ -95,35 +98,34 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
           description={t('categories.emptyDescription')}
         />
       ) : isDesktop ? (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-fg-muted">
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.head}>
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {t('categories.sortOrder')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {t('common.nameEn')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {t('common.nameBn')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {t('common.status')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {t('common.actions')}
                 </th>
               </tr>
             </thead>
             <tbody>
               {query.data.map((category) => (
-                <tr
-                  key={category.id}
-                  className="border-b border-border last:border-0 hover:bg-surface-muted"
-                >
-                  <td className="px-4 py-3 tabular-nums">{format.number(category.sortOrder)}</td>
-                  <th scope="row" className="px-4 py-3 font-medium">
+                <tr key={category.id} className={table.row}>
+                  <td className={cn(table.td, 'tabular-nums')}>
+                    {format.number(category.sortOrder)}
+                  </td>
+                  <th scope="row" className={cn(table.td, 'font-medium')}>
                     <Link
                       href={`${base}/${category.id}`}
                       prefetch={false}
@@ -132,11 +134,11 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
                       {category.nameEn}
                     </Link>
                   </th>
-                  <td className="px-4 py-3">{category.nameBn}</td>
-                  <td className="px-4 py-3">
+                  <td className={table.td}>{category.nameBn}</td>
+                  <td className={table.td}>
                     <StatusBadge active={category.isActive} />
                   </td>
-                  <td className="px-4 py-2">
+                  <td className={cn(table.td, 'py-2')}>
                     <div className="flex items-center justify-end gap-1">{actions(category)}</div>
                   </td>
                 </tr>

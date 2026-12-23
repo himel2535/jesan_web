@@ -177,10 +177,12 @@ export function FilterBar({ children, action }: { children: ReactNode; action?: 
 export const table = {
   wrap: 'overflow-x-auto rounded-card border border-border bg-surface shadow-sm',
   table: 'w-full text-left text-sm',
-  head: 'border-b border-border bg-surface-muted text-fg-muted',
-  th: 'px-3 py-3 font-semibold',
+  /** A tinted, full-contrast header row (bg-tint-sky/text-fg) so it reads apart from the data
+   * rows below it at a glance (contrast-checked in `dash-contrast.test.ts`). */
+  head: 'border-b border-border bg-tint-sky text-fg',
+  th: 'px-3 py-3 text-left font-semibold',
   row: 'border-b border-border last:border-0 hover:bg-surface-muted',
-  td: 'px-4 py-3',
+  td: 'px-4 py-3 text-left',
 };
 
 /** Money that came in reads green, money that went out amber; the words carry it too. */
