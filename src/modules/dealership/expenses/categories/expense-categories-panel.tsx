@@ -6,7 +6,9 @@ import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
+import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { table } from '@/core/ui/list';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { StatusBadge, useNameOf } from '../../master-data/shared/display';
@@ -90,42 +92,41 @@ export function ExpenseCategoriesPanel({ slug, businessId }: { slug: string; bus
       ) : query.data.length === 0 ? (
         <EmptyState icon={Tags} title={t('emptyTitle')} description={t('emptyDescription')} />
       ) : isDesktop ? (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-fg-muted">
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.head}>
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {t('sortOrder')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {tc('nameEn')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {tc('nameBn')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className={table.th}>
                   {tc('status')}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className={cn(table.th, 'text-right')}>
                   {tc('actions')}
                 </th>
               </tr>
             </thead>
             <tbody>
               {query.data.map((category) => (
-                <tr
-                  key={category.id}
-                  className="border-b border-border last:border-0 hover:bg-surface-muted"
-                >
-                  <td className="px-4 py-3 tabular-nums">{format.number(category.sortOrder)}</td>
-                  <th scope="row" className="px-4 py-3 font-medium">
+                <tr key={category.id} className={table.row}>
+                  <td className={cn(table.td, 'tabular-nums')}>
+                    {format.number(category.sortOrder)}
+                  </td>
+                  <th scope="row" className={cn(table.td, 'font-medium')}>
                     {category.nameEn}
                   </th>
-                  <td className="px-4 py-3">{category.nameBn}</td>
-                  <td className="px-4 py-3">
+                  <td className={table.td}>{category.nameBn}</td>
+                  <td className={table.td}>
                     <StatusBadge active={category.isActive} />
                   </td>
-                  <td className="px-4 py-2">
+                  <td className={cn(table.td, 'py-2')}>
                     <div className="flex items-center justify-end gap-1">{actions(category)}</div>
                   </td>
                 </tr>

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
 import { cn } from '@/core/ui/cn';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -194,29 +195,29 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('code')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tx('date')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('category')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('method')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={table.th}>
                         {tx('amount')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('status.label')}
                       </th>
-                      <th scope="col" className="px-4 py-3">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{tc('details')}</span>
                       </th>
                     </tr>
@@ -228,28 +229,30 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
                       return (
                         <tr
                           key={e.id}
-                          className="border-b border-border last:border-0 hover:bg-surface-muted"
+                          className={table.row}
                           onMouseEnter={prefetch}
                           onFocus={prefetch}
                         >
                           <th
                             scope="row"
-                            className="px-4 py-3 font-mono font-medium whitespace-nowrap"
+                            className={cn(table.td, 'font-mono font-medium whitespace-nowrap')}
                           >
                             <Link href={href} prefetch={false} className="hover:underline">
                               {e.code}
                             </Link>
                           </th>
-                          <td className="px-4 py-3 whitespace-nowrap">{day(e.expenseDate)}</td>
-                          <td className="px-4 py-3">{nameOf(e.category)}</td>
-                          <td className="px-4 py-3">{methodLabel(e.method, e.account)}</td>
-                          <td className="px-4 py-3 text-right">
+                          <td className={cn(table.td, 'whitespace-nowrap')}>
+                            {day(e.expenseDate)}
+                          </td>
+                          <td className={table.td}>{nameOf(e.category)}</td>
+                          <td className={table.td}>{methodLabel(e.method, e.account)}</td>
+                          <td className={table.td}>
                             <Money value={e.amount} />
                           </td>
-                          <td className="px-4 py-3">
+                          <td className={table.td}>
                             <StatusText status={e.status} />
                           </td>
-                          <td className="px-4 py-2 text-right">
+                          <td className={cn(table.td, 'py-2 text-right')}>
                             <DetailsLink href={href} name={e.code} />
                           </td>
                         </tr>

@@ -9,6 +9,7 @@ import { localizedName } from '@/core/auth/types';
 import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -140,57 +141,56 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tp('category')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('name')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={table.th}>
                         {t('currentStock')}
                       </th>
                       {showCost ? (
                         <>
-                          <th scope="col" className="px-4 py-3 text-right font-medium">
+                          <th scope="col" className={table.th}>
                             {t('lastPurchasePrice')}
                           </th>
-                          <th scope="col" className="px-4 py-3 font-medium">
+                          <th scope="col" className={table.th}>
                             {t('lastPurchasedAt')}
                           </th>
                         </>
                       ) : null}
-                      <th scope="col" className="px-4 py-3">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{t('history')}</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((row) => (
-                      <tr
-                        key={row.id}
-                        className="border-b border-border last:border-0 hover:bg-surface-muted"
-                      >
-                        <td className="px-4 py-3">{nameOf(row.category)}</td>
-                        <th scope="row" className="px-4 py-3 font-medium">
+                      <tr key={row.id} className={table.row}>
+                        <td className={table.td}>{nameOf(row.category)}</td>
+                        <th scope="row" className={cn(table.td, 'font-medium')}>
                           <span className="font-mono text-xs text-fg-muted">{row.code}</span>{' '}
                           {nameOf(row)}
                         </th>
-                        <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                        <td
+                          className={cn(table.td, 'font-semibold whitespace-nowrap tabular-nums')}
+                        >
                           {qty(row)}
                         </td>
                         {showCost ? (
                           <>
-                            <td className="px-4 py-3 text-right">{lastPrice(row)}</td>
-                            <td className="px-4 py-3 whitespace-nowrap text-fg-muted">
+                            <td className={table.td}>{lastPrice(row)}</td>
+                            <td className={cn(table.td, 'whitespace-nowrap text-fg-muted')}>
                               {row.lastPurchasedAt ? format.date(row.lastPurchasedAt) : '—'}
                             </td>
                           </>
                         ) : null}
-                        <td className="px-4 py-2">
+                        <td className={cn(table.td, 'py-2')}>
                           <div className="flex items-center justify-end gap-1">{actions(row)}</div>
                         </td>
                       </tr>

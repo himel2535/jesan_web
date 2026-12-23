@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { cn } from '@/core/ui/cn';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { useIsDesktop } from '@/core/ui/use-media-query';
@@ -114,45 +115,44 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.code')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.name')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.phone')}
                       </th>
                       {showDue ? (
                         <>
-                          <th scope="col" className="px-4 py-3 text-right font-medium">
+                          <th scope="col" className={table.th}>
                             {t('suppliers.currentBalance')}
                           </th>
-                          <th scope="col" className="px-4 py-3 text-right font-medium">
+                          <th scope="col" className={table.th}>
                             {t('suppliers.creditLimit')}
                           </th>
                         </>
                       ) : null}
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {t('common.status')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={cn(table.th, 'text-right')}>
                         {t('common.actions')}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((s) => (
-                      <tr
-                        key={s.id}
-                        className="border-b border-border last:border-0 hover:bg-surface-muted"
-                      >
-                        <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{s.code}</td>
-                        <th scope="row" className="px-4 py-3 font-medium">
+                      <tr key={s.id} className={table.row}>
+                        <td className={cn(table.td, 'font-mono text-xs whitespace-nowrap')}>
+                          {s.code}
+                        </td>
+                        <th scope="row" className={cn(table.td, 'font-medium')}>
                           <Link
                             href={`${base}/${s.id}`}
                             prefetch={false}
@@ -171,25 +171,25 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
                             </span>
                           ) : null}
                         </th>
-                        <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                        <td className={cn(table.td, 'whitespace-nowrap tabular-nums')}>
                           {s.phone ?? '—'}
                         </td>
                         {showDue ? (
                           <>
-                            <td className="px-4 py-3 text-right">
+                            <td className={table.td}>
                               {hasSupplierDueFields(s) ? (
                                 <Balance value={s.currentBalance} className="font-semibold" />
                               ) : null}
                             </td>
-                            <td className="px-4 py-3 text-right">
+                            <td className={table.td}>
                               <SupplierCreditLimit value={s.creditLimit} />
                             </td>
                           </>
                         ) : null}
-                        <td className="px-4 py-3">
+                        <td className={table.td}>
                           <StatusBadge active={s.isActive} />
                         </td>
-                        <td className="px-4 py-2">
+                        <td className={cn(table.td, 'py-2')}>
                           <div className="flex items-center justify-end gap-1">{actions(s)}</div>
                         </td>
                       </tr>

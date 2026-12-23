@@ -94,7 +94,7 @@ export function StatementTable({
       </h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-xs text-[var(--dash-fg-muted)]">
+          <thead className="bg-tint-sky text-xs text-fg">
             <tr className="border-b border-[var(--dash-border)]">
               <th scope="col" className="px-3 py-1.5 text-left font-medium">
                 {t('account')}

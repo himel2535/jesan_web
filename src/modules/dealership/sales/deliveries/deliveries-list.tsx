@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
@@ -149,39 +150,39 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border text-fg-muted">
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead className={table.head}>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('code')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('date')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('order')}
                       </th>
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('customer')}
                       </th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                      <th scope="col" className={table.th}>
                         {tc('totalQuantity')}
                       </th>
                       {showAmount ? (
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={table.th}>
                           {tc('totalAmount')}
                         </th>
                       ) : null}
                       {showFreight ? (
-                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <th scope="col" className={table.th}>
                           {t('freightCollected')}
                         </th>
                       ) : null}
-                      <th scope="col" className="px-4 py-3 font-medium">
+                      <th scope="col" className={table.th}>
                         {ts('status.label')}
                       </th>
-                      <th scope="col" className="px-4 py-3">
+                      <th scope="col" className={table.th}>
                         <span className="sr-only">{td('details')}</span>
                       </th>
                     </tr>
@@ -193,20 +194,22 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                       return (
                         <tr
                           key={d.id}
-                          className="border-b border-border last:border-0 hover:bg-surface-muted"
+                          className={table.row}
                           onMouseEnter={prefetch}
                           onFocus={prefetch}
                         >
                           <th
                             scope="row"
-                            className="px-4 py-3 font-mono font-medium whitespace-nowrap"
+                            className={cn(table.td, 'font-mono font-medium whitespace-nowrap')}
                           >
                             <Link href={href} prefetch={false} className="hover:underline">
                               {d.code}
                             </Link>
                           </th>
-                          <td className="px-4 py-3 whitespace-nowrap">{day(d.deliveryDate)}</td>
-                          <td className="px-4 py-3 font-mono">
+                          <td className={cn(table.td, 'whitespace-nowrap')}>
+                            {day(d.deliveryDate)}
+                          </td>
+                          <td className={cn(table.td, 'font-mono')}>
                             <Link
                               href={`${base}/sales/${d.order.id}`}
                               prefetch={false}
@@ -215,26 +218,26 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                               {d.order.code}
                             </Link>
                           </td>
-                          <td className="px-4 py-3">{nameOf(d.customer)}</td>
-                          <td className="px-4 py-3 text-right tabular-nums">
+                          <td className={table.td}>{nameOf(d.customer)}</td>
+                          <td className={cn(table.td, 'tabular-nums')}>
                             {format.quantity(d.totalQuantity)}
                           </td>
                           {showAmount ? (
-                            <td className="px-4 py-3 text-right">
+                            <td className={table.td}>
                               {d.totalAmount !== undefined ? <Money value={d.totalAmount} /> : null}
                             </td>
                           ) : null}
                           {showFreight ? (
-                            <td className="px-4 py-3 text-right">
+                            <td className={table.td}>
                               {d.freightCollected !== undefined ? (
                                 <Money value={d.freightCollected} />
                               ) : null}
                             </td>
                           ) : null}
-                          <td className="px-4 py-3">
+                          <td className={table.td}>
                             <StatusText status={d.status} />
                           </td>
-                          <td className="px-4 py-2 text-right">
+                          <td className={cn(table.td, 'py-2 text-right')}>
                             <span className="inline-flex gap-2">
                               <PrintLink
                                 href={`${href}/invoice`}

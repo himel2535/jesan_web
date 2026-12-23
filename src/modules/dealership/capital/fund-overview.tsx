@@ -199,7 +199,7 @@ function ByMethod({ slug, position: p }: { slug: string; position: FundPosition 
     <Panel icon={CreditCard} title={t('title')} note={t('note')}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-[var(--dash-border)] text-[var(--dash-fg-muted)]">
+          <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
             <tr>
               <th scope="col" className="py-2 font-medium">
                 {t('method')}
@@ -277,7 +277,7 @@ function InterBusinessSection({ slug, businessId }: { slug: string; businessId: 
         <>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--dash-border)] text-[var(--dash-fg-muted)]">
+              <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
                 <tr>
                   <th scope="col" className="py-2 font-medium">
                     {t('business')}

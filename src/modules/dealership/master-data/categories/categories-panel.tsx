@@ -11,7 +11,7 @@ import { EmptyState } from '@/core/ui/empty-state';
 import { cn } from '@/core/ui/cn';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { FilterBar, table } from '../../capital/ui';
+import { FilterBar, table } from '@/core/ui/list';
 import { useCategories, useSaveCategory } from '../api';
 import { StatusBadge, useNameOf } from '../shared/display';
 import { useCategoryRequestTarget } from '../shared/correction';

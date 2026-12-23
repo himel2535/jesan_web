@@ -496,10 +496,12 @@ export function VoidNote({
   );
 }
 
-/** Classes for a table inside a `DetailSection` (edge to edge, thin dividers, no glass). */
+/** Classes for a table inside a `DetailSection` (edge to edge, thin dividers, no glass). A
+ * tinted, full-contrast header row (contrast-checked in `dash-contrast.test.ts`) so it reads
+ * apart from the lines below it. */
 export const detailTable = {
   wrap: '-mx-4 -mb-2 overflow-x-auto sm:-mx-5',
   table: 'w-full text-left text-sm',
-  head: 'border-b border-[var(--dash-border)] text-[var(--dash-fg-muted)]',
+  head: 'border-b border-[var(--dash-border)] bg-tint-sky text-fg',
   row: 'border-b border-[var(--dash-border)] last:border-0',
 };

@@ -13,6 +13,7 @@ export async function ProductsTabs({ slug }: { slug: string }) {
         { href: `${base}/categories`, label: t('tabCategories') },
       ]}
       exact
+      variant="pill"
     />
   );
 }
