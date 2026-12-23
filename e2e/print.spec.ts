@@ -77,8 +77,9 @@ test('an invoice prints the delivery and the money taken against its order', asy
   const sheet = manager.locator('#main article');
   await expect(sheet.getByRole('heading', { name: 'Invoice' })).toBeVisible();
   await expect(sheet.getByText(delivery)).toBeVisible();
-  await expect(sheet.getByText('Jesan Group')).toBeVisible();
-  await expect(sheet.getByText('Example Cement')).toBeVisible();
+  // The printed head: the business's own letterhead, not the app's generic name.
+  await expect(sheet.getByText('M/S Example Enterprise')).toBeVisible();
+  await expect(sheet.getByText('All Kind of Rod WholeSaler')).toBeVisible();
   await expect(sheet.getByText('Invoice Print Shop')).toBeVisible();
   await expect(sheet.getByText('+8801000000777')).toBeVisible();
   await expect(sheet.getByText('12 Printing Road, Press Bazar')).toBeVisible();
@@ -171,7 +172,8 @@ test('Bengali and dark theme: the invoice and the receipt render without errors'
     .first()
     .click();
   await expect(page.locator('#main article').getByRole('heading', { name: 'চালান' })).toBeVisible();
-  await expect(page.getByText('জেসান গ্রুপ')).toBeVisible();
+  // The head prints in the reader's language, from the business's own letterhead.
+  await expect(page.getByText('এম/এস এক্সাম্পল এন্টারপ্রাইজ')).toBeVisible();
 
   await page.goto('/b/example-cement/collections');
   await page

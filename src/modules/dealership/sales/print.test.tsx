@@ -68,9 +68,9 @@ describe('<DeliveryInvoice>', () => {
 
     expect(await screen.findByRole('heading', { name: 'Invoice' })).toBeInTheDocument();
     expect(screen.getByText('DEL-0001')).toBeInTheDocument();
-    // From: the group, then the business this delivery belongs to.
-    expect(screen.getByText('Jesan Group')).toBeInTheDocument();
+    // The printed head names the business once (it has set no letterhead, so its own name).
     expect(screen.getByText('Example Cement')).toBeInTheDocument();
+    expect(screen.queryByText('From')).not.toBeInTheDocument();
     // Bill to: name and code from the delivery, phone and area from the customer record.
     expect(screen.getByText('Sample Store One')).toBeInTheDocument();
     expect(screen.getByText('C-00001')).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe('<CollectionReceipt>', () => {
 
     expect(await screen.findByRole('heading', { name: 'Money receipt' })).toBeInTheDocument();
     expect(screen.getByText('COL-0001')).toBeInTheDocument();
-    expect(screen.getByText('Jesan Group')).toBeInTheDocument();
+    expect(screen.getByText('Example Cement')).toBeInTheDocument();
     expect(screen.getByText('Sample Store One')).toBeInTheDocument();
     expect(screen.getByText('ORD-0001')).toBeInTheDocument();
     expect(screen.getByText('Amount received')).toBeInTheDocument();

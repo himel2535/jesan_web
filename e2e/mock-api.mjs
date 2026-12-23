@@ -277,6 +277,36 @@ let printLimit = PRINT_LIMIT;
 let currentDelay = 0;
 /** Owner-set monthly purchase target in bags (null = not set). `PUT /dashboard/settings` updates it. */
 let dashboardTarget = null;
+/**
+ * The business's printed letterhead (`GET`/`PUT settings/letterhead`). Starts set, the way a
+ * business that has filled its Settings is, so every printed sheet in the e2e run carries a
+ * head. Sample wording only: no real business's address or numbers live here.
+ */
+let letterhead = {
+  tradeNameEn: 'M/S Example Enterprise',
+  tradeNameBn: 'এম/এস এক্সাম্পল এন্টারপ্রাইজ',
+  proprietorEn: 'Proprietor: A. Proprietor',
+  proprietorBn: 'স্বত্বাধিকারী: এ. প্রোপ্রাইটর',
+  taglineEn: 'All Kind of Rod WholeSaler',
+  taglineBn: 'সব ধরনের রডের পাইকারি বিক্রেতা',
+  distributorEn: 'Exclusive Distributor: Example Cement Co. LTD.',
+  distributorBn: 'এক্সক্লুসিভ ডিস্ট্রিবিউটর: এক্সাম্পল সিমেন্ট কোং লিঃ',
+  addressEn: '1/1, Example Ferry Ghat, Example Town',
+  addressBn: '১/১, এক্সাম্পল ফেরিঘাট, এক্সাম্পল টাউন',
+  phones: ['01700000000', '01800000000', '01900000000'],
+};
+const LETTERHEAD_LINES = [
+  'tradeNameEn',
+  'tradeNameBn',
+  'proprietorEn',
+  'proprietorBn',
+  'taglineEn',
+  'taglineBn',
+  'distributorEn',
+  'distributorBn',
+  'addressEn',
+  'addressBn',
+];
 const send = (res, status, body, headers = {}) => {
   const write = () => {
     res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
@@ -2033,6 +2063,34 @@ http
           totalReceived: sumMoneyStr(yearEntries.map((r) => r.amount)),
           entryCount: yearEntries.length,
         });
+      }
+      if (rest === 'settings/letterhead' && req.method === 'GET') {
+        return send(res, 200, letterhead);
+      }
+      if (rest === 'settings/letterhead' && req.method === 'PUT') {
+        if (!need('settings.manage')) return;
+        const next = { phones: [] };
+        for (const field of LETTERHEAD_LINES) {
+          const value = body?.[field];
+          if (value !== undefined && value !== null && typeof value !== 'string') {
+            return err(res, 400, `${field} must be a string`, 'VALIDATION_FAILED', field);
+          }
+          const text = typeof value === 'string' ? value.trim() : '';
+          const max = field.startsWith('address') ? 200 : 160;
+          if (text.length > max) {
+            return err(res, 400, `${field} is too long`, 'VALIDATION_FAILED', field);
+          }
+          next[field] = text === '' ? null : text;
+        }
+        const phones = Array.isArray(body?.phones) ? body.phones : [];
+        if (phones.length > 5) {
+          return err(res, 400, 'phones must hold at most 5 numbers', 'VALIDATION_FAILED', 'phones');
+        }
+        next.phones = phones
+          .map((phone) => (typeof phone === 'string' ? phone.trim() : ''))
+          .filter((phone) => phone !== '');
+        letterhead = next;
+        return send(res, 200, letterhead);
       }
       if (rest === 'dashboard/settings' && req.method === 'GET') {
         if (!need('report.view')) return;
