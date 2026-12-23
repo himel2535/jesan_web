@@ -89,7 +89,7 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
         <LoadError error={balances.error} onRetry={() => void balances.refetch()} />
       ) : null}
       {canSeeBalances && balances.data ? (
-        <KpiGrid className="lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+        <KpiGrid columns="sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
           <KpiStat
             hue="blue"
             icon={Landmark}
