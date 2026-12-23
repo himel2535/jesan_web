@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, Languages, Package, Pencil, Power, Tag, Tags } from 'lucide-react';
+import { ArrowUpDown, Languages, Package, Pencil, Power, SearchX, Tag, Tags } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -18,7 +18,7 @@ import {
   presentItems,
   type DetailField,
 } from '@/core/ui/detail-page';
-import { PageHeader } from '@/core/ui/page-header';
+import { StatusPage } from '@/core/ui/status-page';
 import { useCategories, useSaveCategory } from '../api';
 import { useCategoryRequestTarget } from '../shared/correction';
 import { DeactivateDialog } from '../shared/deactivate-dialog';
@@ -61,19 +61,20 @@ export function CategoryDetail({
   const category = found;
   if (!category) {
     return (
-      <div className="space-y-4">
-        <PageHeader
-          title={t('common.notFoundTitle')}
-          description={t('common.notFoundDescription')}
-        />
-        <Link
-          href={`${base}/categories`}
-          prefetch={false}
-          className="inline-block text-sm font-medium text-fg underline"
-        >
-          {t('common.back')}
-        </Link>
-      </div>
+      <StatusPage
+        icon={SearchX}
+        title={t('common.notFoundTitle')}
+        description={t('common.notFoundDescription')}
+        action={
+          <Link
+            href={`${base}/categories`}
+            prefetch={false}
+            className="inline-block text-sm font-medium text-fg underline"
+          >
+            {t('common.back')}
+          </Link>
+        }
+      />
     );
   }
 

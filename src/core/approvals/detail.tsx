@@ -9,6 +9,7 @@ import {
   FileText,
   ListChecks,
   MessageSquareText,
+  SearchX,
   TriangleAlert,
   User,
   UserCheck,
@@ -32,7 +33,7 @@ import {
   heroButtonClass,
   type DetailField,
 } from '@/core/ui/detail-page';
-import { PageHeader } from '@/core/ui/page-header';
+import { StatusPage } from '@/core/ui/status-page';
 import { DetailSkeleton } from '@/core/ui/skeleton';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { cn } from '@/core/ui/cn';
@@ -85,12 +86,16 @@ export function ApprovalDetail({ slug, id }: { slug: string; id: string }) {
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
-        <div className="space-y-4">
-          <PageHeader title={t('notFoundTitle')} description={t('notFoundDescription')} />
-          <Link href={base} prefetch={false} className="text-sm font-medium underline">
-            {t('back')}
-          </Link>
-        </div>
+        <StatusPage
+          icon={SearchX}
+          title={t('notFoundTitle')}
+          description={t('notFoundDescription')}
+          action={
+            <Link href={base} prefetch={false} className="text-sm font-medium underline">
+              {t('back')}
+            </Link>
+          }
+        />
       );
     }
     return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />;
