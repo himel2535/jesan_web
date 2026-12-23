@@ -334,6 +334,7 @@ describe('<CustomerDetail>', () => {
     await clickMoreItem('Take a collection');
     const dialog = screen.getByRole('dialog', { name: 'Take a collection' });
     await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Method'), 'cash');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('The collection was saved.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

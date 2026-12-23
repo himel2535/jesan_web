@@ -75,7 +75,7 @@ describe('<ExpenseForm>', () => {
       within(method)
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value),
-    ).toEqual(['cash', 'bkash', 'bank']);
+    ).toEqual(['', 'cash', 'bkash', 'bank']);
     await userEvent.type(screen.getByLabelText('Amount'), '5000');
     await userEvent.selectOptions(method, 'bank');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
@@ -115,6 +115,7 @@ describe('<ExpenseForm>', () => {
       locale: 'bn',
     });
     await userEvent.type(await screen.findByLabelText('টাকা'), '5000');
+    await userEvent.selectOptions(screen.getByLabelText('পদ্ধতি'), 'cash');
     await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }));
     expect(await screen.findByText('দেওয়া পদ্ধতিগুলোর একটা বেছে নিন।')).toBeInTheDocument();
     expect(container).not.toHaveTextContent('English developer text');

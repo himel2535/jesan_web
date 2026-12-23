@@ -65,8 +65,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  const chosenMethod =
-    freightMethod || (methods.data?.includes('cash') ? 'cash' : methods.data?.[0]) || '';
+  const chosenMethod = freightMethod;
   const account = useAccountChoice(slug, businessId, chosenMethod, { enabled: canTakeFare });
 
   if (!orderId) {
@@ -103,6 +102,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
     const cleanFreight = canTakeFare ? cleanMoneyInput(freight) : '';
     if (cleanFreight && (!MONEY_PATTERN.test(cleanFreight) || !/[1-9]/.test(cleanFreight)))
       found.freightAmount = tf('freightAmountInvalid');
+    if (cleanFreight && !chosenMethod) found.freightMethod = tf('freightMethodRequired');
     if (cleanFreight && account.missing) found.freightAccountId = ta('required');
     setErrors(found);
     setFormError(null);
@@ -324,6 +324,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
                   }
                   className={inputClass}
                 >
+                  <option value="">{tf('freightMethodChoose')}</option>
                   {(methods.data ?? []).map((m) => (
                     <option key={m} value={m}>
                       {methodLabel(m)}

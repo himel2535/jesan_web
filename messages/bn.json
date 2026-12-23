@@ -677,7 +677,11 @@
         },
         "paidAmount": "এখন পরিশোধ",
         "paidAmountInvalid": "মোটের চেয়ে কম, শূন্যের বেশি পূর্ণ টাকার পরিমাণ লিখুন।",
-        "paymentMethod": "পেমেন্ট পদ্ধতি"
+        "paymentMethod": "পেমেন্ট পদ্ধতি",
+        "supplierChoose": "সরবরাহকারী বেছে নিন",
+        "supplierRequired": "একটা সরবরাহকারী বেছে নিন।",
+        "paymentMethodChoose": "একটা পদ্ধতি বেছে নিন",
+        "paymentMethodRequired": "পেমেন্ট পদ্ধতি বেছে নিন।"
       },
       "detail": {
         "title": "কেনা {code}",
@@ -724,6 +728,7 @@
         "newTitle": "সরবরাহকারীকে পেমেন্ট",
         "method": "পদ্ধতি",
         "methodRequired": "একটা পদ্ধতি বেছে নিন।",
+        "methodChoose": "একটা পদ্ধতি বেছে নিন",
         "paymentDate": "পেমেন্টের তারিখ",
         "reference": "রেফারেন্স",
         "referenceHint": "লেনদেন আইডি, চেক নম্বর।",
@@ -849,7 +854,7 @@
         "actions": "কাজ",
         "editFor": "{date}-এর কমিশন সংশোধন",
         "method": "যে পদ্ধতিতে পেলেন (ঐচ্ছিক)",
-        "noMethod": "উল্লেখ নেই"
+        "noMethod": "বেছে নিন (ঐচ্ছিক)"
       }
     },
     "sales": {
@@ -1067,7 +1072,9 @@
           "freightAmount": "গাড়ি ভাড়া বাবদ আদায়",
           "freightAmountHint": "মালের পাওনার অংশ হিসেবে এখন গ্রাহকের কাছ থেকে নেওয়া টাকা। এটা আদায় হিসেবে জমা হয় এবং গ্রাহকের বাকি কমায়।",
           "freightMethod": "পদ্ধতি",
-          "freightAmountInvalid": "শূন্যের বেশি পূর্ণ টাকার অঙ্ক লিখুন, যেমন ৬০০০ (পয়সা নয়)।"
+          "freightAmountInvalid": "শূন্যের বেশি পূর্ণ টাকার অঙ্ক লিখুন, যেমন ৬০০০ (পয়সা নয়)।",
+          "freightMethodChoose": "একটা পদ্ধতি বেছে নিন",
+          "freightMethodRequired": "পেমেন্ট পদ্ধতি বেছে নিন।"
         },
         "detail": {
           "title": "ডেলিভারি {code}",
@@ -1111,6 +1118,7 @@
         "againstOrderHint": "শুধু রেফারেন্স: টাকা কোনো অর্ডারে বরাদ্দ হয় না।",
         "amountInvalid": "শূন্যের বেশি পূর্ণ টাকা লিখুন, যেমন ৫৭০ (পয়সা নয়)।",
         "methodRequired": "একটা পদ্ধতি বাছুন।",
+        "methodChoose": "একটা পদ্ধতি বেছে নিন",
         "advance": "পাওনার বেশি আদায় চলে; তখন ব্যালেন্স অগ্রিম হয়ে যায়।",
         "form": {
           "created": "আদায় সেভ হয়েছে।"
@@ -1217,6 +1225,7 @@
       "method": "পদ্ধতি",
       "methodAll": "সব পদ্ধতি",
       "methodRequired": "একটা পদ্ধতি বেছে নিন।",
+      "methodChoose": "একটা পদ্ধতি বেছে নিন",
       "expenseDate": "খরচের তারিখ",
       "proofNote": "প্রমাণ-নোট",
       "proofNoteHint": "রসিদ বা ভাউচার নম্বর, থাকলে।",

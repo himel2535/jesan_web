@@ -126,7 +126,7 @@ describe('<DeliveryForm> vehicle fare', () => {
     renderInBusiness(<DeliveryForm slug="example-cement" businessId={BID} />, { me: managerP });
     await userEvent.type(await screen.findByLabelText(`Quantity (${WHOLE_UNIT.nameEn})`), '25');
     const method = screen.getByLabelText('Payment method');
-    expect(method).toHaveValue('cash'); // the default
+    expect(method).toHaveValue(''); // nothing is chosen by default
     await userEvent.selectOptions(method, 'bkash');
     await userEvent.type(screen.getByLabelText('Vehicle fare collected'), '6000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -177,6 +177,7 @@ describe('<DeliveryForm> vehicle fare', () => {
     renderInBusiness(<DeliveryForm slug="example-cement" businessId={BID} />, { me: managerP });
     await userEvent.type(await screen.findByLabelText(`Quantity (${WHOLE_UNIT.nameEn})`), '25');
     await userEvent.type(screen.getByLabelText('Vehicle fare collected'), '100');
+    await userEvent.selectOptions(screen.getByLabelText('Payment method'), 'cash');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(
       await screen.findByText('You are not allowed to take a collection at delivery.'),

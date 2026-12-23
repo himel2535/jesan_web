@@ -323,6 +323,7 @@ describe('<OrderForm> rules of its own', () => {
     await userEvent.type(screen.getByLabelText('Unit price'), '565');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Take an advance now' }));
     await userEvent.type(screen.getByLabelText('Amount'), '20000');
+    await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(nav.push).toHaveBeenCalledWith(
       expect.stringContaining('/b/example-cement/sales/o9?saved=created-no-advance&reason='),

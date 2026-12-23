@@ -53,7 +53,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
   const [formError, setFormError] = useState<string | null>(null);
 
   const chosenCategory = categoryId || categories.data?.[0]?.id || '';
-  const chosenMethod = method || methods.data?.[0] || '';
+  const chosenMethod = method;
   const account = useAccountChoice(slug, businessId, chosenMethod);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -148,6 +148,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
                 aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
                 className={inputClass}
               >
+                <option value="">{t('methodChoose')}</option>
                 {(methods.data ?? []).map((m) => (
                   <option key={m} value={m}>
                     {methodLabel(m)}

@@ -677,7 +677,11 @@
         },
         "paidAmount": "Paid now",
         "paidAmountInvalid": "Enter a whole Taka amount above zero and below the total.",
-        "paymentMethod": "Payment method"
+        "paymentMethod": "Payment method",
+        "supplierChoose": "Choose a supplier",
+        "supplierRequired": "Choose a supplier.",
+        "paymentMethodChoose": "Choose a method",
+        "paymentMethodRequired": "Choose a payment method."
       },
       "detail": {
         "title": "Purchase {code}",
@@ -724,6 +728,7 @@
         "newTitle": "Pay a supplier",
         "method": "Method",
         "methodRequired": "Choose a method.",
+        "methodChoose": "Choose a method",
         "paymentDate": "Payment date",
         "reference": "Reference",
         "referenceHint": "Transaction id, cheque number.",
@@ -849,7 +854,7 @@
         "actions": "Actions",
         "editFor": "Edit commission of {date}",
         "method": "Received by (optional)",
-        "noMethod": "Not specified"
+        "noMethod": "Choose (optional)"
       }
     },
     "sales": {
@@ -1067,7 +1072,9 @@
           "freightAmount": "Vehicle fare collected",
           "freightAmountHint": "Money taken from the customer now, as part of what they owe for the goods. It is saved as a collection and lowers their due.",
           "freightMethod": "Payment method",
-          "freightAmountInvalid": "Enter a whole Taka amount above zero, like 6000 (no paisa)."
+          "freightAmountInvalid": "Enter a whole Taka amount above zero, like 6000 (no paisa).",
+          "freightMethodChoose": "Choose a method",
+          "freightMethodRequired": "Choose a payment method."
         },
         "detail": {
           "title": "Delivery {code}",
@@ -1111,6 +1118,7 @@
         "againstOrderHint": "A reference only: money is never allocated to one order.",
         "amountInvalid": "Enter a whole Taka amount above zero, like 570 (no paisa).",
         "methodRequired": "Choose a method.",
+        "methodChoose": "Choose a method",
         "advance": "More than the due is allowed; the balance then becomes an advance.",
         "form": {
           "created": "The collection was saved."
@@ -1217,6 +1225,7 @@
       "method": "Method",
       "methodAll": "All methods",
       "methodRequired": "Choose a method.",
+      "methodChoose": "Choose a method",
       "expenseDate": "Expense date",
       "proofNote": "Proof note",
       "proofNoteHint": "Receipt or voucher number, if any.",

@@ -66,7 +66,7 @@ export function SupplierPaymentForm({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  const chosenMethod = method || methods.data?.[0] || '';
+  const chosenMethod = method;
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -166,6 +166,7 @@ export function SupplierPaymentForm({
                 aria-describedby={errors.method ? `${fid('method')}-error` : undefined}
                 className={inputClass}
               >
+                <option value="">{t('methodChoose')}</option>
                 {(methods.data ?? []).map((m) => (
                   <option key={m} value={m}>
                     {methodLabel(m)}
