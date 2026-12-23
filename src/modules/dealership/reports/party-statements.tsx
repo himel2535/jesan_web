@@ -1,21 +1,22 @@
 'use client';
 
 import {
-  ArrowLeft,
-  ChevronRight,
   CreditCard,
   FileText,
   MapPin,
   Package,
   Phone,
+  Printer,
   Scale,
-  Search,
+  ShoppingCart,
+  Truck,
+  Users,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
@@ -28,23 +29,19 @@ import { DetailSkeleton, ListSkeleton } from '@/core/ui/skeleton';
 import { inputClass } from '@/core/ui/text-field';
 import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
 import { currentFiscalYearRange } from '../fiscal-period';
-import {
-  useCustomer,
-  useInfiniteCustomers,
-  useInfiniteSuppliers,
-  useSupplier,
-  useSupplierLedger,
-} from '../master-data/api';
+import { useCustomer, useSupplier, useSupplierLedger } from '../master-data/api';
 import { Money, StatusBadge, useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useCustomerLedger } from '../sales/api';
-import { PrintLink } from '../sales/print/shared';
 import { dateParam, useSetFilters } from '../sales/shared';
 import { useDuesReport } from './api';
+import { linesOf, usePartyColumns, type PartyColumn } from './party-columns';
+import { usePartyReport, type PartyKind, type PartyReport, type Section } from './party-data';
+import { PartyPicker } from './party-picker';
 import { useBusinessDay } from './shared';
 import { ReportPage, ReportTable, type ReportColumn } from './ui/report-ui';
 
-type Kind = 'customer' | 'supplier';
+type Kind = PartyKind;
 
 interface Props {
   slug: string;
@@ -53,9 +50,19 @@ interface Props {
 
 const CARD = 'rounded-card border border-border bg-surface';
 
+/** Page parameters of the report's sections; a new party or period starts them at one. */
+const PAGES = {
+  op: undefined,
+  dp: undefined,
+  pp: undefined,
+  mp: undefined,
+  page: undefined,
+} as const;
+
 /**
- * Customer and supplier reports: pick a name from the list (with what is owed beside it) and see
- * the whole account, then print it. The choice and the period live in the URL.
+ * Customer and supplier reports: choose a name in a dialog, and everything on it stands below
+ * (dues, products, pending orders, rates, deliveries or purchases, money and the ledger), ready
+ * to print. The choice and the period live in the URL.
  */
 export function PartyStatements({ slug, businessId }: Props) {
   const t = useTranslations('dealership.reports.statements');
@@ -71,6 +78,7 @@ export function PartyStatements({ slug, businessId }: Props) {
   ];
   const kind = kinds.find((k) => k === params.get('type')) ?? kinds[0];
   const id = params.get('id') ?? undefined;
+  const [picking, setPicking] = useState<Kind>();
 
   return (
     <ReportPage icon={FileText} hue="blue" title={t('title')} subtitle={t('subtitle')}>
@@ -78,284 +86,69 @@ export function PartyStatements({ slug, businessId }: Props) {
         <EmptyState icon={FileText} title={t('noAccess')} />
       ) : (
         <>
-          {kinds.length > 1 ? (
-            <div className="inline-flex gap-1 rounded-lg border border-border bg-surface p-1">
-              {kinds.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={k === kind}
-                  onClick={() => setFilters({ type: k, id: undefined })}
-                  className={cn(
-                    'min-h-10 rounded-md px-4 text-sm font-medium',
-                    k === kind ? 'bg-primary text-primary-fg' : 'text-fg hover:bg-surface-muted',
-                  )}
-                >
-                  {t(k)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-            <div className={cn(id && 'hidden lg:block')}>
-              <PartyList
-                key={kind}
-                slug={slug}
-                businessId={businessId}
-                kind={kind}
-                selected={id}
-                onPick={(next) => setFilters({ type: kind, id: next })}
-              />
-            </div>
-            <div className="min-w-0 space-y-4">
-              {id ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setFilters({ id: undefined })}
-                    className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-fg underline lg:hidden"
-                  >
-                    <ArrowLeft aria-hidden className="size-4" />
-                    {t('backToList')}
-                  </button>
-                  {kind === 'customer' ? (
-                    <CustomerReport key={id} slug={slug} businessId={businessId} id={id} />
-                  ) : (
-                    <SupplierReport key={id} slug={slug} businessId={businessId} id={id} />
-                  )}
-                </>
-              ) : (
-                <Overview slug={slug} businessId={businessId} kind={kind} />
-              )}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            {kinds.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setPicking(k)}
+                className={cn(
+                  'inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold',
+                  id && k === kind
+                    ? 'bg-primary text-primary-fg'
+                    : 'bg-surface text-fg hover:bg-surface-muted',
+                )}
+              >
+                {k === 'customer' ? (
+                  <Users aria-hidden className="size-4" />
+                ) : (
+                  <Truck aria-hidden className="size-4" />
+                )}
+                {t(`choose.${k}`)}
+              </button>
+            ))}
           </div>
+          {picking ? (
+            <PartyPicker
+              slug={slug}
+              businessId={businessId}
+              kind={picking}
+              selected={picking === kind ? id : undefined}
+              onClose={() => setPicking(undefined)}
+              onPick={(next) => {
+                setPicking(undefined);
+                setFilters({ type: picking, id: next, ...PAGES });
+              }}
+            />
+          ) : null}
+          {id ? (
+            kind === 'customer' ? (
+              <CustomerReport key={id} slug={slug} businessId={businessId} id={id} />
+            ) : (
+              <SupplierReport key={id} slug={slug} businessId={businessId} id={id} />
+            )
+          ) : (
+            <Overview
+              slug={slug}
+              businessId={businessId}
+              canCustomer={kinds.includes('customer')}
+            />
+          )}
         </>
       )}
     </ReportPage>
   );
 }
 
-/** "৳1,200 due" in red, an advance in green, or "settled". */
-function DueText({ value, kind }: { value: string | undefined; kind: Kind }) {
-  const t = useTranslations('dealership.reports.statements');
-  const format = useFormat();
-  if (value === undefined) return null;
-  const advance = isNegativeMoney(value);
-  const zero = compareMoney(value, '0') === 0;
-  return (
-    <span className="text-right">
-      <span
-        className={cn(
-          'block text-sm font-semibold tabular-nums',
-          zero ? 'text-fg-muted' : advance ? 'text-success' : 'text-danger',
-        )}
-      >
-        {format.money(advance ? absoluteMoney(value) : value)}
-      </span>
-      <span className="block text-xs text-fg-muted">
-        {zero ? t('settled') : advance ? t('advance') : t(`${kind}Due`)}
-      </span>
-    </span>
-  );
-}
-
-function PartyList({
-  slug,
-  businessId,
-  kind,
-  selected,
-  onPick,
-}: Props & { kind: Kind; selected: string | undefined; onPick: (id: string) => void }) {
-  const t = useTranslations('dealership.reports.statements');
-  const searchId = useId();
-  const nameOf = useNameOf();
-  const [text, setText] = useState('');
-  const [search, setSearch] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(text.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [text]);
-
-  return (
-    <section className={cn(CARD, 'overflow-hidden')} aria-label={t(`${kind}List`)}>
-      <div className="border-b border-border p-3">
-        <label htmlFor={searchId} className="mb-1.5 block text-sm font-medium text-fg">
-          {t(`search.${kind}`)}
-        </label>
-        <div className="relative">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
-          />
-          <input
-            id={searchId}
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className={cn(inputClass, 'w-full pl-9')}
-          />
-        </div>
-      </div>
-      {kind === 'customer' ? (
-        <CustomerRows
-          slug={slug}
-          businessId={businessId}
-          search={search}
-          selected={selected}
-          onPick={onPick}
-          nameOf={nameOf}
-        />
-      ) : (
-        <SupplierRows
-          slug={slug}
-          businessId={businessId}
-          search={search}
-          selected={selected}
-          onPick={onPick}
-          nameOf={nameOf}
-        />
-      )}
-    </section>
-  );
-}
-
-interface RowsProps extends Props {
-  search: string;
-  selected: string | undefined;
-  onPick: (id: string) => void;
-  nameOf: ReturnType<typeof useNameOf>;
-}
-
-function CustomerRows({ slug, businessId, search, ...rest }: RowsProps) {
-  const query = useInfiniteCustomers(slug, businessId, {
-    search: search || undefined,
-    active: 'all',
-  });
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  return (
-    <Rows
-      kind="customer"
-      query={query}
-      items={items.map((c) => ({
-        id: c.id,
-        name: rest.nameOf(c),
-        code: c.code,
-        phone: c.phone,
-        due: c.currentBalance,
-        active: c.isActive,
-      }))}
-      {...rest}
-    />
-  );
-}
-
-function SupplierRows({ slug, businessId, search, ...rest }: RowsProps) {
-  const query = useInfiniteSuppliers(slug, businessId, {
-    search: search || undefined,
-    active: 'all',
-  });
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  return (
-    <Rows
-      kind="supplier"
-      query={query}
-      items={items.map((s) => ({
-        id: s.id,
-        name: rest.nameOf(s),
-        code: s.code,
-        phone: s.phone,
-        due: s.currentBalance,
-        active: s.isActive,
-      }))}
-      {...rest}
-    />
-  );
-}
-
-function Rows({
-  kind,
-  query,
-  items,
-  selected,
-  onPick,
-}: {
-  kind: Kind;
-  query: {
-    isPending: boolean;
-    isError: boolean;
-    error: unknown;
-    refetch: () => unknown;
-    hasNextPage: boolean;
-    isFetchingNextPage: boolean;
-    fetchNextPage: () => unknown;
-  };
-  items: {
-    id: string;
-    name: string;
-    code: string;
-    phone: string | null;
-    due: string | undefined;
-    active: boolean;
-  }[];
-  selected: string | undefined;
-  onPick: (id: string) => void;
-}) {
-  const t = useTranslations('dealership.reports.statements');
-  if (query.isPending) return <ListSkeleton />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
-  if (items.length === 0) return <p className="p-4 text-sm text-fg-muted">{t('noResult')}</p>;
-  return (
-    <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto">
-      {items.map((item) => (
-        <li key={item.id}>
-          <button
-            type="button"
-            aria-current={item.id === selected ? 'true' : undefined}
-            onClick={() => onPick(item.id)}
-            className={cn(
-              'flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-surface-muted',
-              item.id === selected &&
-                'bg-surface-muted shadow-[inset_3px_0_0_var(--color-primary)]',
-            )}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-fg">{item.name}</span>
-              <span className="block truncate text-xs text-fg-muted">
-                {item.code}
-                {item.phone ? ` · ${item.phone}` : ''}
-                {item.active ? '' : ` · ${t('inactive')}`}
-              </span>
-            </span>
-            <DueText value={item.due} kind={kind} />
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-muted" />
-          </button>
-        </li>
-      ))}
-      {query.hasNextPage ? (
-        <li className="p-2 text-center">
-          <button
-            type="button"
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-            className="min-h-10 rounded-lg px-4 text-sm font-medium text-fg underline disabled:opacity-60"
-          >
-            {t('more')}
-          </button>
-        </li>
-      ) : null}
-    </ul>
-  );
-}
-
 /** Before a name is picked: what all customers owe together, and what to do next. */
-function Overview({ slug, businessId, kind }: Props & { kind: Kind }) {
+function Overview({ slug, businessId, canCustomer }: Props & { canCustomer: boolean }) {
   const t = useTranslations('dealership.reports.statements');
   return (
     <>
-      {kind === 'customer' ? <DueTotals slug={slug} businessId={businessId} /> : null}
+      {canCustomer ? <DueTotals slug={slug} businessId={businessId} /> : null}
       <div className={cn(CARD, 'p-6')}>
-        <EmptyState icon={FileText} title={t(`choose.${kind}`)} description={t('chooseHint')} />
+        <EmptyState icon={FileText} title={t('nothingChosen')} description={t('chooseHint')} />
       </div>
     </>
   );
@@ -402,11 +195,13 @@ function AccountCard({
   kind,
   account,
   printHref,
+  statementHref,
   ledgerHref,
 }: {
   kind: Kind;
   account: Account;
   printHref: string;
+  statementHref: string;
   ledgerHref: string;
 }) {
   const t = useTranslations('dealership.reports.statements');
@@ -471,12 +266,23 @@ function AccountCard({
           {step(t(`${kind}Paid`), format.money(account.paid), '−')}
           {step(t(`${kind}DueNow`), shown(account.due), '=')}
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <PrintLink
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+          <Link
             href={printHref}
-            label={t('print')}
-            ariaLabel={t('printFor', { name: account.name })}
-          />
+            prefetch={false}
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-fg shadow-sm"
+          >
+            <Printer aria-hidden className="size-5" />
+            {t('printAll')}
+          </Link>
+          <Link
+            href={statementHref}
+            prefetch={false}
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-base font-semibold text-fg hover:bg-surface-muted"
+          >
+            <FileText aria-hidden className="size-5" />
+            {t('print')}
+          </Link>
           <Link
             href={ledgerHref}
             prefetch={false}
@@ -524,6 +330,13 @@ const queryOf = (from?: string, to?: string) => {
   return range.size ? `?${range.toString()}` : '';
 };
 
+const reportPrint = (slug: string, kind: Kind, id: string, from?: string, to?: string) => {
+  const query = new URLSearchParams({ type: kind, id });
+  if (from) query.set('from', from);
+  if (to) query.set('to', to);
+  return `/b/${encodeURIComponent(slug)}/reports/statements/print?${query.toString()}`;
+};
+
 /** Which dates the lines below and the printed statement cover. */
 function PeriodFilter() {
   const t = useTranslations('dealership.reports.statements');
@@ -545,7 +358,7 @@ function PeriodFilter() {
         id={`${id}-${key}`}
         type="date"
         value={value ?? ''}
-        onChange={(e) => setFilters({ [key]: e.target.value || undefined })}
+        onChange={(e) => setFilters({ [key]: e.target.value || undefined, ...PAGES })}
         className={inputClass}
       />
     </div>
@@ -560,7 +373,7 @@ function PeriodFilter() {
               key={preset.key}
               type="button"
               aria-pressed={on}
-              onClick={() => setFilters({ from: preset.from, to: preset.to })}
+              onClick={() => setFilters({ from: preset.from, to: preset.to, ...PAGES })}
               className={cn(
                 'min-h-10 rounded-lg border border-border px-3 text-sm font-medium',
                 on ? 'bg-primary text-primary-fg' : 'bg-surface text-fg hover:bg-surface-muted',
@@ -623,7 +436,6 @@ function Lines({
   return (
     <section className="space-y-3" aria-label={t('lines')}>
       <h2 className="text-base font-semibold text-fg">{t('lines')}</h2>
-      <PeriodFilter />
       {query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data ? (
@@ -649,6 +461,211 @@ function Loading({
 }) {
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   return children;
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3" aria-label={title}>
+      <h2 className="text-base font-semibold text-fg">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Rows<R extends object>({
+  title,
+  empty,
+  rows,
+  columns,
+  rowKey,
+  section,
+  param,
+}: {
+  title: string;
+  empty: string;
+  rows: readonly R[];
+  columns: readonly PartyColumn<R>[];
+  rowKey: (row: R) => string;
+  /** Server paging of the documents the rows come from. */
+  section?: Section<unknown>;
+  param?: string;
+}) {
+  const table: ReportColumn<R>[] = columns.map((column, index) => ({
+    ...column,
+    rowHeader: index === 0,
+  }));
+  return (
+    <Block title={title}>
+      {rows.length === 0 ? (
+        <p className={cn(CARD, 'p-4 text-sm text-fg-muted')}>{empty}</p>
+      ) : (
+        <ReportTable columns={table} rows={rows} rowKey={rowKey} />
+      )}
+      {section && section.total > section.pageSize ? (
+        <Pagination totalItems={section.total} pageSize={section.pageSize} param={param} />
+      ) : null}
+    </Block>
+  );
+}
+
+/** Totals of the period, then products, pending orders, every line with its rate, and money. */
+function Details({ slug, businessId, kind, id }: Props & { kind: Kind; id: string }) {
+  const t = useTranslations('dealership.reports.party');
+  const format = useFormat();
+  const params = useSearchParams();
+  const columns = usePartyColumns(slug, businessId, kind);
+  const { from, to } = usePeriod();
+  const query = usePartyReport(slug, businessId, kind, id, {
+    from,
+    to,
+    orderPage: parsePageParam(params.get('op')),
+    deliveryPage: parsePageParam(params.get('dp')),
+    purchasePage: parsePageParam(params.get('pp')),
+    moneyPage: parsePageParam(params.get('mp')),
+  });
+  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <ListSkeleton />;
+  const report: PartyReport = query.data;
+  const { totals, orders, deliveries, purchases } = report;
+  const money = report.collections ?? report.payments;
+  const tile = (
+    key: 'ordered' | 'delivered' | 'collected' | 'purchased' | 'paidAtPurchase' | 'paid',
+    hue: 'blue' | 'green' | 'purple',
+    icon: ReactNode,
+    value: string,
+    count: number,
+  ) => (
+    <SummaryTile
+      hue={hue}
+      icon={icon}
+      label={t(`totals.${key}`)}
+      value={<Money value={value} />}
+      note={t('count', { count: format.number(count) })}
+    />
+  );
+  const pending = report.pendingOrders
+    ? linesOf(report.pendingOrders).filter((l) => Number(l.remainingQuantity) > 0)
+    : undefined;
+  return (
+    <div className={cn('space-y-5', query.isPlaceholderData && 'opacity-60')}>
+      <SummaryTileGrid className="sm:grid-cols-3">
+        {totals.orderedAmount !== undefined
+          ? tile(
+              'ordered',
+              'blue',
+              <ShoppingCart aria-hidden className="size-3.5" />,
+              totals.orderedAmount,
+              totals.orders ?? 0,
+            )
+          : null}
+        {totals.deliveredAmount !== undefined
+          ? tile(
+              'delivered',
+              'green',
+              <Truck aria-hidden className="size-3.5" />,
+              totals.deliveredAmount,
+              totals.deliveries ?? 0,
+            )
+          : null}
+        {totals.collectedAmount !== undefined
+          ? tile(
+              'collected',
+              'purple',
+              <Wallet aria-hidden className="size-3.5" />,
+              totals.collectedAmount,
+              totals.collections ?? 0,
+            )
+          : null}
+        {totals.purchasedAmount !== undefined
+          ? tile(
+              'purchased',
+              'blue',
+              <ShoppingCart aria-hidden className="size-3.5" />,
+              totals.purchasedAmount,
+              totals.purchases ?? 0,
+            )
+          : null}
+        {totals.paidAtPurchase !== undefined
+          ? tile(
+              'paidAtPurchase',
+              'green',
+              <Wallet aria-hidden className="size-3.5" />,
+              totals.paidAtPurchase,
+              totals.purchases ?? 0,
+            )
+          : null}
+        {totals.paymentAmount !== undefined
+          ? tile(
+              'paid',
+              'purple',
+              <Wallet aria-hidden className="size-3.5" />,
+              totals.paymentAmount,
+              totals.payments ?? 0,
+            )
+          : null}
+      </SummaryTileGrid>
+      <Rows
+        title={t('products')}
+        empty={t('noProducts')}
+        rows={report.products}
+        columns={columns.products(report.products)}
+        rowKey={(row) => row.product.id}
+      />
+      {pending ? (
+        <Rows
+          title={t('pending')}
+          empty={t('noPending')}
+          rows={pending}
+          columns={columns.lines(pending, 'order')}
+          rowKey={(row) => row.key}
+        />
+      ) : null}
+      {orders ? (
+        <Rows
+          title={t('orders')}
+          empty={t('noOrders')}
+          rows={linesOf(orders.items)}
+          columns={columns.lines(linesOf(orders.items), 'order')}
+          rowKey={(row) => row.key}
+          section={orders}
+          param="op"
+        />
+      ) : null}
+      {deliveries ? (
+        <Rows
+          title={t('deliveries')}
+          empty={t('noDeliveries')}
+          rows={linesOf(deliveries.items)}
+          columns={columns.lines(linesOf(deliveries.items), 'delivery')}
+          rowKey={(row) => row.key}
+          section={deliveries}
+          param="dp"
+        />
+      ) : null}
+      {purchases ? (
+        <Rows
+          title={t('purchases')}
+          empty={t('noPurchases')}
+          rows={linesOf(purchases.items)}
+          columns={columns.lines(linesOf(purchases.items), 'purchase')}
+          rowKey={(row) => row.key}
+          section={purchases}
+          param="pp"
+        />
+      ) : null}
+      {money ? (
+        <Rows
+          title={t(kind === 'customer' ? 'collections' : 'payments')}
+          empty={t('noMoney')}
+          rows={money.items}
+          columns={columns.payments}
+          rowKey={(row) => row.id}
+          section={money}
+          param="mp"
+        />
+      ) : null}
+    </div>
+  );
 }
 
 function CustomerReport({ slug, businessId, id }: Props & { id: string }) {
@@ -680,9 +697,12 @@ function CustomerReport({ slug, businessId, id }: Props & { id: string }) {
               creditLimit: c.creditLimit ?? null,
               pending: c.pendingDeliveryQuantity,
             }}
-            printHref={`${base}/print${queryOf(period.from, period.to)}`}
+            printHref={reportPrint(slug, 'customer', id, period.from, period.to)}
+            statementHref={`${base}/print${queryOf(period.from, period.to)}`}
             ledgerHref={base}
           />
+          <PeriodFilter />
+          <Details slug={slug} businessId={businessId} kind="customer" id={id} />
           <Lines
             kind="customer"
             query={{
@@ -735,9 +755,12 @@ function SupplierReport({ slug, businessId, id }: Props & { id: string }) {
               due: s.currentBalance ?? '0',
               creditLimit: s.creditLimit ?? null,
             }}
-            printHref={`${base}/print${queryOf(period.from, period.to)}`}
+            printHref={reportPrint(slug, 'supplier', id, period.from, period.to)}
+            statementHref={`${base}/print${queryOf(period.from, period.to)}`}
             ledgerHref={base}
           />
+          <PeriodFilter />
+          <Details slug={slug} businessId={businessId} kind="supplier" id={id} />
           <Lines
             kind="supplier"
             query={{

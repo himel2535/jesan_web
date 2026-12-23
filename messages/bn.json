@@ -1816,19 +1816,16 @@
       },
       "statements": {
         "subtitle": "নাম বেছে পুরো হিসাব দেখুন, তারপর প্রিন্ট করুন",
-        "backToList": "তালিকায় ফিরুন",
         "searchPlaceholder": "নাম, কোড বা ফোন",
         "noResult": "কোনো নাম পাওয়া যায়নি",
         "inactive": "নিষ্ক্রিয়",
         "more": "আরও দেখান",
         "noAccess": "গ্রাহক বা সরবরাহকারীর বাকি দেখার অনুমতি নেই",
-        "chooseHint": "তালিকা থেকে নাম বেছে নিলে বাকি, সীমা, লেনদেন আর প্রিন্ট পাবেন।",
+        "chooseHint": "উপরের \"গ্রাহক বেছে নিন\" বা \"সরবরাহকারী বেছে নিন\" চাপুন; সেই নামের সব তথ্য এখানে আসবে।",
         "totalDue": "সব গ্রাহকের মোট বাকি",
         "totalAdvance": "গ্রাহকদের মোট অগ্রিম",
         "settled": "বাকি নেই",
         "advance": "অগ্রিম",
-        "customerDue": "বাকি",
-        "supplierDue": "দেনা",
         "customerDueNow": "এখন বাকি",
         "supplierDueNow": "এখন দেনা",
         "customerAdvance": "অগ্রিম জমা আছে",
@@ -1843,7 +1840,7 @@
         "overLimit": "বাকির সীমা পার হয়েছে",
         "pending": "ডেলিভারি বাকি (পরিমাণ)",
         "notGiven": "দেওয়া হয়নি",
-        "print": "স্টেটমেন্ট প্রিন্ট",
+        "print": "খাতার স্টেটমেন্ট প্রিন্ট",
         "open": "পুরো খাতা",
         "lines": "লেনদেন",
         "noLines": "এই সময়ে কোনো লেনদেন নেই। উপরের বাকির মধ্যে শুরুর বাকি ধরা আছে।",
@@ -1857,20 +1854,74 @@
         "customer": "গ্রাহক",
         "supplier": "সরবরাহকারী",
         "printFor": "{name}-এর স্টেটমেন্ট প্রিন্ট",
-        "customerList": "গ্রাহকের তালিকা",
-        "supplierList": "সরবরাহকারীর তালিকা",
         "search": {
           "customer": "গ্রাহক খুঁজুন",
           "supplier": "সরবরাহকারী খুঁজুন"
         },
         "choose": {
-          "customer": "একজন গ্রাহক বেছে নিন",
-          "supplier": "একজন সরবরাহকারী বেছে নিন"
+          "customer": "গ্রাহক বেছে নিন",
+          "supplier": "সরবরাহকারী বেছে নিন"
         },
         "periods": {
           "all": "সব সময়",
           "month": "এই মাস",
           "year": "এই অর্থবছর"
+        },
+        "due": "বাকি",
+        "nothingChosen": "এখনো কাউকে বাছা হয়নি",
+        "printAll": "পুরো রিপোর্ট প্রিন্ট"
+      },
+      "party": {
+        "titles": {
+          "customer": "গ্রাহকের পুরো রিপোর্ট",
+          "supplier": "সরবরাহকারীর পুরো রিপোর্ট"
+        },
+        "phone": "ফোন",
+        "address": "ঠিকানা",
+        "products": "পণ্য অনুযায়ী হিসাব",
+        "noProducts": "এই সময়ে কোনো পণ্য নেই।",
+        "pending": "ডেলিভারি বাকি অর্ডার",
+        "noPending": "কোনো অর্ডারের ডেলিভারি বাকি নেই।",
+        "orders": "অর্ডার ও দর",
+        "noOrders": "এই সময়ে কোনো অর্ডার নেই।",
+        "deliveries": "ডেলিভারি",
+        "noDeliveries": "এই সময়ে কোনো ডেলিভারি নেই।",
+        "purchases": "কেনা ও দর",
+        "noPurchases": "এই সময়ে কোনো কেনা নেই।",
+        "collections": "টাকা আদায়",
+        "payments": "টাকা পরিশোধ",
+        "noMoney": "এই সময়ে কোনো টাকার লেনদেন নেই।",
+        "count": "{count}টি রেকর্ড",
+        "totals": {
+          "ordered": "অর্ডার",
+          "delivered": "ডেলিভারি",
+          "collected": "আদায়",
+          "purchased": "কেনা",
+          "paidAtPurchase": "কেনার সময় দেওয়া",
+          "paid": "পরে পরিশোধ"
+        },
+        "columns": {
+          "product": "পণ্য",
+          "date": "তারিখ",
+          "orderNo": "অর্ডার নং",
+          "deliveryNo": "ডেলিভারি নং",
+          "purchaseNo": "কেনা নং",
+          "receiptNo": "রসিদ নং",
+          "quantity": "পরিমাণ",
+          "rate": "দর",
+          "total": "মোট",
+          "delivered": "দেওয়া হয়েছে",
+          "remaining": "বাকি",
+          "method": "পদ্ধতি",
+          "amount": "টাকা",
+          "note": "মন্তব্য",
+          "freight": "গাড়ি ভাড়া",
+          "orderedQuantity": "অর্ডার পরিমাণ",
+          "orderedAmount": "অর্ডার মূল্য",
+          "deliveredQuantity": "ডেলিভারি পরিমাণ",
+          "deliveredAmount": "ডেলিভারি মূল্য",
+          "purchasedQuantity": "কেনা পরিমাণ",
+          "purchasedAmount": "কেনা মূল্য"
         }
       }
     },
