@@ -63,8 +63,8 @@ export function StatementView({
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-1.5">
         <p className="font-medium">{accountText(data.account)}</p>
         <Link
           href={`/b/${encodeURIComponent(slug)}/bank-accounts`}

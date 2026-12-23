@@ -68,8 +68,8 @@ export function ReportPage({
   children: ReactNode;
 }) {
   return (
-    <div className="dash-scope space-y-4">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="dash-scope space-y-2">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <span
           aria-hidden
           className={cn(
@@ -94,7 +94,7 @@ export function ReportPage({
 
 /** The card holding a report's choices: grouping and period. */
 export function ReportToolbar({ children }: { children: ReactNode }) {
-  return <div className={cn(CARD, 'flex flex-wrap items-end gap-3 p-3')}>{children}</div>;
+  return <div className={cn(CARD, 'flex flex-wrap items-end gap-1.5 p-1.5')}>{children}</div>;
 }
 
 /** Cards side by side: as many as fit, every row filled edge to edge (no empty space). */
@@ -103,7 +103,7 @@ export function KpiGrid({ children, busy }: { children: ReactNode; busy?: boolea
     <div
       className={cn(
         // Flex rather than a grid: a card left alone on the last row grows to fill it.
-        'flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_13rem]',
+        'flex flex-wrap gap-1.5 [&>*]:min-w-0 [&>*]:flex-[1_1_13rem]',
         busy && 'opacity-60',
       )}
     >
@@ -196,7 +196,7 @@ export function KpiCard({
     <article
       aria-labelledby={id}
       className={cn(
-        'flex min-w-0 flex-col gap-2 p-4',
+        'flex min-w-0 flex-col gap-1 p-2',
         tone === 'due'
           ? 'rounded-card border border-[var(--rpt-due-border)] bg-[var(--rpt-due-bg)]'
           : tone === 'danger'
@@ -205,7 +205,7 @@ export function KpiCard({
         wide && 'flex-[2_1_26rem]!',
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5">
         <span
           aria-hidden
           className={cn(
@@ -234,7 +234,7 @@ export function KpiCard({
         {value}
       </p>
       {/* How it moved and its records on the left, the trend line on the right. */}
-      <div className="mt-auto flex min-w-0 items-end justify-between gap-3">
+      <div className="mt-auto flex min-w-0 items-end justify-between gap-1.5">
         <div className="min-w-0 space-y-1">
           <ChangeLine change={change} rising={rising} previous={previous} />
           {note ? <p className="text-xs text-[var(--dash-fg-muted)]">{note}</p> : null}
@@ -259,7 +259,7 @@ export function ReportSection({
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="space-y-2">
+    <section aria-labelledby={id} className="space-y-1">
       <h2 id={id} className="flex items-center gap-2 text-base font-semibold text-[var(--dash-fg)]">
         <span aria-hidden className="h-5 w-1 rounded-full bg-[var(--dash-primary)]" />
         {title}
@@ -277,7 +277,7 @@ export function ReportSection({
 export function ReportEmpty({ message }: { message?: string }) {
   const t = useTranslations('dealership.reports.common');
   return (
-    <div className={cn(CARD, 'flex items-center gap-3 px-4', message ? 'py-3' : 'py-5')}>
+    <div className={cn(CARD, 'flex items-center gap-1.5 px-2', message ? 'py-1.5' : 'py-2.5')}>
       <ChartColumn aria-hidden className="size-6 shrink-0 text-[var(--dash-fg-muted)]" />
       {message ? (
         <p className="text-sm text-[var(--dash-fg-muted)]">{message}</p>
@@ -294,13 +294,13 @@ export function ReportEmpty({ message }: { message?: string }) {
 /** While the first answer loads: the cards' and the table's shapes. */
 export function ReportLoading({ cards = 3 }: { cards?: number }) {
   return (
-    <div className="space-y-4" aria-busy="true">
+    <div className="space-y-2" aria-busy="true">
       <KpiGrid>
         {Array.from({ length: cards }, (_, index) => (
           <Skeleton key={index} className="h-28 rounded-card" />
         ))}
       </KpiGrid>
-      <div className={cn(CARD, 'space-y-2 p-2')}>
+      <div className={cn(CARD, 'space-y-2 p-1')}>
         {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} className="h-11 w-full" />
         ))}
@@ -488,7 +488,7 @@ export function ReportResult<D>({
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   return (
     <div
-      className={cn('space-y-4', query.isPlaceholderData && 'opacity-60')}
+      className={cn('space-y-2', query.isPlaceholderData && 'opacity-60')}
       aria-busy={query.isFetching}
     >
       {children(query.data)}

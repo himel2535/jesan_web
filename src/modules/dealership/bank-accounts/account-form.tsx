@@ -142,7 +142,7 @@ export function AccountForm({
       onClose={() => (pending ? undefined : onClose())}
       title={account ? t('editTitle') : t('newTitle')}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <FormError message={formError} />
         {account ? null : (
           <Field id={fid('channel')} label={t('channel')} error={errors.channel}>

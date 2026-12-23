@@ -33,7 +33,7 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 export function DetailPage({ children }: { children: ReactNode }) {
-  return <div className="dash-scope space-y-4">{children}</div>;
+  return <div className="dash-scope space-y-2">{children}</div>;
 }
 
 export interface Crumb {
@@ -225,8 +225,8 @@ export function DetailHero({
 }) {
   const hasActions = Boolean(primaryAction) || moreItems.length > 0 || Boolean(extra);
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-[var(--dash-blue-card-border)] bg-[var(--dash-blue-card-bg)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-      <div className="flex min-w-0 items-center gap-4">
+    <section className="flex flex-col gap-2 rounded-card border border-[var(--dash-blue-card-border)] bg-[var(--dash-blue-card-bg)] p-2 sm:flex-row sm:items-center sm:justify-between sm:p-2.5">
+      <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden
           className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--dash-surface)] text-[var(--dash-blue-accent)] shadow-[var(--dash-shadow)] [&>svg]:size-6"
@@ -261,7 +261,7 @@ export function DetailStats({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        'grid grid-cols-1 gap-3 sm:grid-cols-2',
+        'grid grid-cols-1 gap-1.5 sm:grid-cols-2',
         count >= 3 && 'lg:grid-cols-3',
         count >= 4 && 'xl:grid-cols-4',
       )}
@@ -298,7 +298,7 @@ export function DetailStat({
     <article
       className={cn(
         card,
-        'relative flex min-w-0 items-center gap-3 p-4 transition-shadow',
+        'relative flex min-w-0 items-center gap-1.5 p-2 transition-shadow',
         emphasis && 'border-l-4 border-l-[var(--dash-blue-accent)]',
         href && 'hover:border-[var(--dash-blue-card-border)]',
       )}
@@ -350,7 +350,7 @@ export function DetailSections({ children }: { children: ReactNode }) {
   const count = Children.toArray(children).filter(Boolean).length;
   if (count === 0) return null;
   return (
-    <div className={cn('grid items-start gap-4', count > 1 && 'lg:grid-cols-2')}>{children}</div>
+    <div className={cn('grid items-start gap-2', count > 1 && 'lg:grid-cols-2')}>{children}</div>
   );
 }
 
@@ -375,8 +375,8 @@ export function DetailSection({
   action?: ReactNode;
 }) {
   return (
-    <section className={cn(card, 'min-w-0 p-4 sm:p-5', wide && 'lg:col-span-2')}>
-      <div className="mb-2 flex items-center justify-between gap-3 border-b border-[var(--dash-border)] pb-3">
+    <section className={cn(card, 'min-w-0 p-2 sm:p-2.5', wide && 'lg:col-span-2')}>
+      <div className="mb-1 flex items-center justify-between gap-1.5 border-b border-[var(--dash-border)] pb-1.5">
         <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--dash-fg)]">
           <span aria-hidden className="h-4 w-1 rounded-full bg-[var(--dash-blue-accent)]" />
           {icon ? (
@@ -400,7 +400,7 @@ export function FieldList({ rows }: { rows: DetailField[] }) {
       {rows.map((row) => (
         <div
           key={row.label}
-          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 py-2.5"
+          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-1.5 py-1.25"
         >
           <dt className="flex items-center gap-2.5 text-sm text-[var(--dash-fg-muted)]">
             {row.icon ? (
@@ -424,7 +424,7 @@ export function DetailMeta({ items }: { items: (string | null | undefined | fals
   const shown = items.filter((item): item is string => Boolean(item));
   if (shown.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] px-4 py-3 text-sm text-[var(--dash-fg-muted)]">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] px-2 py-1.5 text-sm text-[var(--dash-fg-muted)]">
       {shown.map((item) => (
         <p key={item} className="flex items-center gap-2">
           <CalendarDays aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
@@ -482,7 +482,7 @@ export function VoidNote({
   return (
     <div
       role="note"
-      className="space-y-1 rounded-card border border-[var(--dash-danger)] bg-[var(--dash-danger-soft)] px-4 py-3 text-sm text-[var(--dash-fg)]"
+      className="space-y-1 rounded-card border border-[var(--dash-danger)] bg-[var(--dash-danger-soft)] px-2 py-1.5 text-sm text-[var(--dash-fg)]"
     >
       <p className="font-semibold text-[var(--dash-danger)]">{title}</p>
       {byline ? <p>{byline}</p> : null}
@@ -500,7 +500,7 @@ export function VoidNote({
  * tinted, full-contrast header row (contrast-checked in `dash-contrast.test.ts`) so it reads
  * apart from the lines below it. */
 export const detailTable = {
-  wrap: '-mx-4 -mb-2 overflow-x-auto sm:-mx-5',
+  wrap: '-mx-2 -mb-1 overflow-x-auto sm:-mx-2.5',
   table: 'w-full text-left text-sm',
   head: 'border-b border-[var(--dash-border)] bg-tint-sky text-fg',
   row: 'border-b border-[var(--dash-border)] last:border-0',

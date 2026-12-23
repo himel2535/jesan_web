@@ -66,7 +66,7 @@ export function KpiTile({
     <article
       data-metric={metric}
       className={cn(
-        'dash-tile relative flex min-w-0 flex-col gap-0.5 rounded-card border p-2 xl:p-2.5',
+        'dash-tile relative flex min-w-0 flex-col gap-0.5 rounded-card border p-1 xl:p-1.25',
         'transition-shadow hover:shadow-[var(--dash-shadow)]',
         HUE[hue].card,
       )}

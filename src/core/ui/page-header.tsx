@@ -22,5 +22,5 @@ export interface PageHeaderProps {
 export function PageHeader({ title, actions }: PageHeaderProps) {
   useRegisterPageTitle(title);
   if (!actions) return null;
-  return <div className="mb-6 flex flex-wrap items-center justify-end gap-2">{actions}</div>;
+  return <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{actions}</div>;
 }

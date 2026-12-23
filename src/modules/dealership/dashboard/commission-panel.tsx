@@ -75,7 +75,7 @@ export function CommissionPanel({
   return (
     <section
       aria-labelledby="dash-commission"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
+      className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
       <h2
         id="dash-commission"
@@ -84,7 +84,7 @@ export function CommissionPanel({
         <TrendingUp aria-hidden className="size-4 text-[var(--dash-primary)]" />
         {t('commission.title')}
       </h2>
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-1">
         <div className="h-[220px] min-h-0 min-w-0 lg:h-auto lg:flex-1">
           {thisFy.isPending || lastFy.isPending ? (
             <ChartPlaceholder />

@@ -213,7 +213,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
         help={tf('stepCustomerHelp')}
       >
         {customer ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-border bg-surface p-2">
             <p>
               <span className="block text-lg font-semibold">
                 <span className="font-mono text-sm font-normal text-fg-muted">{customer.code}</span>{' '}
@@ -228,7 +228,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             </Button>
           </div>
         ) : (
-          <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid items-start gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0">
               {/* Only active customers: no new order for an inactive one (API §11). */}
               <CustomerPicker
@@ -284,7 +284,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
           </p>
         ) : null}
         {lines.length > 0 ? (
-          <ul className="space-y-3">
+          <ul className="space-y-1.5">
             {lines.map((line, i) => {
               const name = nameOf(line.product);
               const decimals = units.decimalsOf(line.product.unitKey);
@@ -293,7 +293,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
               return (
                 <li
                   key={line.product.id}
-                  className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
+                  className="grid gap-1.5 rounded-card border border-border bg-surface p-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
                 >
                   <div className="min-w-0">
                     <p className="text-sm text-fg-muted">{tc('product')}</p>
@@ -353,11 +353,11 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             })}
           </ul>
         ) : (
-          <p className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-fg-muted">
+          <p className="rounded-lg border border-dashed border-border bg-surface px-2 py-3 text-center text-sm text-fg-muted">
             {tf('noLinesYet')}
           </p>
         )}
-        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-4 sm:grid-cols-[1fr_auto] sm:items-baseline">
+        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-2 sm:grid-cols-[1fr_auto] sm:items-baseline">
           <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
           <dd className="text-lg font-semibold tabular-nums sm:text-right">
             {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
@@ -370,7 +370,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
       </FormStep>
 
       <FormStep step={3} headingId={fid('when')} title={tf('stepWhen')} help={tf('stepWhenHelp')}>
-        <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.7fr_1fr]">
+        <div className="grid items-start gap-2.5 lg:grid-cols-[1fr_1.7fr_1fr]">
           <Field
             id={fid('date')}
             label={`${t('orderDate')} *`}
@@ -451,7 +451,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
         title={tf('stepExtra')}
         help={tf('stepExtraHelp')}
       >
-        <div className={canCollect ? 'grid items-start gap-5 lg:grid-cols-2' : undefined}>
+        <div className={canCollect ? 'grid items-start gap-2.5 lg:grid-cols-2' : undefined}>
           <TextInput
             id={fid('note')}
             label={tc('note')}
@@ -461,7 +461,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             maxLength={SALES_LIMITS.note}
           />
           {canCollect ? (
-            <fieldset className="space-y-3 rounded-card border border-border bg-tint-peach p-4">
+            <fieldset className="space-y-1.5 rounded-card border border-border bg-tint-peach p-2">
               <legend className="sr-only">{tf('advanceTitle')}</legend>
               <p aria-hidden className="font-semibold">
                 {tf('advanceTitle')}
@@ -477,7 +477,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
               </label>
               <p className="text-sm text-fg-muted">{tf('advanceHint')}</p>
               {takeAdvance ? (
-                <div className="grid gap-5 sm:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-3">
                   <Field id={fid('amount')} label={tc('amount')} error={errors.amount}>
                     <input
                       id={fid('amount')}

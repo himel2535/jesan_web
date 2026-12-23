@@ -146,7 +146,7 @@ export function SalesCollectionChart({
   return (
     <section
       aria-labelledby="dash-sales-chart"
-      className="flex min-h-0 min-w-0 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-3 shadow-[var(--dash-shadow)] lg:h-full"
+      className="flex min-h-0 min-w-0 flex-col gap-1 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1.5 shadow-[var(--dash-shadow)] lg:h-full"
     >
       <header className="flex items-center justify-between gap-2">
         <h2

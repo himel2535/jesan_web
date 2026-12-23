@@ -132,7 +132,7 @@ export function AdjustStockDialog({
       onClose={() => (adjust.isPending ? undefined : onClose())}
       title={t('title', { name: target.name })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('intro')}</p>
         <FormError message={formError} />
         {overLimit ? (

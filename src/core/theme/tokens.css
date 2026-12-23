@@ -256,7 +256,7 @@
    * Roles that share a hue's colours in light, dark and glass, and are set apart only by the night
    * theme: the icon badge and the box of a row inside a panel, buttons, single figures, lines.
    */
-  --dash-gap: 5px;
+  --dash-gap: 3px;
   --dash-pink-accent: var(--dash-surface);
   --dash-aqua-accent: var(--dash-icon-fg);
   --dash-blue-badge-bg: var(--dash-blue-icon-bg);
@@ -500,7 +500,7 @@
  * takes, and the shade of the sales disc in each row, is set in glass.css.
  */
 [data-theme='glass'] .dash-scope {
-  --dash-gap: 10px;
+  --dash-gap: 5px;
   --dash-bg: #edf2fb;
   --dash-surface: #ffffff;
   --dash-fg: #111c4e;
@@ -580,7 +580,7 @@
   --dash-icon-fg: #ffffff;
   --dash-icon-fg-on-orange: #ffffff;
   --dash-shadow: var(--shadow-card-value);
-  --dash-gap: 8px;
+  --dash-gap: 4px;
   --dash-blue-card-bg: #07316b;
   --dash-blue-card-border: #2b63ad;
   --dash-blue-icon-bg: #041f4f;

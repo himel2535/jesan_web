@@ -147,7 +147,7 @@ function Overview({ slug, businessId, canCustomer }: Props & { canCustomer: bool
   return (
     <>
       {canCustomer ? <DueTotals slug={slug} businessId={businessId} /> : null}
-      <div className={cn(CARD, 'p-6')}>
+      <div className={cn(CARD, 'p-3')}>
         <EmptyState icon={FileText} title={t('nothingChosen')} description={t('chooseHint')} />
       </div>
     </>
@@ -226,8 +226,8 @@ function AccountCard({
 
   return (
     <>
-      <section className={cn(CARD, 'p-4')} aria-label={account.name}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className={cn(CARD, 'p-2')} aria-label={account.name}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-bold text-fg">{account.name}</h2>
@@ -258,13 +258,13 @@ function AccountCard({
             {over ? <p className="mt-1 text-sm font-medium text-danger">{t('overLimit')}</p> : null}
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
           {step(t('openingDue'), shown(account.opening))}
           {step(t(`${kind}Goods`), format.money(account.goods), '+')}
           {step(t(`${kind}Paid`), format.money(account.paid), '−')}
           {step(t(`${kind}DueNow`), shown(account.due), '=')}
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
           <Link
             href={printHref}
             prefetch={false}
@@ -347,7 +347,7 @@ function PeriodFilter() {
     </div>
   );
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-1.5">
       <div className="flex flex-wrap gap-1">
         {presets.map((preset) => {
           const on = preset.from === from && preset.to === to;
@@ -417,14 +417,14 @@ function Lines({
     { key: 'by', header: t('by'), cell: (r) => r.by },
   ];
   return (
-    <section className="space-y-3" aria-label={t('lines')}>
+    <section className="space-y-1.5" aria-label={t('lines')}>
       <h2 className="text-base font-semibold text-fg">{t('lines')}</h2>
       {query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data ? (
         <ListSkeleton />
       ) : query.data.lines.length === 0 ? (
-        <p className={cn(CARD, 'p-4 text-sm text-fg-muted')}>{t('noLines')}</p>
+        <p className={cn(CARD, 'p-2 text-sm text-fg-muted')}>{t('noLines')}</p>
       ) : (
         <>
           <ReportTable columns={columns} rows={query.data.lines} rowKey={(r) => r.id} />
@@ -448,7 +448,7 @@ function Loading({
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3" aria-label={title}>
+    <section className="space-y-1.5" aria-label={title}>
       <h2 className="text-base font-semibold text-fg">{title}</h2>
       {children}
     </section>
@@ -480,7 +480,7 @@ function Rows<R extends object>({
   return (
     <Block title={title}>
       {rows.length === 0 ? (
-        <p className={cn(CARD, 'p-4 text-sm text-fg-muted')}>{empty}</p>
+        <p className={cn(CARD, 'p-2 text-sm text-fg-muted')}>{empty}</p>
       ) : (
         <ReportTable columns={table} rows={rows} rowKey={rowKey} />
       )}
@@ -530,7 +530,7 @@ function Details({ slug, businessId, kind, id }: Props & { kind: Kind; id: strin
     ? linesOf(report.pendingOrders).filter((l) => Number(l.remainingQuantity) > 0)
     : undefined;
   return (
-    <div className={cn('space-y-5', query.isPlaceholderData && 'opacity-60')}>
+    <div className={cn('space-y-2.5', query.isPlaceholderData && 'opacity-60')}>
       <SummaryTileGrid className="sm:grid-cols-3">
         {totals.orderedAmount !== undefined
           ? tile(

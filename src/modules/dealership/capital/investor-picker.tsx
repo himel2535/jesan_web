@@ -86,8 +86,8 @@ export function InvestorPicker({
   };
 
   return (
-    <div className="space-y-3 sm:col-span-2 lg:col-span-3">
-      <div className="grid gap-5 sm:grid-cols-2">
+    <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         <Field
           id={`${id}-search`}
           label={t('picker.search')}
@@ -137,10 +137,10 @@ export function InvestorPicker({
         </Button>
       ) : null}
       {adding ? (
-        <div className="space-y-3 rounded-card border border-border bg-surface-muted p-4">
+        <div className="space-y-1.5 rounded-card border border-border bg-surface-muted p-2">
           <p className="text-sm font-medium">{t('picker.addTitle')}</p>
           <FormError message={addError} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <TextInput
               id={`${id}-new-name`}
               label={t('fields.name')}
@@ -162,7 +162,7 @@ export function InvestorPicker({
               inputMode="tel"
             />
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-1.5">
             <Button
               onClick={() => void add()}
               disabled={create.isPending}

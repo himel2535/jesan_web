@@ -34,8 +34,8 @@ export function AccountsView({ slug, businessId }: { slug: string; businessId: s
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end gap-1.5">
         <div>
           {label(`${id}-from`, t('dateFrom'))}
           <input

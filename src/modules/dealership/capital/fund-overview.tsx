@@ -36,7 +36,7 @@ import { FigureList, KpiGrid, KpiStat, Panel, flowClass } from './ui';
 export function FundOverview({ slug, businessId }: { slug: string; businessId: string }) {
   const position = useFundPosition(slug, businessId);
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <FundControlCard slug={slug} businessId={businessId} />
       {position.isPending ? (
@@ -52,7 +52,7 @@ export function FundOverview({ slug, businessId }: { slug: string; businessId: s
 
 function OverviewSkeleton() {
   return (
-    <div aria-busy className="space-y-4">
+    <div aria-busy className="space-y-2">
       <Skeleton className="h-28 w-full" />
       <Skeleton className="h-48 w-full" />
       <Skeleton className="h-48 w-full" />
@@ -113,7 +113,7 @@ function PositionSections({
         />
       </KpiGrid>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-2 lg:grid-cols-2">
         <Panel icon={PiggyBank} hue="green" title={t('capital.title')} note={t('capital.note')}>
           <FigureList
             rows={[
@@ -134,7 +134,7 @@ function PositionSections({
         <ByMethod slug={slug} position={p} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-2 lg:grid-cols-2">
         <Panel icon={Scale} hue="blue" title={t('assets.title')}>
           <FigureList
             rows={[
@@ -366,7 +366,7 @@ function ProfitCheckSection({ slug, businessId }: { slug: string; businessId: st
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : check ? (
-        <div className="space-y-3">
+        <div className="space-y-1.5">
           <p
             role="status"
             className={cn(

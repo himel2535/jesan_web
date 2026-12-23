@@ -28,13 +28,13 @@ export function SkeletonText({ lines = 3 }: { lines?: number }) {
  */
 export function ListSkeleton({ rows = 10 }: { rows?: number }) {
   return (
-    <div aria-busy="true" className="space-y-4">
-      <div className="flex flex-wrap gap-3">
+    <div aria-busy="true" className="space-y-2">
+      <div className="flex flex-wrap gap-1.5">
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-10 w-40" />
       </div>
-      <div className="space-y-2 rounded-card border border-border p-2">
+      <div className="space-y-2 rounded-card border border-border p-1">
         {Array.from({ length: rows }, (_, i) => (
           <Skeleton key={i} className="h-11 w-full" />
         ))}
@@ -49,17 +49,17 @@ export function ListSkeleton({ rows = 10 }: { rows?: number }) {
  */
 export function DetailSkeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div aria-busy="true" className="space-y-4">
+    <div aria-busy="true" className="space-y-2">
       <Skeleton className="h-5 w-48" />
       <Skeleton className="h-20 w-full rounded-card" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
           <Skeleton key={i} className="h-[4.5rem] w-full rounded-card" />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-2 lg:grid-cols-2">
         {Array.from({ length: 2 }, (_, s) => (
-          <div key={s} className="space-y-3 rounded-card border border-border p-4">
+          <div key={s} className="space-y-1.5 rounded-card border border-border p-2">
             {Array.from({ length: lines }, (_, i) => (
               <Skeleton key={i} className="h-5 w-full" />
             ))}
@@ -73,9 +73,9 @@ export function DetailSkeleton({ lines = 3 }: { lines?: number }) {
 /** The form pages: a few fields, a line area and the buttons. */
 export function FormSkeleton() {
   return (
-    <div aria-busy="true" className="space-y-5">
-      <div className="space-y-5 rounded-card border border-border p-5 sm:p-6">
-        <div className="grid gap-5 sm:grid-cols-2">
+    <div aria-busy="true" className="space-y-2.5">
+      <div className="space-y-2.5 rounded-card border border-border p-2.5 sm:p-3">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>

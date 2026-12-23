@@ -68,7 +68,7 @@ export function VoidDialog({
       onCancel={() => (pending ? undefined : onClose())}
       onConfirm={() => void confirm()}
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         <div>{children}</div>
         <ReasonInput
           id={`${id}-reason`}

@@ -126,7 +126,7 @@ export function EntryForm({
       onClose={() => (pending ? undefined : onClose())}
       title={entry ? t('editTitle') : t('newTitle')}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <FormError message={formError} />
         <MoneyInput
           id={fid('amount')}

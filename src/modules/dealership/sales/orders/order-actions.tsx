@@ -197,7 +197,7 @@ function VoidOrderDialog({
       onCancel={() => (voidOrder.isPending ? undefined : onClose())}
       onConfirm={() => void confirm()}
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         <p>{t('body')}</p>
         {/* Money already collected is never refunded automatically (API §11). */}
         <p className="rounded-lg border border-warning px-3 py-2 text-sm">{t('advanceNote')}</p>
@@ -333,10 +333,10 @@ function CorrectOrderDialog({
       onClose={() => (correct.isPending ? undefined : onClose())}
       title={t('correct.title', { code: order.code })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('correct.intro')}</p>
         <FormError message={formError} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Field id={fid('date')} label={t('orderDate')} error={errors.orderDate}>
             <input
               id={fid('date')}
@@ -388,16 +388,16 @@ function CorrectOrderDialog({
         </div>
 
         {/* Lines cannot be added or removed in a correction (step-5b decision 11). */}
-        <ul className="space-y-3">
+        <ul className="space-y-1.5">
           {order.items.map((item, i) => {
             const qKey = `items.${item.id}.quantity`;
             const pKey = `items.${item.id}.unitPrice`;
             return (
-              <li key={item.id} className="space-y-2 rounded-lg border border-border p-3">
+              <li key={item.id} className="space-y-2 rounded-lg border border-border p-1.5">
                 <p className="text-sm font-medium">
                   <ProductName product={item.product} name={nameOf(item.product)} />
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5 sm:grid-cols-2">
                   <Field
                     id={fid(`q${i}`)}
                     label={tc('quantityWithUnit', { unit: units.nameOf(item.product.unitKey) })}

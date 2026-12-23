@@ -240,7 +240,7 @@ function VoidDialog({
       onCancel={() => (voidPurchase.isPending ? undefined : onClose())}
       onConfirm={() => void confirm()}
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         <p>{t('void.body')}</p>
         <ReasonInput
           id={`${id}-reason`}
@@ -446,7 +446,7 @@ function CorrectDialog({
       onClose={() => (correct.isPending ? undefined : onClose())}
       title={t('correct.title', { code: purchase.code })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('correct.intro')}</p>
         <FormError message={formError} />
         {canEdit ? (
@@ -464,17 +464,17 @@ function CorrectDialog({
           </Field>
         ) : null}
         {canEdit || canEditPrice ? (
-          <ul className="space-y-3">
+          <ul className="space-y-1.5">
             {purchase.items.map((item, i) => {
               const qKey = `items.${item.id}.quantity`;
               const pKey = `items.${item.id}.unitPrice`;
               return (
-                <li key={item.id} className="space-y-2 rounded-lg border border-border p-3">
+                <li key={item.id} className="space-y-2 rounded-lg border border-border p-1.5">
                   <p className="text-sm font-medium">
                     <span className="font-mono text-xs text-fg-muted">{item.product.code}</span>{' '}
                     {nameOf(item.product)}
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-1.5 sm:grid-cols-2">
                     {canEdit ? (
                       <Field id={fid(`q${i}`)} label={t('form.quantity')} error={errors[qKey]}>
                         <input
@@ -520,7 +520,7 @@ function CorrectDialog({
           </ul>
         ) : null}
         {canEditPayment ? (
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             <div
               className="flex flex-wrap gap-4"
               role="radiogroup"
@@ -538,7 +538,7 @@ function CorrectDialog({
                 </label>
               ))}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5 sm:grid-cols-2">
               {payment === 'partial' ? (
                 <Field
                   id={fid('paidAmount')}

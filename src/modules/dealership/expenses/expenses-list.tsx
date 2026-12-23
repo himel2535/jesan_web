@@ -80,10 +80,10 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <ExpensesSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-1.5">
+        <div className="flex flex-wrap items-end gap-1.5">
           <div>
             {label(`${id}-from`, t('filters.from'))}
             <input
@@ -266,13 +266,13 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
             ) : (
               <ul className="space-y-2">
                 {items.map((e) => (
-                  <li key={e.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={e.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${e.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="font-mono font-medium">{e.code}</span>
                         <StatusText status={e.status} />
                       </span>
@@ -285,7 +285,7 @@ export function ExpensesList({ slug, businessId }: { slug: string; businessId: s
                       <span className="text-fg-muted">{tx('amount')}: </span>
                       <Money value={e.amount} />
                     </p>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-1.5 flex justify-end">
                       <DetailsLink href={`${base}/${e.id}`} name={e.code} />
                     </div>
                   </li>

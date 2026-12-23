@@ -61,7 +61,7 @@ export function ProductPicker({
       emptyText={t('noProducts')}
       loadingText={t('loading')}
       renderItem={(p) => (
-        <span className="flex w-full items-center justify-between gap-3">
+        <span className="flex w-full items-center justify-between gap-1.5">
           <span>
             <span className="font-mono text-xs text-fg-muted">{p.code}</span>{' '}
             <span className="font-medium">{nameOf(p)}</span>

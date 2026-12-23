@@ -85,8 +85,8 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <ListToolbar searchPlaceholder={t('suppliers.searchPlaceholder')} />
         </div>
@@ -200,13 +200,13 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
             ) : (
               <ul className="space-y-2">
                 {items.map((s) => (
-                  <li key={s.id} className="rounded-card border border-border bg-surface p-4">
+                  <li key={s.id} className="rounded-card border border-border bg-surface p-2">
                     <Link
                       href={`${base}/${s.id}`}
                       prefetch={false}
                       className="block hover:underline"
                     >
-                      <span className="flex items-start justify-between gap-3">
+                      <span className="flex items-start justify-between gap-1.5">
                         <span className="flex flex-wrap items-center gap-2 font-medium">
                           {nameOf(s)}
                           {s.isPrincipal ? <PrincipalBadge /> : null}
@@ -224,7 +224,7 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
                         </span>
                       ) : null}
                     </Link>
-                    <div className="mt-3 flex items-center justify-end gap-1">{actions(s)}</div>
+                    <div className="mt-1.5 flex items-center justify-end gap-1">{actions(s)}</div>
                   </li>
                 ))}
               </ul>

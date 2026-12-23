@@ -45,7 +45,7 @@ export function CustomerHeader({
   return (
     <DetailPage>
       {query.isPending ? (
-        <div aria-busy="true" className="space-y-4">
+        <div aria-busy="true" className="space-y-2">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="h-20 w-full rounded-card" />
         </div>

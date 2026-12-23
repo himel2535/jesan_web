@@ -197,7 +197,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
         title={t('form.stepSupplier')}
         help={t('form.stepSupplierHelp')}
       >
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <Field
             id={fid('date')}
             label={`${t('date')} *`}
@@ -266,7 +266,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
           </p>
         ) : null}
         {lines.length > 0 ? (
-          <ul className="space-y-3">
+          <ul className="space-y-1.5">
             {lines.map((line, i) => {
               const name = nameOf(line.product);
               const qtyError = errors[`items.${i}.quantity`];
@@ -275,7 +275,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
               return (
                 <li
                   key={line.product.id}
-                  className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
+                  className="grid gap-1.5 rounded-card border border-border bg-surface p-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-start"
                 >
                   <div className="min-w-0">
                     <p className="text-sm text-fg-muted">{t('form.product')}</p>
@@ -336,12 +336,12 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
             })}
           </ul>
         ) : (
-          <p className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-fg-muted">
+          <p className="rounded-lg border border-dashed border-border bg-surface px-2 py-3 text-center text-sm text-fg-muted">
             {t('form.noLinesYet')}
           </p>
         )}
 
-        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-4 sm:grid-cols-[1fr_auto] sm:items-baseline">
+        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-2 sm:grid-cols-[1fr_auto] sm:items-baseline">
           <dt className="text-sm text-fg-muted">{t('form.totalQuantity')}</dt>
           <dd className="text-lg font-semibold tabular-nums sm:text-right">
             {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
@@ -374,7 +374,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
           ))}
         </div>
         {payment !== 'credit' ? (
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {payment === 'partial' ? (
               <Field id={fid('paidAmount')} label={t('form.paidAmount')} error={errors.paidAmount}>
                 <input
@@ -419,7 +419,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
         title={t('form.stepExtra')}
         help={t('form.stepExtraHelp')}
       >
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <TextInput
             id={fid('reference')}
             label={t('supplierReference')}

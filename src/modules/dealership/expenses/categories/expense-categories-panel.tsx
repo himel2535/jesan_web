@@ -62,8 +62,8 @@ export function ExpenseCategoriesPanel({ slug, businessId }: { slug: string; bus
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-1.5">
         <p className="text-sm text-fg-muted">{t('intro')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-sm font-medium">
@@ -137,15 +137,15 @@ export function ExpenseCategoriesPanel({ slug, businessId }: { slug: string; bus
       ) : (
         <ul className="space-y-2">
           {query.data.map((category) => (
-            <li key={category.id} className="rounded-card border border-border bg-surface p-4">
-              <span className="flex items-start justify-between gap-3">
+            <li key={category.id} className="rounded-card border border-border bg-surface p-2">
+              <span className="flex items-start justify-between gap-1.5">
                 <span className="font-medium">{nameOf(category)}</span>
                 <StatusBadge active={category.isActive} />
               </span>
               <span className="mt-1 block text-xs text-fg-muted">
                 {t('sortOrder')}: {format.number(category.sortOrder)}
               </span>
-              <div className="mt-3 flex items-center justify-end gap-1">{actions(category)}</div>
+              <div className="mt-1.5 flex items-center justify-end gap-1">{actions(category)}</div>
             </li>
           ))}
         </ul>

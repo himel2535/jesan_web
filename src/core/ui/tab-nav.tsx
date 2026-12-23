@@ -27,7 +27,7 @@ export function TabNav({
   };
   if (variant === 'pill') {
     return (
-      <nav aria-label={label} className="mb-6">
+      <nav aria-label={label} className="mb-3">
         <ul
           role="group"
           className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-surface p-1"
@@ -55,7 +55,7 @@ export function TabNav({
     );
   }
   return (
-    <nav aria-label={label} className="mb-6 border-b border-border">
+    <nav aria-label={label} className="mb-3 border-b border-border">
       <ul className="-mb-px flex gap-1 overflow-x-auto">
         {items.map((item) => {
           const active = isActive(item);

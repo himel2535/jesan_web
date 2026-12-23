@@ -184,7 +184,7 @@ export function CreateUserDialog({
   const fid = (f: string) => `${id}-${f}`;
   return (
     <Modal open={open} onClose={close} title={t('create.title')}>
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <DialogError message={serverError}>
           {existing && onAddExisting ? (
             <Button
@@ -211,7 +211,7 @@ export function CreateUserDialog({
           />
         </Field>
         <div
-          className="space-y-4"
+          className="space-y-2"
           role="group"
           aria-describedby={errors.contact ? fid('contact-error') : undefined}
         >
@@ -335,7 +335,7 @@ export function ChangeRoleDialog({
       onClose={() => (mutation.isPending ? undefined : onClose())}
       title={t('users.roleDialog.title', { name: user.name })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <DialogError message={serverError} />
         <Field id={`${id}-role`} label={t('users.role')}>
           <RoleSelect id={`${id}-role`} value={roleKey} onChange={setRoleKey} options={options} />
@@ -404,7 +404,7 @@ export function ResetPasswordDialog({
       onClose={() => (mutation.isPending ? undefined : onClose())}
       title={t('resetDialog.title', { name: user.name })}
     >
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('resetDialog.intro')}</p>
         <DialogError message={serverError} />
         <Field
@@ -524,7 +524,7 @@ export function AddExistingUserDialog({
 
   return (
     <Modal open onClose={close} title={t('users.lookup.title')}>
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('users.lookup.intro')}</p>
         <DialogError message={serverError} />
         <Field
@@ -559,7 +559,7 @@ export function AddExistingUserDialog({
 
         <div role="status" aria-live="polite">
           {found ? (
-            <div className="space-y-2 rounded-lg border border-border px-3 py-3 text-sm">
+            <div className="space-y-2 rounded-lg border border-border px-1.5 py-1.5 text-sm">
               <p className="font-medium text-fg">{found.name}</p>
               <p className={found.isActive ? 'text-success' : 'text-danger'}>
                 {found.isActive ? t('users.active') : t('users.inactive')}

@@ -140,8 +140,8 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
   useLightPrinting();
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div
           role="group"
           aria-label={t('views.label')}
@@ -168,7 +168,7 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           {query.data ? <BalanceBadge check={query.data.current.check} /> : null}
           <div className="contents print:hidden">
             <PeriodPicker view={view} date={date} today={today} />
@@ -200,14 +200,14 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
       <p className="text-sm font-medium text-fg-muted">{t('asOf', { date: day(period.to) })}</p>
 
       {query.isPending ? (
-        <div aria-busy className="space-y-3">
+        <div aria-busy className="space-y-1.5">
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-72 w-full" />
         </div>
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <div className={cn('space-y-3', query.isPlaceholderData && 'opacity-60')}>
+        <div className={cn('space-y-1.5', query.isPlaceholderData && 'opacity-60')}>
           <Sheet data={query.data} />
           <Transactions slug={slug} businessId={businessId} period={period} />
         </div>
@@ -325,7 +325,7 @@ function Sheet({ data }: { data: BalanceSheet }) {
         <p className="text-sm text-fg-muted">{t('differenceNote')}</p>
       )}
 
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid gap-1.5 xl:grid-cols-2">
         <StatementTable
           icon={Layers}
           title={t('assets.title')}
