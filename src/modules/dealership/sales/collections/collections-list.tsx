@@ -16,6 +16,7 @@ import { useCustomer } from '../../master-data/api';
 import { Balance, Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
 import { PrintLink } from '../print/shared';
+import { ListPrintLink } from '../../statements/print-link';
 import { ListEmpty, LoadError } from '../../master-data/shared/states';
 import { useCollectionMethods, useCollections } from '../api';
 import { ListSkeleton } from '../skeletons';
@@ -108,7 +109,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
     <div className="space-y-4">
       <CollectionsSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="pb-0.5">
             <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
@@ -167,12 +168,15 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
             </select>
           </div>
         </div>
-        {canCreate ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('new')}
-          </Link>
-        ) : null}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ListPrintLink />
+          {canCreate ? (
+            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+              <Plus aria-hidden className="size-4" />
+              {t('new')}
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <CustomerFilterPanel

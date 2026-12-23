@@ -17,6 +17,7 @@ import { useSuppliers } from '../master-data/api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, ListSkeleton, LoadError } from '../master-data/shared/states';
+import { ListPrintLink } from '../statements/print-link';
 import { usePurchases } from './api';
 import { ProductPicker } from './product-picker';
 import { usePurchaseSummaryRanges } from './shared';
@@ -109,7 +110,7 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
     <div className="space-y-4">
       <PurchasesSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             {label(`${id}-from`, t('filters.from'))}
@@ -193,12 +194,15 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
             )}
           </div>
         </div>
-        {canCreate ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('new')}
-          </Link>
-        ) : null}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ListPrintLink />
+          {canCreate ? (
+            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
+              <Plus aria-hidden className="size-4" />
+              {t('new')}
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {picking && !filters.productId ? (

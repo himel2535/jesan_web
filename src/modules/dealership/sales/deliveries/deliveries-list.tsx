@@ -15,6 +15,7 @@ import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
 import { PrintLink } from '../print/shared';
+import { ListPrintLink } from '../../statements/print-link';
 import { ListEmpty, LoadError } from '../../master-data/shared/states';
 import { useDeliveries } from '../api';
 import { ListSkeleton } from '../skeletons';
@@ -79,43 +80,48 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="pb-0.5">
-          <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="pb-0.5">
+            <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
+          </div>
+          <div>
+            {label(`${id}-from`, tf('from'))}
+            <input
+              id={`${id}-from`}
+              type="date"
+              value={filters.from ?? ''}
+              max={filters.to}
+              onChange={(e) => setFilters({ from: e.target.value || undefined })}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            {label(`${id}-to`, tf('to'))}
+            <input
+              id={`${id}-to`}
+              type="date"
+              value={filters.to ?? ''}
+              min={filters.from}
+              onChange={(e) => setFilters({ to: e.target.value || undefined })}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            {label(`${id}-status`, ts('status.label'))}
+            <select
+              id={`${id}-status`}
+              value={filters.status ?? ''}
+              onChange={(e) => setFilters({ status: e.target.value || undefined })}
+              className={inputClass}
+            >
+              <option value="">{ts('status.all')}</option>
+              <option value="active">{ts('status.active')}</option>
+              <option value="void">{ts('status.void')}</option>
+            </select>
+          </div>
         </div>
-        <div>
-          {label(`${id}-from`, tf('from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, tf('to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-status`, ts('status.label'))}
-          <select
-            id={`${id}-status`}
-            value={filters.status ?? ''}
-            onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={inputClass}
-          >
-            <option value="">{ts('status.all')}</option>
-            <option value="active">{ts('status.active')}</option>
-            <option value="void">{ts('status.void')}</option>
-          </select>
+        <div className="ml-auto flex items-center">
+          <ListPrintLink />
         </div>
       </div>
 
