@@ -42,8 +42,11 @@ export function Sidebar({ title, items, collapsed, onToggle }: SidebarProps) {
           )}
         </button>
       </div>
-      {/* The menu scrolls inside itself on short screens; the page never has to. */}
-      <nav aria-label={t('nav.label')} className="min-h-0 flex-1 overflow-y-auto">
+      {/* The menu scrolls inside itself on short screens, without a scrollbar (owner's choice). */}
+      <nav
+        aria-label={t('nav.label')}
+        className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden"
+      >
         <NavLinks items={items} collapsed={collapsed} />
       </nav>
     </aside>

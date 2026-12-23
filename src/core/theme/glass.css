@@ -358,6 +358,7 @@ html[data-theme='glass'] {
 
 [data-theme='glass'] .dash-kpi-row > h2 {
   padding-left: 0.375rem;
+  line-height: 1.125rem;
 }
 
 [data-theme='glass'] .dash-kpis article.dash-tile {
@@ -428,8 +429,8 @@ html[data-theme='glass'] {
  */
 @media (min-width: 64rem) {
   [data-theme='glass'] .dash-scope:has(> .dash-kpis) {
-    max-height: calc(100dvh - 6.25rem);
-    grid-template-rows: auto minmax(15.25rem, 1fr) minmax(16.5rem, 1.05fr);
+    max-height: calc(100dvh - 6rem);
+    grid-template-rows: auto minmax(15.25rem, 1fr) minmax(16.25rem, 1.05fr);
   }
 
   /* A panel that runs out of room scrolls inside itself, so its foot stays round. */
