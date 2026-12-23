@@ -7,14 +7,10 @@ import { applyTheme } from '@/core/theme/apply';
 import { resolveTheme, themes, type Theme } from '@/core/theme/config';
 import { cn } from './cn';
 
-const icons = { light: Sun, dark: Moon, glass: Gem, night: MoonStar } as const;
+export const themeIcons = { light: Sun, dark: Moon, glass: Gem, night: MoonStar } as const;
 
-/**
- * Light / dark / glass / night. The server already rendered <html data-theme> from the cookie, so there
- * is no flash on load; here we only switch the attribute and remember the choice.
- */
-export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
-  const t = useTranslations('theme');
+/** The theme shown now, and a way to change it: switches <html data-theme> and remembers it. */
+export function useThemeChoice(initialTheme: Theme) {
   // Inside a menu this remounts on every open: prefer what <html> shows now over the server value.
   const [theme, setTheme] = useState<Theme>(() =>
     typeof document === 'undefined'
@@ -26,6 +22,16 @@ export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
     setTheme(next);
     applyTheme(next);
   };
+  return { theme, choose };
+}
+
+/**
+ * Light / dark / glass / night. The server already rendered <html data-theme> from the cookie, so there
+ * is no flash on load; here we only switch the attribute and remember the choice.
+ */
+export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
+  const t = useTranslations('theme');
+  const { theme, choose } = useThemeChoice(initialTheme);
 
   return (
     <div
@@ -34,7 +40,7 @@ export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
       className="flex items-center rounded-lg border border-border p-0.5"
     >
       {themes.map((value) => {
-        const Icon = icons[value];
+        const Icon = themeIcons[value];
         return (
           <button
             key={value}

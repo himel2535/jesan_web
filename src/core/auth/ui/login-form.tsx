@@ -1,11 +1,13 @@
 'use client';
 
+import { LockKeyhole, LogIn, Mail } from 'lucide-react';
 import { navigateTo } from '@/core/lib/navigation';
 import { useTranslations } from 'next-intl';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { Button } from '@/core/ui/button';
+import { cn } from '@/core/ui/cn';
 import { PasswordInput } from '@/core/ui/password-input';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { safeNextPath } from '../next-path';
@@ -25,6 +27,23 @@ export function loginErrorFor(error: unknown): FormError {
   if (error.isServerUnavailable) return { kind: 'unavailable' };
   return { kind: 'unknown' };
 }
+
+/** A decorative icon inside the start of the field; the input makes room for it (`fieldClass`). */
+function WithIcon({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 flex w-12 items-center justify-center text-fg"
+      >
+        {icon}
+      </span>
+    </div>
+  );
+}
+
+const fieldClass = 'min-h-13 rounded-xl pl-12';
 
 export function LoginForm({ next }: { next: string }) {
   const t = useTranslations('auth');
@@ -114,24 +133,26 @@ export function LoginForm({ next }: { next: string }) {
       <Field
         id={identifierId}
         label={t('identifier')}
-        hint={t('identifierHint')}
         error={missing.identifier ? t('required') : undefined}
       >
-        <input
-          ref={identifierRef}
-          id={identifierId}
-          name="identifier"
-          type="text"
-          inputMode="email"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value)}
-          aria-invalid={missing.identifier || credentialsInvalid || undefined}
-          aria-describedby={describedBy(identifierId, { hint: true, error: missing.identifier })}
-          className={inputClass}
-        />
+        <WithIcon icon={<Mail className="size-5" />}>
+          <input
+            ref={identifierRef}
+            id={identifierId}
+            name="identifier"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            aria-invalid={missing.identifier || credentialsInvalid || undefined}
+            aria-describedby={describedBy(identifierId, { error: missing.identifier })}
+            placeholder={t('identifierPlaceholder')}
+            className={cn(inputClass, fieldClass)}
+          />
+        </WithIcon>
       </Field>
 
       <Field
@@ -139,16 +160,20 @@ export function LoginForm({ next }: { next: string }) {
         label={t('password')}
         error={missing.password ? t('required') : undefined}
       >
-        <PasswordInput
-          ref={passwordRef}
-          id={passwordId}
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          aria-invalid={missing.password || credentialsInvalid || undefined}
-          aria-describedby={describedBy(passwordId, { error: missing.password })}
-        />
+        <WithIcon icon={<LockKeyhole className="size-5" />}>
+          <PasswordInput
+            ref={passwordRef}
+            id={passwordId}
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={missing.password || credentialsInvalid || undefined}
+            aria-describedby={describedBy(passwordId, { error: missing.password })}
+            placeholder={t('passwordPlaceholder')}
+            className={fieldClass}
+          />
+        </WithIcon>
       </Field>
 
       <Button
@@ -156,8 +181,9 @@ export function LoginForm({ next }: { next: string }) {
         size="lg"
         disabled={submitting}
         aria-busy={submitting}
-        className="w-full"
+        className="min-h-14 w-full rounded-xl"
       >
+        <LogIn aria-hidden className="size-5" />
         {submitting ? t('submitting') : t('submit')}
       </Button>
     </form>

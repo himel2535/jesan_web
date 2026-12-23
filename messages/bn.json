@@ -334,19 +334,23 @@
     "sampleCreated": "তৈরি: ৮ ডিসে ২০২৬"
   },
   "status": {
-    "backendUp": "Backend: চলছে",
     "backendDown": "Backend: বন্ধ"
   },
   "auth": {
     "title": "লগইন",
     "subtitle": "আপনার ব্যবসা পরিচালনা করতে লগইন করুন।",
+    "welcome": "স্বাগতম",
+    "tagline": "স্মার্টভাবে ব্যবসা চালান, ব্যবসাকে আরও বড় করুন।",
     "identifier": "ইমেইল বা ফোন",
-    "identifierHint": "যেমন name@example.com বা 01712345678",
+    "identifierPlaceholder": "আপনার ইমেইল বা ফোন নম্বর লিখুন",
     "password": "পাসওয়ার্ড",
+    "passwordPlaceholder": "আপনার পাসওয়ার্ড লিখুন",
     "showPassword": "পাসওয়ার্ড দেখান",
     "hidePassword": "পাসওয়ার্ড লুকান",
     "submit": "লগইন",
     "submitting": "লগইন হচ্ছে…",
+    "secured": "সুরক্ষিত ও এনক্রিপ্টেড",
+    "copyright": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।",
     "required": "এই ঘরটি পূরণ করুন।",
     "invalid": "ইমেইল/ফোন বা পাসওয়ার্ড ভুল, অথবা অ্যাকাউন্ট সাময়িকভাবে বন্ধ। দেখে আবার চেষ্টা করুন।",
     "tooManyWithSeconds": "অনেকবার চেষ্টা হয়েছে। {seconds} সেকেন্ড পর আবার চেষ্টা করুন।",

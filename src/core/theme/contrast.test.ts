@@ -114,6 +114,43 @@ describe('night theme: panels, tables, sidebar and topbar', () => {
   });
 });
 
+// The sign-in page re-values the app's tokens inside `.login-scope`; light and glass share one set.
+describe.each([
+  ['light', block('.login-scope')],
+  ['dark', { ...block('.login-scope'), ...block("[data-theme='dark'] .login-scope") }],
+  ['night', { ...block('.login-scope'), ...block("[data-theme='night'] .login-scope") }],
+])('sign-in page (%s)', (name, scope) => {
+  const tokens: Record<string, string> = {
+    ...themes[name as 'light' | 'dark' | 'night'],
+    ...scope,
+  };
+
+  it.each([
+    ['fg', 'bg'],
+    ['fg', 'surface'],
+    ['fg', 'surface-muted'],
+    ['fg', 'field'],
+    ['fg-muted', 'bg'],
+    ['fg-muted', 'login-bg-start'],
+    ['fg-muted', 'login-desk'],
+    ['fg-muted', 'surface'],
+    ['fg-muted', 'field'],
+    ['accent-text', 'bg'],
+    ['accent-text', 'login-bg-start'],
+    ['danger', 'surface'],
+    ['primary-fg', 'primary'],
+    ['primary-fg', 'login-primary-end'],
+  ])('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
+    expect(contrast(tokens[text]!, tokens[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('field border and focus ring are visible (3:1, non-text)', () => {
+    expect(contrast(tokens['field-border']!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens['field-border']!, tokens.field!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens.focus!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('themes do not follow the OS', () => {
   it('no dark-OS rule reaches a theme that can be chosen', () => {
     // Glass is light: dark icon discs leaked into it on a dark OS through a :root:not() rule.

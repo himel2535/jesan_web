@@ -1,0 +1,175 @@
+/*
+ * Sign-in page (owner's reference design, 1672x941). Colours are the `.login-scope` tokens in
+ * tokens.css; here is only the geometry. `--u` is one pixel of the reference, scaled to the window,
+ * so the brand, the picture and the card keep the reference's proportions on every desktop size.
+ * Below 64rem the picture and the welcome text go away: logo, then the form.
+ */
+.login-scope {
+  --u: clamp(0.6px, min(100vw / 1672, 100dvh / 941), 1.35px);
+  /* Half the height left over in a tall window: the whole picture stays centred beside the card. */
+  --lift: max(0px, (100dvh - 941 * var(--u)) / 2);
+  background-color: var(--bg);
+  background-image: linear-gradient(115deg, var(--login-bg-start), var(--bg) 45%, var(--bg));
+}
+
+/* Royal blue gradient on the one main action. The night theme's own rule is as specific: win by tag. */
+.login-scope button.bg-primary {
+  background-image: linear-gradient(135deg, var(--primary), var(--login-primary-end));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.login-scope .login-card {
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  background-image: none;
+  border-color: var(--login-card-line);
+  box-shadow: var(--login-card-shadow);
+}
+
+.login-card-line {
+  background-image: linear-gradient(90deg, var(--primary), transparent);
+}
+
+.login-lock {
+  background-image: radial-gradient(circle at 50% 35%, var(--surface), var(--login-disc) 75%);
+}
+
+/* The logo's white plate on the dark themes reaches outside its box. */
+@media (max-width: 63.99rem) {
+  :is([data-theme='dark'], [data-theme='night']) .login-brand {
+    padding-block: 0.75rem;
+  }
+}
+
+/* Large soft shapes behind everything; decorative, never the only thing under small text. */
+.login-waves {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  color: var(--login-wave);
+}
+
+.login-stage {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .login-body {
+    display: grid;
+    grid-template-columns: calc(800 * var(--u)) minmax(0, 1fr);
+  }
+
+  /* The welcome text ends just above the picture, however tall the window is. */
+  .login-brand {
+    justify-content: flex-end;
+    padding-top: calc(20 * var(--u));
+    padding-bottom: calc(473 * var(--u) + var(--lift));
+    padding-left: calc(232 * var(--u));
+  }
+
+  .login-brand img {
+    width: calc(207 * var(--u));
+    height: auto;
+  }
+
+  .login-welcome {
+    margin-top: calc(24 * var(--u));
+    font-size: calc(49 * var(--u));
+    line-height: 1.1;
+  }
+
+  :is([data-theme='dark'], [data-theme='night']) .login-welcome {
+    margin-top: calc(13px + 20 * var(--u));
+  }
+
+  .login-tagline {
+    margin-top: calc(12 * var(--u));
+    max-width: calc(430 * var(--u));
+    font-size: max(1rem, calc(26 * var(--u)));
+    line-height: 1.35;
+  }
+
+  .login-title {
+    font-size: max(1.75rem, calc(38 * var(--u)));
+    line-height: 1.25;
+  }
+
+  .login-panel {
+    padding-right: calc(186 * var(--u));
+  }
+
+  .login-card {
+    width: max(24rem, calc(625 * var(--u)));
+    max-width: none;
+    padding: calc(24 * var(--u)) calc(36 * var(--u)) calc(30 * var(--u));
+  }
+
+  .login-stage {
+    display: block;
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: calc(700 * var(--u) + var(--lift));
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Out-of-focus office windows, fading out before the card. */
+  .login-stage::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: calc(173 * var(--u) + var(--lift));
+    width: calc(790 * var(--u));
+    height: calc(500 * var(--u));
+    background-image: linear-gradient(
+      90deg,
+      var(--login-window) 0 7%,
+      transparent 9% 14%,
+      var(--login-window) 17% 23%,
+      transparent 26% 34%,
+      var(--login-window) 38% 40%,
+      transparent 44% 74%,
+      var(--login-window) 78% 82%,
+      transparent 85% 88%,
+      var(--login-window) 90% 92%,
+      transparent 96%
+    );
+    filter: blur(calc(9 * var(--u)));
+    mask-image: linear-gradient(transparent, #000 70%);
+  }
+
+  .login-ring {
+    position: absolute;
+    left: calc(328 * var(--u));
+    bottom: calc(4 * var(--u) + var(--lift));
+    width: calc(454 * var(--u));
+    height: calc(454 * var(--u));
+    border: calc(52 * var(--u)) solid var(--login-ring);
+    border-radius: 50%;
+  }
+
+  .login-desk {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(173 * var(--u) + var(--lift));
+    background-image: linear-gradient(var(--login-desk), var(--bg) 85%);
+  }
+
+  .login-stage img {
+    position: absolute;
+    left: 0;
+    bottom: calc(101 * var(--u) + var(--lift));
+    width: calc(780 * var(--u));
+    height: auto;
+    max-width: none;
+  }
+}
+
+@media print {
+  .login-stage,
+  .login-waves {
+    display: none;
+  }
+}

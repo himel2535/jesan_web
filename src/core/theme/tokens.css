@@ -593,6 +593,76 @@
 }
 
 /*
+ * Sign-in page (owner's reference design): soft white and royal blue. The names are the app's own
+ * tokens, re-valued inside `.login-scope`, so the shared fields, buttons and menus follow without
+ * classes of their own. Royal blue is the accent the dashboard already uses (#2563eb family).
+ * Light and glass share the light set; dark and night have their own. Pairs that carry text are
+ * checked by contrast.test.ts; the --login-* ones are decoration (login.css).
+ */
+.login-scope {
+  --bg: #edf4ff;
+  --surface: #fcfdff;
+  --surface-muted: #e6eefc;
+  --border: #d6e0f3;
+  --field: #f3f7ff;
+  --field-border: #7f8cb0;
+  --fg: #101c5c;
+  --fg-muted: #4c5888;
+  --primary: #2563eb;
+  --primary-fg: #ffffff;
+  --accent-text: #1a4fe0;
+  --login-primary-end: #1238b4;
+  --login-bg-start: #dce9ff;
+  --login-wave: #8fbaff;
+  --login-window: rgb(120 160 222 / 0.5);
+  --login-ring: #b5d3ff;
+  --login-desk: #fbfdff;
+  --login-disc: #dbe7ff;
+  --login-card-line: rgb(255 255 255 / 0.9);
+  --login-card-shadow: 0 24px 60px -12px rgb(37 80 180 / 0.22), 0 2px 8px rgb(37 80 180 / 0.06);
+}
+
+[data-theme='dark'] .login-scope {
+  --bg: #0b1120;
+  --surface: #131c31;
+  --surface-muted: #1e2a45;
+  --border: #2b3957;
+  --field: #0b1120;
+  --field-border: #6b7c9f;
+  --fg: #f1f5ff;
+  --fg-muted: #a3b1cf;
+  --accent-text: #7fb0ff;
+  --login-bg-start: #14213f;
+  --login-wave: #2b57ad;
+  --login-window: rgb(74 118 196 / 0.22);
+  --login-ring: #1d3b78;
+  --login-desk: #18233d;
+  --login-disc: #1f335c;
+  --login-card-line: rgb(127 176 255 / 0.2);
+  --login-card-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.6);
+}
+
+[data-theme='night'] .login-scope {
+  --bg: #07162e;
+  --surface: #0d2346;
+  --surface-muted: #16315c;
+  --border: #233f68;
+  --field: #081a36;
+  --field-border: #6680ad;
+  --fg: #f1f5ff;
+  --fg-muted: #a3b6d3;
+  --accent-text: #7fb0ff;
+  --login-bg-start: #0f2d62;
+  --login-wave: #2563eb;
+  --login-window: rgb(74 128 220 / 0.24);
+  --login-ring: #17408c;
+  --login-desk: #10284f;
+  --login-disc: #16356c;
+  --login-card-line: rgb(110 160 250 / 0.28);
+  --login-card-shadow: 0 24px 60px -12px rgb(0 6 20 / 0.7);
+}
+
+/*
  * Printable document tokens (invoice, money receipt; `src/core/ui/print-document.tsx`).
  * Scoped to `.doc-scope`, never `:root`. A printed sheet is white paper with dark ink either
  * way, so these keep one set of values in both themes: what the screen shows is what comes out
