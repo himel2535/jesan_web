@@ -45,19 +45,26 @@ test('owner reads the investment report and prints a customer report by name', a
   await expect(page.getByText('Sample Investor (INV-001)')).toBeVisible();
 
   await page.goto('/b/example-cement/reports/statements');
+  await page.getByRole('button', { name: 'Choose customer' }).click();
   await page.getByRole('searchbox', { name: 'Find a customer' }).fill('Sample Store One');
   await page.getByRole('button', { name: /Sample Store One/ }).click();
   await expect(page.getByRole('heading', { name: 'Sample Store One' })).toBeVisible();
-  await expect(page.getByText('Credit limit').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Orders still to deliver' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '৳520' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'This fiscal year' }).click();
   await expect(page).toHaveURL(/from=/);
-  await page.getByRole('link', { name: 'Print statement of Sample Store One' }).click();
+  await page.getByRole('link', { name: 'Print full report' }).click();
+  await expect(page.getByRole('heading', { name: 'Customer full report' })).toBeVisible();
+  await expect(page.getByText('ORD-0001').first()).toBeVisible();
+  await page.goBack();
+  await page.getByRole('link', { name: 'Print ledger statement' }).click();
   await expect(page.getByRole('heading', { name: 'Customer statement' })).toBeVisible();
 });
 
-test('the supplier tab shows what we owe one supplier', async ({ browser }) => {
+test('choosing a supplier shows what was bought at what rate', async ({ browser }) => {
   const page = await owner(browser, '/b/example-cement/reports/statements');
-  await page.getByRole('button', { name: 'Supplier', exact: true }).click();
-  await page.getByRole('list').getByRole('button').first().click();
-  await expect(page.getByText('We owe now').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Choose supplier' }).click();
+  await page.getByRole('dialog').getByRole('list').getByRole('button').first().click();
+  await expect(page.getByRole('heading', { name: 'Purchases and rates' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '৳450' }).first()).toBeVisible();
 });

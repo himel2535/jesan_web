@@ -3427,6 +3427,101 @@ http
           }),
         );
       }
+      // One party's full account: a fixed sample (the real sums are the API's own tests).
+      let party = rest.match(/^reports\/(customers|suppliers)\/([^/]+)$/);
+      if (party && req.method === 'GET') {
+        const isCustomer = party[1] === 'customers';
+        if (!need(isCustomer ? 'customer.due.view' : 'supplier.due.view')) return;
+        const product = {
+          id: 'p-sample',
+          code: 'PRD-001',
+          nameEn: 'Sample Cement',
+          nameBn: 'নমুনা সিমেন্ট',
+          unitKey: 'bag',
+        };
+        const line = {
+          product,
+          quantity: '10',
+          deliveredQuantity: '4',
+          remainingQuantity: '6',
+          unitPrice: '520.00',
+          lineTotal: '5200.00',
+        };
+        const date = new Date().toISOString().slice(0, 10);
+        const one = (item) => ({ items: [item], page: 1, pageSize: 10, total: 1 });
+        const money = one({
+          id: 'm1',
+          code: isCustomer ? 'COL-0001' : 'SPAY-0001',
+          date,
+          method: 'cash',
+          amount: '1500.00',
+          freightAmount: '0.00',
+          reference: null,
+          note: null,
+        });
+        if (!isCustomer) {
+          return send(res, 200, {
+            totals: {
+              purchases: 1,
+              purchasedQuantity: '100',
+              purchasedAmount: '45000.00',
+              paidAtPurchase: '1000.00',
+              payments: 1,
+              paymentAmount: '1500.00',
+            },
+            products: [{ product, purchasedQuantity: '100', purchasedAmount: '45000.00' }],
+            purchases: one({
+              id: 'pu1',
+              code: 'PUR-0001',
+              date,
+              supplierReference: null,
+              totalAmount: '45000.00',
+              paidAmount: '1000.00',
+              items: [{ product, quantity: '100', unitPrice: '450.00', lineTotal: '45000.00' }],
+            }),
+            payments: money,
+          });
+        }
+        const order = {
+          id: 'o1',
+          code: 'ORD-0001',
+          date,
+          deliveryStatus: 'partial',
+          totalQuantity: '10',
+          totalAmount: '5200.00',
+          items: [line],
+        };
+        return send(res, 200, {
+          totals: {
+            orders: 1,
+            orderedAmount: '5200.00',
+            deliveries: 1,
+            deliveredAmount: '2080.00',
+            collections: 1,
+            collectedAmount: '1500.00',
+          },
+          products: [
+            {
+              product,
+              orderedQuantity: '10',
+              orderedAmount: '5200.00',
+              deliveredQuantity: '4',
+              deliveredAmount: '2080.00',
+            },
+          ],
+          pendingOrders: [order],
+          orders: one(order),
+          deliveries: one({
+            id: 'd1',
+            code: 'DEL-0001',
+            date,
+            orderCode: 'ORD-0001',
+            totalAmount: '2080.00',
+            items: [{ product, quantity: '4', unitPrice: '520.00', lineTotal: '2080.00' }],
+          }),
+          collections: money,
+        });
+      }
       if (rest === 'reports/investment' && req.method === 'GET') {
         if (!need('capital.view')) return;
         return send(res, 200, {

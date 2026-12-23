@@ -259,11 +259,12 @@ export function useInfiniteSuppliers(
   });
 }
 
-export function useSupplier(slug: string, businessId: string, id: string) {
+export function useSupplier(slug: string, businessId: string, id: string, enabled = true) {
   return useQuery({
     queryKey: dealershipKeys.detail(businessId, 'suppliers', id),
     queryFn: ({ signal }) =>
       apiFetch<Supplier>(`${base(slug)}/suppliers/${encodeURIComponent(id)}`, { signal }),
+    enabled: enabled && Boolean(id),
   });
 }
 
