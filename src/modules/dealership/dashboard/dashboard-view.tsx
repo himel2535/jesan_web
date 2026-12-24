@@ -3,14 +3,15 @@
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
-import { CashFlowSnapshot } from './cash-flow-snapshot';
 import { CommissionPanel } from './commission-panel';
+import { CreditTotal } from './credit-total';
 import { KeyInformation } from './key-information';
 import { KpiSections } from './kpi-sections';
 import { SalesCollectionChart } from './sales-collection-chart';
 import { FinancialSummary } from './financial-summary';
 import { MonthlyDailySummary } from './monthly-daily-summary';
-import { useDashboardFinanceSummary } from './api';
+import { ApiError } from '@/core/api/errors';
+import { useDashboardCashbook, useDashboardFinanceSummary } from './api';
 import { currentFiscalYearRange, fiscalYearOf } from '../fiscal-period';
 import { useDashboardOverview } from './overview';
 import { OverviewGate } from './overview-gate';
@@ -56,6 +57,8 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
   const fiscalRange = currentFiscalYearRange(today);
   const monthlySummary = useDashboardFinanceSummary(slug, businessId, month);
   const fiscalSummary = useDashboardFinanceSummary(slug, businessId, fiscalRange);
+  const cashbook = useDashboardCashbook(slug, businessId, month);
+  const cashForbidden = cashbook.error instanceof ApiError && cashbook.error.status === 403;
 
   return (
     <div className="dash-scope flex flex-col gap-[var(--dash-gap)] lg:grid lg:max-h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:[scrollbar-gutter:stable] lg:grid-rows-[auto_minmax(180px,1fr)_minmax(180px,1.05fr)] lg:overflow-y-auto">
@@ -78,6 +81,7 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
           <KeyInformation
             customerDue={monthlySummary.data?.customerDue}
             customerCreditLimit={monthlySummary.data?.customerCreditLimit}
+            cashInHand={cashForbidden ? null : cashbook.data?.availableCashAndBank}
             canSeeCost={canCost}
             monthlyCost={
               monthlySummary.data
@@ -103,7 +107,7 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
         {/*
           The owner asked for a wider Financial Summary and a narrower Monthly / Daily:
           the profit figures and their formula need the room, while the small daily/monthly
-          box only has to list three figures. Cash Flow keeps its own column.
+          box only has to list three figures. Credit Total keeps its own column.
         */}
         <div className="min-w-0 lg:col-span-6">
           <FinancialSummary slug={slug} businessId={businessId} today={today} />
@@ -117,7 +121,13 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
           />
         </div>
         <div className="min-w-0 lg:col-span-3">
-          <CashFlowSnapshot slug={slug} businessId={businessId} today={today} range={month} />
+          <CreditTotal
+            slug={slug}
+            businessId={businessId}
+            today={today}
+            customerCreditLimit={monthlySummary.data?.customerCreditLimit}
+            supplierCreditLimit={monthlySummary.data?.supplierCreditLimit}
+          />
         </div>
       </div>
     </div>

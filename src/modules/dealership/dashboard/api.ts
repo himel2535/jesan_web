@@ -174,7 +174,7 @@ export function dashboardSettingsQuery(
     queryKey: dealershipKeys.list(businessId, 'dashboardSettings', {}),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       get<DashboardSettingsResponse>(`${base(slug)}/settings`, { signal }),
-    // The target rarely moves; a longer stale window keeps the Cash Flow panel calm.
+    // The target rarely moves; a longer stale window keeps the Credit Total panel calm.
     staleTime: 5 * 60_000,
   };
 }
@@ -185,7 +185,7 @@ export function useDashboardSettings(slug: string, businessId: string) {
 
 /**
  * `PUT /dashboard/settings` — owner-only. On success refreshes the settings query
- * so the Cash Flow Snapshot picks up the new target without a page reload.
+ * so the Credit Total panel picks up the new target without a page reload.
  */
 export function useUpdateDashboardSettings(slug: string, businessId: string) {
   const queryClient = useQueryClient();

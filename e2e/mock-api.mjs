@@ -1571,6 +1571,25 @@ http
             'SUPPLIER_NOT_FOUND_OR_INACTIVE',
             'supplierId',
           );
+        // Only the unpaid part is new due; a purchase paid in full is never stopped.
+        const total = items.reduce((a, l) => a + Number(l.quantity) * Number(l.unitPrice), 0);
+        const dueAdded = body.paidAmount === undefined ? 0 : total - Number(body.paidAmount);
+        const dueAfter = Number(supplier.currentBalance) + dueAdded;
+        if (dueAdded > 0 && supplier.creditLimit != null && dueAfter > Number(supplier.creditLimit))
+          return send(res, 409, {
+            statusCode: 409,
+            message: 'x',
+            code: 'SUPPLIER_DUE_TOO_LARGE',
+            ...(perms.includes('supplier.due.view')
+              ? {
+                  details: {
+                    creditLimit: money(supplier.creditLimit),
+                    currentBalance: money(supplier.currentBalance),
+                    balanceAfter: money(dueAfter),
+                  },
+                }
+              : {}),
+          });
         const n = purchases.length + 1;
         const nowIso = new Date().toISOString();
         const pu = {
@@ -1977,6 +1996,13 @@ http
             customers
               .filter((c) => c.isActive !== false && c.creditLimit != null)
               .reduce((a, c) => a + Number(c.creditLimit), 0),
+          );
+        }
+        if (perms.includes('supplier.due.view')) {
+          body.supplierCreditLimit = fixed(
+            suppliers
+              .filter((s) => s.isActive !== false && s.creditLimit != null)
+              .reduce((a, s) => a + Number(s.creditLimit), 0),
           );
         }
         if (perms.includes('commission.view')) {

@@ -468,6 +468,44 @@ describe('<PurchaseForm>', () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
+  it('SUPPLIER_DUE_TOO_LARGE: shows the limit and both dues, or the plain message without them', async () => {
+    let details: object | undefined = {
+      creditLimit: '500000.00',
+      currentBalance: '450000.00',
+      balanceAfter: '507000.00',
+    };
+    const { calls } = mockApi({
+      ...baseRoutes,
+      [`POST ${B}/purchases`]: () =>
+        json(409, {
+          statusCode: 409,
+          message: 'x',
+          code: 'SUPPLIER_DUE_TOO_LARGE',
+          ...(details ? { details } : {}),
+        }),
+    });
+    renderInBusiness(<PurchaseForm slug="example-cement" businessId={BID} />, { me: managerP });
+    await userEvent.click(await screen.findByRole('radio', { name: 'Full credit' }));
+    await addLine(/P-0001 Sample OPC/);
+    await userEvent.selectOptions(screen.getByLabelText(/^Supplier \*/), 's1');
+    await userEvent.type(screen.getByLabelText('Quantity (Bag)'), '100');
+    await userEvent.type(screen.getByLabelText('Unit price'), '570');
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(
+      await screen.findByText(
+        /credit limit is ৳5,00,000 and ৳4,50,000 is already due; this purchase would make it ৳5,07,000/,
+      ),
+    ).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ paidAmount: '0' });
+    expect(screen.getByLabelText('Quantity (Bag)')).toHaveValue('100');
+
+    details = undefined;
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(
+      await screen.findByText(/^This purchase would pass the supplier’s credit limit/),
+    ).toBeInTheDocument();
+  });
+
   it('remove a line by keyboard; Bengali labels; a11y', async () => {
     mockApi(baseRoutes);
     const { container } = renderInBusiness(
@@ -694,6 +732,30 @@ describe('void and correct (direct or by request)', () => {
       paidAmount: '200000',
       reason: 'Paid more than the total by mistake',
     });
+  });
+
+  it('a correction past the supplier’s credit limit says the numbers and stays open', async () => {
+    mockApi({
+      ...detail(),
+      [`PATCH ${B}/purchases/pu1`]: () =>
+        json(409, {
+          statusCode: 409,
+          message: 'x',
+          code: 'SUPPLIER_DUE_TOO_LARGE',
+          details: {
+            creditLimit: '100000.00',
+            currentBalance: '0.00',
+            balanceAfter: '285000.00',
+          },
+        }),
+    });
+    render(ownerP);
+    await clickMoreItem('Correct');
+    const dialog = screen.getByRole('dialog', { name: 'Correct PUR-0001' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Full credit' }));
+    await userEvent.type(within(dialog).getByLabelText('Reason for the change'), 'Not paid yet');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    expect(await within(dialog).findByText(/credit limit is ৳1,00,000/)).toBeInTheDocument();
   });
 
   it('manager without purchase.edit: may request the amount paid and the payment method', async () => {

@@ -109,6 +109,7 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 - দাম, লাইন-মোট, মোট ও শেষ কেনা-দাম শুধু উত্তরে থাকলে (`product.cost.view`); না থাকলে কলাম বা জায়গাও নেই।
 - কেনা বদলালে `purchases`, `stock`, `products` রিফ্রেশ; সমন্বয়ে `stock` ও `fundPosition` (`STOCK_REFRESH`)।
 - সরাসরি অনুমতি না থাকলে বাতিল, সংশোধন ও বড় সমন্বয় অনুরোধের মাধ্যমে (core request dialog)।
+- সরবরাহকারীর `creditLimit`-এর বেশি বাকিতে কেনা API আটকায় (409 `SUPPLIER_DUE_TOO_LARGE`, মালিকও পার হন না); `details` থাকলে `useSupplierDueMessage` দিয়ে সংখ্যাসহ দেখাও। নগদ কেনা আটকায় না।
 
 **অর্ডার, ডেলিভারি ও আদায় (`src/modules/dealership/sales`)**
 

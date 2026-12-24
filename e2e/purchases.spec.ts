@@ -158,3 +158,35 @@ test('Bengali and dark theme: purchase and stock pages render without errors', a
   await expect(page.getByRole('heading', { name: 'নতুন কেনা' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a supplier’s credit limit stops buying on credit; paying in full still works', async ({
+  browser,
+}) => {
+  const owner = await as(browser, 'owner', '/b/example-cement');
+  const supplier = await owner.evaluate(async () => {
+    const response = await fetch('/api/v1/b/example-cement/suppliers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nameEn: 'Limited Supplier', creditLimit: '51000' }),
+    });
+    return (await response.json()) as { id: string };
+  });
+  await owner.goto('/b/example-cement');
+  await expect(
+    owner.getByRole('region', { name: 'Credit Total' }).getByText('৳ 51,000'),
+  ).toBeVisible();
+
+  await owner.goto('/b/example-cement/purchases/new');
+  await owner.getByLabel('Supplier *').selectOption(supplier.id);
+  await pickOption(owner, 'Add a product', 'PCC 09', /P-0009 Sample PCC 09/);
+  await owner.getByLabel('Quantity (Bag)').fill('100');
+  await owner.getByLabel('Unit price').fill('520');
+  await owner.getByRole('radio', { name: 'Full credit' }).check();
+  await owner.getByRole('button', { name: 'Save purchase' }).click();
+  await expect(owner.getByText(/credit limit is ৳51,000 .* would make it ৳52,000/)).toBeVisible();
+
+  await owner.getByRole('radio', { name: 'Full cash' }).check();
+  await owner.getByLabel('Payment method').selectOption('cash');
+  await owner.getByRole('button', { name: 'Save purchase' }).click();
+  await expect(owner.getByText('Purchase saved.')).toBeVisible();
+});
