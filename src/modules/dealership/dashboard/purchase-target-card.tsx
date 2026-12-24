@@ -56,9 +56,9 @@ export function PurchaseTargetCard({
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden
-          className="dash-badge inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--dash-purple-badge-bg)] text-[var(--dash-purple-badge-fg)]"
+          className="dash-badge inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-[var(--dash-purple-badge-bg)] text-[var(--dash-purple-badge-fg)]"
         >
-          <Target className="size-4" />
+          <Target className="size-3.5" />
         </span>
         <p className="min-w-0 truncate text-xs font-bold text-[var(--dash-fg)]">
           {t('target.title')}
@@ -67,7 +67,7 @@ export function PurchaseTargetCard({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-[var(--dash-purple-accent)] hover:bg-[var(--dash-purple-icon-bg)]"
+            className="-my-0.5 ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-[var(--dash-purple-accent)] hover:bg-[var(--dash-purple-icon-bg)]"
             aria-label={t('target.edit')}
             title={t('target.edit')}
           >
@@ -207,19 +207,19 @@ function SetState({
   const bagsText = (count: number) => `${format.quantity(String(count))} ${unitName}`;
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <dl className="flex min-w-0 flex-col gap-0.5 text-xs">
+    <div className="flex min-w-0 flex-col gap-1">
+      <dl className="flex min-w-0 flex-col text-xs">
         <Row label={t('target.targetLabel')} value={bagsText(target)} />
         <Row label={t('target.currentLabel')} value={bagsText(currentBags)} />
         <Row label={t('target.remainingLabel')} value={bagsText(remainingBags)} />
       </dl>
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 items-center gap-2">
         <div
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--dash-surface-muted,var(--dash-border))]"
+          className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--dash-surface-muted,var(--dash-border))]"
         >
           <div
             className={cn(
@@ -231,7 +231,7 @@ function SetState({
         </div>
         <p
           className={cn(
-            'truncate text-[11px] font-semibold',
+            'shrink-0 text-[11px] leading-4 font-semibold',
             done ? 'text-[var(--dash-success)]' : 'text-[var(--dash-fg-muted)]',
           )}
         >

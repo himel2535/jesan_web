@@ -67,10 +67,10 @@ export function KeyInformation({
         <Info aria-hidden className="size-4 text-[var(--dash-primary)]" />
         {t('keyInfo.title')}
       </h2>
-      <ul className="grid grid-cols-2 gap-[var(--dash-gap)]">
+      <ul className="flex flex-col gap-[var(--dash-gap)] lg:flex-1">
         {showCost && (
           <InfoRow
-            icon={<Receipt aria-hidden className="size-4" />}
+            icon={<Receipt aria-hidden className="size-3.5" />}
             tone="green"
             label={t('keyInfo.totalCost')}
             period={t('keyInfo.thisFiscalYearShort')}
@@ -79,7 +79,7 @@ export function KeyInformation({
         )}
         {showCost && (
           <InfoRow
-            icon={<Receipt aria-hidden className="size-4" />}
+            icon={<Receipt aria-hidden className="size-3.5" />}
             tone="blue"
             label={t('keyInfo.monthlyCost')}
             period={t('keyInfo.thisMonthShort')}
@@ -87,19 +87,17 @@ export function KeyInformation({
           />
         )}
         <InfoRow
-          icon={<AlertCircle aria-hidden className="size-4" />}
+          icon={<AlertCircle aria-hidden className="size-3.5" />}
           tone="red"
           label={t('keyInfo.totalDue')}
-          half={cashInHand !== null}
           value={customerDue === undefined ? undefined : format.moneyRounded(customerDue)}
           alert={dueAboveCredit ? t('keyInfo.dueAboveCredit') : undefined}
         />
         {cashInHand !== null && (
           <InfoRow
-            icon={<Wallet aria-hidden className="size-4" />}
+            icon={<Wallet aria-hidden className="size-3.5" />}
             tone="green"
             label={t('keyInfo.cashInHand')}
-            half
             value={cashInHand === undefined ? undefined : format.moneyRounded(cashInHand)}
           />
         )}

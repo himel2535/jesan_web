@@ -97,3 +97,68 @@ test('laptop: no scrollbar beside the menu, and the dashboard fits a 1440x900 sc
   await page.mouse.wheel(0, 2000);
   await expect(menu.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
 });
+
+// The owner's rule: one figure to a line, and nothing on the dashboard to scroll, even on a low
+// laptop screen (1440x789 is a 1440x900 laptop less the browser's own bars).
+for (const theme of ['light', 'glass'] as const) {
+  for (const [width, height] of [
+    [1366, 768],
+    [1440, 789],
+    [1440, 900],
+  ] as const) {
+    test(`${theme}, ${width}x${height}: one figure to a line, uncut, and nothing scrolls`, async ({
+      page,
+    }) => {
+      // The fullest case: a purchase target is set, and the amounts run to crores.
+      await page.route('**/dashboard/overview?*', async (route) => {
+        const response = await route.fetch();
+        const full: Record<string, unknown> = {
+          monthlyPurchaseTargetBags: 20000,
+          customerDue: '23475000.00',
+          customerCreditLimit: '22500000.00',
+          supplierCreditLimit: '105000000.00',
+          availableCashAndBank: '12345678.00',
+        };
+        const body = JSON.parse(await response.text(), (key, value: unknown) =>
+          key in full ? full[key] : value,
+        ) as unknown;
+        await route.fulfill({ response, json: body });
+      });
+      await page.setViewportSize({ width, height });
+      await openDashboard(page, theme);
+      const main = page.getByRole('main');
+      const credit = main.getByRole('region', { name: 'Credit Total' });
+      await expect(credit.getByRole('progressbar')).toBeVisible();
+      await expect(credit.getByText('৳ 10,50,00,000')).toBeVisible();
+
+      for (const [name, count] of [
+        ['Key Information', 4],
+        ['Credit Total', 2],
+      ] as const) {
+        const lines = main.getByRole('region', { name }).getByRole('listitem');
+        await expect(lines).toHaveCount(count);
+        for (let i = 1; i < count; i += 1) {
+          const above = await box(lines.nth(i - 1));
+          const line = await box(lines.nth(i));
+          expect(line.y).toBeGreaterThanOrEqual(above.y + above.height);
+          expect(Math.abs(line.x - above.x)).toBeLessThan(1);
+        }
+      }
+
+      const scrolling = await page
+        .locator('.dash-scope:has(> .dash-kpis)')
+        .evaluate((el) =>
+          [el, ...el.querySelectorAll('section')]
+            .filter((part) => part.scrollHeight > part.clientHeight)
+            .map((part) => part.getAttribute('aria-labelledby') ?? 'dashboard'),
+        );
+      expect(scrolling).toEqual([]);
+      const cut = await main
+        .locator('li.dash-box :is(p, span)')
+        .evaluateAll((parts) =>
+          parts.filter((part) => part.scrollWidth > part.clientWidth + 1).map((p) => p.textContent),
+        );
+      expect(cut).toEqual([]);
+    });
+  }
+}
