@@ -45,9 +45,7 @@ const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
  * follow, and so do the fund position and the inter-business account.
  */
 export const MONEY_REFRESH = [
-  'fundPosition',
   'interBusiness',
-  'fundSettings',
   'cashBook',
   'accountsSummary',
   'accountsLedger',
@@ -64,7 +62,7 @@ export const METHOD_TRANSFER_REFRESH = ['methodTransfers', ...MONEY_REFRESH] as 
 /** A renamed or switched-off investor shows on its entries as well. */
 export const INVESTOR_REFRESH = ['investors', 'capital'] as const;
 /** Only the fund-control switch changes; what the business holds is untouched. */
-export const SETTINGS_REFRESH = ['fundSettings', 'fundPosition'] as const;
+export const SETTINGS_REFRESH = ['fundPosition'] as const;
 
 function invalidateEntities(
   queryClient: QueryClient,
@@ -134,13 +132,6 @@ export function useInterBusiness(slug: string, businessId: string) {
     queryKey: dealershipKeys.entity(businessId, 'interBusiness'),
     queryFn: ({ signal }) =>
       apiFetch<InterBusiness>(`${base(slug)}/fund/inter-business`, { signal }),
-  });
-}
-
-export function useFundSettings(slug: string, businessId: string) {
-  return useQuery({
-    queryKey: dealershipKeys.entity(businessId, 'fundSettings'),
-    queryFn: ({ signal }) => apiFetch<FundSettings>(`${base(slug)}/fund/settings`, { signal }),
   });
 }
 

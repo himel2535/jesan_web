@@ -38,14 +38,24 @@ export function FundOverview({ slug, businessId }: { slug: string; businessId: s
   return (
     <div className="space-y-2">
       <CapitalTabs slug={slug} />
-      <FundControlCard slug={slug} businessId={businessId} />
       {position.isPending ? (
         <OverviewSkeleton />
       ) : position.isError ? (
         <LoadError error={position.error} onRetry={() => void position.refetch()} />
       ) : (
-        <PositionSections slug={slug} businessId={businessId} position={position.data} />
+        <>
+          <FundControlCard
+            slug={slug}
+            businessId={businessId}
+            fundControl={position.data.fundControl}
+            fundBalance={position.data.fund.total}
+          />
+          <PositionSections slug={slug} position={position.data} />
+        </>
       )}
+      {/* The loans are their own request: they do not wait for the position, nor it for them. */}
+      <InterBusinessSection slug={slug} businessId={businessId} />
+      <ProfitCheckSection slug={slug} businessId={businessId} />
     </div>
   );
 }
@@ -53,6 +63,7 @@ export function FundOverview({ slug, businessId }: { slug: string; businessId: s
 function OverviewSkeleton() {
   return (
     <div aria-busy className="space-y-2">
+      <Skeleton className="h-24 w-full" />
       <Skeleton className="h-28 w-full" />
       <Skeleton className="h-48 w-full" />
       <Skeleton className="h-48 w-full" />
@@ -60,15 +71,7 @@ function OverviewSkeleton() {
   );
 }
 
-function PositionSections({
-  slug,
-  businessId,
-  position: p,
-}: {
-  slug: string;
-  businessId: string;
-  position: FundPosition;
-}) {
+function PositionSections({ slug, position: p }: { slug: string; position: FundPosition }) {
   const t = useTranslations('dealership.capital.overview');
   const day = useBusinessDay();
   const loss = isNegativeMoney(p.retained);
@@ -184,9 +187,6 @@ function PositionSections({
           />
         </Panel>
       </div>
-
-      <InterBusinessSection slug={slug} businessId={businessId} />
-      <ProfitCheckSection slug={slug} businessId={businessId} />
     </>
   );
 }

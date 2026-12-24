@@ -8,8 +8,8 @@ import { useCan } from '@/core/auth/can';
 import { Button } from '@/core/ui/button';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
 import { Money } from '../master-data/shared/display';
-import { LoadError, Notice } from '../master-data/shared/states';
-import { useFundSettings, useUpdateFundControl } from './api';
+import { Notice } from '../master-data/shared/states';
+import { useUpdateFundControl } from './api';
 import type { FundControl } from './types';
 
 /**
@@ -18,26 +18,28 @@ import type { FundControl } from './types';
  * is the owner's call (`capital.manage`) and always asks first, with what the business holds now
  * on screen, because turning it on is only wise after the capital has been entered.
  */
-export function FundControlCard({ slug, businessId }: { slug: string; businessId: string }) {
+export function FundControlCard({
+  slug,
+  businessId,
+  fundControl,
+  fundBalance,
+}: {
+  slug: string;
+  businessId: string;
+  /** Both from the position the page already holds (`fundControl`, `fund.total`). */
+  fundControl: FundControl;
+  fundBalance: string;
+}) {
   const t = useTranslations('dealership.capital.control');
   const tc = useTranslations('dealership.common');
   const errorMessage = useErrorMessage();
   const canManage = useCan('capital.manage');
-  const settings = useFundSettings(slug, businessId);
   const update = useUpdateFundControl(slug, businessId);
   const [target, setTarget] = useState<FundControl | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
-  if (settings.isPending) {
-    return <div aria-hidden className="h-24 animate-pulse rounded-card border border-border" />;
-  }
-  if (settings.isError) {
-    return <LoadError error={settings.error} onRetry={() => void settings.refetch()} />;
-  }
-
-  const { fundControl, fundBalance } = settings.data;
   const on = fundControl === 'block';
   const next: FundControl = on ? 'off' : 'block';
 

@@ -125,6 +125,46 @@ test('the Collections page: one request for the cards, one for the list with eve
   expect(prefetched).toEqual([]);
 });
 
+test('the Capital and fund page: where the business stands, and its loans', async ({ page }) => {
+  await signIn(page, '/b/example-cement/capital');
+  const { calls, prefetched } = await requestsOf(page);
+  await expect(page.getByText('Fund control')).toBeVisible();
+
+  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
+  expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
+    '/api/v1/b/example-cement/fund/inter-business',
+    '/api/v1/b/example-cement/fund/position?check=false',
+  ]);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(4);
+  expect(prefetched).toEqual([]);
+});
+
+test('the Capital and fund page asks again after money came in on another page', async ({
+  page,
+}) => {
+  await signIn(page, '/b/example-cement/capital');
+  await expect(page.getByText('Fund control')).toBeVisible();
+  // A customer of its own: other tests check the ledgers of the seeded ones to the taka.
+  const created = await page.request.post('/api/v1/b/example-cement/customers', {
+    data: { nameEn: 'Lane Shop', phone: '01700000098', openingBalance: '5000' },
+  });
+  expect(created.status()).toBe(201);
+  const menu = page.getByRole('navigation').first();
+  await menu.getByRole('link', { name: 'Collections' }).click();
+  await page.getByRole('link', { name: 'Take a collection' }).click();
+  await pickOption(page, 'Customer', 'Lane Shop', /Lane Shop/);
+  await page.getByLabel('Amount').fill('100');
+  await page.getByLabel('Method').selectOption('cash');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('The collection was saved.')).toBeVisible();
+  // Within seconds of the first look, so only the refresh list can make it ask again.
+  const again = page.waitForRequest((request) => request.url().includes('/fund/position'));
+  await menu.getByRole('link', { name: 'Capital & fund' }).click();
+  await again;
+  await expect(page.getByText('Fund control')).toBeVisible();
+});
+
 test('the Collections cards and dues follow a new collection at once, without a reload', async ({
   page,
 }) => {

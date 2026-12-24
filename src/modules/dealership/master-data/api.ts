@@ -282,7 +282,8 @@ export type SupplierInput = {
 
 export function useSaveSupplier(slug: string, businessId: string) {
   const invalidate = useInvalidate(businessId);
-  const refresh = () => invalidate('suppliers');
+  // A typed balance is part of what the business owes (the Capital & Fund page).
+  const refresh = () => invalidate('suppliers', 'fundPosition');
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: SupplierInput }) =>
       id

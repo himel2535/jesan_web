@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '@/core/auth/types';
@@ -350,8 +350,6 @@ describe('moves between methods', () => {
     mockApi({
       ...methodRoutes,
       ...positionRoute,
-      [`GET ${B}/fund/settings`]: () =>
-        json(200, { fundControl: 'block', fundBalance: '420000.00' }),
       [`GET ${B}/fund/inter-business`]: () => json(200, interBusiness()),
     });
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
@@ -368,7 +366,6 @@ describe('moves between methods', () => {
 describe('<FundOverview>', () => {
   const routes = {
     ...methodRoutes,
-    [`GET ${B}/fund/settings`]: () => json(200, { fundControl: 'off', fundBalance: '420000.00' }),
     [`GET ${B}/fund/inter-business`]: () => json(200, interBusiness()),
   };
 
@@ -417,12 +414,31 @@ describe('<FundOverview>', () => {
     expect(await screen.findByText('The figures agree.')).toBeInTheDocument();
   });
 
-  it('turning fund control on asks first, then PATCHes only fundControl', async () => {
+  it('asks for the position and the loans side by side, and nothing else', async () => {
+    let send: (r: Response) => void = () => {};
     const { calls } = mockApi({
       ...routes,
-      [`GET ${B}/fund/position`]: () => json(200, fundPosition()),
-      [`PATCH ${B}/fund/settings`]: () =>
-        json(200, { fundControl: 'block', fundBalance: '420000.00' }),
+      [`GET ${B}/fund/position`]: () => new Promise<Response>((r) => (send = r)),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    // The loans are there while the position is still on its way.
+    expect(await screen.findByText('No loans between businesses yet.')).toBeInTheDocument();
+    expect(screen.queryByText('Fund control')).not.toBeInTheDocument();
+    await act(async () => send(json(200, fundPosition())));
+    expect(await screen.findByText('Fund control')).toBeInTheDocument();
+    const asked = calls.map((c) => c.path).filter((path) => path.includes('/fund/'));
+    expect(asked.sort()).toEqual([`${B}/fund/inter-business`, `${B}/fund/position`]);
+  });
+
+  it('turning fund control on asks first, then PATCHes only fundControl', async () => {
+    let fundControl: 'off' | 'block' = 'off';
+    const { calls } = mockApi({
+      ...routes,
+      [`GET ${B}/fund/position`]: () => json(200, fundPosition({ fundControl })),
+      [`PATCH ${B}/fund/settings`]: () => {
+        fundControl = 'block';
+        return json(200, { fundControl, fundBalance: '420000.00' });
+      },
     });
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on' }));
@@ -430,6 +446,8 @@ describe('<FundOverview>', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Turn on' }));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ fundControl: 'block' });
+    // The card follows the position, asked for again.
+    expect(await screen.findByRole('button', { name: 'Turn off' })).toBeInTheDocument();
   });
 
   it('a user without capital.manage sees the state but no switch', async () => {

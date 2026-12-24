@@ -107,7 +107,7 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 
 - পরিমাণ ও টাকা স্ট্রিং; বস্তা পূর্ণসংখ্যা (এককের `decimals`)। ফর্মে লাইন-মোট ও মোট শুধু দেখানোর জন্য `multiplyMoney`/`sumMoney` (BigInt) দিয়ে; Number-এ হিসাব নয়।
 - দাম, লাইন-মোট, মোট ও শেষ কেনা-দাম শুধু উত্তরে থাকলে (`product.cost.view`); না থাকলে কলাম বা জায়গাও নেই।
-- কেনা বদলালে `purchases`, `stock`, `products` রিফ্রেশ; সমন্বয়ে শুধু `stock`।
+- কেনা বদলালে `purchases`, `stock`, `products` রিফ্রেশ; সমন্বয়ে `stock` ও `fundPosition` (`STOCK_REFRESH`)।
 - সরাসরি অনুমতি না থাকলে বাতিল, সংশোধন ও বড় সমন্বয় অনুরোধের মাধ্যমে (core request dialog)।
 
 **অর্ডার, ডেলিভারি ও আদায় (`src/modules/dealership/sales`)**

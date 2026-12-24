@@ -5,6 +5,7 @@ import { apiFetch } from '@/core/api/client';
 import { useCan } from '@/core/auth/can';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
+import { STOCK_REFRESH } from './refresh';
 import type { MovementFilters, MovementsPage, StockFilters, StockRow } from './types';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}/stock`;
@@ -60,13 +61,17 @@ export function useProductStock(slug: string, businessId: string, productId: str
   return useMovements(slug, businessId, productId, { page: 1 }, canView);
 }
 
-/** `POST stock/adjustments`: only the stock changes, so only `stock` refreshes. */
+/** `POST stock/adjustments`: the stock changes, and what it is worth on the Capital & Fund page. */
 export function useAdjustStock(slug: string, businessId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { productId: string; quantity: string; reason: string }) =>
       apiFetch<StockRow>(`${base(slug)}/adjustments`, { method: 'POST', body: input }),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: dealershipKeys.entity(businessId, 'stock') }),
+      Promise.all(
+        STOCK_REFRESH.map((entity) =>
+          queryClient.invalidateQueries({ queryKey: dealershipKeys.entity(businessId, entity) }),
+        ),
+      ),
   });
 }
