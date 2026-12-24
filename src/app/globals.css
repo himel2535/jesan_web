@@ -73,6 +73,16 @@ html[lang='bn'] {
 }
 
 /*
+ * A page marked `data-steady-scrollbar` always keeps the scrollbar's place. Its skeleton can be
+ * taller than the rows that follow, and the scrollbar's going then moved the whole page sideways.
+ * Per page, not for the whole shell: the 15px less room can wrap a filter line that just fits.
+ * Nothing changes where scrollbars float over the page (phones).
+ */
+html:has([data-steady-scrollbar]) {
+  scrollbar-gutter: stable;
+}
+
+/*
  * Glass effect. Allowed ONLY on Card, Sidebar and Modal/Drawer (proposal §5 and §9.5):
  * never on tables, long lists or anything that scrolls with lots of rows.
  */

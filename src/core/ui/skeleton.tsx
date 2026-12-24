@@ -26,14 +26,17 @@ export function SkeletonText({ lines = 3 }: { lines?: number }) {
  * a form. The route's `loading.tsx` shows no skeleton at all, so these are the only ones on
  * screen — never a skeleton inside a skeleton, and never a blank screen.
  */
-export function ListSkeleton({ rows = 10 }: { rows?: number }) {
+export function ListSkeleton({ rows = 10, toolbar = true }: { rows?: number; toolbar?: boolean }) {
   return (
     <div aria-busy="true" className="space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-10 w-40" />
-      </div>
+      {/* `toolbar={false}`: the page already shows its real filters above the rows. */}
+      {toolbar ? (
+        <div className="flex flex-wrap gap-1.5">
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-10 w-40" />
+        </div>
+      ) : null}
       <div className="space-y-2 rounded-card border border-border p-1">
         {Array.from({ length: rows }, (_, i) => (
           <Skeleton key={i} className="h-11 w-full" />

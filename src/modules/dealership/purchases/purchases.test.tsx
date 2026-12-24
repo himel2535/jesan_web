@@ -11,6 +11,7 @@ import {
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
 import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
+import type { EarlyPurchases } from './early-server';
 import { PurchaseDetail } from './purchase-detail';
 import { PurchaseForm } from './purchase-form';
 import { PurchasesList } from './purchases-list';
@@ -292,11 +293,79 @@ describe('<PurchasesList>', () => {
     });
     renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: managerP });
     expect(await screen.findByRole('rowheader', { name: 'PUR-0001' })).toBeInTheDocument();
-    expect(screen.queryByText('Total purchase amount')).not.toBeInTheDocument();
+    // The cards stand there with their labels, and no figure yet.
+    const card = screen.getByText('Total purchase amount').closest('.dash-tile')!;
+    expect(card).not.toHaveTextContent('৳');
+    expect(card.querySelector('.animate-pulse')).not.toBeNull();
     await act(async () => send(json(500, { statusCode: 500 })));
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await act(async () => send(json(200, windows())));
     expect(await screen.findByText('৳14,33,985')).toBeInTheDocument();
+  });
+
+  describe('with what the server asked for while sending the page', () => {
+    const sent = (early: Partial<EarlyPurchases> = {}): EarlyPurchases => ({
+      summary: Promise.resolve(windows()),
+      listQuery: { page: 1 },
+      list: Promise.resolve(page([summary()])),
+      ...early,
+    });
+    const open = async (early: EarlyPurchases) => {
+      const api = mockApi({
+        ...baseRoutes,
+        [`GET ${B}/purchases`]: () => json(200, page([summary({ code: 'PUR-0002' })])),
+      });
+      const view = await act(async () =>
+        renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} early={early} />, {
+          me: managerP,
+        }),
+      );
+      const asked = () =>
+        api.calls.map((c) => c.path).filter((path) => path.startsWith(`${B}/purchases`));
+      return { ...view, asked };
+    };
+
+    it('shows the cards and the rows without the browser asking again', async () => {
+      const { asked } = await open(sent());
+      expect(await screen.findByRole('rowheader', { name: 'PUR-0001' })).toBeInTheDocument();
+      expect(screen.getByText('৳14,33,985')).toBeInTheDocument();
+      expect(asked()).toEqual([]);
+    });
+
+    it('waits with the labels and the filters in place, no figure', async () => {
+      const waiting = new Promise<null>(() => {});
+      await open(sent({ summary: waiting, list: waiting }));
+      expect(screen.getByText('Total purchase amount')).toBeInTheDocument();
+      expect(screen.getByLabelText('Supplier')).toBeEnabled();
+      expect(screen.queryByText(/৳/)).not.toBeInTheDocument();
+    });
+
+    it('the browser asks itself when the server got no answer', async () => {
+      const { asked } = await open(
+        sent({ summary: Promise.resolve(null), list: Promise.resolve(null) }),
+      );
+      expect(await screen.findByRole('rowheader', { name: 'PUR-0002' })).toBeInTheDocument();
+      expect(await screen.findByText('৳14,33,985')).toBeInTheDocument();
+      expect(asked().sort()).toEqual([`${B}/purchases`, `${B}/purchases/summary/windows`]);
+    });
+
+    it('never shows the rows of other filters', async () => {
+      nav.search = 'status=void';
+      const { asked } = await open(sent());
+      expect(await screen.findByRole('rowheader', { name: 'PUR-0002' })).toBeInTheDocument();
+      expect(screen.queryByText('PUR-0001')).not.toBeInTheDocument();
+      expect(asked()).toEqual([`${B}/purchases`]);
+    });
+
+    it('coming back to the page does not bring back its old answers', async () => {
+      const early = sent();
+      const first = await open(early);
+      expect(await screen.findByRole('rowheader', { name: 'PUR-0001' })).toBeInTheDocument();
+      first.unmount();
+      await open(early);
+      expect(await screen.findByRole('rowheader', { name: 'PUR-0002' })).toBeInTheDocument();
+      expect(screen.queryByText('PUR-0001')).not.toBeInTheDocument();
+    });
   });
 });
 
