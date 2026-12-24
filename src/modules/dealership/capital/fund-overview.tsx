@@ -15,6 +15,7 @@ import {
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useEarly } from '@/core/api/early';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { isNegativeMoney } from '@/core/lib/money';
@@ -26,7 +27,7 @@ import { LoadError } from '../master-data/shared/states';
 import { useFundPosition, useInterBusiness } from './api';
 import { FundControlCard } from './fund-control';
 import { CapitalTabs, useBusinessDay, useMethodLabel } from './shared';
-import { useEarlyFund, type EarlyFund } from './early';
+import type { EarlyFund } from './early';
 import type { FundMethodNet, FundPosition } from './types';
 import { FigureList, KpiGrid, KpiStat, Panel, flowClass } from './ui';
 
@@ -45,7 +46,7 @@ export function FundOverview({
   /** What the server already asked for; without it the browser asks for everything. */
   early?: EarlyFund;
 }) {
-  const early = useEarlyFund(sent);
+  const early = useEarly(sent);
   const position = useFundPosition(slug, businessId, { early: early?.position });
   // Until this visit's position is here, the settings read with the page are the newest word on
   // whether fund control is on; a position kept from an earlier visit may not be.

@@ -188,6 +188,85 @@ test.describe('loading states', () => {
     });
   }
 
+  /**
+   * The Purchases page is read before its JavaScript has run: the cards' labels, figures and the
+   * rows are in the page's own HTML, for the filters in the address, in the layout of the screen.
+   */
+  for (const [name, viewport, rows, hidden] of [
+    ['a phone', { width: 390, height: 844 }, 'main li', 'main tbody tr'],
+    ['a desktop', { width: 1440, height: 900 }, 'main tbody tr', 'main li'],
+  ] as const) {
+    test(`the purchases page is there without JavaScript and does not jump on ${name}`, async ({
+      browser,
+      request,
+    }) => {
+      const page = await signedIn(browser, '/b/example-cement/purchases');
+      const input = {
+        supplierId: (await (await page.request.get('/api/v1/b/example-cement/suppliers')).json())
+          .items[0].id,
+        paymentMethod: 'cash',
+        items: [
+          {
+            productId: (await (await page.request.get('/api/v1/b/example-cement/products')).json())
+              .items[2].id,
+            quantity: '1',
+            unitPrice: '500',
+          },
+        ],
+      };
+      const bought = await page.request.post('/api/v1/b/example-cement/purchases', {
+        data: input,
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+      });
+      expect(bought.status()).toBe(201);
+      const { code } = await bought.json();
+      await page.setViewportSize(viewport);
+      await setDelay(request, SLOW_MS);
+
+      // No script file arrives: what is on screen is what the server sent.
+      await page.route('**/*.js*', (route) => route.abort());
+      await page.goto('/b/example-cement/purchases', { waitUntil: 'commit' });
+      await expect(page.locator(rows).filter({ hasText: code })).toBeVisible();
+      await expect(
+        page.locator('.dash-tile:visible').filter({ hasText: /This month's purchases৳/ }),
+      ).toBeVisible();
+      // Only this screen's layout: the other one is in the HTML too, but hidden.
+      await expect(page.locator(hidden).filter({ hasText: code })).toBeHidden();
+      await page.unroute('**/*.js*');
+      // A server and a browser that draw different things (a hydration error) end up here.
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+
+      // With its JavaScript, and suppliers whose names are longer than the filter is wide.
+      await page.route('**/suppliers?*', async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        for (const item of json.items) item.nameEn = `A supplier with quite a long name ${item.id}`;
+        await route.fulfill({ response, json });
+      });
+      await page.addInitScript(() => {
+        const shifts: number[] = [];
+        Object.assign(window, { shifts });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) shifts.push((entry as unknown as Shift).value);
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await page.goto('/b/example-cement/purchases', { waitUntil: 'commit' });
+      await expect(page.locator('option', { hasText: 'quite a long name' }).first()).toBeAttached();
+      await expect(page.locator('main .animate-pulse')).toHaveCount(0);
+      const shifts = await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts);
+      expect(shifts.reduce((sum, shift) => sum + shift, 0)).toBeLessThan(0.05);
+      expect(errors).toEqual([]);
+
+      // Leave the shared mock API as the other specs expect it.
+      await setDelay(request, 0);
+      const { id } = await bought.json();
+      await page.request.post(`/api/v1/b/example-cement/purchases/${id}/void`, {
+        data: { reason: 'Only for this test' },
+      });
+    });
+  }
+
   test('paging dims the rows instead of clearing them', async ({ browser, request }) => {
     const page = await signedIn(browser, '/b/example-cement/products');
     await expect(page.getByRole('row').nth(1)).toBeVisible();

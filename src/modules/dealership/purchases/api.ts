@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
+import { useEarlyData } from '@/core/api/early';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
 import type {
@@ -16,6 +17,8 @@ import type {
   SupplierPaymentInput,
   SupplierPaymentPatch,
 } from './types';
+import type { EarlyPurchases } from './early-server';
+import { purchaseListQuery } from './filters';
 import { PURCHASE_REFRESH } from './refresh';
 import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
@@ -32,19 +35,19 @@ export function useRefreshAfterPurchase(businessId: string) {
     );
 }
 
-function cleanFilters(f: PurchaseFilters) {
-  const out: Record<string, string | number> = { page: f.page };
-  for (const key of ['from', 'to', 'supplierId', 'productId', 'status'] as const) {
-    const v = f[key];
-    if (v) out[key] = v;
-  }
-  return out;
-}
-
-export function usePurchases(slug: string, businessId: string, filters: PurchaseFilters) {
-  const clean = cleanFilters(filters);
+/** `early`: the server's answer for the page as it was opened; only for those same filters. */
+export function usePurchases(
+  slug: string,
+  businessId: string,
+  filters: PurchaseFilters,
+  early?: EarlyPurchases,
+) {
+  const clean = purchaseListQuery(filters);
+  const queryKey = dealershipKeys.list(businessId, 'purchases', clean);
+  const isEarly = JSON.stringify(early?.listQuery) === JSON.stringify(clean);
   return useQuery({
-    queryKey: dealershipKeys.list(businessId, 'purchases', clean),
+    ...useEarlyData(queryKey, isEarly ? early?.list : undefined),
+    queryKey,
     queryFn: ({ signal }) => apiFetch<Page<PurchaseSummary>>(base(slug), { query: clean, signal }),
     placeholderData: keepPreviousData,
   });
@@ -112,9 +115,15 @@ export function useVoidPurchase(slug: string, businessId: string) {
  * Every card of the Purchases page in one request (`GET purchases/summary/windows`). Without
  * `product.cost.view` the API leaves the amounts out.
  */
-export function usePurchasesSummary(slug: string, businessId: string) {
+export function usePurchasesSummary(
+  slug: string,
+  businessId: string,
+  early?: Promise<PurchaseSummaryWindows | null>,
+) {
+  const queryKey = dealershipKeys.entity(businessId, 'purchasesSummary');
   return useQuery({
-    queryKey: dealershipKeys.entity(businessId, 'purchasesSummary'),
+    ...useEarlyData(queryKey, early),
+    queryKey,
     queryFn: ({ signal }) =>
       apiFetch<PurchaseSummaryWindows>(`${base(slug)}/summary/windows`, { signal }),
   });

@@ -4,46 +4,30 @@ import { Plus, ShoppingCart, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
+import { useEarly } from '@/core/api/early';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
-import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
+import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
-import { useIsDesktop } from '@/core/ui/use-media-query';
+import { useKnownIsDesktop } from '@/core/ui/use-media-query';
 import { useSuppliers } from '../master-data/api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, ListSkeleton, LoadError } from '../master-data/shared/states';
 import { ListPrintLink } from '../statements/print-link';
 import { usePurchases } from './api';
+import type { EarlyPurchases } from './early-server';
+import { parsePurchaseFilters } from './filters';
 import { ProductPicker } from './product-picker';
-import { PurchasesSummaryCards } from './summary-cards';
+import { PurchasesSummaryCards, PurchasesSummaryFrame } from './summary-cards';
 import type { PurchaseFilters, PurchaseStatus, PurchaseSummary } from './types';
 
 const buttonLink =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Filters live in the URL (?from=&to=&supplierId=&productId=&status=&page=). */
-function usePurchaseFilters(): PurchaseFilters {
-  const p = useSearchParams();
-  const date = (key: string) => {
-    const v = p.get(key);
-    return v && DATE.test(v) ? v : undefined;
-  };
-  const status = p.get('status');
-  return {
-    from: date('from'),
-    to: date('to'),
-    supplierId: p.get('supplierId') || undefined,
-    productId: p.get('productId') || undefined,
-    status: status === 'active' || status === 'void' ? (status as PurchaseStatus) : undefined,
-    page: parsePageParam(p.get('page')),
-  };
-}
 
 export function PurchaseStatusBadge({ status }: { status: PurchaseStatus }) {
   const t = useTranslations('dealership.purchases.status');
@@ -58,12 +42,20 @@ export function PurchaseStatusBadge({ status }: { status: PurchaseStatus }) {
  * Purchases, 10 per page, newest first. The total column exists only when the API sends
  * `totalAmount` (product.cost.view); otherwise no space is kept for it.
  */
-export function PurchasesList({ slug, businessId }: { slug: string; businessId: string }) {
+export function PurchasesList({
+  slug,
+  businessId,
+  early: sent,
+}: {
+  slug: string;
+  businessId: string;
+  /** What the server already asked for; without it the browser asks for everything. */
+  early?: EarlyPurchases;
+}) {
+  const early = useEarly(sent);
   const t = useTranslations('dealership.purchases');
   const id = useId();
-  const format = useFormat();
   const nameOf = useNameOf();
-  const isDesktop = useIsDesktop();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -71,9 +63,7 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
   const mayCreate = useCan('purchase.create');
   const maySeeCost = useCan('product.cost.view');
   const canCreate = mayCreate && maySeeCost;
-  const tc = useTranslations('dealership.common');
-  const filters = usePurchaseFilters();
-  const query = usePurchases(slug, businessId, filters);
+  const filters = parsePurchaseFilters(params);
   const suppliers = useSuppliers(slug, businessId, { active: 'all', page: 1 });
   // Name of a product picked in this session (the URL keeps only the id).
   const [pickedName, setPickedName] = useState<string | null>(null);
@@ -91,13 +81,6 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
-  const items = query.data?.items ?? [];
-  const showAmount = items.some((p) => 'totalAmount' in p);
-  const filtered = Boolean(
-    filters.from || filters.to || filters.supplierId || filters.productId || filters.status,
-  );
-  const when = (iso: string) => format.date(`${iso}T00:00:00+06:00`);
-
   const label = (htmlFor: string, text: string) => (
     <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
       {text}
@@ -105,8 +88,10 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
   );
 
   return (
-    <div className="space-y-2">
-      <PurchasesSummaryCards slug={slug} businessId={businessId} />
+    <div data-steady-scrollbar className="space-y-2">
+      <Suspense fallback={<PurchasesSummaryFrame />}>
+        <PurchasesSummaryCards slug={slug} businessId={businessId} early={early?.summary} />
+      </Suspense>
 
       <div className="flex flex-wrap items-end gap-1.5">
         <div className="flex flex-wrap items-end gap-1.5">
@@ -132,7 +117,8 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
               className={inputClass}
             />
           </div>
-          <div>
+          {/* A set width: the names arrive later, and a long one must not move the page. */}
+          <div className="w-48 sm:w-56">
             {label(`${id}-supplier`, t('supplier'))}
             <select
               id={`${id}-supplier`}
@@ -218,16 +204,12 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
         </div>
       ) : null}
 
-      {query.isPending ? (
-        <ListSkeleton />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
-        <ListEmpty
-          filtered={filtered}
-          icon={ShoppingCart}
-          title={t('emptyTitle')}
-          description={t('emptyDescription')}
+      <Suspense fallback={<ListSkeleton toolbar={false} />}>
+        <PurchaseResults
+          slug={slug}
+          businessId={businessId}
+          filters={filters}
+          early={early}
           onClear={() =>
             setParams({
               from: undefined,
@@ -238,99 +220,142 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
             })
           }
         />
-      ) : (
-        <>
-          <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
-            {isDesktop ? (
-              <div className={table.wrap}>
-                <table className={table.table}>
-                  <thead className={table.head}>
-                    <tr>
-                      <th scope="col" className={table.th}>
-                        {t('code')}
-                      </th>
-                      <th scope="col" className={table.th}>
-                        {t('date')}
-                      </th>
-                      <th scope="col" className={table.th}>
-                        {t('supplier')}
-                      </th>
-                      <th scope="col" className={table.th}>
-                        {t('lines')}
-                      </th>
-                      <th scope="col" className={table.th}>
-                        {t('totalQuantity')}
-                      </th>
-                      {showAmount ? (
-                        <th scope="col" className={table.th}>
-                          {t('totalAmount')}
-                        </th>
-                      ) : null}
-                      <th scope="col" className={table.th}>
-                        {t('status.label')}
-                      </th>
-                      <th scope="col" className={table.th}>
-                        {t('createdBy')}
-                      </th>
-                      <th scope="col" className={table.th}>
-                        <span className="sr-only">{tc('details')}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((p) => (
-                      <PurchaseRow
-                        key={p.id}
-                        purchase={p}
-                        href={`${base}/${p.id}`}
-                        showAmount={showAmount}
-                        date={when(p.purchaseDate)}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {items.map((p) => (
-                  <li key={p.id} className="rounded-card border border-border bg-surface p-2">
-                    <Link
-                      href={`${base}/${p.id}`}
-                      prefetch={false}
-                      className="block hover:underline"
-                    >
-                      <span className="flex items-start justify-between gap-1.5">
-                        <span className="font-mono font-medium">{p.code}</span>
-                        <PurchaseStatusBadge status={p.status} />
-                      </span>
-                      <span className="mt-1 block text-xs text-fg-muted">
-                        {when(p.purchaseDate)} · {nameOf(p.supplier)}
-                      </span>
-                    </Link>
-                    <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
-                      <span>
-                        <span className="text-fg-muted">{t('totalQuantity')}: </span>
-                        <span className="tabular-nums">{format.quantity(p.totalQuantity)}</span>
-                      </span>
-                      {showAmount && p.totalAmount !== undefined ? (
-                        <span>
-                          <span className="text-fg-muted">{t('totalAmount')}: </span>
-                          <Money value={p.totalAmount} />
-                        </span>
-                      ) : null}
-                    </p>
-                    <div className="mt-1.5 flex justify-end">
-                      <DetailsLink href={`${base}/${p.id}`} name={p.code} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />
-        </>
-      )}
+      </Suspense>
     </div>
+  );
+}
+
+/** The rows for the current filters: their own request, in their own place under the filters. */
+function PurchaseResults({
+  slug,
+  businessId,
+  filters,
+  early,
+  onClear,
+}: {
+  slug: string;
+  businessId: string;
+  filters: PurchaseFilters;
+  early: EarlyPurchases | undefined;
+  onClear: () => void;
+}) {
+  const t = useTranslations('dealership.purchases');
+  const tc = useTranslations('dealership.common');
+  const format = useFormat();
+  const nameOf = useNameOf();
+  const isDesktop = useKnownIsDesktop();
+  const query = usePurchases(slug, businessId, filters, early);
+  const base = `/b/${encodeURIComponent(slug)}/purchases`;
+  const when = (iso: string) => format.date(`${iso}T00:00:00+06:00`);
+
+  if (query.isPending) return <ListSkeleton toolbar={false} />;
+  if (query.isError) {
+    return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  }
+  const { items, total, pageSize } = query.data;
+  if (items.length === 0) {
+    const filtered = Boolean(
+      filters.from || filters.to || filters.supplierId || filters.productId || filters.status,
+    );
+    return (
+      <ListEmpty
+        filtered={filtered}
+        icon={ShoppingCart}
+        title={t('emptyTitle')}
+        description={t('emptyDescription')}
+        onClear={onClear}
+      />
+    );
+  }
+  const showAmount = items.some((p) => 'totalAmount' in p);
+  return (
+    <>
+      <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
+        {isDesktop !== false ? (
+          <div className={cn(table.wrap, isDesktop === null && 'hidden md:block')}>
+            <table className={table.table}>
+              <thead className={table.head}>
+                <tr>
+                  <th scope="col" className={table.th}>
+                    {t('code')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('date')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('supplier')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('lines')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('totalQuantity')}
+                  </th>
+                  {showAmount ? (
+                    <th scope="col" className={table.th}>
+                      {t('totalAmount')}
+                    </th>
+                  ) : null}
+                  <th scope="col" className={table.th}>
+                    {t('status.label')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t('createdBy')}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    <span className="sr-only">{tc('details')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((p) => (
+                  <PurchaseRow
+                    key={p.id}
+                    purchase={p}
+                    href={`${base}/${p.id}`}
+                    showAmount={showAmount}
+                    date={when(p.purchaseDate)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {isDesktop !== true ? (
+          <ul className={cn('space-y-2', isDesktop === null && 'md:hidden')}>
+            {items.map((p) => (
+              <li key={p.id} className="rounded-card border border-border bg-surface p-2">
+                <Link href={`${base}/${p.id}`} prefetch={false} className="block hover:underline">
+                  <span className="flex items-start justify-between gap-1.5">
+                    <span className="font-mono font-medium">{p.code}</span>
+                    <PurchaseStatusBadge status={p.status} />
+                  </span>
+                  <span className="mt-1 block text-xs text-fg-muted">
+                    {when(p.purchaseDate)} · {nameOf(p.supplier)}
+                  </span>
+                </Link>
+                <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
+                  <span>
+                    <span className="text-fg-muted">{t('totalQuantity')}: </span>
+                    <span className="tabular-nums">{format.quantity(p.totalQuantity)}</span>
+                  </span>
+                  {showAmount && p.totalAmount !== undefined ? (
+                    <span>
+                      <span className="text-fg-muted">{t('totalAmount')}: </span>
+                      <Money value={p.totalAmount} />
+                    </span>
+                  ) : null}
+                </p>
+                <div className="mt-1.5 flex justify-end">
+                  <DetailsLink href={`${base}/${p.id}`} name={p.code} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <Pagination totalItems={total} pageSize={pageSize || PAGE_SIZE} />
+    </>
   );
 }
 

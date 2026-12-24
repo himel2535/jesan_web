@@ -70,20 +70,21 @@ test('the Sales cards follow a new order at once, without a reload', async ({ pa
   await expect.poll(orders).toBe(before + 1);
 });
 
-test('the Purchases page: one request for the cards, one for the list', async ({ page }) => {
+test('the Purchases page: cards and list come with the page, only the filter is asked for', async ({
+  page,
+}) => {
   await signIn(page, '/b/example-cement/purchases');
   const { calls, prefetched } = await requestsOf(page);
   await expect(tile(page, 'Total purchase amount')).toBeVisible();
 
   const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
   expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
-    '/api/v1/b/example-cement/purchases/summary/windows',
-    '/api/v1/b/example-cement/purchases?page=1',
-    // The names in the supplier filter.
+    // The names in the supplier filter. The server asks for the rest while it sends the page
+    // (purchases/early-server.ts).
     '/api/v1/b/example-cement/suppliers?active=all&page=1',
   ]);
   expect(new Set(calls).size).toBe(calls.length);
-  expect(calls.length).toBeLessThanOrEqual(4);
+  expect(calls.length).toBeLessThanOrEqual(2);
   expect(prefetched).toEqual([]);
 });
 
