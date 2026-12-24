@@ -117,7 +117,7 @@ describe('<StockList>', () => {
     expect(screen.queryByRole('button', { name: /সমন্বয়/ })).not.toBeInTheDocument();
   });
 
-  it('adjust: signed quantity + reason; only stock refreshes', async () => {
+  it('adjust: signed quantity + reason; only stock and the fund position refresh', async () => {
     const { calls } = mockApi({
       ...baseRoutes,
       [`GET ${B}/stock`]: () => json(200, page([row()])),
@@ -148,6 +148,7 @@ describe('<StockList>', () => {
     });
     expect(invalidate.mock.calls.map(([f]) => JSON.stringify(f?.queryKey))).toEqual([
       JSON.stringify(['dealership', BID, 'stock']),
+      JSON.stringify(['dealership', BID, 'fundPosition']),
     ]);
   });
 

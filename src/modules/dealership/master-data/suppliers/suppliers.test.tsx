@@ -203,7 +203,7 @@ describe('<SupplierDetail>', () => {
     ]);
   });
 
-  it('owner deactivates with reason; only suppliers refreshed', async () => {
+  it('owner deactivates with reason; only suppliers and the fund position refreshed', async () => {
     const { calls } = mockApi({
       [`GET ${B}/suppliers/s1`]: () => json(200, supplier()),
       [`PATCH ${B}/suppliers/s1`]: () => json(200, supplier({ isActive: false })),
@@ -223,6 +223,7 @@ describe('<SupplierDetail>', () => {
     });
     expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
       ['dealership', BID, 'suppliers'],
+      ['dealership', BID, 'fundPosition'],
     ]);
   });
 });

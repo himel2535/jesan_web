@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { can } from '@/core/auth/permissions';
 import type { ModuleManifest } from '@/core/module-system/types';
 import { dealershipManifest } from './manifest';
+import { LOAN_REFRESH } from './balance-sheet/api';
+import {
+  CAPITAL_REFRESH,
+  METHOD_TRANSFER_REFRESH,
+  SETTINGS_REFRESH,
+  TRANSFER_REFRESH,
+} from './capital/api';
+import { COMMISSION_ENTRY_REFRESH } from './commission/api';
+import { EXPENSE_REFRESH } from './expenses/api';
 import { OPENING_BALANCE_REFRESH } from './opening-balances/api';
+import { SUPPLIER_PAYMENT_REFRESH } from './purchases/api';
 import { PURCHASE_REFRESH } from './purchases/refresh';
 import {
   COLLECTION_REFRESH,
@@ -11,6 +21,7 @@ import {
   ORDER_CREATE_REFRESH,
   ORDER_REFRESH,
 } from './sales/refresh';
+import { STOCK_REFRESH } from './stock/refresh';
 import { getModuleManifest } from '@/modules/registry';
 import {
   MANAGER_PERMISSIONS,
@@ -160,6 +171,33 @@ describe('what refreshes the cards of a list page', () => {
     }
     for (const list of [COLLECTION_REFRESH, ORDER_REFRESH, DELIVERY_REFRESH, CUSTOMER_REFRESH]) {
       expect(list).toContain('collections');
+    }
+  });
+
+  it('Capital & Fund: whatever moves money, stock or a balance', () => {
+    const { expense, manual, supplier_payment, product_stock } = dealershipManifest.changeEntities;
+    for (const list of [
+      CAPITAL_REFRESH,
+      TRANSFER_REFRESH,
+      METHOD_TRANSFER_REFRESH,
+      SETTINGS_REFRESH,
+      LOAN_REFRESH,
+      COLLECTION_REFRESH,
+      ORDER_REFRESH,
+      DELIVERY_REFRESH,
+      CUSTOMER_REFRESH,
+      PURCHASE_REFRESH,
+      SUPPLIER_PAYMENT_REFRESH,
+      EXPENSE_REFRESH,
+      COMMISSION_ENTRY_REFRESH,
+      STOCK_REFRESH,
+      OPENING_BALANCE_REFRESH,
+      expense.invalidate,
+      manual.invalidate,
+      supplier_payment.invalidate,
+      product_stock.invalidate,
+    ]) {
+      expect(list).toContain('fundPosition');
     }
   });
 

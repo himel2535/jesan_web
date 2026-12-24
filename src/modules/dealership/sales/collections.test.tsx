@@ -382,6 +382,7 @@ describe('<CollectionDetail>', () => {
       JSON.stringify(['dealership', BID, 'dashboardCashbook']),
       JSON.stringify(['dealership', BID, 'paymentBalances']),
       JSON.stringify(['dealership', BID, 'paymentStatement']),
+      JSON.stringify(['dealership', BID, 'fundPosition']),
     ]);
   });
 
