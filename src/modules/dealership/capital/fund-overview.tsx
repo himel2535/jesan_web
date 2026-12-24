@@ -193,6 +193,10 @@ function PositionSections({
                 value: <Figure value={p?.liabilities.interBusinessPayable} />,
               },
               {
+                label: t('liabilities.bankLoan'),
+                value: <Figure value={p?.liabilities.bankLoan} />,
+              },
+              {
                 label: t('liabilities.total'),
                 value: <Figure value={p?.liabilities.total} />,
                 total: true,

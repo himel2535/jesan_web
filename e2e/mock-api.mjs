@@ -5353,6 +5353,7 @@ http
               supplierPayable: '0.00',
               customerAdvance: '0.00',
               interBusinessPayable: '0.00',
+              bankLoan: '0.00',
               total: '0.00',
             },
             netWorth: fixed(fund),

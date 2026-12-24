@@ -415,6 +415,21 @@ describe('<FundOverview>', () => {
     expect(await screen.findByText('The figures agree.')).toBeInTheDocument();
   });
 
+  it('lists the bank loan among what the business owes', async () => {
+    const liabilities = {
+      ...fundPosition().liabilities,
+      bankLoan: '250000.00',
+      total: '270000.00',
+    };
+    mockApi({
+      ...routes,
+      [`GET ${B}/fund/position`]: () => json(200, fundPosition({ liabilities })),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    const row = (await screen.findByText('Bank and other loans')).parentElement!;
+    await vi.waitFor(() => expect(row).toHaveTextContent('৳2,50,000'));
+  });
+
   it('asks for the position and the loans side by side, and nothing else', async () => {
     let send: (r: Response) => void = () => {};
     const { calls } = mockApi({
