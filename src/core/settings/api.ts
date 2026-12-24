@@ -1,9 +1,12 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '@/core/api/client';
+import { apiDownload, apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { createModuleKeys } from '@/core/api/query-keys';
+import { businessToday } from '@/core/i18n/format';
+import { daysBetween } from '@/core/lib/date-math';
+import { saveFile } from '@/core/lib/save-file';
 import type {
   CreateUserInput,
   RoleUpdateResult,
@@ -149,5 +152,53 @@ export function useResetDatabase() {
     mutationFn: (input: { password: string; confirmText: string }) =>
       apiFetch<ResetDatabaseResult>('/admin/reset-database', { method: 'POST', body: input }),
     onSuccess: () => queryClient.invalidateQueries({ predicate: () => true }),
+  });
+}
+
+/** The backup covers every business, so its key names none. */
+const backupKey = settingsKeys.entity('all-businesses', 'backup');
+
+export interface BackupStatus {
+  lastBackupAt: string | null;
+  /** Calendar days since then, in the business time zone; null when there never was one. */
+  daysAgo: number | null;
+}
+
+const statusOf = ({ lastBackupAt }: { lastBackupAt: string | null }): BackupStatus => ({
+  lastBackupAt,
+  daysAgo:
+    lastBackupAt === null
+      ? null
+      : daysBetween(businessToday(new Date(lastBackupAt)), businessToday()),
+});
+
+/** `GET /admin/backup` (docs/API.md §14-গ২): when the last full backup was taken. */
+export function useBackupStatus({ enabled }: { enabled: boolean }) {
+  return useQuery({
+    queryKey: backupKey,
+    queryFn: ({ signal }) => apiFetch<{ lastBackupAt: string | null }>('/admin/backup', { signal }),
+    select: statusOf,
+    enabled,
+  });
+}
+
+/** Everything of every business: measured at half a minute for 100,000 sales, so be patient. */
+const BACKUP_TIMEOUT_MS = 5 * 60_000;
+
+/** `POST /admin/backup`: makes the files and saves them on this device. */
+export function useDownloadBackup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // The password goes with the mutation: forget both as soon as the dialog lets go of it.
+    gcTime: 0,
+    mutationFn: async (input: { password: string; language: string }) => {
+      const file = await apiDownload('/admin/backup', {
+        method: 'POST',
+        body: input,
+        timeoutMs: BACKUP_TIMEOUT_MS,
+      });
+      saveFile(file.blob, file.name ?? 'business-backup.zip');
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: backupKey }),
   });
 }

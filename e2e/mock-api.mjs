@@ -773,6 +773,7 @@ const capitalIdempotency = new Map();
 const investors = [];
 const investorIdempotency = new Map();
 let fundControl = 'off';
+let lastBackupAt = null;
 /** Active capital in minus out inside the range: the `financingNet` of the profit-to-cash bridge. */
 function financingNetOf(from, to) {
   return capitalEntries
@@ -1307,6 +1308,20 @@ http
           truncatedTables: [],
           preservedTables: [],
         });
+      }
+
+      if (path === '/admin/backup') {
+        // Full backup (docs/API.md §14-গ২): owner only; a tiny stand-in for the ZIP.
+        if (!me.user.isPlatformOwner) return err(res, 403, 'Owner only', 'BACKUP_FORBIDDEN');
+        if (req.method === 'GET') return send(res, 200, { lastBackupAt });
+        if (me.password !== body.password)
+          return err(res, 400, 'Password is incorrect', 'PASSWORD_INVALID', 'password');
+        lastBackupAt = new Date().toISOString();
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="business-backup-2026-12-24.zip"',
+        });
+        return res.end(`PK ${body.language}`);
       }
 
       const m = path.match(/^\/b\/([^/]+)\/(.+)$/);
