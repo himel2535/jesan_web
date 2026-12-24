@@ -13,6 +13,30 @@ export function Money({ value, className }: { value: string; className?: string 
   return <span className={cn('tabular-nums', className)}>{format.money(value)}</span>;
 }
 
+/**
+ * The place of a figure that is still on its way: exactly one line of the text around it, so
+ * nothing moves when the figure lands (no layout shift). The page draws its real frame and labels
+ * with these inside, instead of a grey box that only guesses the height.
+ */
+export function PendingFigure({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-block w-20 max-w-full animate-pulse rounded bg-border text-transparent select-none motion-reduce:animate-none',
+        className,
+      )}
+    >
+      {'\u00a0'}
+    </span>
+  );
+}
+
+/** Money, or its place while `value` is not here yet. */
+export function Figure({ value, className }: { value: string | undefined; className?: string }) {
+  return value === undefined ? <PendingFigure /> : <Money value={value} className={className} />;
+}
+
 /** A customer balance: negative is an advance, shown as the positive amount with a label. */
 export function Balance({ value, className }: { value: string; className?: string }) {
   const t = useTranslations('dealership.customers');

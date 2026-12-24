@@ -65,7 +65,7 @@ export function BalanceSheetPrint({ slug, businessId }: { slug: string; business
       key: 'current',
       header: previous ? t('table.current') : t('table.amount'),
       align: 'right',
-      cell: (row) => format.money(row.current),
+      cell: (row) => optional(row.current, format.money),
     },
     ...(previous
       ? [

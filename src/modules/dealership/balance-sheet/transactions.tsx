@@ -5,14 +5,19 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/core/ui/cn';
 import { Pagination } from '@/core/ui/pagination';
-import { parsePageParam } from '@/core/ui/pagination-logic';
+import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { Skeleton } from '@/core/ui/skeleton';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useBusinessDay, useSetFilters } from '../capital/shared';
 import { useBalanceTotals, useBalanceTransactions } from './api';
 import { panelClass } from './statement';
-import { TRANSACTION_KINDS, type TransactionKind, type TransactionList } from './types';
+import {
+  TRANSACTION_KINDS,
+  type BalanceTotals,
+  type TransactionKind,
+  type TransactionList,
+} from './types';
 import type { Period } from './period';
 
 const TONE = {
@@ -38,32 +43,20 @@ const TONE = {
   },
 } as const;
 
+type PageParam = 'inPage' | 'outPage';
+
 /** One list of the period's records: 10 a page, with the total of every page. */
 function TransactionPanel({
-  slug,
-  businessId,
   list,
-  group,
-  period,
+  query,
   param,
 }: {
-  slug: string;
-  businessId: string;
   list: TransactionList;
-  group: TransactionKind;
-  period: Period;
-  param: 'inPage' | 'outPage';
+  query: ReturnType<typeof useBalanceTransactions>;
+  param: PageParam;
 }) {
   const t = useTranslations('dealership.balanceSheet.records');
   const day = useBusinessDay();
-  const params = useSearchParams();
-  const query = useBalanceTransactions(slug, businessId, {
-    list,
-    group,
-    from: period.from,
-    to: period.to,
-    page: parsePageParam(params.get(param)),
-  });
   const tone = TONE[list];
   const Icon = tone.icon;
   const title = t(`lists.${list}`);
@@ -78,9 +71,7 @@ function TransactionPanel({
         <Icon aria-hidden className={cn('size-4', tone.mark)} />
         {title}
       </h3>
-      {query.isPending ? (
-        <Skeleton className="m-3 h-32" />
-      ) : query.isError ? (
+      {query.isPending ? null : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.items.length === 0 ? (
         <p className="px-3 py-3 text-center text-sm text-[var(--dash-fg-muted)]">{t('empty')}</p>
@@ -156,18 +147,8 @@ function TransactionPanel({
 }
 
 /** What was delivered and bought in the period, whether or not money moved. */
-function NonCashTotals({
-  slug,
-  businessId,
-  period,
-}: {
-  slug: string;
-  businessId: string;
-  period: Period;
-}) {
+function NonCashTotals({ data }: { data: BalanceTotals }) {
   const t = useTranslations('dealership.balanceSheet.records');
-  const { data } = useBalanceTotals(slug, businessId, period.from, period.to);
-  if (!data) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--dash-border)] px-3 py-2 text-sm">
       <ChartColumn aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
@@ -179,6 +160,69 @@ function NonCashTotals({
         {t('types.purchase')}: <Money value={data.purchasesAmount} />
       </span>
     </p>
+  );
+}
+
+/** A page of rows, its heading, total and page links: the height of a full list. */
+function ListSkeleton() {
+  return (
+    <div className="space-y-1.5 rounded-card border border-[var(--dash-border)] p-3">
+      <Skeleton className="h-6 w-32" />
+      {Array.from({ length: PAGE_SIZE }, (_, row) => (
+        <Skeleton key={row} className="h-[1.6875rem]" />
+      ))}
+      <Skeleton className="h-22" />
+    </div>
+  );
+}
+
+/**
+ * The lists of the chosen kind, asked for side by side and put on the page together. How many
+ * rows a period has is not known before, so until then a placeholder stands in for all of them;
+ * a list landing alone would push whatever is under it.
+ */
+function TransactionLists({
+  slug,
+  businessId,
+  kind,
+  period,
+}: {
+  slug: string;
+  businessId: string;
+  kind: TransactionKind;
+  period: Period;
+}) {
+  const params = useSearchParams();
+  const single = kind === 'sales' || kind === 'purchases';
+  const filters = (list: TransactionList, param: PageParam) => ({
+    list,
+    group: single ? ('all' as const) : kind,
+    from: period.from,
+    to: period.to,
+    page: parsePageParam(params.get(param)),
+  });
+  const list = single ? kind : 'in';
+  const first = useBalanceTransactions(slug, businessId, filters(list, 'inPage'));
+  const second = useBalanceTransactions(slug, businessId, filters('out', 'outPage'), !single);
+  const totals = useBalanceTotals(slug, businessId, period.from, period.to);
+  const grid = cn('grid gap-1.5 px-3 pb-1.5', !single && 'xl:grid-cols-2');
+
+  if (first.isPending || (!single && second.isPending)) {
+    return (
+      <div key="waiting" aria-busy className={grid}>
+        <ListSkeleton />
+        {single ? null : <ListSkeleton />}
+      </div>
+    );
+  }
+  return (
+    <>
+      <div key="lists" className={grid}>
+        <TransactionPanel list={list} query={first} param="inPage" />
+        {single ? null : <TransactionPanel list="out" query={second} param="outPage" />}
+      </div>
+      {totals.data ? <NonCashTotals data={totals.data} /> : null}
+    </>
   );
 }
 
@@ -195,7 +239,6 @@ export function Transactions({
   const params = useSearchParams();
   const setFilters = useSetFilters();
   const kind = TRANSACTION_KINDS.find((k) => k === params.get('kind')) ?? 'all';
-  const single = kind === 'sales' || kind === 'purchases';
 
   return (
     <section className={cn(panelClass, 'overflow-hidden')}>
@@ -227,39 +270,14 @@ export function Transactions({
           </button>
         ))}
       </div>
-      <div className={cn('grid gap-1.5 px-3 pb-1.5', !single && 'xl:grid-cols-2')}>
-        {kind === 'sales' || kind === 'purchases' ? (
-          <TransactionPanel
-            key={kind}
-            slug={slug}
-            businessId={businessId}
-            list={kind}
-            group="all"
-            period={period}
-            param="inPage"
-          />
-        ) : (
-          <>
-            <TransactionPanel
-              slug={slug}
-              businessId={businessId}
-              list="in"
-              group={kind}
-              period={period}
-              param="inPage"
-            />
-            <TransactionPanel
-              slug={slug}
-              businessId={businessId}
-              list="out"
-              group={kind}
-              period={period}
-              param="outPage"
-            />
-          </>
-        )}
-      </div>
-      <NonCashTotals slug={slug} businessId={businessId} period={period} />
+      {/* Sales and purchases have a list of their own; every other kind narrows the same two. */}
+      <TransactionLists
+        key={kind === 'sales' || kind === 'purchases' ? kind : 'money'}
+        slug={slug}
+        businessId={businessId}
+        kind={kind}
+        period={period}
+      />
     </section>
   );
 }

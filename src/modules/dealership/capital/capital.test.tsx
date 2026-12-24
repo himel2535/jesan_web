@@ -25,6 +25,7 @@ import {
 import { CapitalEntriesList } from './entries-list';
 import { CapitalEntryDetail } from './entry-detail';
 import { CapitalEntryForm } from './entry-form';
+import type { EarlyFund } from './early';
 import { FundOverview } from './fund-overview';
 import { MethodTransferDetail } from './method-transfer-detail';
 import { MethodTransferForm } from './method-transfer-form';
@@ -354,7 +355,7 @@ describe('moves between methods', () => {
     });
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
     await screen.findByText('Can spend now');
-    const bank = screen.getByRole('rowheader', { name: 'Bank transfer' }).closest('tr')!;
+    const bank = (await screen.findByRole('rowheader', { name: 'Bank transfer' })).closest('tr')!;
     expect(bank).toHaveTextContent('৳4,20,000');
     expect(screen.getByRole('link', { name: 'Move money between methods' })).toHaveAttribute(
       'href',
@@ -426,7 +427,7 @@ describe('<FundOverview>', () => {
     });
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
     const row = (await screen.findByText('Bank and other loans')).parentElement!;
-    expect(row).toHaveTextContent('৳2,50,000');
+    await vi.waitFor(() => expect(row).toHaveTextContent('৳2,50,000'));
   });
 
   it('asks for the position and the loans side by side, and nothing else', async () => {
@@ -438,11 +439,107 @@ describe('<FundOverview>', () => {
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
     // The loans are there while the position is still on its way.
     expect(await screen.findByText('No loans between businesses yet.')).toBeInTheDocument();
-    expect(screen.queryByText('Fund control')).not.toBeInTheDocument();
+    // So is the position's frame: every card and label, no figure, and no switch to press yet.
+    const card = screen.getByRole('region', { name: 'Fund control' });
+    expect(card).not.toHaveTextContent('৳');
+    expect(within(card).getByRole('button')).toBeDisabled();
+    const labels = () => screen.getAllByRole('term').map((term) => term.textContent);
+    const frame = labels();
+    expect(frame.length).toBeGreaterThan(10);
     await act(async () => send(json(200, fundPosition())));
-    expect(await screen.findByText('Fund control')).toBeInTheDocument();
+    await vi.waitFor(() => expect(card).toHaveTextContent('৳4,20,000'));
+    // Line for line the same panels, so nothing moved.
+    expect(labels()).toEqual(frame);
     const asked = calls.map((c) => c.path).filter((path) => path.includes('/fund/'));
     expect(asked.sort()).toEqual([`${B}/fund/inter-business`, `${B}/fund/position`]);
+  });
+
+  describe('with what the server asked for while sending the page', () => {
+    const page = (early: EarlyFund) => (
+      <FundOverview slug="example-cement" businessId={BID} early={early} />
+    );
+    const sent = (early: Partial<EarlyFund> = {}): EarlyFund => ({
+      settings: { fundControl: 'block', fundBalance: '5000.00' },
+      position: Promise.resolve(fundPosition({ fundControl: 'block' })),
+      interBusiness: Promise.resolve(interBusiness()),
+      ...early,
+    });
+    const card = () => screen.findByRole('region', { name: 'Fund control' });
+
+    it('says on or off at once; the switch waits for the position', async () => {
+      mockApi(routes);
+      renderInBusiness(page(sent({ position: new Promise(() => {}) })), { me: owner });
+      expect(await card()).toHaveTextContent('৳5,000');
+      expect(within(await card()).getByRole('button', { name: 'Turn off' })).toBeDisabled();
+    });
+
+    it('says neither on nor off while nobody knows', async () => {
+      mockApi(routes);
+      const waiting = { settings: null, position: new Promise<null>(() => {}) };
+      renderInBusiness(page(sent(waiting)), { me: owner });
+      expect(await card()).not.toHaveTextContent('Off');
+      expect((await card()).querySelector('p:last-of-type [aria-hidden]')).not.toBeNull();
+      expect(within(await card()).getByRole('button')).toBeDisabled();
+    });
+
+    it('shows the figures without the browser asking again', async () => {
+      const { calls } = mockApi(routes);
+      renderInBusiness(page(sent()), { me: owner });
+      expect(await screen.findByText('Lost so far')).toBeInTheDocument();
+      expect(await screen.findByText('No loans between businesses yet.')).toBeInTheDocument();
+      expect(calls.filter((c) => c.path.includes('/fund/'))).toEqual([]);
+    });
+
+    it('the browser asks itself when the server got no answer', async () => {
+      const { calls } = mockApi({
+        ...routes,
+        [`GET ${B}/fund/position`]: () => json(200, fundPosition()),
+      });
+      const nothing = { settings: null, position: Promise.resolve(null) };
+      renderInBusiness(page(sent({ ...nothing, interBusiness: Promise.resolve(null) })), {
+        me: owner,
+      });
+      expect(await screen.findByText('Lost so far')).toBeInTheDocument();
+      const asked = calls.map((c) => c.path).filter((path) => path.includes('/fund/'));
+      expect(asked.sort()).toEqual([`${B}/fund/inter-business`, `${B}/fund/position`]);
+    });
+
+    it('coming back to the page does not bring back its old answers', async () => {
+      mockApi({
+        ...routes,
+        [`GET ${B}/fund/position`]: () => json(200, fundPosition({ fundControl: 'off' })),
+      });
+      const early = sent();
+      const first = renderInBusiness(page(early), { me: owner });
+      const enabled = (name: string) =>
+        vi.waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+      await enabled('Turn off');
+      first.unmount();
+      // Turned off elsewhere meanwhile; the same page object is shown again.
+      renderInBusiness(page(early), { me: owner });
+      expect(await card()).not.toHaveTextContent('On:');
+      await enabled('Turn on');
+      expect(await card()).not.toHaveTextContent('On:');
+    });
+  });
+
+  it('after the switch the card follows its answer, before the refresh is back', async () => {
+    let reads = 0;
+    mockApi({
+      ...routes,
+      [`GET ${B}/fund/position`]: () =>
+        reads++ ? new Promise<Response>(() => {}) : json(200, fundPosition()),
+      [`PATCH ${B}/fund/settings`]: () =>
+        json(200, { fundControl: 'block', fundBalance: '420000.00' }),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Turn on' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Turn on' }));
+    const card = screen.getByRole('region', { name: 'Fund control', hidden: true });
+    await vi.waitFor(() => expect(card).toHaveTextContent('On:'));
+    expect(reads).toBe(2);
   });
 
   it('turning fund control on asks first, then PATCHes only fundControl', async () => {

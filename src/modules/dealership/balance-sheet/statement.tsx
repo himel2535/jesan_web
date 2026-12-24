@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney, sameMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
-import { Money } from '../master-data/shared/display';
+import { Figure, PendingFigure } from '../master-data/shared/display';
 
 export const panelClass =
   'dash-scope rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] text-[var(--dash-fg)] shadow-[var(--dash-shadow)]';
@@ -20,7 +20,8 @@ export function Change({ value }: { value: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap tabular-nums',
+        // align-bottom: the arrow must not make its line taller than a line of text.
+        'inline-flex items-center gap-1 align-bottom whitespace-nowrap tabular-nums',
         down ? 'text-[var(--dash-danger)]' : 'text-[var(--dash-success)]',
       )}
     >
@@ -34,7 +35,8 @@ export function Change({ value }: { value: string }) {
 export interface StatementRow {
   key: string;
   label: string;
-  current: string;
+  /** Missing while the sheet is on its way: the line keeps its place. */
+  current?: string;
   previous?: string;
   change?: string;
 }
@@ -60,6 +62,8 @@ export function StatementTable({
 }) {
   const t = useTranslations('dealership.balanceSheet.table');
   const cell = 'px-3 py-1.5 text-right';
+  // The amounts' columns keep their place when the figures come; a longer amount may still widen one.
+  const amount = compare && 'sm:w-[21%]';
   const line = (row: StatementRow, strong: boolean) => (
     <tr
       key={row.key}
@@ -72,15 +76,15 @@ export function StatementTable({
         {row.label}
       </th>
       <td className={cell}>
-        <Money value={row.current} />
+        <Figure value={row.current} />
       </td>
       {compare ? (
         <>
           <td className={cn(cell, 'hidden sm:table-cell')}>
-            {row.previous !== undefined ? <Money value={row.previous} /> : null}
+            <Figure value={row.previous} />
           </td>
           <td className={cell}>
-            {row.change !== undefined ? <Change value={row.change} /> : null}
+            {row.change !== undefined ? <Change value={row.change} /> : <PendingFigure />}
           </td>
         </>
       ) : null}
@@ -99,15 +103,15 @@ export function StatementTable({
               <th scope="col" className="px-3 py-1.5 text-left font-medium">
                 {t('account')}
               </th>
-              <th scope="col" className={cn(cell, 'font-medium')}>
+              <th scope="col" className={cn(cell, 'font-medium', amount)}>
                 {compare ? t('current') : t('amount')}
               </th>
               {compare ? (
                 <>
-                  <th scope="col" className={cn(cell, 'hidden font-medium sm:table-cell')}>
+                  <th scope="col" className={cn(cell, 'hidden font-medium sm:table-cell', amount)}>
                     {t('previous')}
                   </th>
-                  <th scope="col" className={cn(cell, 'font-medium')}>
+                  <th scope="col" className={cn(cell, 'font-medium', amount)}>
                     {t('change')}
                   </th>
                 </>
