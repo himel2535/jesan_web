@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '@/core/auth/types';
@@ -9,14 +9,14 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
-import { currentFiscalYearRange } from '../fiscal-period';
 import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
-import { collectionsReportResponse } from '../reports/fixtures';
 import {
   B,
   BID,
   WHOLE_UNIT,
   collection,
+  collectionRow,
+  collectionsSummary,
   customerRecord,
   orderSummary,
   page,
@@ -65,7 +65,7 @@ const routes = {
   // The methods are the business's own list; no method name lives in the code.
   [`GET ${B}/collection-methods`]: () => json(200, { items: ['cash', 'bkash', 'cheque'] }),
   [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
-  [`GET ${B}/reports/collections`]: () => json(200, collectionsReportResponse()),
+  [`GET ${B}/collections/summary`]: () => json(200, collectionsSummary()),
 };
 
 describe('<CollectionForm>', () => {
@@ -178,7 +178,7 @@ describe('<CollectionsList>', () => {
   it('rows with method and amount; the method filter comes from the API', async () => {
     const { calls } = mockApi({
       ...routes,
-      [`GET ${B}/collections`]: () => json(200, page([collection()])),
+      [`GET ${B}/collections`]: () => json(200, page([collectionRow('12500.00')])),
     });
     renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, {
       me: managerP,
@@ -187,8 +187,13 @@ describe('<CollectionsList>', () => {
     expect(row).toHaveTextContent('bKash');
     expect(row).toHaveTextContent('৳20,000');
     expect(row).toHaveTextContent('ORD-0001');
-    // Current due: a per-row lookup of the customer (a collection never embeds the balance).
-    expect(await within(row).findByText('৳12,500')).toBeInTheDocument();
+    // Current due comes with the row: the customer is not asked for on its own.
+    expect(within(row).getByText('৳12,500')).toBeInTheDocument();
+    expect(calls.map((c) => c.path).sort()).toEqual([
+      `${B}/collection-methods`,
+      `${B}/collections`,
+      `${B}/collections/summary`,
+    ]);
     await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/collections?method=cash', {
       scroll: false,
@@ -233,6 +238,22 @@ describe('<CollectionsList>', () => {
     expect(screen.queryByRole('link', { name: 'Take a collection' })).not.toBeInTheDocument();
   });
 
+  it('an advance in the due column, and nothing where the API sends no balance', async () => {
+    mockApi({
+      ...routes,
+      [`GET ${B}/collections`]: () =>
+        json(
+          200,
+          page([collectionRow('-200.00'), { ...collectionRow(), id: 'col2', code: 'COL-0002' }]),
+        ),
+    });
+    renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, { me: managerP });
+    const row = (await screen.findByRole('rowheader', { name: 'COL-0001' })).closest('tr')!;
+    expect(row).toHaveTextContent(/৳200.*Advance|Advance.*৳200/);
+    const hidden = screen.getByRole('rowheader', { name: 'COL-0002' }).closest('tr')!;
+    expect(hidden).toHaveTextContent('৳20,000৳0ORD-0001');
+  });
+
   it('no Current Due column without customer.due.view', async () => {
     mockApi({ ...routes, [`GET ${B}/collections`]: () => json(200, page([collection()])) });
     const { container } = renderInBusiness(
@@ -244,49 +265,46 @@ describe('<CollectionsList>', () => {
     expect(container).not.toHaveTextContent('৳12,500');
   });
 
-  it('shows the four KPI cards with totals from the collections report (report.view)', async () => {
-    const api = mockApi({
-      ...routes,
-      [`GET ${B}/collections`]: () => json(200, page([collection()])),
-      [`GET ${B}/reports/collections`]: () =>
-        json(200, collectionsReportResponse({ totalAmount: '11500.00' })),
-    });
+  it('shows the collection and vehicle fare cards from one request (report.view)', async () => {
+    mockApi({ ...routes, [`GET ${B}/collections`]: () => json(200, page([collection()])) });
     renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, { me: ownerP });
-    await screen.findByRole('rowheader', { name: 'COL-0001' });
-    expect(await screen.findByText('Total Collection Amount')).toBeInTheDocument();
-    expect(screen.getByText("Today's Collection")).toBeInTheDocument();
-    expect(screen.getByText("This Month's Collection")).toBeInTheDocument();
-    expect(screen.getByText("This FY's Collection")).toBeInTheDocument();
-    expect(screen.getAllByText('৳11,500')).toHaveLength(4);
-    // The fiscal-year card asks for 1 July of the current fiscal year to today.
-    const fy = currentFiscalYearRange();
-    expect(
-      api.calls.filter((c) => c.path === `${B}/reports/collections`).map((c) => c.url),
-    ).toContainEqual(expect.stringContaining(`from=${fy.from}&to=${fy.to}`));
+    const tile = async (label: string) =>
+      within((await screen.findByText(label)).closest('.dash-tile')!);
+    for (const [label, value] of [
+      ['Total Collection Amount', '৳14,17,441'],
+      ["Today's Collection", '৳15,600'],
+      ["This Month's Collection", '৳48,356'],
+      ["This FY's Collection", '৳1,22,010'],
+      ['Total Vehicle Fare Collected', '৳2,500'],
+      ["Today's Vehicle Fare", '৳600'],
+      ["This Month's Vehicle Fare", '৳2,100'],
+      ["This FY's Vehicle Fare", '৳2,300'],
+    ] as const) {
+      expect((await tile(label)).getByText(value)).toBeInTheDocument();
+    }
   });
 
-  it('shows the vehicle fare totals from the same reports when the API sends them', async () => {
+  it('the list does not wait for the cards, and failed cards can be asked for again', async () => {
+    let send: (r: Response) => void = () => {};
     mockApi({
       ...routes,
       [`GET ${B}/collections`]: () => json(200, page([collection()])),
-      [`GET ${B}/reports/collections`]: () =>
-        json(
-          200,
-          collectionsReportResponse({ totalAmount: '11500.00', totalFreightAmount: '2500.00' }),
-        ),
+      [`GET ${B}/collections/summary`]: () => new Promise<Response>((r) => (send = r)),
     });
     renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, { me: ownerP });
-    await screen.findByRole('rowheader', { name: 'COL-0001' });
-    expect(await screen.findByText('Total Vehicle Fare Collected')).toBeInTheDocument();
-    expect(screen.getByText("Today's Vehicle Fare")).toBeInTheDocument();
-    expect(screen.getAllByText('৳2,500')).toHaveLength(4);
+    expect(await screen.findByRole('rowheader', { name: 'COL-0001' })).toBeInTheDocument();
+    expect(screen.queryByText('Total Collection Amount')).not.toBeInTheDocument();
+    await act(async () => send(apiError(500, 'INTERNAL_ERROR')));
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await act(async () => send(json(200, collectionsSummary())));
+    expect(await screen.findByText('৳14,17,441')).toBeInTheDocument();
   });
 
   it('hides the KPI cards without report.view; the list itself still works', async () => {
     mockApi({
       ...routes,
       [`GET ${B}/collections`]: () => json(200, page([collection()])),
-      [`GET ${B}/reports/collections`]: () => apiError(403, 'FORBIDDEN'),
+      [`GET ${B}/collections/summary`]: () => apiError(403, 'FORBIDDEN'),
     });
     renderInBusiness(<CollectionsList slug="example-cement" businessId={BID} />, {
       me: meWith(['collection.view', 'collection.create', 'customer.view']),
@@ -351,6 +369,8 @@ describe('<CollectionDetail>', () => {
     });
     expect(invalidate.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey))).toEqual([
       JSON.stringify(['dealership', BID, 'collections']),
+      JSON.stringify(['dealership', BID, 'collectionsSummary']),
+      JSON.stringify(['dealership', BID, 'reportsCollections']),
       JSON.stringify(['dealership', BID, 'customers']),
       JSON.stringify(['dealership', BID, 'ledger']),
       JSON.stringify(['dealership', BID, 'accountsSummary']),

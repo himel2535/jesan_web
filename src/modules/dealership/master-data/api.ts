@@ -10,6 +10,7 @@ import {
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { dealershipKeys } from '../keys';
+import { CUSTOMER_REFRESH } from '../sales/refresh';
 import { unitsQuery } from './units-query';
 import type {
   ActiveFilter,
@@ -214,7 +215,7 @@ export type CustomerInput = {
 
 export function useSaveCustomer(slug: string, businessId: string) {
   const invalidate = useInvalidate(businessId);
-  const refresh = () => invalidate('customers');
+  const refresh = () => invalidate(...CUSTOMER_REFRESH);
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: CustomerInput }) =>
       id

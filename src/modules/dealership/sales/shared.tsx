@@ -6,13 +6,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '@/core/api/errors';
 import { localizedName } from '@/core/auth/types';
-import { businessToday } from '@/core/i18n/format';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { SearchSelect } from '@/core/ui/search-select';
 import { StatusPill } from '@/core/ui/detail-page';
-import { currentFiscalYearRange } from '../fiscal-period';
 import { useInfiniteCustomers, useUnits } from '../master-data/api';
 import type { Customer } from '../master-data/types';
 import type { DocumentStatus, OrderDeliveryStatus, ProductRef } from './types';
@@ -20,39 +18,6 @@ import { accountText } from '../bank-accounts/label';
 import type { AccountRef } from '../bank-accounts/types';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * `reports/sales` no longer caps the range width, so this anchors "total" at a date well before
- * any real business can have data — the window is effectively the business's full lifetime.
- */
-export const LIFETIME_FROM = '2000-01-01';
-
-function isoOf(y: number, m: number, d: number): string {
-  return new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
-}
-
-export interface SalesSummaryRanges {
-  total: { from: string; to: string };
-  today: { from: string; to: string };
-  thisMonth: { from: string; to: string };
-  /** 1 July of the current fiscal year to today. */
-  thisFiscalYear: { from: string; to: string };
-}
-
-/** The date windows the sales KPI cards need, anchored on the business's "today" (Dhaka time). */
-export function useSalesSummaryRanges(): SalesSummaryRanges {
-  const today = useMemo(() => businessToday(), []);
-  return useMemo(() => {
-    const y = Number(today.slice(0, 4));
-    const m = Number(today.slice(5, 7));
-    return {
-      total: { from: LIFETIME_FROM, to: today },
-      today: { from: today, to: today },
-      thisMonth: { from: isoOf(y, m - 1, 1), to: today },
-      thisFiscalYear: currentFiscalYearRange(today),
-    };
-  }, [today]);
-}
 
 /** A `YYYY-MM-DD` business day from the API → a localized date. */
 export function useBusinessDay() {

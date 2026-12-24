@@ -399,6 +399,7 @@ describe('<DeliveryDetail>', () => {
       JSON.stringify(['dealership', BID, 'salesSummary']),
       JSON.stringify(['dealership', BID, 'stock']),
       JSON.stringify(['dealership', BID, 'customers']),
+      JSON.stringify(['dealership', BID, 'collections']),
       JSON.stringify(['dealership', BID, 'ledger']),
       JSON.stringify(['dealership', BID, 'accountsSummary']),
       JSON.stringify(['dealership', BID, 'reportsSales']),

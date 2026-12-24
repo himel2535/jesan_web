@@ -12,7 +12,6 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { useCustomer } from '../../master-data/api';
 import { Balance, Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
 import { PrintLink } from '../print/shared';
@@ -28,31 +27,18 @@ import {
   useBusinessDay,
   useCustomerFilterController,
   useMethodLabel,
-  useSalesSummaryRanges,
   useSetFilters,
 } from '../shared';
-import type { CollectionFilters } from '../types';
+import type { CollectionFilters, CollectionRow } from '../types';
 import { CollectionsSummaryCards } from './collection-summary-cards';
 
 const buttonLink =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
-/**
- * A collection only embeds a bare customer ref (docs/API.md §11), never the balance — so the
- * due column fetches each row's customer. Bounded to 10 rows/page; React Query dedupes repeats.
- */
-function CustomerDue({
-  slug,
-  businessId,
-  customerId,
-}: {
-  slug: string;
-  businessId: string;
-  customerId: string;
-}) {
-  const query = useCustomer(slug, businessId, customerId);
-  if (query.data?.currentBalance === undefined) return null;
-  return <Balance value={query.data.currentBalance} className="font-semibold" />;
+/** What the customer owes now, which the API sends with the row; empty for whoever may not see it. */
+function CustomerDue({ customer }: { customer: CollectionRow['customer'] }) {
+  if (customer.currentBalance === undefined) return null;
+  return <Balance value={customer.currentBalance} className="font-semibold" />;
 }
 
 function useCollectionFilters(): CollectionFilters {
@@ -90,7 +76,6 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
   const filters = useCollectionFilters();
   const query = useCollections(slug, businessId, filters);
   const methods = useCollectionMethods(slug, businessId, canCreate);
-  const summaryRanges = useSalesSummaryRanges();
   const customerFilter = useCustomerFilterController();
   const base = `/b/${encodeURIComponent(slug)}/collections`;
 
@@ -107,7 +92,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
 
   return (
     <div className="space-y-2">
-      <CollectionsSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
+      <CollectionsSummaryCards slug={slug} businessId={businessId} />
 
       <div className="flex flex-wrap items-end gap-1.5">
         <div className="flex flex-wrap items-end gap-1.5">
@@ -280,11 +265,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                           </td>
                           {canSeeDue ? (
                             <td className={table.td}>
-                              <CustomerDue
-                                slug={slug}
-                                businessId={businessId}
-                                customerId={c.customer.id}
-                              />
+                              <CustomerDue customer={c.customer} />
                             </td>
                           ) : null}
                           <td className={cn(table.td, 'font-mono')}>{c.order?.code ?? '—'}</td>
@@ -337,11 +318,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                     {canSeeDue ? (
                       <p className="mt-1 text-sm">
                         <span className="text-fg-muted">{tcust('currentBalance')}: </span>
-                        <CustomerDue
-                          slug={slug}
-                          businessId={businessId}
-                          customerId={c.customer.id}
-                        />
+                        <CustomerDue customer={c.customer} />
                       </p>
                     ) : null}
                     <div className="mt-1.5 flex justify-end gap-2">

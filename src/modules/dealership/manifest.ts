@@ -1,7 +1,12 @@
 import type { ModuleManifest } from '@/core/module-system/types';
 import { ACCOUNT_MONEY } from './bank-accounts/keys';
 import { PURCHASE_REFRESH } from './purchases/refresh';
-import { DELIVERY_REFRESH, ORDER_REFRESH } from './sales/refresh';
+import {
+  COLLECTION_REFRESH,
+  CUSTOMER_REFRESH,
+  DELIVERY_REFRESH,
+  ORDER_REFRESH,
+} from './sales/refresh';
 
 /**
  * What every list page asks for when it is opened with no filter: one page of ten rows. The
@@ -125,7 +130,7 @@ export const dealershipManifest = {
   // Change requests (core approvals inbox): record page + what an approval refreshes.
   changeEntities: {
     product: { path: 'products/:id', invalidate: ['products'] },
-    customer: { path: 'customers/:id', invalidate: ['customers'] },
+    customer: { path: 'customers/:id', invalidate: CUSTOMER_REFRESH },
     // A category's status shows in every product row too.
     product_category: { path: 'products/categories/:id', invalidate: ['categories', 'products'] },
     // A purchase changes stock and last purchase prices; a large adjustment only the stock.
@@ -135,10 +140,7 @@ export const dealershipManifest = {
     sales_order: { path: 'sales/:id', invalidate: ORDER_REFRESH },
     // A delivery moves stock and the customer's balance.
     delivery: { path: 'deliveries/:id', invalidate: DELIVERY_REFRESH },
-    collection: {
-      path: 'collections/:id',
-      invalidate: ['collections', 'customers', 'ledger', ...ACCOUNT_MONEY],
-    },
+    collection: { path: 'collections/:id', invalidate: COLLECTION_REFRESH },
     expense: { path: 'expenses/:id', invalidate: ['expenses', 'cashBook', ...ACCOUNT_MONEY] },
     // A type's status shows on every expense row that uses it.
     expense_category: {

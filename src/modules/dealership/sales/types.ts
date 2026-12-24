@@ -210,6 +210,12 @@ export interface Collection {
   updatedAt: string;
 }
 
+/** A collection in the list, which also says what its customer owes now. */
+export interface CollectionRow extends Collection {
+  /** `currentBalance` only with both `customer.view` and `customer.due.view`. */
+  customer: CustomerRef & { currentBalance?: string };
+}
+
 export interface CollectionFilters {
   customerId?: string;
   orderId?: string;
@@ -321,3 +327,16 @@ export interface SalesSummary {
   /** Only with `report.view`. */
   sales?: Record<'today' | 'thisMonth' | 'thisFiscalYear' | 'total', SalesWindow>;
 }
+
+/** A window's collections: active ones plus the months typed by hand (as in `reports/collections`). */
+export interface CollectionsWindow {
+  totalAmount: string;
+  /** Vehicle fare within `totalAmount`. */
+  totalFreightAmount: string;
+}
+
+/** `GET collections/summary`: the cards of the Collections page. */
+export type CollectionsSummary = Record<
+  'today' | 'thisMonth' | 'thisFiscalYear' | 'total',
+  CollectionsWindow
+>;

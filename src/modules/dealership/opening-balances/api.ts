@@ -51,6 +51,7 @@ export const OPENING_BALANCE_REFRESH = [
   'reportsSales',
   'salesSummary',
   'reportsCollections',
+  'collectionsSummary',
   'reportsDues',
   'reportsExpenses',
   'purchasesSummary',

@@ -1,28 +1,22 @@
 'use client';
 
-import {
-  keepPreviousData,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
-import { collectionsReportQuery } from '../reports/api';
 import {
   COLLECTION_REFRESH,
   DELIVERY_REFRESH,
   ORDER_CREATE_REFRESH,
   ORDER_REFRESH,
 } from './refresh';
-import type { SalesSummaryRanges } from './shared';
 import type {
   Collection,
   CollectionFilters,
   CollectionInput,
   CollectionPatch,
+  CollectionRow,
+  CollectionsSummary,
   Delivery,
   DeliveryFilters,
   DeliveryInput,
@@ -207,7 +201,7 @@ export function useCollections(
   return useQuery({
     queryKey: dealershipKeys.list(businessId, 'collections', query),
     queryFn: ({ signal }) =>
-      apiFetch<Page<Collection>>(`${base(slug)}/collections`, { query, signal }),
+      apiFetch<Page<CollectionRow>>(`${base(slug)}/collections`, { query, signal }),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -282,34 +276,13 @@ export function useSalesSummary(slug: string, businessId: string) {
   });
 }
 
-/**
- * The collections KPI cards' amount group (`report.view`, `reports/collections`). A user
- * without `report.view` gets a 403 on all three, and the cards hide rather than erroring (see
- * `CollectionsSummaryCards`). `total` is a true lifetime total (`reports/collections` has no
- * range cap).
- */
-export function useCollectionsSummaryAmounts(
-  slug: string,
-  businessId: string,
-  ranges: SalesSummaryRanges,
-) {
-  const [total, today, thisMonth, thisFiscalYear] = useQueries({
-    queries: [
-      collectionsReportQuery(slug, businessId, { groupBy: 'date', ...ranges.total, page: 1 }),
-      collectionsReportQuery(slug, businessId, { groupBy: 'date', ...ranges.today, page: 1 }),
-      collectionsReportQuery(slug, businessId, {
-        groupBy: 'date',
-        ...ranges.thisMonth,
-        page: 1,
-      }),
-      collectionsReportQuery(slug, businessId, {
-        groupBy: 'date',
-        ...ranges.thisFiscalYear,
-        page: 1,
-      }),
-    ],
+/** Every card of the Collections page in one request (`GET collections/summary`, `report.view`). */
+export function useCollectionsSummary(slug: string, businessId: string) {
+  return useQuery({
+    queryKey: dealershipKeys.entity(businessId, 'collectionsSummary'),
+    queryFn: ({ signal }) =>
+      apiFetch<CollectionsSummary>(`${base(slug)}/collections/summary`, { signal }),
   });
-  return { total, today, thisMonth, thisFiscalYear };
 }
 
 // ---- Customer ledger ----

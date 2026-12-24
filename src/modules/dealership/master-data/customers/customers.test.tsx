@@ -287,7 +287,7 @@ describe('<CustomerDetail>', () => {
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
   });
 
-  it('owner deactivates with reason; only customers refreshed', async () => {
+  it('owner deactivates with reason; customers and the collections that show them refreshed', async () => {
     const { calls } = mockApi({
       [`GET ${B}/customers/cu1`]: () => json(200, customer()),
       [`PATCH ${B}/customers/cu1`]: () => json(200, customer({ isActive: false })),
@@ -307,6 +307,7 @@ describe('<CustomerDetail>', () => {
     });
     expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
       ['dealership', BID, 'customers'],
+      ['dealership', BID, 'collections'],
     ]);
   });
 

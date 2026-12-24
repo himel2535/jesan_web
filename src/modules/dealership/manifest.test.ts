@@ -4,7 +4,13 @@ import type { ModuleManifest } from '@/core/module-system/types';
 import { dealershipManifest } from './manifest';
 import { OPENING_BALANCE_REFRESH } from './opening-balances/api';
 import { PURCHASE_REFRESH } from './purchases/refresh';
-import { DELIVERY_REFRESH, ORDER_CREATE_REFRESH, ORDER_REFRESH } from './sales/refresh';
+import {
+  COLLECTION_REFRESH,
+  CUSTOMER_REFRESH,
+  DELIVERY_REFRESH,
+  ORDER_CREATE_REFRESH,
+  ORDER_REFRESH,
+} from './sales/refresh';
 import { getModuleManifest } from '@/modules/registry';
 import {
   MANAGER_PERMISSIONS,
@@ -147,10 +153,23 @@ describe('what refreshes the cards of a list page', () => {
     }
   });
 
+  it('Collections: the cards follow a collection, the rows whatever moves a balance', () => {
+    for (const list of [COLLECTION_REFRESH, OPENING_BALANCE_REFRESH]) {
+      expect(list).toContain('collectionsSummary');
+      expect(list).toContain('reportsCollections');
+    }
+    for (const list of [COLLECTION_REFRESH, ORDER_REFRESH, DELIVERY_REFRESH, CUSTOMER_REFRESH]) {
+      expect(list).toContain('collections');
+    }
+  });
+
   it('an approved request refreshes the same figures as a change made directly', () => {
-    const { sales_order, delivery, purchase } = dealershipManifest.changeEntities;
+    const { sales_order, delivery, purchase, collection, customer } =
+      dealershipManifest.changeEntities;
     expect(sales_order.invalidate).toEqual(ORDER_REFRESH);
     expect(delivery.invalidate).toEqual(DELIVERY_REFRESH);
     expect(purchase.invalidate).toEqual(PURCHASE_REFRESH);
+    expect(collection.invalidate).toEqual(COLLECTION_REFRESH);
+    expect(customer.invalidate).toEqual(CUSTOMER_REFRESH);
   });
 });
