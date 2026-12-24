@@ -22,7 +22,8 @@ import { dayPeriods, monthPeriods } from './periods';
  * financial panels. On laptop and desktop it fills the viewport (`100dvh` less
  * the topbar and page padding) and each row takes its share through `min-h-0`,
  * so the page itself never scrolls; a panel that runs out of room scrolls
- * inside itself rather than shrinking its text.
+ * inside itself rather than shrinking its text. The scrollbar's place is always
+ * kept: it used to come with the data and push every card sideways.
  */
 export function DashboardView({ slug, businessId }: { slug: string; businessId: string }) {
   const today = businessToday();
@@ -57,7 +58,7 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
   const fiscalSummary = useDashboardFinanceSummary(slug, businessId, fiscalRange);
 
   return (
-    <div className="dash-scope flex flex-col gap-[var(--dash-gap)] lg:grid lg:max-h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:grid-rows-[auto_minmax(180px,1fr)_minmax(180px,1.05fr)] lg:overflow-y-auto">
+    <div className="dash-scope flex flex-col gap-[var(--dash-gap)] lg:grid lg:max-h-[calc(100dvh-5.5rem)] lg:min-h-0 lg:[scrollbar-gutter:stable] lg:grid-rows-[auto_minmax(180px,1fr)_minmax(180px,1.05fr)] lg:overflow-y-auto">
       <h1 className="sr-only">{t('title')}</h1>
 
       <KpiSections slug={slug} businessId={businessId} today={today} />
