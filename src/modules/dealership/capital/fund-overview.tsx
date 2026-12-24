@@ -179,6 +179,10 @@ function PositionSections({ slug, position: p }: { slug: string; position: FundP
                 value: <Money value={p.liabilities.interBusinessPayable} />,
               },
               {
+                label: t('liabilities.bankLoan'),
+                value: <Money value={p.liabilities.bankLoan} />,
+              },
+              {
                 label: t('liabilities.total'),
                 value: <Money value={p.liabilities.total} />,
                 total: true,
