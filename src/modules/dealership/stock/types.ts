@@ -25,6 +25,8 @@ export interface Movement {
   balanceAfter: string;
   movementDate: string;
   source: { type: string; id: string | null; code: string | null };
+  /** What that purchase cost per unit; null for other rows, absent without `product.cost.view`. */
+  purchaseUnitPrice?: string | null;
   reason: string | null;
   createdBy: { id: string; name: string };
   createdAt: string;

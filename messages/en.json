@@ -817,6 +817,7 @@
         "quantity": "Change",
         "balanceAfter": "Stock after",
         "source": "Source",
+        "purchasePrice": "Purchase price / {unit}",
         "reason": "Reason",
         "by": "By",
         "emptyTitle": "No movements yet",

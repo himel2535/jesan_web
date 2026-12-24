@@ -254,6 +254,44 @@ describe('<StockHistory>', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('what each purchase cost per bag; other rows have none', async () => {
+    mockApi({
+      ...baseRoutes,
+      ...history([
+        movement({
+          id: 'm2',
+          kind: 'adjustment',
+          quantity: '-3',
+          source: { type: 'adjustment', id: null, code: null },
+          purchaseUnitPrice: null,
+        }),
+        movement({ purchaseUnitPrice: '571.00' }),
+      ]),
+    });
+    renderInBusiness(<StockHistory slug="example-cement" businessId={BID} productId="p1" />, {
+      me: managerS,
+    });
+    const head = await screen.findByRole('columnheader', { name: 'Purchase price / Bag' });
+    const column = [...head.parentElement!.children].indexOf(head);
+    const [, adjusted, bought] = screen.getAllByRole('row');
+    expect(adjusted!.children[column]).toHaveTextContent('—');
+    expect(bought!.children[column]).toHaveTextContent('৳571');
+  });
+
+  it('no price column without product.cost.view, or when the API sent no price', async () => {
+    const props = { slug: 'example-cement', businessId: BID, productId: 'p1' };
+    mockApi({ ...baseRoutes, ...history([movement({ purchaseUnitPrice: '571.00' })]) });
+    const { unmount } = renderInBusiness(<StockHistory {...props} />, { me: salesmanS });
+    await screen.findByText('+500');
+    expect(screen.queryByText(/Purchase price/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/571/)).not.toBeInTheDocument();
+    unmount();
+    mockApi({ ...baseRoutes, ...history([movement()]) });
+    renderInBusiness(<StockHistory {...props} />, { me: managerS });
+    await screen.findByText('+500');
+    expect(screen.queryByText(/Purchase price/)).not.toBeInTheDocument();
+  });
+
   it('empty vs filtered; 404 → product not found (Bengali)', async () => {
     mockApi({ ...baseRoutes, ...history([]) });
     const { unmount } = renderInBusiness(

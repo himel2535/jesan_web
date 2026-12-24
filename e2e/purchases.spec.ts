@@ -83,6 +83,7 @@ test('purchase raises stock; manager asks to void; owner approves; stock goes ba
   await expect(await stockOf(owner, 'Sample PCC 09')).toContainText('0 Bag');
   await owner.getByRole('link', { name: 'Stock history of Sample PCC 09' }).click();
   await expect(owner.getByRole('row', { name: /Purchase void/ })).toContainText('-100');
+  await expect(owner.getByRole('row', { name: /Purchase void/ })).toContainText('৳520');
   await expect(owner.getByRole('link', { name: code }).first()).toBeVisible();
 });
 
