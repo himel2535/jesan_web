@@ -158,3 +158,31 @@ test('the Collections cards and dues follow a new collection at once, without a 
   await expect.poll(total).toBe(before + 400);
   await expect.poll(due).toBe(4600);
 });
+
+test('the Balance sheet page: the sheet, its two lists and one line of totals', async ({
+  page,
+}) => {
+  await signIn(page, '/b/example-cement/balance-sheet');
+  const { calls, prefetched } = await requestsOf(page);
+  await expect(tile(page, 'Total assets')).toBeVisible();
+  await expect(page.getByText('Totals delivered and bought (paid or not)')).toBeVisible();
+
+  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
+  const what = own
+    .filter((call) => !call.includes('change-requests'))
+    .map((call) => {
+      const url = new URL(call, 'http://localhost');
+      return [url.pathname.split('/example-cement/')[1], url.searchParams.get('list')]
+        .filter(Boolean)
+        .join(' ');
+    });
+  expect(what.sort()).toEqual([
+    'balance-sheet',
+    'balance-sheet/totals',
+    'balance-sheet/transactions in',
+    'balance-sheet/transactions out',
+  ]);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(6);
+  expect(prefetched).toEqual([]);
+});

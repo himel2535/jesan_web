@@ -7,6 +7,7 @@ import { MONEY_REFRESH } from '../capital/api';
 import { dealershipKeys } from '../master-data/api';
 import type {
   BalanceSheet,
+  BalanceTotals,
   LoanDetail,
   LoanInput,
   LoanPage,
@@ -71,6 +72,18 @@ export function useBalanceTransactions(
       apiFetch<TransactionPage>(`${base(slug)}/balance-sheet/transactions`, { query, signal }),
     placeholderData: keepPreviousData,
     enabled,
+    ...ALWAYS_FRESH,
+  });
+}
+
+/** The sales and purchases of a period in one request, without their lists. */
+export function useBalanceTotals(slug: string, businessId: string, from: string, to: string) {
+  const query = { from, to };
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'balanceSheet', { view: 'totals', ...query }),
+    queryFn: ({ signal }) =>
+      apiFetch<BalanceTotals>(`${base(slug)}/balance-sheet/totals`, { query, signal }),
+    placeholderData: keepPreviousData,
     ...ALWAYS_FRESH,
   });
 }

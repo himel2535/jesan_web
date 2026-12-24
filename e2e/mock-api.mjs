@@ -4903,6 +4903,17 @@ http
             change: compareDate ? BALANCE_CHANGE : null,
           });
         }
+        if (rest === 'balance-sheet/totals') {
+          if (!need('capital.view')) return;
+          const total = (list) =>
+            fixed(BALANCE_RECORDS[list].reduce((acc, r) => acc + Number(r.amount), 0));
+          return send(res, 200, {
+            from: url.searchParams.get('from'),
+            to: url.searchParams.get('to'),
+            salesAmount: total('sales'),
+            purchasesAmount: total('purchases'),
+          });
+        }
         if (rest === 'balance-sheet/transactions') {
           if (!need('capital.view')) return;
           const f = Object.fromEntries(url.searchParams);

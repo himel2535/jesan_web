@@ -80,6 +80,14 @@ export interface TransactionPage {
   totalAmount: string;
 }
 
+/** `GET balance-sheet/totals`: what was delivered and bought in a period. */
+export interface BalanceTotals {
+  from: string;
+  to: string;
+  salesAmount: string;
+  purchasesAmount: string;
+}
+
 export interface Loan {
   id: string;
   code: string;
