@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../../messages/en.json';
 import bn from '../../../messages/bn.json';
+import globalError from '../../../messages/global-error.json';
 import { pickClientMessages } from './client-messages';
 import { resolveLocale } from './config';
 
@@ -44,6 +45,16 @@ describe('translation files', () => {
       });
       expect(empty).toEqual([]);
     }
+  });
+});
+
+describe('global-error.json', () => {
+  it('holds the same texts as the translation files', () => {
+    const texts = (messages: typeof en | typeof bn) => ({
+      title: messages.errors.title,
+      retry: messages.common.retry,
+    });
+    expect(globalError).toEqual({ bn: texts(bn), en: texts(en) });
   });
 });
 

@@ -1,77 +1,91 @@
-'use client';
+import { linePath } from './chart-geometry';
+import { MonthChart } from './month-chart';
 
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-
-/**
- * The lines of the Commission chart, alone in a file so recharts is loaded only here (dynamic
- * import in `commission-panel.tsx`). Texts and number formats come from the caller.
- */
+/** The lines of the Commission chart. Texts and number formats come from the caller. */
 export function CommissionLines({
   points,
   currentLabel,
   previousLabel,
+  labelledBy,
   axisLabel,
   tooltipValue,
 }: {
-  points: { key: string; label: string; current: number | null; previous: number }[];
+  points: { label: string; current: number | null; previous: number }[];
   currentLabel: string;
   previousLabel: string;
+  labelledBy: string;
   axisLabel: (value: number) => string;
-  tooltipValue: (value: unknown) => string;
+  tooltipValue: (value: number | null) => string;
 }) {
+  const series = [
+    {
+      key: 'current',
+      label: currentLabel,
+      values: points.map((point) => point.current),
+      dot: 'bg-[var(--dash-chart-line)]',
+      line: 'stroke-[var(--dash-chart-line)]',
+      fill: 'fill-[var(--dash-chart-line)]',
+      dashes: undefined,
+    },
+    {
+      key: 'previous',
+      label: previousLabel,
+      values: points.map((point) => point.previous),
+      dot: 'bg-[var(--dash-chart-line-previous)]',
+      line: 'stroke-[var(--dash-chart-line-previous)]',
+      fill: 'fill-[var(--dash-chart-line-previous)]',
+      dashes: '4 3',
+    },
+  ];
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={points} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--dash-border)" />
-        <XAxis
-          dataKey="label"
-          tickLine={false}
-          axisLine={false}
-          interval="preserveStartEnd"
-          minTickGap={6}
-          tick={{ fontSize: 11, fill: 'var(--dash-fg-muted)' }}
-        />
-        <YAxis
-          width={44}
-          tickLine={false}
-          axisLine={false}
-          tick={{ fontSize: 11, fill: 'var(--dash-fg-muted)' }}
-          tickFormatter={axisLabel}
-        />
-        <Tooltip
-          formatter={(value, name) => [
-            tooltipValue(value),
-            name === 'current' ? currentLabel : previousLabel,
-          ]}
-        />
-        <Line
-          type="monotone"
-          dataKey="current"
-          name="current"
-          dot={false}
-          strokeWidth={2}
-          stroke="var(--dash-chart-line)"
-          isAnimationActive={false}
-        />
-        <Line
-          type="monotone"
-          dataKey="previous"
-          name="previous"
-          dot={false}
-          strokeWidth={2}
-          strokeDasharray="4 3"
-          stroke="var(--dash-chart-line-previous)"
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
+    <MonthChart
+      layout="edges"
+      labels={points.map((point) => point.label)}
+      series={series}
+      labelledBy={labelledBy}
+      axisLabel={axisLabel}
+      tooltipValue={tooltipValue}
+    >
+      {({ xs, y, top, bottom, active }) => (
+        <>
+          {active !== null ? (
+            <line
+              x1={xs[active]}
+              x2={xs[active]}
+              y1={top}
+              y2={bottom}
+              className="stroke-[var(--dash-border)]"
+            />
+          ) : null}
+          {series.map((s) => (
+            <path
+              key={s.key}
+              d={linePath(
+                s.values.map((value, i) => (value === null ? null : [xs[i] ?? 0, y(value)])),
+              )}
+              fill="none"
+              strokeWidth={2}
+              strokeDasharray={s.dashes}
+              className={s.line}
+            />
+          ))}
+          {active !== null
+            ? series.map((s) => {
+                const value = s.values[active] ?? null;
+                return value === null ? null : (
+                  <circle
+                    key={s.key}
+                    cx={xs[active]}
+                    cy={y(value)}
+                    r={4}
+                    strokeWidth={2}
+                    className={`stroke-[var(--dash-surface)] ${s.fill}`}
+                  />
+                );
+              })
+            : null}
+        </>
+      )}
+    </MonthChart>
   );
 }

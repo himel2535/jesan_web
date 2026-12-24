@@ -1173,3 +1173,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - `NotificationBell`-এর topbar `Link`-এ (`/b/[slug]/approvals`) এখন `prefetch={false}`: আগে ডিফল্ট prefetch-এ বেল প্রায় প্রতি পেজেই অনুমোদনের পাতা prefetch করত, যা সাইডবার লিংকের নিজের নিয়মের (hover-ছাড়া prefetch নয়) ব্যতিক্রম ছিল অনিচ্ছাকৃতভাবে।
 - `src/app/api/v1/auth/resume/route.ts`-এর `REFRESH_TIMEOUT_MS`: ৩০০০ → ১০০০০ (`core/api/client.ts`-এর `DEFAULT_TIMEOUT_MS`-এর সাথে মেলানো), কারণ ব্যাকএন্ড (ঘুমন্ত Render instance) জাগতে কয়েক সেকেন্ড নিতে পারে; আগের ৩s-এ ঠান্ডা ব্যাকএন্ডে বৈধ সেশনও `/login`-এ পাঠিয়ে দিত।
 - স্থানীয় (macOS 12.7.6) `npm run test:e2e` চালানো যায়নি: Playwright-এর Chromium এই macOS ভার্সনে সমর্থিত নয় (আগে থেকেই জানা, DECISIONS.md "CI-ই মূল জায়গা; Mac-এ e2e ঐচ্ছিক")। lint, type-check, unit test, build — চারটাই পাস। e2e CI-তে যাচাই হবে।
+
+## ২০২৬-১২-২৪ (২): JavaScript bundle অর্ধেক, recharts বাদ (পারফরম্যান্স প্ল্যান, ধাপ ৩)
+
+- **মাপ (production build, gzip):** ড্যাশবোর্ড ৪০২ → ২০৩ kB; গ্রাহক ২৭৩ → ২০৯, বিক্রয় ২৮১ → ২১৮, রিপোর্ট ২৪৯ → ১৮৬ kB। `e2e/bundle-size.spec.ts` ড্যাশবোর্ডকে ২৩০ kB-র নিচে বেঁধে রাখে।
+- **`global-error.tsx`** প্রতিটা পেজের bundle-এ থাকে; সেখানে `en.json` ও `bn.json` import থাকায় দুই ভাষার সব লেখা (৬৪ kB) সব পেজে যেত। এখন শুধু দরকারি চারটা লেখা `messages/global-error.json`-এ; মূল ফাইলের সঙ্গে হুবহু মেলে কিনা টেস্ট দেখে। (JSON-এর named import-এ Turbopack বাকিটা বাদ দেয় না, মেপে দেখা।)
+- **recharts-এর বদলে নিজের SVG** (`dashboard/month-chart.tsx`, `chart-geometry.ts`): মাত্র দুটো ১২ মাসের চার্টের জন্য ~১৩৬ kB। Axis-এর দাগ ও রেখার বাঁক মোছার আগে recharts-এর সঙ্গে মেলানো (৬০,০০০ ও ৩,০০০ এলোমেলো নমুনা, অমিল নেই), চেহারা চার থিমে স্ক্রিনশটে মেলানো। তাই উপরের পুরনো "recharts dynamic import" সিদ্ধান্তগুলো আর প্রযোজ্য নয়।
+- **tooltip বদলেছে:** থিমের টোকেনে (আগে dark ও night-এ মাসের নাম সাদার উপর সাদা ছিল), ছোট, সারির ক্রম legend-এর মতো। চার্টের এখন নাম আছে (screen reader), তীর-চিহ্নের key দিয়ে মাস বাছা আগের মতোই চলে।
+- **ফন্ট:** অ্যাপ প্রতি পরিবারে একটা variable ফাইলই লোড করে (Inter latin, Noto Sans Bengali); দুইবার লোড হয় না, তাই কিছু বদলাইনি।

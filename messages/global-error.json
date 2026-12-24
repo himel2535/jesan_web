@@ -1,0 +1,10 @@
+{
+  "bn": {
+    "title": "কিছু একটা সমস্যা হয়েছে",
+    "retry": "আবার চেষ্টা করুন"
+  },
+  "en": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  }
+}
