@@ -10,9 +10,7 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
-import { currentFiscalYearRange } from '../fiscal-period';
 import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
-import { salesReportResponse } from '../reports/fixtures';
 import {
   B,
   BID,
@@ -24,6 +22,7 @@ import {
   orderSummary,
   page,
   productRecord,
+  salesSummary,
   unitsRoute,
   type UnitFixture,
 } from './fixtures';
@@ -75,9 +74,8 @@ const routes = (unit: UnitFixture) => ({
   [`GET ${B}/customers`]: () => json(200, page([customerRecord()])),
   [`GET ${B}/collection-methods`]: () => json(200, { items: ['cash', 'bkash'] }),
   [`GET ${B}/collections`]: () => json(200, page([])),
-  // The sales KPI cards on <OrdersList>: a delivery count and a sales-amount report.
-  [`GET ${B}/deliveries`]: () => json(200, page([])),
-  [`GET ${B}/reports/sales`]: () => json(200, salesReportResponse()),
+  // The KPI cards on <OrdersList>: one request for all six.
+  [`GET ${B}/orders/summary`]: () => json(200, salesSummary()),
 });
 
 describe('<OrdersList>', () => {
@@ -112,8 +110,8 @@ describe('<OrdersList>', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('manager: six KPI cards, from three independent report/order/delivery calls', async () => {
-    const api = mockApi({
+  it('manager: six KPI cards from one request, beside the one for the list', async () => {
+    const { calls } = mockApi({
       ...routes(WHOLE_UNIT),
       [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
     });
@@ -121,33 +119,28 @@ describe('<OrdersList>', () => {
     await screen.findByRole('rowheader', { name: 'ORD-0001' });
     const tile = (label: string) =>
       within(screen.getByText(label).closest('[class*="rounded-card"]')!);
-    expect(tile("Today's Sales").getByText('৳1,20,000')).toBeInTheDocument();
-    expect(tile("This Month's Sales").getByText('৳1,20,000')).toBeInTheDocument();
-    expect(tile('Total Sales').getByText('৳1,20,000')).toBeInTheDocument();
-    expect(tile("This FY's Sales").getByText('৳1,20,000')).toBeInTheDocument();
-    expect(tile("This Month's Sales").getByText(/^Quantity: /)).toBeInTheDocument();
+    expect(tile("Today's Sales").getByText('৳27,133')).toBeInTheDocument();
+    expect(tile("This Month's Sales").getByText('৳81,942')).toBeInTheDocument();
+    expect(tile("This Month's Sales").getByText('Quantity: 126')).toBeInTheDocument();
+    expect(tile("This FY's Sales").getByText('৳2,79,692')).toBeInTheDocument();
+    expect(tile('Total Sales').getByText('৳17,25,223')).toBeInTheDocument();
     const orders = tile('Total Orders');
-    expect(orders.getByText('1')).toBeInTheDocument();
-    expect(orders.getByText('This month: 1 · This FY: 1')).toBeInTheDocument();
+    expect(orders.getByText('17')).toBeInTheDocument();
+    expect(orders.getByText('This month: 9 · This FY: 12')).toBeInTheDocument();
     const deliveries = tile('Total Deliveries');
-    expect(deliveries.getByText('0')).toBeInTheDocument();
-    expect(deliveries.getByText('This month: 0 · This FY: 0')).toBeInTheDocument();
-    expect(screen.queryByText("This Month's Orders")).not.toBeInTheDocument();
-    // Each fiscal-year card asks its own endpoint for 1 July of this fiscal year to today.
-    const fy = currentFiscalYearRange();
-    for (const endpoint of ['reports/sales', 'orders', 'deliveries']) {
-      expect(
-        api.calls.filter((c) => c.path === `${B}/${endpoint}`).map((c) => c.url),
-      ).toContainEqual(expect.stringContaining(`from=${fy.from}`));
-    }
+    expect(deliveries.getByText('13')).toBeInTheDocument();
+    expect(deliveries.getByText('This month: 5 · This FY: 8')).toBeInTheDocument();
+    expect(calls.map((c) => c.path).sort()).toEqual([`${B}/orders`, `${B}/orders/summary`]);
+    // Pages are fetched ahead when someone points at a row, never just because the page opened.
+    expect(nav.prefetch).not.toHaveBeenCalled();
   });
 
-  it('salesman: order-count cards only; sales-amount and delivery-count cards hide on their own 403', async () => {
+  it('salesman: only the order-count card, since the API sends no other group', async () => {
     mockApi({
       ...routes(WHOLE_UNIT),
       [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
-      [`GET ${B}/reports/sales`]: () => apiError(403, 'FORBIDDEN'),
-      [`GET ${B}/deliveries`]: () => apiError(403, 'FORBIDDEN'),
+      [`GET ${B}/orders/summary`]: () =>
+        json(200, salesSummary({ sales: undefined, deliveries: undefined })),
     });
     renderInBusiness(<OrdersList slug="example-cement" businessId={BID} />, {
       me: meWith(['sale.view.own', 'sale.create', 'customer.view']),
@@ -155,10 +148,52 @@ describe('<OrdersList>', () => {
     await screen.findByRole('rowheader', { name: 'ORD-0001' });
     const tile = (label: string) =>
       within(screen.getByText(label).closest('[class*="rounded-card"]')!);
-    expect(tile('Total Orders').getByText('1')).toBeInTheDocument();
+    expect(tile('Total Orders').getByText('17')).toBeInTheDocument();
     expect(screen.queryByText("Today's Sales")).not.toBeInTheDocument();
     expect(screen.queryByText('Total Sales')).not.toBeInTheDocument();
     expect(screen.queryByText('Total Deliveries')).not.toBeInTheDocument();
+  });
+
+  it('neither the cards nor the list wait for the other', async () => {
+    let sendList: (r: Response) => void = () => {};
+    let sendCards: (r: Response) => void = () => {};
+    mockApi({
+      ...routes(WHOLE_UNIT),
+      [`GET ${B}/orders`]: () => new Promise<Response>((r) => (sendList = r)),
+    });
+    const list = <OrdersList slug="example-cement" businessId={BID} />;
+    const first = renderInBusiness(list, { me: managerP });
+    expect(await screen.findByText('৳27,133')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await act(async () => sendList(json(200, page([orderSummary()]))));
+    expect(await screen.findByRole('rowheader', { name: 'ORD-0001' })).toBeInTheDocument();
+    first.unmount();
+
+    mockApi({
+      ...routes(WHOLE_UNIT),
+      [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
+      [`GET ${B}/orders/summary`]: () => new Promise<Response>((r) => (sendCards = r)),
+    });
+    renderInBusiness(list, { me: managerP });
+    expect(await screen.findByRole('rowheader', { name: 'ORD-0001' })).toBeInTheDocument();
+    expect(screen.queryByText('Total Sales')).not.toBeInTheDocument();
+    await act(async () => sendCards(json(200, salesSummary())));
+    expect(await screen.findByText('৳27,133')).toBeInTheDocument();
+  });
+
+  it('cards that fail say so and can be asked for again; the list stays', async () => {
+    let answer = () => apiError(500, 'INTERNAL_ERROR');
+    mockApi({
+      ...routes(WHOLE_UNIT),
+      [`GET ${B}/orders`]: () => json(200, page([orderSummary()])),
+      [`GET ${B}/orders/summary`]: () => answer(),
+    });
+    renderInBusiness(<OrdersList slug="example-cement" businessId={BID} />, { me: managerP });
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('rowheader', { name: 'ORD-0001' })).toBeInTheDocument();
+    answer = () => json(200, salesSummary());
+    await userEvent.click(retry);
+    expect(await screen.findByText('৳27,133')).toBeInTheDocument();
   });
 
   /**
@@ -182,9 +217,9 @@ describe('<OrdersList>', () => {
     mockApi({
       ...routes(WHOLE_UNIT),
       [`GET ${B}/orders`]: () => json(200, page([orderSummary({}, false)])),
-      // This viewer has neither report.view nor delivery.view: the KPI amount/delivery cards hide.
-      [`GET ${B}/reports/sales`]: () => apiError(403, 'FORBIDDEN'),
-      [`GET ${B}/deliveries`]: () => apiError(403, 'FORBIDDEN'),
+      // This viewer has neither report.view nor delivery.view: the API sends only the orders group.
+      [`GET ${B}/orders/summary`]: () =>
+        json(200, salesSummary({ sales: undefined, deliveries: undefined })),
     });
     const { container } = renderInBusiness(<OrdersList slug="example-cement" businessId={BID} />, {
       me: meWith(['sale.view.all', 'customer.view']),
@@ -480,7 +515,7 @@ describe('<OrderDetail>', () => {
     expect(await screen.findByText('অর্ডার বাতিল হয়েছে।')).toBeInTheDocument();
   });
 
-  it('owner corrects: only the changed fields, with a reason; invalidates exactly six keys', async () => {
+  it('owner corrects: only the changed fields, with a reason; invalidates exactly seven keys', async () => {
     const { calls } = mockApi({
       ...detailRoutes(),
       [`PATCH ${B}/orders/o1`]: () => json(200, order(WHOLE_UNIT)),
@@ -506,6 +541,7 @@ describe('<OrderDetail>', () => {
     const keys = invalidate.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
     expect(keys).toEqual([
       JSON.stringify(['dealership', BID, 'orders']),
+      JSON.stringify(['dealership', BID, 'salesSummary']),
       JSON.stringify(['dealership', BID, 'deliveries']),
       JSON.stringify(['dealership', BID, 'customers']),
       JSON.stringify(['dealership', BID, 'ledger']),

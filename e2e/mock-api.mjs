@@ -2252,6 +2252,50 @@ http
           items: pg.items.map((o) => orderSummaryView(o, perms)),
         });
       }
+      if (rest === 'orders/summary' && req.method === 'GET') {
+        if (!perms.includes('sale.view.all') && !perms.includes('sale.view.own'))
+          return err(res, 403, 'Access denied');
+        const now = today();
+        const year = Number(now.slice(0, 4)) - (Number(now.slice(5, 7)) >= 7 ? 0 : 1);
+        const starts = {
+          today: now,
+          thisMonth: `${now.slice(0, 7)}-01`,
+          thisFiscalYear: `${year}-07-01`,
+        };
+        const counts = (dates) => ({
+          total: dates.length,
+          thisMonth: dates.filter((d) => d >= starts.thisMonth && d <= now).length,
+          thisFiscalYear: dates.filter((d) => d >= starts.thisFiscalYear && d <= now).length,
+        });
+        const salesSince = (from) => {
+          const lines = deliveries
+            .filter((d) => d.status === 'active' && d.deliveryDate >= from && d.deliveryDate <= now)
+            .flatMap((d) => d.items);
+          return {
+            totalAmount: sumMoneyStr(lines.map((i) => lineTotal(i.quantity, i.unitPrice))),
+            totalQuantity: qtyString(lines.reduce((a, i) => a + Number(i.quantity), 0)),
+          };
+        };
+        const mine = !perms.includes('sale.view.all');
+        return send(res, 200, {
+          orders: counts(
+            orders.filter((o) => !mine || o.createdBy.id === me.user.id).map((o) => o.orderDate),
+          ),
+          ...(perms.includes('delivery.view')
+            ? { deliveries: counts(deliveries.map((d) => d.deliveryDate)) }
+            : {}),
+          ...(perms.includes('report.view')
+            ? {
+                sales: {
+                  today: salesSince(starts.today),
+                  thisMonth: salesSince(starts.thisMonth),
+                  thisFiscalYear: salesSince(starts.thisFiscalYear),
+                  total: salesSince('2000-01-01'),
+                },
+              }
+            : {}),
+        });
+      }
       let om = rest.match(/^orders\/([^/]+)(\/void)?$/);
       if (om) {
         const o = orders.find((x) => x.id === om[1]);

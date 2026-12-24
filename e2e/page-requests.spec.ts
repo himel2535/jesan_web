@@ -1,0 +1,71 @@
+import { expect, test, type Page } from '@playwright/test';
+import { pickOption } from './pick';
+
+/**
+ * How many requests a page may make to open. Every one costs a round trip, so the cards come in one
+ * request and the list in another, side by side. A new request must be a conscious decision (raise
+ * the limit with a reason), not an accident. Nothing may be asked twice.
+ */
+async function signIn(page: Page, next: string) {
+  await page
+    .context()
+    .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Email or phone').fill('owner@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((url) => url.pathname === next);
+  // Signing in already loads the page once; its last requests must not be counted.
+  await page.waitForLoadState('networkidle');
+}
+
+/** The API calls and the pages fetched ahead while `path` is loaded afresh. */
+async function requestsOf(page: Page) {
+  const calls: string[] = [];
+  const prefetched: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/v1/')) calls.push(`${url.pathname}${url.search}`);
+    else if (url.searchParams.has('_rsc')) prefetched.push(url.pathname);
+  });
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  return { calls, prefetched };
+}
+
+const tile = (page: Page, label: string) =>
+  page.locator('.dash-tile').filter({ has: page.getByText(label, { exact: true }) });
+
+test('the Sales page: one request for the cards, one for the list', async ({ page }) => {
+  await signIn(page, '/b/example-cement/sales');
+  const { calls, prefetched } = await requestsOf(page);
+  await expect(tile(page, 'Total Sales')).toBeVisible();
+
+  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
+  expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
+    '/api/v1/b/example-cement/orders/summary',
+    '/api/v1/b/example-cement/orders?page=1',
+  ]);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(3);
+  expect(prefetched).toEqual([]);
+});
+
+test('the Sales cards follow a new order at once, without a reload', async ({ page }) => {
+  await signIn(page, '/b/example-cement/sales');
+  const orders = async () => {
+    const text = await tile(page, 'Total Orders').innerText();
+    return Number(/\n(\d+)/.exec(text)?.[1]);
+  };
+  const before = await orders();
+  await page.getByRole('link', { name: 'New order' }).click();
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await pickOption(page, 'Add a product', 'P-0003', /P-0003/);
+  await page.getByLabel('Quantity (Bag)').fill('3');
+  await page.getByLabel('Unit price').fill('570');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('The order was saved.')).toBeVisible();
+  // Back by the sidebar: the browser keeps its cache, as it does for the owner.
+  await page.getByRole('navigation').first().getByRole('link', { name: 'Sales' }).click();
+  await expect.poll(orders).toBe(before + 1);
+});
