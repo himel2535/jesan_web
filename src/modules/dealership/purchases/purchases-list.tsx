@@ -20,7 +20,6 @@ import { ListEmpty, ListSkeleton, LoadError } from '../master-data/shared/states
 import { ListPrintLink } from '../statements/print-link';
 import { usePurchases } from './api';
 import { ProductPicker } from './product-picker';
-import { usePurchaseSummaryRanges } from './shared';
 import { PurchasesSummaryCards } from './summary-cards';
 import type { PurchaseFilters, PurchaseStatus, PurchaseSummary } from './types';
 
@@ -75,7 +74,6 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
   const tc = useTranslations('dealership.common');
   const filters = usePurchaseFilters();
   const query = usePurchases(slug, businessId, filters);
-  const summaryRanges = usePurchaseSummaryRanges();
   const suppliers = useSuppliers(slug, businessId, { active: 'all', page: 1 });
   // Name of a product picked in this session (the URL keeps only the id).
   const [pickedName, setPickedName] = useState<string | null>(null);
@@ -108,7 +106,7 @@ export function PurchasesList({ slug, businessId }: { slug: string; businessId: 
 
   return (
     <div className="space-y-2">
-      <PurchasesSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
+      <PurchasesSummaryCards slug={slug} businessId={businessId} />
 
       <div className="flex flex-wrap items-end gap-1.5">
         <div className="flex flex-wrap items-end gap-1.5">

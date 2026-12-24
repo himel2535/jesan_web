@@ -1547,28 +1547,29 @@ http
         if (key) purchaseIdempotency.set(`${email}:${key}`, pu);
         return send(res, 201, purchaseView(pu, perms));
       }
-      if (rest === 'purchases/summary' && req.method === 'GET') {
+      if (rest === 'purchases/summary/windows' && req.method === 'GET') {
         if (!need('purchase.view')) return;
-        const f = Object.fromEntries(url.searchParams);
-        const today = new Date().toISOString().slice(0, 10);
-        const from = f.from || `${today.slice(0, 7)}-01`;
-        const to = f.to || (today > from ? today : from);
-        const inRange = purchases.filter(
-          (pu) => pu.status === 'active' && pu.purchaseDate >= from && pu.purchaseDate <= to,
-        );
-        const out = {
-          from,
-          to,
-          count: inRange.length,
-          totalQuantity: qtyString(
-            inRange.reduce((s, pu) => s + pu.items.reduce((a, i) => a + Number(i.quantity), 0), 0),
-          ),
-          totalAmount: sumMoneyStr(
-            inRange.flatMap((pu) => pu.items.map((i) => lineTotal(i.quantity, i.unitPrice))),
-          ),
+        const now = today();
+        const year = Number(now.slice(0, 4)) - (Number(now.slice(5, 7)) >= 7 ? 0 : 1);
+        const since = (from) => {
+          const lines = purchases
+            .filter(
+              (pu) => pu.status === 'active' && pu.purchaseDate >= from && pu.purchaseDate <= now,
+            )
+            .flatMap((pu) => pu.items);
+          return {
+            totalQuantity: qtyString(lines.reduce((a, i) => a + Number(i.quantity), 0)),
+            ...(perms.includes('product.cost.view')
+              ? { totalAmount: sumMoneyStr(lines.map((i) => lineTotal(i.quantity, i.unitPrice))) }
+              : {}),
+          };
         };
-        if (!perms.includes('product.cost.view')) delete out.totalAmount;
-        return send(res, 200, out);
+        return send(res, 200, {
+          today: since(now),
+          thisMonth: since(`${now.slice(0, 7)}-01`),
+          thisFiscalYear: since(`${year}-07-01`),
+          total: since('2000-01-01'),
+        });
       }
       if (rest === 'purchases' && req.method === 'GET') {
         if (!need('purchase.view')) return;

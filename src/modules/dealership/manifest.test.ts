@@ -3,6 +3,7 @@ import { can } from '@/core/auth/permissions';
 import type { ModuleManifest } from '@/core/module-system/types';
 import { dealershipManifest } from './manifest';
 import { OPENING_BALANCE_REFRESH } from './opening-balances/api';
+import { PURCHASE_REFRESH } from './purchases/refresh';
 import { DELIVERY_REFRESH, ORDER_CREATE_REFRESH, ORDER_REFRESH } from './sales/refresh';
 import { getModuleManifest } from '@/modules/registry';
 import {
@@ -128,8 +129,8 @@ describe('module settings tabs', () => {
 });
 
 /** Money on screen is never old: whatever moves a figure asks for it again at once. */
-describe('what refreshes the Sales page cards', () => {
-  it('everything that adds, corrects or voids a sale', () => {
+describe('what refreshes the cards of a list page', () => {
+  it('Sales: everything that adds, corrects or voids a sale', () => {
     for (const list of [
       ORDER_CREATE_REFRESH,
       ORDER_REFRESH,
@@ -140,9 +141,16 @@ describe('what refreshes the Sales page cards', () => {
     }
   });
 
+  it('Purchases: everything that adds, corrects or voids a purchase', () => {
+    for (const list of [PURCHASE_REFRESH, OPENING_BALANCE_REFRESH]) {
+      expect(list).toContain('purchasesSummary');
+    }
+  });
+
   it('an approved request refreshes the same figures as a change made directly', () => {
-    const { sales_order, delivery } = dealershipManifest.changeEntities;
+    const { sales_order, delivery, purchase } = dealershipManifest.changeEntities;
     expect(sales_order.invalidate).toEqual(ORDER_REFRESH);
     expect(delivery.invalidate).toEqual(DELIVERY_REFRESH);
+    expect(purchase.invalidate).toEqual(PURCHASE_REFRESH);
   });
 });
