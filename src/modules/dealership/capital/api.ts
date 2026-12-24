@@ -7,6 +7,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session-context';
@@ -111,14 +112,37 @@ export function useFundMethods(slug: string, businessId: string, enabled = true)
 
 // ---- Fund position, inter-business account and fund control ----
 
+interface PositionOptions {
+  check?: boolean;
+  enabled?: boolean;
+  /** The server's own request for the same answer; used for the first read only. */
+  early?: Promise<FundPosition | null>;
+}
+
+/** Hands `early` out once; every later read must ask the API again. */
+function useOnce<T>(early: Promise<T | null> | undefined) {
+  const left = useRef(early);
+  return () => {
+    const answer = left.current;
+    left.current = undefined;
+    return answer;
+  };
+}
+
 /**
  * Where the business stands today. `check` adds the profit cross-check, the slow part of the
  * answer (docs/API.md §১৪-গ), so the page asks for it only when the owner presses the button.
  */
-export function useFundPosition(slug: string, businessId: string, check = false, enabled = true) {
+export function useFundPosition(
+  slug: string,
+  businessId: string,
+  { check = false, enabled = true, early }: PositionOptions = {},
+) {
+  const takeEarly = useOnce(early);
   return useQuery({
     queryKey: dealershipKeys.list(businessId, 'fundPosition', { check }),
-    queryFn: ({ signal }) =>
+    queryFn: async ({ signal }) =>
+      (await takeEarly()) ??
       apiFetch<FundPosition>(`${base(slug)}/fund/position`, {
         query: { check: String(check) },
         signal,
@@ -127,10 +151,16 @@ export function useFundPosition(slug: string, businessId: string, check = false,
   });
 }
 
-export function useInterBusiness(slug: string, businessId: string) {
+export function useInterBusiness(
+  slug: string,
+  businessId: string,
+  early?: Promise<InterBusiness | null>,
+) {
+  const takeEarly = useOnce(early);
   return useQuery({
     queryKey: dealershipKeys.entity(businessId, 'interBusiness'),
-    queryFn: ({ signal }) =>
+    queryFn: async ({ signal }) =>
+      (await takeEarly()) ??
       apiFetch<InterBusiness>(`${base(slug)}/fund/inter-business`, { signal }),
   });
 }
@@ -143,7 +173,14 @@ export function useUpdateFundControl(slug: string, businessId: string) {
         method: 'PATCH',
         body: { fundControl },
       }),
-    onSuccess: () => invalidateEntities(queryClient, businessId, SETTINGS_REFRESH),
+    onSuccess: ({ fundControl }) => {
+      // Said at once and from the answer itself: the refresh below may fail, the switch did not.
+      queryClient.setQueriesData<FundPosition>(
+        { queryKey: dealershipKeys.entity(businessId, 'fundPosition') },
+        (position) => position && { ...position, fundControl },
+      );
+      return invalidateEntities(queryClient, businessId, SETTINGS_REFRESH);
+    },
   });
 }
 

@@ -15,11 +15,10 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
-import { Skeleton } from '@/core/ui/skeleton';
 import { inputClass } from '@/core/ui/text-field';
 import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
 import { fiscalYearLabel, fiscalYearOf } from '../fiscal-period';
-import { Money } from '../master-data/shared/display';
+import { Figure, PendingFigure } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useBusinessDay, useSetFilters } from '../capital/shared';
 import { ListPrintLink } from '../statements/print-link';
@@ -162,7 +161,7 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {query.data ? <BalanceBadge check={query.data.current.check} /> : null}
+          {query.isError ? null : <BalanceBadge check={query.data?.current.check} />}
           <div className="contents print:hidden">
             <PeriodPicker view={view} date={date} today={today} />
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium">
@@ -189,16 +188,14 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
       </div>
       <p className="text-sm font-medium text-fg-muted">{t('asOf', { date: day(period.to) })}</p>
 
-      {query.isPending ? (
-        <div aria-busy className="space-y-1.5">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-72 w-full" />
-        </div>
-      ) : query.isError ? (
+      {query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <div className={cn('space-y-1.5', query.isPlaceholderData && 'opacity-60')}>
-          <Sheet data={query.data} />
+        <div
+          aria-busy={query.isPending}
+          className={cn('space-y-1.5', query.isPlaceholderData && 'opacity-60')}
+        >
+          <Sheet data={query.data} compareDate={compare ? period.compareDate : undefined} />
         </div>
       )}
       {/* The records are their own requests: they do not wait for the sheet, nor it for them. */}
@@ -207,10 +204,24 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
   );
 }
 
-/** Whether the two sides agree, as jesan-api checked them; shown beside the filters. */
-function BalanceBadge({ check }: { check: BalanceSnapshot['check'] }) {
+/**
+ * Whether the two sides agree, as jesan-api checked them; shown beside the filters. Its place is
+ * kept until the answer is here, or it would push the filters aside when it comes.
+ */
+function BalanceBadge({ check }: { check: BalanceSnapshot['check'] | undefined }) {
   const t = useTranslations('dealership.balanceSheet');
   const format = useFormat();
+  if (!check) {
+    return (
+      <span
+        aria-hidden
+        className="inline-flex min-h-10 animate-pulse items-center gap-2 rounded-lg border border-border bg-border px-3 text-sm font-semibold text-transparent select-none motion-reduce:animate-none"
+      >
+        <span className="size-4" />
+        {t('balanced')}
+      </span>
+    );
+  }
   return (
     <p
       role="status"
@@ -231,25 +242,36 @@ function BalanceBadge({ check }: { check: BalanceSnapshot['check'] }) {
   );
 }
 
-function Sheet({ data }: { data: BalanceSheet }) {
+/** The tiles and both sides. Without `data` yet: the same frame and labels, the figures pending. */
+function Sheet({
+  data,
+  compareDate,
+}: {
+  data: BalanceSheet | undefined;
+  /** What the page asked to compare with; the sheet's own date takes over when it is here. */
+  compareDate: string | undefined;
+}) {
   const t = useTranslations('dealership.balanceSheet');
   const day = useBusinessDay();
   const sidesOf = useBalanceSides();
-  const { current, previous, change } = data;
+  const { current, change } = data ?? {};
+  const previous = data?.previous ?? undefined;
+  const comparedDate = data ? previous?.date : compareDate;
+  const compare = comparedDate !== undefined;
 
   const { assets, liabilities } = sidesOf(data);
 
-  const tile = (now: string, then: string | undefined, moved: string | undefined) => ({
-    value: <Money value={now} />,
-    note:
-      then !== undefined && moved !== undefined ? (
-        <span className="flex flex-wrap gap-x-2">
-          <span>
-            {t('prev')}: <Money value={then} />
-          </span>
-          <Change value={moved} />
+  const tile = (now: string | undefined, then: string | undefined, moved: string | undefined) => ({
+    value: <Figure value={now} />,
+    note: compare ? (
+      // Two to a row (tablet): always on two lines, as long amounts would wrap only once they are here.
+      <span className="flex flex-wrap gap-x-2 sm:max-xl:flex-col">
+        <span>
+          {t('prev')}: <Figure value={then} />
         </span>
-      ) : undefined,
+        {moved === undefined ? <PendingFigure className="w-16" /> : <Change value={moved} />}
+      </span>
+    ) : undefined,
   });
 
   return (
@@ -260,7 +282,7 @@ function Sheet({ data }: { data: BalanceSheet }) {
           highlighted
           icon={<Scale aria-hidden className="size-3.5" />}
           label={t('tiles.assets')}
-          {...tile(current.assets.total, previous?.assets.total, change?.assets.total)}
+          {...tile(current?.assets.total, previous?.assets.total, change?.assets.total)}
         />
         <SummaryTile
           hue="pink"
@@ -268,7 +290,7 @@ function Sheet({ data }: { data: BalanceSheet }) {
           icon={<CreditCard aria-hidden className="size-3.5" />}
           label={t('tiles.liabilities')}
           {...tile(
-            current.liabilities.total,
+            current?.liabilities.total,
             previous?.liabilities.total,
             change?.liabilities.total,
           )}
@@ -278,30 +300,31 @@ function Sheet({ data }: { data: BalanceSheet }) {
           highlighted
           icon={<TrendingUp aria-hidden className="size-3.5" />}
           label={t('tiles.equity')}
-          {...tile(current.equity.total, previous?.equity.total, change?.equity.total)}
+          {...tile(current?.equity.total, previous?.equity.total, change?.equity.total)}
         />
         <SummaryTile
           hue="purple"
           highlighted
           icon={<Trophy aria-hidden className="size-3.5" />}
           label={t('tiles.profit')}
-          {...tile(current.equity.retained, previous?.equity.retained, change?.equity.retained)}
+          {...tile(current?.equity.retained, previous?.equity.retained, change?.equity.retained)}
         />
       </SummaryTileGrid>
 
-      {current.check.balanced ? null : (
-        <p className="text-sm text-fg-muted">{t('differenceNote')}</p>
-      )}
-
       <div className="grid gap-1.5 xl:grid-cols-2">
-        <StatementTable icon={Layers} compare={previous !== null} {...assets} />
+        <StatementTable icon={Layers} compare={compare} {...assets} />
         <StatementTable
           icon={CreditCard}
-          compare={previous !== null}
+          compare={compare}
           {...liabilities}
-          note={previous ? t('comparedWith', { date: day(previous.date) }) : undefined}
+          note={comparedDate ? t('comparedWith', { date: day(comparedDate) }) : undefined}
         />
       </div>
+
+      {/* Under the tables: only known once the sheet is here, and above them it would push them. */}
+      {current?.check.balanced === false ? (
+        <p className="text-sm text-fg-muted">{t('differenceNote')}</p>
+      ) : null}
     </>
   );
 }

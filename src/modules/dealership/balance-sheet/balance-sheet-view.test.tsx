@@ -51,6 +51,8 @@ const records = {
       purchasesAmount: '52000.00',
     }),
 };
+/** The lines of both sides of the sheet, top to bottom. */
+const lineLabels = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const show = () =>
   renderInBusiness(<BalanceSheetView slug="example-cement" businessId={BID} />, { me: owner });
 
@@ -65,12 +67,21 @@ describe('<BalanceSheetView>', () => {
     expect(await screen.findByText('Sample Store One')).toBeInTheDocument();
     expect(await screen.findByText('৳61,000')).toBeInTheDocument();
     expect(screen.getByText('৳52,000')).toBeInTheDocument();
-    expect(screen.queryByText('Total assets')).not.toBeInTheDocument();
+    // The sheet's frame is there from the start; its figures and its verdict are not.
+    const waiting = screen.getByText('Total assets').closest('.dash-tile') as HTMLElement;
+    expect(waiting).not.toHaveTextContent('৳');
+    expect(waiting.closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    const frame = lineLabels();
     await act(async () => send(json(200, sheet)));
     const tile = (await screen.findByText('Total assets', { selector: '.dash-tile *' })).closest(
       '.dash-tile',
     ) as HTMLElement;
     expect(within(tile).getByText('৳70,000')).toBeInTheDocument();
+    expect(tile.closest('[aria-busy="true"]')).toBeNull();
+    // Line for line the same tables, so nothing under them moved.
+    expect(frame).toHaveLength(14);
+    expect(lineLabels()).toEqual(frame);
     // The sheet, money in, money out and one line of totals: nothing twice.
     expect(calls.map((call) => call.path).sort()).toEqual([
       `${B}/balance-sheet`,
@@ -80,6 +91,30 @@ describe('<BalanceSheetView>', () => {
     ]);
     const totals = calls.find((call) => call.path.endsWith('/totals'))!.url;
     expect(totals).toContain('from=2026-10-01&to=2026-10-31');
+  });
+
+  it('puts both lists and the totals on the page together, all asked for at once', async () => {
+    const send: Record<string, () => void> = {};
+    const list = records[`GET ${B}/balance-sheet/transactions`] as (c: { url: string }) => Response;
+    const { calls } = mockApi({
+      ...records,
+      [`GET ${B}/balance-sheet`]: () => json(200, sheet),
+      [`GET ${B}/balance-sheet/transactions`]: (call: { url: string }) =>
+        new Promise<Response>((r) => {
+          send[call.url.includes('list=in') ? 'in' : 'out'] = () => r(list(call));
+        }),
+    });
+    show();
+    expect(await screen.findByText('Balanced')).toBeInTheDocument();
+    // The totals do not wait for the lists to be asked for, only to be shown.
+    expect(calls.filter((c) => c.path.includes('/balance-sheet/'))).toHaveLength(3);
+    await act(async () => send.in!());
+    expect(screen.queryByText('Sample Store One')).not.toBeInTheDocument();
+    expect(screen.queryByText('৳61,000')).not.toBeInTheDocument();
+    await act(async () => send.out!());
+    expect(await screen.findByText('Sample Store One')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Money out' })).toBeInTheDocument();
+    expect(screen.getByText('৳61,000')).toBeInTheDocument();
   });
 
   it('a sheet that failed can be asked for again; the records stay', async () => {

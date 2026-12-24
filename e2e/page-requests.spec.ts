@@ -125,26 +125,43 @@ test('the Collections page: one request for the cards, one for the list with eve
   expect(prefetched).toEqual([]);
 });
 
-test('the Capital and fund page: where the business stands, and its loans', async ({ page }) => {
-  await signIn(page, '/b/example-cement/capital');
-  const { calls, prefetched } = await requestsOf(page);
-  await expect(page.getByText('Fund control')).toBeVisible();
-
-  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
-  expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
-    '/api/v1/b/example-cement/fund/inter-business',
-    '/api/v1/b/example-cement/fund/position?check=false',
-  ]);
-  expect(new Set(calls).size).toBe(calls.length);
-  expect(calls.length).toBeLessThanOrEqual(4);
-  expect(prefetched).toEqual([]);
-});
-
-test('the Capital and fund page asks again after money came in on another page', async ({
+test('the Capital and fund page: its figures come with the page, the browser asks for none', async ({
   page,
 }) => {
   await signIn(page, '/b/example-cement/capital');
-  await expect(page.getByText('Fund control')).toBeVisible();
+  const { calls, prefetched } = await requestsOf(page);
+  await expect(tile(page, 'Net worth')).toContainText('৳');
+  await expect(page.getByText('No loans between businesses yet.')).toBeVisible();
+
+  // The server asks for the position and the loans while it sends the page (capital/early.ts).
+  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
+  expect(own.filter((call) => !call.includes('change-requests'))).toEqual([]);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(2);
+  expect(prefetched).toEqual([]);
+});
+
+test('the Capital and fund page has the money that just came in on another page', async ({
+  page,
+}) => {
+  await signIn(page, '/b/example-cement/capital');
+  const holds = tile(page, 'Money the business holds');
+  const taka = async () =>
+    Number(/৳([\d,]+)/.exec(await holds.innerText())?.[1]?.replaceAll(',', ''));
+  await expect(holds).toContainText('৳');
+  const before = await taka();
+  // Money this browser does not know of; only a new answer can show it.
+  const api = '/api/v1/b/example-cement';
+  const investor = await page.request.post(`${api}/investors`, { data: { name: 'Lane Investor' } });
+  const entry = await page.request.post(`${api}/capital`, {
+    data: {
+      investorId: (await investor.json()).id,
+      kind: 'investment',
+      method: 'cash',
+      amount: '700',
+    },
+  });
+  expect(entry.status()).toBe(201);
   // A customer of its own: other tests check the ledgers of the seeded ones to the taka.
   const created = await page.request.post('/api/v1/b/example-cement/customers', {
     data: { nameEn: 'Lane Shop', phone: '01700000098', openingBalance: '5000' },
@@ -158,11 +175,14 @@ test('the Capital and fund page asks again after money came in on another page',
   await page.getByLabel('Method').selectOption('cash');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('The collection was saved.')).toBeVisible();
-  // Within seconds of the first look, so only the refresh list can make it ask again.
-  const again = page.waitForRequest((request) => request.url().includes('/fund/position'));
+  // Within seconds of the first look, so only the refresh list can make the page ask again.
   await menu.getByRole('link', { name: 'Capital & fund' }).click();
-  await again;
-  await expect(page.getByText('Fund control')).toBeVisible();
+  await expect.poll(taka).toBe(before + 700);
+  // Other tests count this business's capital.
+  const undone = await page.request.post(`${api}/capital/${(await entry.json()).id}/void`, {
+    data: { reason: 'Only for this test' },
+  });
+  expect(undone.status()).toBe(200);
 });
 
 test('the Collections cards and dues follow a new collection at once, without a reload', async ({

@@ -57,6 +57,10 @@ async function trace(page: Page, click: Promise<unknown>, until: (s: Snapshot) =
   await click;
   return samples;
 }
+/** A `layout-shift` entry; TypeScript's DOM types do not know it. */
+interface Shift {
+  value: number;
+}
 type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 
 const shapesIn = (samples: Snapshot[]) => [...new Set(samples.map((s) => s.shape))].filter(Boolean);
@@ -138,6 +142,51 @@ test.describe('loading states', () => {
     await expect(page.getByRole('row').nth(1)).toBeVisible();
     expect(asked, 'the click should be served from the cache').toEqual([]);
   });
+
+  /**
+   * The frame a page draws while it waits is as tall as what follows, so nothing jumps when the
+   * figures land. Measured as the browser does (Cumulative Layout Shift; under 0.1 is good).
+   */
+  for (const [name, viewport] of [
+    ['a phone', { width: 390, height: 844 }],
+    ['a desktop', { width: 1440, height: 900 }],
+  ] as const) {
+    test(`the balance sheet and the capital page do not jump on ${name}`, async ({
+      browser,
+      request,
+    }) => {
+      const page = await signedIn(browser, '/b/example-cement/sales');
+      await page.setViewportSize(viewport);
+      await page.addInitScript(() => {
+        const shifts: number[] = [];
+        Object.assign(window, { shifts });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) shifts.push((entry as unknown as Shift).value);
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await setDelay(request, SLOW_MS);
+      for (const [path, label] of [
+        ['balance-sheet', 'Total assets'],
+        ['capital', 'Net worth'],
+      ] as const) {
+        // Looked at from the first byte: the figures may be there before the page has "loaded".
+        await page.goto(`/b/example-cement/${path}`, { waitUntil: 'commit' });
+        // The labels are there before the figures...
+        await expect(page.getByText(label, { exact: true })).toBeVisible();
+        await expect(page.locator('main [aria-busy="true"]').first()).toBeVisible();
+        // ...and the figures land without moving them.
+        await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+        await expect(page.locator('main .animate-pulse')).toHaveCount(0);
+        const shifts = await page.evaluate(
+          () => (window as unknown as { shifts: number[] }).shifts,
+        );
+        expect(
+          shifts.reduce((sum, shift) => sum + shift, 0),
+          path,
+        ).toBeLessThan(0.05);
+      }
+    });
+  }
 
   test('paging dims the rows instead of clearing them', async ({ browser, request }) => {
     const page = await signedIn(browser, '/b/example-cement/products');
