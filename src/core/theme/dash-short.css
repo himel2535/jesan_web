@@ -1,0 +1,76 @@
+/*
+ * The dashboard on a low laptop screen (1366x768, or 1440x900 less the browser's own bars): the same
+ * cards and panels, a little tighter, so the whole of it is on the screen at once and nothing has to
+ * be scrolled. Only spacing and icon sizes change here, never what is shown. Loaded after the
+ * themes; `:root[data-theme]` outweighs their own sizes.
+ */
+@media (min-width: 80rem) and (max-height: 55.99rem) {
+  :root[data-theme] .dash-scope:has(> .dash-kpis) {
+    grid-template-rows: auto minmax(10.5rem, 1fr) minmax(14.5rem, 1.05fr);
+  }
+
+  :root[data-theme] .dash-scope:has(> .dash-kpis) > .dash-kpis ~ div {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :root[data-theme] .dash-scope > .dash-kpis ~ div > div {
+    min-height: 0;
+  }
+
+  /* KPI cards: the title and the figure move together; the icon stands beside both. */
+  :root[data-theme] .dash-kpi-row > h2 {
+    line-height: 1.0625rem;
+  }
+
+  :root[data-theme] .dash-kpis article.dash-tile .dash-disc {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  :root[data-theme] .dash-kpis article.dash-tile .dash-tile-body {
+    margin-top: -0.5rem;
+  }
+
+  /* Lines of Key Information and Credit Total, and the purchase target under them. */
+  :root[data-theme] li.dash-box {
+    gap: 0.375rem;
+    padding: 0.125rem 0.375rem 0.125rem 0.25rem;
+  }
+
+  :root[data-theme] :is(li.dash-box, .dash-target) .dash-badge {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  :root[data-theme] .dash-target {
+    gap: 0.125rem;
+  }
+
+  /* The two panels beside them */
+  :root[data-theme] #dash-monthly-daily {
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+  }
+
+  :root[data-theme] #dash-monthly-daily > svg {
+    display: none;
+  }
+
+  :root[data-theme] header:has(> #dash-monthly-daily) {
+    flex-wrap: nowrap;
+  }
+
+  :root[data-theme] .dash-panel-credit {
+    padding-top: 0.25rem;
+  }
+
+  :root[data-theme] .dash-panel-credit img {
+    width: 1.25rem;
+  }
+
+  :root[data-theme] .dash-panel-credit p > span {
+    display: inline;
+    font-size: 0.6875rem;
+  }
+}

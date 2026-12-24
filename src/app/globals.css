@@ -2,6 +2,7 @@
 @import '../core/theme/tokens.css';
 @import '../core/theme/glass.css';
 @import '../core/theme/night.css';
+@import '../core/theme/dash-short.css';
 @import '../core/theme/login.css';
 
 /* Agent skills are Markdown with sample class names; keep them out of the production CSS. */

@@ -10,7 +10,7 @@ import { PurchaseTargetCard } from './purchase-target-card';
 
 /**
  * The owner's Credit Total panel (before: Cash Flow Snapshot): the credit limits of all
- * customers together and of all suppliers together, side by side and never added up,
+ * customers together and of all suppliers together, each on its own line and never added up,
  * then the monthly purchase target, and the developer's credit at the end.
  */
 export function CreditTotal({
@@ -48,29 +48,27 @@ export function CreditTotal({
         {t('title')}
       </h2>
       {(canSeeCustomers || canSeeSuppliers) && (
-        <ul className="grid grid-cols-2 gap-[var(--dash-gap)]">
+        <ul className="flex flex-col gap-[var(--dash-gap)]">
           {canSeeCustomers && (
             <InfoRow
-              icon={<Users aria-hidden className="size-4" />}
+              icon={<Users aria-hidden className="size-3.5" />}
               tone="blue"
               label={t('customer')}
-              half={canSeeSuppliers}
               value={shown(customerCreditLimit)}
             />
           )}
           {canSeeSuppliers && (
             <InfoRow
-              icon={<Factory aria-hidden className="size-4" />}
+              icon={<Factory aria-hidden className="size-3.5" />}
               tone="green"
               label={t('supplier')}
-              half={canSeeCustomers}
               value={shown(supplierCreditLimit)}
             />
           )}
         </ul>
       )}
       <PurchaseTargetCard slug={slug} businessId={businessId} today={today} />
-      <DeveloperCredit className="mt-auto justify-center border-t border-[var(--dash-border)] pt-1.5" />
+      <DeveloperCredit className="dash-panel-credit mt-auto justify-center border-t border-[var(--dash-border)] pt-1.5" />
     </section>
   );
 }
