@@ -158,25 +158,41 @@ export function useResetDatabase() {
 /** The backup covers every business, so its key names none. */
 const backupKey = settingsKeys.entity('all-businesses', 'backup');
 
+/** One of the owner's computers that saves a backup by itself. */
+export interface BackupComputer {
+  name: string;
+  lastBackupAt: string;
+  daysAgo: number;
+}
+
 export interface BackupStatus {
+  /** The last one downloaded here. */
   lastBackupAt: string | null;
   /** Calendar days since then, in the business time zone; null when there never was one. */
   daysAgo: number | null;
+  /** The one that saved last comes first. */
+  computers: BackupComputer[];
 }
 
-const statusOf = ({ lastBackupAt }: { lastBackupAt: string | null }): BackupStatus => ({
+interface BackupStatusAnswer {
+  lastBackupAt: string | null;
+  /** Absent while the API is still the version before it. */
+  computers?: { name: string; lastBackupAt: string }[];
+}
+
+const daysSince = (moment: string) => daysBetween(businessToday(new Date(moment)), businessToday());
+
+const statusOf = ({ lastBackupAt, computers = [] }: BackupStatusAnswer): BackupStatus => ({
   lastBackupAt,
-  daysAgo:
-    lastBackupAt === null
-      ? null
-      : daysBetween(businessToday(new Date(lastBackupAt)), businessToday()),
+  daysAgo: lastBackupAt === null ? null : daysSince(lastBackupAt),
+  computers: computers.map((one) => ({ ...one, daysAgo: daysSince(one.lastBackupAt) })),
 });
 
 /** `GET /admin/backup` (docs/API.md §14-গ২): when the last full backup was taken. */
 export function useBackupStatus({ enabled }: { enabled: boolean }) {
   return useQuery({
     queryKey: backupKey,
-    queryFn: ({ signal }) => apiFetch<{ lastBackupAt: string | null }>('/admin/backup', { signal }),
+    queryFn: ({ signal }) => apiFetch<BackupStatusAnswer>('/admin/backup', { signal }),
     select: statusOf,
     enabled,
   });

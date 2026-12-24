@@ -13,8 +13,10 @@ vi.mock('@/core/lib/save-file', () => ({ saveFile: saved.file }));
 const STATUS = 'GET /admin/backup';
 const TAKE = 'POST /admin/backup';
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-const statusOf = (lastBackupAt: string | null) => ({
-  [STATUS]: () => json(200, { lastBackupAt }),
+type Computer = { name: string; lastBackupAt: string };
+const statusOf = (lastBackupAt: string | null, computers?: Computer[]) => ({
+  // Without `computers`: the answer of an API that is one version behind.
+  [STATUS]: () => json(200, { lastBackupAt, ...(computers ? { computers } : {}) }),
 });
 const zip = () =>
   new Response('PK', {
@@ -155,5 +157,67 @@ describe('<BackupReminder>', () => {
     unmount();
     render(reminder, managerMe);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('the backup on the owner’s computer', () => {
+  const pc = (days: number, name = 'DOKAN-PC') => ({ name, lastBackupAt: daysAgo(days) });
+
+  it('lists each computer, and warns about the one that stopped', async () => {
+    mockApi(statusOf(null, [pc(0, 'MacBook'), pc(2)]));
+    const { container } = render(<BackupCard />);
+    const fresh = await screen.findByText(/^MacBook: .* \(today\)$/);
+    const late = screen.getByText(/^DOKAN-PC: .* \(2 days ago\) No new backup is coming/);
+    expect(fresh).not.toHaveClass('text-danger');
+    expect(late).toHaveClass('text-danger');
+    // The computer keeps one by itself, so none by hand is demanded.
+    expect(screen.queryByText('No backup has been taken yet.')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('says when none is set up', async () => {
+    mockApi(statusOf(null, []));
+    render(<BackupCard />);
+    expect(await screen.findByText('Not set up on any computer yet.')).toBeInTheDocument();
+  });
+
+  it('shows the command for each system and copies it', async () => {
+    mockApi(statusOf(null, []));
+    render(<BackupCard />);
+    // userEvent brings a clipboard of its own.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Set up on a computer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Automatic backup on your computer' });
+    expect(within(dialog).getByRole('button', { name: 'Windows' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(dialog).getByText(/^irm https:.*install\.ps1 \| iex$/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Mac' }));
+    const command = within(dialog).getByText(/^curl -fsSL https:.*install\.sh \| bash$/);
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Copied.');
+    expect(await navigator.clipboard.readText()).toBe(command.textContent);
+    await expectNoA11yViolations(dialog);
+
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('blocked'));
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
+    expect(within(dialog).getByRole('status')).toHaveTextContent(/^Could not copy/);
+  });
+
+  it('reminds only when every computer stopped', async () => {
+    const reminder = () => screen.queryByRole('region');
+    const { calls } = mockApi(statusOf(null, [pc(1), pc(9, 'MacBook')]));
+    const first = render(<BackupReminder businessSlug="example-cement" />);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await waitFor(() => expect(first.queryClient.isFetching()).toBe(0));
+    expect(reminder()).not.toBeInTheDocument();
+    first.unmount();
+
+    mockApi(statusOf(daysAgo(0), [pc(3), pc(9, 'MacBook')]));
+    render(<BackupReminder businessSlug="example-cement" />);
+    expect(
+      await screen.findByRole('region', { name: 'The backup on your computer has stopped' }),
+    ).toHaveTextContent(/DOKAN-PC: .* \(3 days ago\)/);
   });
 });

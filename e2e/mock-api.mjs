@@ -1313,7 +1313,7 @@ http
       if (path === '/admin/backup') {
         // Full backup (docs/API.md §14-গ২): owner only; a tiny stand-in for the ZIP.
         if (!me.user.isPlatformOwner) return err(res, 403, 'Owner only', 'BACKUP_FORBIDDEN');
-        if (req.method === 'GET') return send(res, 200, { lastBackupAt });
+        if (req.method === 'GET') return send(res, 200, { lastBackupAt, computers: [] });
         if (me.password !== body.password)
           return err(res, 400, 'Password is incorrect', 'PASSWORD_INVALID', 'password');
         lastBackupAt = new Date().toISOString();
