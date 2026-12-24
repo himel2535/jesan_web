@@ -25,6 +25,11 @@ describe('page-shaped skeletons', () => {
     expect(container.querySelectorAll('.animate-pulse')).toHaveLength(13);
   });
 
+  it('a list under its real filters is only the rows', () => {
+    const { container } = render(<ListSkeleton toolbar={false} />);
+    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(10);
+  });
+
   it('a detail page is a breadcrumb, a hero, three figures and two sections', () => {
     const { container } = render(<DetailSkeleton lines={4} />);
     expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(1);

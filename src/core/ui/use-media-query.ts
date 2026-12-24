@@ -26,3 +26,20 @@ export function useMediaQuery(query: string, serverValue = true): boolean {
 
 /** Desktop (≥768px) shows tables; phones show cards. */
 export const useIsDesktop = () => useMediaQuery(DESKTOP_QUERY);
+
+const never = () => () => {};
+
+/**
+ * `useIsDesktop`, but `null` on the server and until hydration, when the screen is not known yet.
+ * For rows that come with the page's HTML: draw both layouts then and let CSS (`hidden md:block` /
+ * `md:hidden`) show the right one, so a phone never paints the table first.
+ */
+export function useKnownIsDesktop(): boolean | null {
+  const hydrated = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const isDesktop = useIsDesktop();
+  return hydrated ? isDesktop : null;
+}
