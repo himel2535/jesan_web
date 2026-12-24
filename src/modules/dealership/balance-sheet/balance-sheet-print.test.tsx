@@ -6,7 +6,7 @@ import { json, mockApi, renderInBusiness } from '../../../../test/settings-utils
 import { expectNoA11yViolations } from '../../../../test/utils';
 import { B, BID } from '../reports/fixtures';
 import { BalanceSheetPrint } from './balance-sheet-print';
-import type { BalanceLines, BalanceSnapshot } from './types';
+import { lines, snapshot } from './fixtures';
 
 const nav = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({
@@ -20,33 +20,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const owner: Me = { ...managerMe, businesses: [business({ permissions: OWNER_PERMISSIONS })] };
-
-const lines = (cash: string, total: string): BalanceLines => ({
-  assets: {
-    cash,
-    bankMobile: '0.00',
-    stock: '0.00',
-    customerReceivable: '0.00',
-    supplierAdvance: '0.00',
-    interBusinessReceivable: '0.00',
-    total,
-  },
-  liabilities: {
-    supplierPayable: '0.00',
-    customerAdvance: '0.00',
-    interBusinessPayable: '0.00',
-    bankLoan: '0.00',
-    total: '0.00',
-  },
-  equity: { capital: '0.00', retained: total, total },
-  liabilitiesAndEquity: total,
-});
-const snapshot = (date: string, cash: string, check = {}): BalanceSnapshot => ({
-  date,
-  ...lines(cash, cash),
-  check: { expectedRetained: cash, difference: '0.00', balanced: true, ...check },
-  costComplete: true,
-});
 
 const collection = {
   id: 'r1',

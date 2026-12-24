@@ -199,9 +199,10 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
       ) : (
         <div className={cn('space-y-1.5', query.isPlaceholderData && 'opacity-60')}>
           <Sheet data={query.data} />
-          <Transactions slug={slug} businessId={businessId} period={period} />
         </div>
       )}
+      {/* The records are their own requests: they do not wait for the sheet, nor it for them. */}
+      <Transactions slug={slug} businessId={businessId} period={period} />
     </div>
   );
 }

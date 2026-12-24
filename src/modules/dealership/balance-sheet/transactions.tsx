@@ -10,7 +10,7 @@ import { Skeleton } from '@/core/ui/skeleton';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useBusinessDay, useSetFilters } from '../capital/shared';
-import { useBalanceTransactions } from './api';
+import { useBalanceTotals, useBalanceTransactions } from './api';
 import { panelClass } from './statement';
 import { TRANSACTION_KINDS, type TransactionKind, type TransactionList } from './types';
 import type { Period } from './period';
@@ -166,19 +166,17 @@ function NonCashTotals({
   period: Period;
 }) {
   const t = useTranslations('dealership.balanceSheet.records');
-  const shared = { group: 'all', from: period.from, to: period.to, page: 1 } as const;
-  const sales = useBalanceTransactions(slug, businessId, { list: 'sales', ...shared });
-  const purchases = useBalanceTransactions(slug, businessId, { list: 'purchases', ...shared });
-  if (!sales.data || !purchases.data) return null;
+  const { data } = useBalanceTotals(slug, businessId, period.from, period.to);
+  if (!data) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--dash-border)] px-3 py-2 text-sm">
       <ChartColumn aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
       <span className="font-semibold">{t('nonCash')}</span>
       <span>
-        {t('types.sale')}: <Money value={sales.data.totalAmount} />
+        {t('types.sale')}: <Money value={data.salesAmount} />
       </span>
       <span>
-        {t('types.purchase')}: <Money value={purchases.data.totalAmount} />
+        {t('types.purchase')}: <Money value={data.purchasesAmount} />
       </span>
     </p>
   );
