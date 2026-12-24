@@ -29,6 +29,7 @@ import { FormError } from '../master-data/shared/states';
 import { useCorrectPurchase, useSupplierPaymentMethods, useVoidPurchase } from './api';
 import { useSupplierMethodLabel } from './shared';
 import { useStockInsufficientMessage } from './stock-error';
+import { useSupplierDueMessage } from './supplier-due-error';
 import { PURCHASE_LIMITS, type Purchase, type PurchasePatch } from './types';
 import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
 import { channelOf } from '../bank-accounts/label';
@@ -287,6 +288,7 @@ function CorrectDialog({
   const id = useId();
   const errorMessage = useErrorMessage();
   const stockMessage = useStockInsufficientMessage();
+  const dueMessage = useSupplierDueMessage();
   const correct = useCorrectPurchase(slug, businessId);
   const today = useMemo(() => businessToday(), []);
   const [date, setDate] = useState(purchase.purchaseDate);
@@ -433,7 +435,7 @@ function CorrectDialog({
         if (Object.keys(split.fields).length === 0) split.form = stock;
       }
       setErrors(split.fields);
-      setFormError(split.form);
+      setFormError(dueMessage(cause) ?? split.form);
     } finally {
       inFlight.current = false;
     }

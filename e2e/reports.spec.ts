@@ -171,7 +171,7 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
     'Key Information',
     'Financial Summary',
     'Monthly / Daily Summary',
-    'Cash Flow Snapshot',
+    'Credit Total',
   ]) {
     await expect(main.getByRole('heading', { name })).toBeVisible();
   }
@@ -180,8 +180,12 @@ test('owner sees every KPI card and chart panel on the dashboard', async ({ brow
   await expect(main.getByText('Net profit')).toBeVisible();
   await expect(main.getByText('Net cash flow')).toBeVisible();
   await expect(main.getByText(/Awaiting/i)).toHaveCount(0);
-  // Key Information: the credit total replaced Monthly Commission.
-  await expect(main.getByText('Total Credit')).toBeVisible();
+  await expect(
+    main.getByRole('region', { name: 'Key Information' }).getByText('Cash in Hand'),
+  ).toBeVisible();
+  const credit = main.getByRole('region', { name: 'Credit Total' });
+  await expect(credit.getByText('Customer Credit')).toBeVisible();
+  await expect(credit.getByText('Supplier Credit')).toBeVisible();
   await expect(main.getByText('Monthly Commission')).toHaveCount(0);
 });
 
@@ -215,7 +219,7 @@ test('Bengali and dark theme: the dashboard renders without errors', async ({ pa
   await expect(page.getByRole('heading', { name: 'আজ', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'এই অর্থবছর (জুলাই–আজ)' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'আর্থিক সারসংক্ষেপ' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'নগদ প্রবাহ' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'মোট ক্রেডিট' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'প্রধান তথ্য' })).toBeVisible();
   expect(errors).toEqual([]);
 });

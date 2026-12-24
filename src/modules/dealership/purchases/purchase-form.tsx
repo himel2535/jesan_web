@@ -30,6 +30,7 @@ import { useSupplierMethodLabel } from './shared';
 import { ProductPicker, useWarmProductPicker } from './product-picker';
 import { PURCHASE_LIMITS, type PurchaseInput } from './types';
 import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
+import { useSupplierDueMessage } from './supplier-due-error';
 
 interface Line {
   product: Pick<Product, 'id' | 'code' | 'nameEn' | 'nameBn' | 'unitKey'>;
@@ -61,6 +62,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   // The picker sits behind the skeleton gate below; start its list now, in this wave.
   useWarmProductPicker(slug, businessId);
   const create = useCreatePurchase(slug, businessId);
+  const dueMessage = useSupplierDueMessage();
   const [idempotencyKey] = useState(newIdempotencyKey);
   const inFlight = useRef(false);
   const today = useMemo(() => businessToday(), []);
@@ -178,7 +180,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
       ];
       const split = errorMessage.split(error, fields);
       setErrors(split.fields);
-      setFormError(split.form);
+      setFormError(dueMessage(error) ?? split.form);
       inFlight.current = false;
     }
   };
