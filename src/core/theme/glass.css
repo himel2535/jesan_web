@@ -425,12 +425,13 @@ html[data-theme='glass'] {
 
 /*
  * The topbar is taller here. Each row is at least as high as its fullest panel (four Key Information
- * boxes; the monthly and daily boxes), so a low screen scrolls once, not inside every panel.
+ * boxes; the purchase target once it is set), so a low screen scrolls once, not inside every panel.
+ * One pixel less and the target, which comes with the data, gave its panel a scrollbar of its own.
  */
 @media (min-width: 64rem) {
   [data-theme='glass'] .dash-scope:has(> .dash-kpis) {
     max-height: calc(100dvh - 6rem);
-    grid-template-rows: auto minmax(15.25rem, 1fr) minmax(16.25rem, 1.05fr);
+    grid-template-rows: auto minmax(15.25rem, 1fr) minmax(16.375rem, 1.05fr);
   }
 
   /* A panel that runs out of room scrolls inside itself, so its foot stays round. */
