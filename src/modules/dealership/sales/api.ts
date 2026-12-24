@@ -10,7 +10,13 @@ import {
 import { apiFetch } from '@/core/api/client';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
-import { collectionsReportQuery, salesReportQuery } from '../reports/api';
+import { collectionsReportQuery } from '../reports/api';
+import {
+  COLLECTION_REFRESH,
+  DELIVERY_REFRESH,
+  ORDER_CREATE_REFRESH,
+  ORDER_REFRESH,
+} from './refresh';
 import type { SalesSummaryRanges } from './shared';
 import type {
   Collection,
@@ -29,51 +35,10 @@ import type {
   OrderPatch,
   OrderSummary,
   DeliverySummary,
+  SalesSummary,
 } from './types';
-import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
-
-/**
- * What each change touches (docs/API.md §11), so a mutation invalidates exactly these keys:
- * - an order holds prices, so correcting one re-prices delivered lines → deliveries, balances
- * - a delivery moves stock and the ledger
- * - a collection only moves the balance and the ledger
- */
-/** The dashboard figures a delivery, collection or purchase moves (sales, collection, finance, charts). */
-const DASHBOARD_MONEY = ['dashboardKpis', 'dashboardFinance', 'dashboardMonthly'] as const;
-
-export const ORDER_CREATE_REFRESH = ['orders', 'customers'] as const;
-export const ORDER_REFRESH = [
-  'orders',
-  'deliveries',
-  'customers',
-  'ledger',
-  'accountsSummary',
-  'reportsSales',
-] as const;
-export const DELIVERY_REFRESH = [
-  'deliveries',
-  'orders',
-  'stock',
-  'customers',
-  'ledger',
-  'accountsSummary',
-  'reportsSales',
-  'reportsCombined',
-  ...DASHBOARD_MONEY,
-] as const;
-export const COLLECTION_REFRESH = [
-  'collections',
-  'customers',
-  'ledger',
-  'accountsSummary',
-  'accountsLedger',
-  'reportsCombined',
-  ...DASHBOARD_MONEY,
-  'dashboardCashbook',
-  ...ACCOUNT_MONEY,
-] as const;
 
 export function useRefreshEntities(businessId: string) {
   const queryClient = useQueryClient();
@@ -307,62 +272,14 @@ export function useVoidCollection(slug: string, businessId: string) {
 }
 
 /**
- * The sales KPI cards' amount group (`report.view`, `reports/sales` is delivery-based). A user
- * without `report.view` gets a 403 on all three, and the cards hide rather than erroring (see
- * `SalesSummaryCards`). `total` is a true lifetime total (`reports/sales` has no range cap).
+ * Every card of the Sales page in one request (`GET orders/summary`). The API leaves out a group
+ * the user may not see: `sales` without `report.view`, `deliveries` without `delivery.view`.
  */
-export function useSalesSummaryAmounts(
-  slug: string,
-  businessId: string,
-  ranges: SalesSummaryRanges,
-) {
-  const [total, today, thisMonth, thisFiscalYear] = useQueries({
-    queries: [
-      salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.total, page: 1 }),
-      salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.today, page: 1 }),
-      salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.thisMonth, page: 1 }),
-      salesReportQuery(slug, businessId, { groupBy: 'date', ...ranges.thisFiscalYear, page: 1 }),
-    ],
+export function useSalesSummary(slug: string, businessId: string) {
+  return useQuery({
+    queryKey: dealershipKeys.entity(businessId, 'salesSummary'),
+    queryFn: ({ signal }) => apiFetch<SalesSummary>(`${base(slug)}/orders/summary`, { signal }),
   });
-  return { total, today, thisMonth, thisFiscalYear };
-}
-
-/**
- * The sales KPI cards' order-count group. Same `sale.view.all`/`sale.view.own` permission as the
- * page itself, so it never 403s here; `GET orders` has no date-range cap, so "total" is truly
- * all orders ever.
- */
-export function useOrderCounts(slug: string, businessId: string, ranges: SalesSummaryRanges) {
-  const [total, thisMonth, thisFiscalYear] = useQueries({
-    queries: [
-      { ...ordersQuery(slug, businessId, { page: 1 }), staleTime: 60_000 },
-      { ...ordersQuery(slug, businessId, { ...ranges.thisMonth, page: 1 }), staleTime: 60_000 },
-      {
-        ...ordersQuery(slug, businessId, { ...ranges.thisFiscalYear, page: 1 }),
-        staleTime: 60_000,
-      },
-    ],
-  });
-  return { total, thisMonth, thisFiscalYear };
-}
-
-/**
- * The sales KPI cards' delivery-count group. `delivery.view` is separate from the page's own
- * `sale.view.*`, so a salesman without it gets a 403 here and the cards hide (see
- * `SalesSummaryCards`). `GET deliveries` has no date-range cap either.
- */
-export function useDeliveryCounts(slug: string, businessId: string, ranges: SalesSummaryRanges) {
-  const [total, thisMonth, thisFiscalYear] = useQueries({
-    queries: [
-      { ...deliveriesQuery(slug, businessId, { page: 1 }), staleTime: 60_000 },
-      { ...deliveriesQuery(slug, businessId, { ...ranges.thisMonth, page: 1 }), staleTime: 60_000 },
-      {
-        ...deliveriesQuery(slug, businessId, { ...ranges.thisFiscalYear, page: 1 }),
-        staleTime: 60_000,
-      },
-    ],
-  });
-  return { total, thisMonth, thisFiscalYear };
 }
 
 /**

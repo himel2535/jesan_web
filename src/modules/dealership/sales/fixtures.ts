@@ -10,6 +10,7 @@ import type {
   LedgerPage,
   Order,
   OrderSummary,
+  SalesSummary,
 } from './types';
 
 export const B = '/b/example-cement';
@@ -123,6 +124,19 @@ export const orderSummary = (
   if (!withAmount) delete o.totalAmount;
   return o;
 };
+
+/** `GET orders/summary` as the API sends it to someone who may see every group. */
+export const salesSummary = (overrides: Partial<SalesSummary> = {}): SalesSummary => ({
+  orders: { total: 17, thisMonth: 9, thisFiscalYear: 12 },
+  deliveries: { total: 13, thisMonth: 5, thisFiscalYear: 8 },
+  sales: {
+    today: { totalAmount: '27133.00', totalQuantity: '43' },
+    thisMonth: { totalAmount: '81942.00', totalQuantity: '126' },
+    thisFiscalYear: { totalAmount: '279692.00', totalQuantity: '446' },
+    total: { totalAmount: '1725223.00', totalQuantity: '2927' },
+  },
+  ...overrides,
+});
 
 export const order = (
   unit: UnitFixture,

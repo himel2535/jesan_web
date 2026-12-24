@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { can } from '@/core/auth/permissions';
 import type { ModuleManifest } from '@/core/module-system/types';
 import { dealershipManifest } from './manifest';
+import { OPENING_BALANCE_REFRESH } from './opening-balances/api';
+import { DELIVERY_REFRESH, ORDER_CREATE_REFRESH, ORDER_REFRESH } from './sales/refresh';
 import { getModuleManifest } from '@/modules/registry';
 import {
   MANAGER_PERMISSIONS,
@@ -122,5 +124,25 @@ describe('module settings tabs', () => {
       expect(read(en, section.labelKey)).toBeTypeOf('string');
       expect(read(bn, section.labelKey)).toBeTypeOf('string');
     }
+  });
+});
+
+/** Money on screen is never old: whatever moves a figure asks for it again at once. */
+describe('what refreshes the Sales page cards', () => {
+  it('everything that adds, corrects or voids a sale', () => {
+    for (const list of [
+      ORDER_CREATE_REFRESH,
+      ORDER_REFRESH,
+      DELIVERY_REFRESH,
+      OPENING_BALANCE_REFRESH,
+    ]) {
+      expect(list).toContain('salesSummary');
+    }
+  });
+
+  it('an approved request refreshes the same figures as a change made directly', () => {
+    const { sales_order, delivery } = dealershipManifest.changeEntities;
+    expect(sales_order.invalidate).toEqual(ORDER_REFRESH);
+    expect(delivery.invalidate).toEqual(DELIVERY_REFRESH);
   });
 });

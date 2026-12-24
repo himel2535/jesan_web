@@ -1,5 +1,6 @@
 import type { ModuleManifest } from '@/core/module-system/types';
 import { ACCOUNT_MONEY } from './bank-accounts/keys';
+import { DELIVERY_REFRESH, ORDER_REFRESH } from './sales/refresh';
 
 /**
  * What every list page asks for when it is opened with no filter: one page of ten rows. The
@@ -133,15 +134,9 @@ export const dealershipManifest = {
     },
     product_stock: { path: 'stock/:id', invalidate: ['stock'] },
     // An order holds the prices, so correcting one re-prices its delivered lines and the ledger.
-    sales_order: {
-      path: 'sales/:id',
-      invalidate: ['orders', 'deliveries', 'customers', 'ledger'],
-    },
+    sales_order: { path: 'sales/:id', invalidate: ORDER_REFRESH },
     // A delivery moves stock and the customer's balance.
-    delivery: {
-      path: 'deliveries/:id',
-      invalidate: ['deliveries', 'orders', 'stock', 'customers', 'ledger'],
-    },
+    delivery: { path: 'deliveries/:id', invalidate: DELIVERY_REFRESH },
     collection: {
       path: 'collections/:id',
       invalidate: ['collections', 'customers', 'ledger', ...ACCOUNT_MONEY],

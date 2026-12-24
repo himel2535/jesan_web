@@ -299,3 +299,25 @@ export const SALES_LIMITS = {
   reference: 64,
   transportReference: 64,
 } as const;
+
+/** A window's sales: active deliveries plus the months typed by hand (as in `reports/sales`). */
+export interface SalesWindow {
+  totalAmount: string;
+  totalQuantity: string;
+}
+
+/** How many records in all, and how many dated in this month and this fiscal year. */
+export interface RecordCounts {
+  total: number;
+  thisMonth: number;
+  thisFiscalYear: number;
+}
+
+/** `GET orders/summary`: the cards of the Sales page. */
+export interface SalesSummary {
+  orders: RecordCounts;
+  /** Only with `delivery.view`. */
+  deliveries?: RecordCounts;
+  /** Only with `report.view`. */
+  sales?: Record<'today' | 'thisMonth' | 'thisFiscalYear' | 'total', SalesWindow>;
+}

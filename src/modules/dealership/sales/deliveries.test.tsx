@@ -396,6 +396,7 @@ describe('<DeliveryDetail>', () => {
     expect(keys).toEqual([
       JSON.stringify(['dealership', BID, 'deliveries']),
       JSON.stringify(['dealership', BID, 'orders']),
+      JSON.stringify(['dealership', BID, 'salesSummary']),
       JSON.stringify(['dealership', BID, 'stock']),
       JSON.stringify(['dealership', BID, 'customers']),
       JSON.stringify(['dealership', BID, 'ledger']),

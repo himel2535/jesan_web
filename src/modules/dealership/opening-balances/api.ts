@@ -49,6 +49,7 @@ export const OPENING_BALANCE_REFRESH = [
   'dashboardCommission',
   'dashboardFinance',
   'reportsSales',
+  'salesSummary',
   'reportsCollections',
   'reportsDues',
   'reportsExpenses',

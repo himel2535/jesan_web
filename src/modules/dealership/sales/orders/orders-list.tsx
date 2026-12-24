@@ -4,7 +4,7 @@ import { Plus, Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId } from 'react';
+import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -26,7 +26,6 @@ import {
   dateParam,
   useBusinessDay,
   useCustomerFilterController,
-  useSalesSummaryRanges,
   useSetFilters,
 } from '../shared';
 import { SalesSummaryCards } from '../summary-cards';
@@ -68,22 +67,9 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const setFilters = useSetFilters();
   const canCreate = useCan('sale.create');
   const filters = useOrderFilters();
-  const summaryRanges = useSalesSummaryRanges();
   const customerFilter = useCustomerFilterController();
   const query = useOrders(slug, businessId, filters);
   const base = `/b/${encodeURIComponent(slug)}/sales`;
-
-  // The next page someone is most likely to open, fetched while the browser is idle.
-  useEffect(() => {
-    if (!canCreate) return;
-    const idle =
-      typeof window !== 'undefined' && 'requestIdleCallback' in window
-        ? window.requestIdleCallback(() => router.prefetch(`${base}/new`))
-        : undefined;
-    return () => {
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-    };
-  }, [base, canCreate, router]);
 
   const items = query.data?.items ?? [];
   const showAmount = items.some((o) => 'totalAmount' in o);
@@ -97,7 +83,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
 
   return (
     <div className="space-y-2">
-      <SalesSummaryCards slug={slug} businessId={businessId} ranges={summaryRanges} />
+      <SalesSummaryCards slug={slug} businessId={businessId} />
       <div className="flex flex-wrap items-end justify-between gap-1.5">
         <div className="flex flex-wrap items-end gap-1.5">
           <div className="pb-0.5">
