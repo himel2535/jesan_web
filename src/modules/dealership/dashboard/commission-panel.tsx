@@ -1,25 +1,19 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
 import { ApiError } from '@/core/api/errors';
 import { useFormat } from '@/core/i18n/use-format';
 import { fiscalMonthKeys, fiscalYearOf } from '../fiscal-period';
 import { monthKeyOf } from './periods';
 import { useDashboardCommissionSeries } from './api';
+import { CommissionLines } from './commission-lines';
 import type { CommissionSeriesResponse } from './types';
 import { Info, TrendingUp } from 'lucide-react';
 
-/** Takes the place of the lines while recharts loads, so the box keeps its size. */
+/** Takes the place of the lines until their figures arrive, so the box keeps its size. */
 function ChartPlaceholder() {
   return <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />;
 }
-
-// recharts loads after the panel itself, which (title, note) paints with the first HTML.
-const CommissionLines = dynamic(() => import('./commission-lines').then((m) => m.CommissionLines), {
-  ssr: false,
-  loading: ChartPlaceholder,
-});
 
 /**
  * The commission chart's twelve points, July to June: this fiscal year's months that have started
@@ -96,9 +90,8 @@ export function CommissionPanel({
               axisLabel={(value) =>
                 format.number(value, { notation: 'compact', maximumFractionDigits: 1 })
               }
-              tooltipValue={(value) =>
-                value === null || value === undefined ? '—' : format.money(String(value))
-              }
+              labelledBy="dash-commission"
+              tooltipValue={(value) => (value === null ? '—' : format.money(String(value)))}
             />
           )}
         </div>

@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChartColumnBig } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { useCan } from '@/core/auth/can';
 import { PillSelect } from './pill-select';
+import { SalesBars } from './sales-bars';
 import { useDashboardMonthlySeries } from './api';
 import type { MonthlySeriesRow } from './types';
 import { fiscalMonthKeys, fiscalYearOf } from '../fiscal-period';
@@ -25,17 +25,10 @@ interface Point {
   raw: { collection: string | null; sales: string | null; purchase: string | null };
 }
 
-/** Takes the place of the bars while recharts loads, so the box keeps its size. */
+/** Takes the place of the bars until their figures arrive, so the box keeps its size. */
 function ChartPlaceholder() {
   return <div className="h-full animate-pulse rounded bg-[var(--dash-border)]" />;
 }
-
-// recharts is the heaviest part of this page. The panel around it (title, legend, range pills)
-// is part of the page itself, so it paints with the first HTML; only the bars load afterwards.
-const SalesBars = dynamic(() => import('./sales-bars').then((m) => m.SalesBars), {
-  ssr: false,
-  loading: ChartPlaceholder,
-});
 
 const SERIES = [
   {
@@ -184,18 +177,19 @@ export function SalesCollectionChart({
           <ChartPlaceholder />
         ) : (
           <SalesBars
-            points={points}
+            labels={points.map((point) => point.label)}
             series={SERIES.filter((s) => s.key !== 'purchase' || hasPurchase).map((s) => ({
               key: s.key,
               label: t(s.label),
+              values: points.map((point) => point[s.key]),
               className: s.className,
+              dot: s.dot,
             }))}
+            labelledBy="dash-sales-chart"
             axisLabel={(value) =>
               format.number(value, { notation: 'compact', maximumFractionDigits: 1 })
             }
-            tooltipValue={(value) =>
-              value === null || value === undefined ? '—' : format.money(String(value))
-            }
+            tooltipValue={(value) => (value === null ? '—' : format.money(String(value)))}
           />
         )}
       </div>
