@@ -1,0 +1,22 @@
+import { ACCOUNT_MONEY } from '../bank-accounts/keys';
+
+/**
+ * A purchase changes stock and the products' last purchase price: refresh exactly those.
+ * Kept in its own module (not `'use client'`) so the manifest gives an approved change request the
+ * same list as a change made directly.
+ */
+export const PURCHASE_REFRESH = [
+  'purchases',
+  'purchasesSummary',
+  'stock',
+  'products',
+  'suppliers',
+  'supplierLedger',
+  'reportsPurchases',
+  'reportsCombined',
+  // The dashboard's bags-bought card, financial summary and purchase series.
+  'dashboardKpis',
+  'dashboardFinance',
+  'dashboardMonthly',
+  ...ACCOUNT_MONEY,
+] as const;

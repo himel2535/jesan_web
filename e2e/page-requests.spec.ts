@@ -69,3 +69,39 @@ test('the Sales cards follow a new order at once, without a reload', async ({ pa
   await page.getByRole('navigation').first().getByRole('link', { name: 'Sales' }).click();
   await expect.poll(orders).toBe(before + 1);
 });
+
+test('the Purchases page: one request for the cards, one for the list', async ({ page }) => {
+  await signIn(page, '/b/example-cement/purchases');
+  const { calls, prefetched } = await requestsOf(page);
+  await expect(tile(page, 'Total purchase amount')).toBeVisible();
+
+  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
+  expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
+    '/api/v1/b/example-cement/purchases/summary/windows',
+    '/api/v1/b/example-cement/purchases?page=1',
+    // The names in the supplier filter.
+    '/api/v1/b/example-cement/suppliers?active=all&page=1',
+  ]);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(4);
+  expect(prefetched).toEqual([]);
+});
+
+test('the Purchases cards follow a new purchase at once, without a reload', async ({ page }) => {
+  await signIn(page, '/b/example-cement/purchases');
+  const bags = async () => {
+    const text = await tile(page, 'Total quantity').innerText();
+    return Number(/\n([\d,]+)/.exec(text)?.[1]?.replaceAll(',', ''));
+  };
+  const before = await bags();
+  await page.getByRole('link', { name: 'New purchase' }).click();
+  await page.getByLabel('Supplier *').selectOption({ index: 1 });
+  await pickOption(page, 'Add a product', 'P-0003', /P-0003/);
+  await page.getByLabel('Quantity (Bag)').fill('7');
+  await page.getByLabel('Unit price').fill('500');
+  await page.getByLabel('Payment method').selectOption('cash');
+  await page.getByRole('button', { name: 'Save purchase' }).click();
+  await expect(page.getByText('Purchase saved.')).toBeVisible();
+  await page.getByRole('navigation').first().getByRole('link', { name: 'Purchases' }).click();
+  await expect.poll(bags).toBe(before + 7);
+});

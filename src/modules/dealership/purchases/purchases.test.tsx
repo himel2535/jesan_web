@@ -10,7 +10,6 @@ import {
   managerMe,
 } from '../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../test/settings-utils';
-import { currentFiscalYearRange } from '../fiscal-period';
 import { choose, clickMoreItem, expectNoA11yViolations, openMore } from '../../../../test/utils';
 import { PurchaseDetail } from './purchase-detail';
 import { PurchaseForm } from './purchase-form';
@@ -137,16 +136,16 @@ const product = (id: string, code: string, nameEn: string) => ({
   createdAt: '2026-11-17T08:38:04.236Z',
   updatedAt: '2026-11-17T08:38:04.236Z',
 });
-const totals = (withCost = true) => {
-  const out: Record<string, unknown> = {
-    from: '2026-11-01',
-    to: '2026-11-22',
-    count: 0,
-    totalQuantity: '0',
-    totalAmount: '0.00',
+/** `GET purchases/summary/windows`; without `product.cost.view` it carries no amount. */
+const windows = (withCost = true) => {
+  const of = (totalQuantity: string, totalAmount: string) =>
+    withCost ? { totalQuantity, totalAmount } : { totalQuantity };
+  return {
+    today: of('60', '34260.00'),
+    thisMonth: of('100', '67100.00'),
+    thisFiscalYear: of('935', '539785.00'),
+    total: of('2515', '1433985.00'),
   };
-  if (!withCost) delete out.totalAmount;
-  return out;
 };
 const baseRoutes = {
   [`GET ${B}/product-units`]: () =>
@@ -161,7 +160,7 @@ const baseRoutes = {
     ),
   [`GET ${B}/products`]: () =>
     json(200, page([product('p1', 'P-0001', 'Sample OPC'), product('p3', 'P-0003', 'Sample PCC')])),
-  [`GET ${B}/purchases/summary`]: () => json(200, totals()),
+  [`GET ${B}/purchases/summary/windows`]: () => json(200, windows()),
   [`GET ${B}/supplier-payment-methods`]: () => json(200, { items: ['cash', 'bank'] }),
 };
 
@@ -203,7 +202,7 @@ describe('<PurchasesList>', () => {
     mockApi({
       ...baseRoutes,
       [`GET ${B}/purchases`]: () => json(200, page([summary({}, false)])),
-      [`GET ${B}/purchases/summary`]: () => json(200, totals(false)),
+      [`GET ${B}/purchases/summary/windows`]: () => json(200, windows(false)),
     });
     const { container } = renderInBusiness(
       <PurchasesList slug="example-cement" businessId={BID} />,
@@ -241,12 +240,34 @@ describe('<PurchasesList>', () => {
     });
   });
 
-  it('KPI cards: shows the five totals; hides amounts without product.cost.view', async () => {
+  it('KPI cards: five figures from one request, beside the one for the list', async () => {
+    const { calls } = mockApi({
+      ...baseRoutes,
+      [`GET ${B}/purchases`]: () => json(200, page([summary()])),
+    });
+    renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: managerP });
+    await screen.findByRole('rowheader', { name: 'PUR-0001' });
+    const tile = async (label: string) =>
+      within((await screen.findByText(label, { selector: '.dash-tile *' })).closest('.dash-tile')!);
+    expect((await tile('Total purchase amount')).getByText('৳14,33,985')).toBeInTheDocument();
+    expect((await tile('Total quantity')).getByText('2,515')).toBeInTheDocument();
+    expect((await tile('Total quantity')).getByText('This month: 100')).toBeInTheDocument();
+    expect((await tile("Today's purchases")).getByText('৳34,260')).toBeInTheDocument();
+    expect((await tile("This month's purchases")).getByText('৳67,100')).toBeInTheDocument();
+    expect((await tile("This FY's purchases")).getByText('৳5,39,785')).toBeInTheDocument();
+    // The suppliers fill the filter.
+    expect(calls.map((c) => c.path).sort()).toEqual([
+      `${B}/purchases`,
+      `${B}/purchases/summary/windows`,
+      `${B}/suppliers`,
+    ]);
+  });
+
+  it('KPI cards: no amount without product.cost.view', async () => {
     mockApi({
       ...baseRoutes,
       [`GET ${B}/purchases`]: () => json(200, page([])),
-      [`GET ${B}/purchases/summary`]: () =>
-        json(200, { from: '2026-11-01', to: '2026-11-22', count: 3, totalQuantity: '700' }),
+      [`GET ${B}/purchases/summary/windows`]: () => json(200, windows(false)),
     });
     renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: salesmanP });
     for (const label of [
@@ -256,28 +277,26 @@ describe('<PurchasesList>', () => {
       "This month's purchases",
       "This FY's purchases",
     ]) {
-      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(await screen.findByText(label, { selector: '.dash-tile *' })).toBeInTheDocument();
     }
-    expect(screen.getAllByText('700')).not.toHaveLength(0);
-    expect(screen.getByText('This month: 700')).toBeInTheDocument();
+    expect(screen.getByText('2,515')).toBeInTheDocument();
     expect(screen.queryByText(/৳/)).not.toBeInTheDocument();
   });
 
-  it('KPI cards: the fiscal-year card asks for 1 July of this fiscal year to today', async () => {
-    const api = mockApi({
+  it('the list does not wait for the cards, and failed cards can be asked for again', async () => {
+    let send: (r: Response) => void = () => {};
+    mockApi({
       ...baseRoutes,
-      [`GET ${B}/purchases`]: () => json(200, page([])),
-      [`GET ${B}/purchases/summary`]: () =>
-        json(200, { from: '2026-11-01', to: '2026-11-22', count: 3, totalQuantity: '700' }),
+      [`GET ${B}/purchases`]: () => json(200, page([summary()])),
+      [`GET ${B}/purchases/summary/windows`]: () => new Promise<Response>((r) => (send = r)),
     });
-    renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: salesmanP });
-    expect(await screen.findByText("This FY's purchases")).toBeInTheDocument();
-    const fy = currentFiscalYearRange();
-    expect(fy.from.slice(5)).toBe('07-01');
-    const summaries = api.calls.filter((c) => c.path === `${B}/purchases/summary`);
-    expect(summaries.map((c) => c.url)).toContainEqual(
-      expect.stringContaining(`from=${fy.from}&to=${fy.to}`),
-    );
+    renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: managerP });
+    expect(await screen.findByRole('rowheader', { name: 'PUR-0001' })).toBeInTheDocument();
+    expect(screen.queryByText('Total purchase amount')).not.toBeInTheDocument();
+    await act(async () => send(json(500, { statusCode: 500 })));
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await act(async () => send(json(200, windows())));
+    expect(await screen.findByText('৳14,33,985')).toBeInTheDocument();
   });
 });
 

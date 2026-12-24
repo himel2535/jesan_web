@@ -1,5 +1,6 @@
 import type { ModuleManifest } from '@/core/module-system/types';
 import { ACCOUNT_MONEY } from './bank-accounts/keys';
+import { PURCHASE_REFRESH } from './purchases/refresh';
 import { DELIVERY_REFRESH, ORDER_REFRESH } from './sales/refresh';
 
 /**
@@ -128,10 +129,7 @@ export const dealershipManifest = {
     // A category's status shows in every product row too.
     product_category: { path: 'products/categories/:id', invalidate: ['categories', 'products'] },
     // A purchase changes stock and last purchase prices; a large adjustment only the stock.
-    purchase: {
-      path: 'purchases/:id',
-      invalidate: ['purchases', 'stock', 'products', ...ACCOUNT_MONEY],
-    },
+    purchase: { path: 'purchases/:id', invalidate: PURCHASE_REFRESH },
     product_stock: { path: 'stock/:id', invalidate: ['stock'] },
     // An order holds the prices, so correcting one re-prices its delivered lines and the ledger.
     sales_order: { path: 'sales/:id', invalidate: ORDER_REFRESH },

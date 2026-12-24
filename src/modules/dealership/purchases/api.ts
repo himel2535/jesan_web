@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  keepPreviousData,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
@@ -16,35 +10,17 @@ import type {
   PurchaseInput,
   PurchasePatch,
   PurchaseSummary,
-  PurchaseTotals,
-  PurchaseTotalsFilters,
+  PurchaseSummaryWindows,
   SupplierPayment,
   SupplierPaymentFilters,
   SupplierPaymentInput,
   SupplierPaymentPatch,
 } from './types';
-import type { PurchaseSummaryRanges } from './shared';
+import { PURCHASE_REFRESH } from './refresh';
 import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const bizBase = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 const base = (slug: string) => `${bizBase(slug)}/purchases`;
-
-/** A purchase changes stock and the products' last purchase price: refresh exactly those. */
-export const PURCHASE_REFRESH = [
-  'purchases',
-  'purchasesSummary',
-  'stock',
-  'products',
-  'suppliers',
-  'supplierLedger',
-  'reportsPurchases',
-  'reportsCombined',
-  // The dashboard's bags-bought card, financial summary and purchase series.
-  'dashboardKpis',
-  'dashboardFinance',
-  'dashboardMonthly',
-  ...ACCOUNT_MONEY,
-] as const;
 
 export function useRefreshAfterPurchase(businessId: string) {
   const queryClient = useQueryClient();
@@ -132,37 +108,16 @@ export function useVoidPurchase(slug: string, businessId: string) {
   });
 }
 
-/** Exported so a one-off range (e.g. the dashboard's "previous month" trend) can reuse it. */
-export function purchaseTotalsQuery(
-  slug: string,
-  businessId: string,
-  filters: PurchaseTotalsFilters,
-) {
-  const query = { from: filters.from, to: filters.to };
-  return {
-    queryKey: dealershipKeys.list(businessId, 'purchasesSummary', query),
-    queryFn: ({ signal }: { signal: AbortSignal }) =>
-      apiFetch<PurchaseTotals>(`${base(slug)}/summary`, { query, signal }),
-    placeholderData: keepPreviousData,
-    staleTime: 60_000,
-  };
-}
-
-/** The KPI cards' four fixed date windows (`total`/`today`/`thisMonth`/`thisFiscalYear`), fetched together. */
-export function usePurchasesSummary(
-  slug: string,
-  businessId: string,
-  ranges: PurchaseSummaryRanges,
-) {
-  const [total, today, thisMonth, thisFiscalYear] = useQueries({
-    queries: [
-      purchaseTotalsQuery(slug, businessId, ranges.total),
-      purchaseTotalsQuery(slug, businessId, ranges.today),
-      purchaseTotalsQuery(slug, businessId, ranges.thisMonth),
-      purchaseTotalsQuery(slug, businessId, ranges.thisFiscalYear),
-    ],
+/**
+ * Every card of the Purchases page in one request (`GET purchases/summary/windows`). Without
+ * `product.cost.view` the API leaves the amounts out.
+ */
+export function usePurchasesSummary(slug: string, businessId: string) {
+  return useQuery({
+    queryKey: dealershipKeys.entity(businessId, 'purchasesSummary'),
+    queryFn: ({ signal }) =>
+      apiFetch<PurchaseSummaryWindows>(`${base(slug)}/summary/windows`, { signal }),
   });
-  return { total, today, thisMonth, thisFiscalYear };
 }
 
 // ---- Supplier payments ----
