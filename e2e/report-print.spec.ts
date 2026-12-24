@@ -112,6 +112,7 @@ test('a manager sees no profit or commission, and a salesman no report at all', 
 }) => {
   const manager = await as(browser, 'manager', '/b/example-cement/reports/combined');
   await expect(manager.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  await expect(manager.getByText('Supplier due at the end')).toBeVisible();
   await expect(manager.getByRole('heading', { name: 'Profit' })).toHaveCount(0);
   await manager.goto('/b/example-cement/reports/commission/print');
   await expect(manager.getByRole('heading', { name: 'No access' })).toBeVisible();

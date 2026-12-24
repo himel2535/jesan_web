@@ -21,6 +21,7 @@ import type {
   Product,
   Supplier,
   SupplierLedgerPage,
+  SupplierSummary,
 } from './types';
 
 export { dealershipKeys };
@@ -241,6 +242,16 @@ export function useSuppliers(slug: string, businessId: string, params: ListParam
   });
 }
 
+/** Under `suppliers`, so whatever refreshes the list refreshes these totals. */
+export function useSupplierSummary(slug: string, businessId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'suppliers', { summary: true }),
+    queryFn: ({ signal }) =>
+      apiFetch<SupplierSummary>(`${base(slug)}/suppliers/summary`, { signal }),
+    enabled,
+  });
+}
+
 export function useInfiniteSuppliers(
   slug: string,
   businessId: string,
@@ -282,8 +293,9 @@ export type SupplierInput = {
 
 export function useSaveSupplier(slug: string, businessId: string) {
   const invalidate = useInvalidate(businessId);
-  // A typed balance is part of what the business owes (the Capital & Fund page).
-  const refresh = () => invalidate('suppliers', 'fundPosition');
+  // A typed balance is part of what the business owes (the Capital & Fund page)
+  // and of the combined report's supplier section.
+  const refresh = () => invalidate('suppliers', 'fundPosition', 'reportsCombined');
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: SupplierInput }) =>
       id

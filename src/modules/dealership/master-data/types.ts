@@ -92,6 +92,20 @@ export interface Supplier {
   updatedAt: string;
 }
 
+/** `GET suppliers/summary` (`supplier.due.view`): every supplier together, inactive ones too. */
+export interface SupplierSummary {
+  supplierCount: number;
+  /** What we owe, over the suppliers we owe; never reduced by another supplier's advance. */
+  due: string;
+  dueCount: number;
+  /** What we paid ahead, as a positive figure. */
+  advance: string;
+  advanceCount: number;
+  openingBalance: string;
+  purchasedAmount: string;
+  paidAmount: string;
+}
+
 export const SUPPLIER_LEDGER_KINDS = [
   'purchase',
   'purchase_edit',

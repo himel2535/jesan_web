@@ -956,6 +956,56 @@ const fixed = (n) => n.toFixed(2);
 /** Bags on a delivery. Module scope: both the dashboard and the reports below use it. */
 const deliveryQty = (d) => d.items.reduce((a, i) => a + Number(i.quantity), 0);
 
+/** Every supplier over a window, from the active documents (as jesan-api's `supplierPosition`). */
+function supplierPosition(from, to) {
+  const rows = suppliers.map((s) => {
+    const row = { s, opening: Number(s.openingBalance), purchased: 0, atPurchase: 0, later: 0 };
+    for (const pu of purchases) {
+      if (pu.status !== 'active' || pu.supplierId !== s.id || pu.purchaseDate > to) continue;
+      const total = Number(sumMoneyStr(pu.items.map((i) => lineTotal(i.quantity, i.unitPrice))));
+      const paid = pu.paidAmount === undefined ? total : Number(pu.paidAmount);
+      if (pu.purchaseDate < from) row.opening += total - paid;
+      else {
+        row.purchased += total;
+        row.atPurchase += paid;
+      }
+    }
+    for (const sp of supplierPayments) {
+      if (sp.status !== 'active' || sp.supplier.id !== s.id || sp.paymentDate > to) continue;
+      if (sp.paymentDate < from) row.opening -= Number(sp.amount);
+      else row.later += Number(sp.amount);
+    }
+    return { ...row, closing: row.opening + row.purchased - row.atPurchase - row.later };
+  });
+  const sum = (pick) => fixed(rows.reduce((a, r) => a + pick(r), 0));
+  return {
+    totals: {
+      dueAtStart: sum((r) => Math.max(r.opening, 0)),
+      advanceAtStart: sum((r) => Math.max(-r.opening, 0)),
+      opening: sum((r) => r.opening),
+      purchased: sum((r) => r.purchased),
+      paidAtPurchase: sum((r) => r.atPurchase),
+      paidLater: sum((r) => r.later),
+      paid: sum((r) => r.atPurchase + r.later),
+      closing: sum((r) => r.closing),
+      dueAtEnd: sum((r) => Math.max(r.closing, 0)),
+      dueCount: rows.filter((r) => r.closing > 0).length,
+      advanceAtEnd: sum((r) => Math.max(-r.closing, 0)),
+      advanceCount: rows.filter((r) => r.closing < 0).length,
+    },
+    items: rows
+      .filter((r) => r.opening || r.purchased || r.atPurchase || r.later || r.closing)
+      .sort((a, b) => b.closing - a.closing)
+      .map((r) => ({
+        supplier: supplierRef(r.s),
+        opening: fixed(r.opening),
+        purchased: fixed(r.purchased),
+        paid: fixed(r.atPurchase + r.later),
+        closing: fixed(r.closing),
+      })),
+  };
+}
+
 /** The customer's balance and counters, always recomputed from the active documents. */
 function refreshCustomer(customer) {
   const delivered = deliveries
@@ -3786,6 +3836,7 @@ http
           };
         }
         const out = { from, to, detail, totals };
+        if (has('supplier.due.view')) out.suppliers = supplierPosition(from, to);
         const earlier = previousWindow(from, to);
         const ps = salesTotals(earlier);
         const pc = collectionTotals(earlier);
@@ -4768,6 +4819,20 @@ http
           items: pageOf(list, page).items.map((s) =>
             hide(perms, s, supplierDueFields, 'supplier.due.view'),
           ),
+        });
+      }
+      if (rest === 'suppliers/summary' && req.method === 'GET') {
+        if (!need('supplier.due.view')) return;
+        const { totals } = supplierPosition('2000-01-01', '2999-12-31');
+        return send(res, 200, {
+          supplierCount: suppliers.length,
+          due: totals.dueAtEnd,
+          dueCount: totals.dueCount,
+          advance: totals.advanceAtEnd,
+          advanceCount: totals.advanceCount,
+          openingBalance: totals.opening,
+          purchasedAmount: totals.purchased,
+          paidAmount: totals.paid,
         });
       }
       if (rest === 'suppliers' && req.method === 'POST') {

@@ -5,7 +5,7 @@ import type { Me } from '@/core/auth/types';
 import { OWNER_PERMISSIONS, business, managerMe } from '../../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
 import { clickMoreItem, expectNoA11yViolations } from '../../../../../test/utils';
-import type { Supplier } from '../types';
+import type { Supplier, SupplierSummary } from '../types';
 import { SupplierDetail } from './supplier-detail';
 import { SupplierForm } from './supplier-form';
 import { SuppliersList } from './suppliers-list';
@@ -67,6 +67,72 @@ function supplier(overrides: Partial<Supplier> = {}, withDue = true): Supplier {
 }
 const page = (items: Supplier[], total = items.length) => ({ items, page: 1, pageSize: 10, total });
 
+const summary: SupplierSummary = {
+  supplierCount: 4,
+  due: '156000.00',
+  dueCount: 2,
+  advance: '3000.00',
+  advanceCount: 1,
+  openingBalance: '-2000.00',
+  purchasedAmount: '454000.00',
+  paidAmount: '299000.00',
+};
+const totalsApi = { [`GET ${B}/suppliers/summary`]: () => json(200, summary) };
+
+describe('all suppliers together', () => {
+  const card = (label: string) => screen.getByText(label).closest('article')!;
+
+  it('shows the total due, purchased, paid, advance and opening due above the list', async () => {
+    mockApi({ [`GET ${B}/suppliers`]: () => json(200, page([supplier()])), ...totalsApi });
+    const { container } = renderInBusiness(
+      <SuppliersList slug="example-cement" businessId={BID} />,
+      { me: managerMe },
+    );
+    expect(await screen.findByText('৳1,56,000')).toBeInTheDocument();
+    expect(card('Total due to suppliers')).toHaveTextContent('৳1,56,000');
+    expect(card('Total due to suppliers')).toHaveTextContent('Owed to 2 of 4 suppliers');
+    expect(card('Total purchased')).toHaveTextContent('৳4,54,000');
+    expect(card('Total paid')).toHaveTextContent('৳2,99,000');
+    expect(card('Advance paid')).toHaveTextContent('৳3,000');
+    expect(card('Advance paid')).toHaveTextContent('With 1 supplier');
+    // An opening advance is named, not shown as a bare minus.
+    expect(card('Opening due')).toHaveTextContent('৳2,000Advance');
+    await expectNoA11yViolations(container);
+  });
+
+  it('Bangla shows its own digits in the count too', async () => {
+    mockApi({ [`GET ${B}/suppliers`]: () => json(200, page([supplier()])), ...totalsApi });
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, {
+      me: managerMe,
+      locale: 'bn',
+    });
+    expect(await screen.findByText('৪ জনের মধ্যে ২ জনের কাছে বাকি')).toBeInTheDocument();
+  });
+
+  it('without supplier.due.view there are no cards and nothing is asked for', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/suppliers`]: () => json(200, page([supplier({}, false)])),
+      ...totalsApi,
+    });
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, {
+      me: meWith(['supplier.view']),
+    });
+    await screen.findByRole('rowheader', { name: /Akij Cement/ });
+    expect(screen.queryByText('Total due to suppliers')).not.toBeInTheDocument();
+    expect(calls.some((call) => call.path.endsWith('/summary'))).toBe(false);
+  });
+
+  it('the list still works when the totals cannot be read', async () => {
+    mockApi({
+      [`GET ${B}/suppliers`]: () => json(200, page([supplier()])),
+      [`GET ${B}/suppliers/summary`]: () => json(500, { statusCode: 500 }),
+    });
+    renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, { me: managerMe });
+    expect(await screen.findByRole('rowheader', { name: /Akij Cement/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
 describe('<SuppliersList>', () => {
   it('manager (supplier.due.view): due column, "no limit", principal badge, add button, search box', async () => {
     mockApi({ [`GET ${B}/suppliers`]: () => json(200, page([supplier()])) });
@@ -97,7 +163,9 @@ describe('<SuppliersList>', () => {
     });
     renderInBusiness(<SuppliersList slug="example-cement" businessId={BID} />, { me: managerMe });
     await screen.findByRole('rowheader', { name: /Akij Cement/ });
-    expect(calls[0]!.url).toBe('/api/v1/b/example-cement/suppliers?search=akij&page=2');
+    expect(calls.map((call) => call.url)).toContain(
+      '/api/v1/b/example-cement/suppliers?search=akij&page=2',
+    );
   });
 });
 
@@ -203,7 +271,7 @@ describe('<SupplierDetail>', () => {
     ]);
   });
 
-  it('owner deactivates with reason; only suppliers and the fund position refreshed', async () => {
+  it('owner deactivates with reason; only suppliers, the fund position and the combined report refreshed', async () => {
     const { calls } = mockApi({
       [`GET ${B}/suppliers/s1`]: () => json(200, supplier()),
       [`PATCH ${B}/suppliers/s1`]: () => json(200, supplier({ isActive: false })),
@@ -224,6 +292,7 @@ describe('<SupplierDetail>', () => {
     expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
       ['dealership', BID, 'suppliers'],
       ['dealership', BID, 'fundPosition'],
+      ['dealership', BID, 'reportsCombined'],
     ]);
   });
 });
