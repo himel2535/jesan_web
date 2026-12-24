@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { DocSection } from '@/core/ui/print-document';
 import { useCombinedReport } from '../api';
-import { useCombinedParts, type CombinedFigure } from '../combined-parts';
+import { useCombinedParts, type CombinedFigure, type CombinedSection } from '../combined-parts';
 import { usePeriodLabel, useReportRange } from '../report-range';
 import type { CombinedReportResponse } from '../types';
 import { PrintTable, ReportSheet, SheetState, useChangeText, type PrintColumn } from './sheet';
@@ -33,6 +33,14 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
       facts={[{ label: tp('groupBy'), value: tc(`detail.${data.detail}`) }]}
     >
       <FigureTable title={tc('sections.summary')} figures={parts.figures} />
+      {parts.suppliers ? (
+        <>
+          <FigureTable title={tc('suppliers.title')} figures={parts.suppliers.figures} />
+          {parts.suppliers.table.rows.length > 0 ? (
+            <SectionTable section={parts.suppliers.table} />
+          ) : null}
+        </>
+      ) : null}
       {parts.profit ? (
         <FigureTable
           title={tc('profit.title')}
@@ -57,18 +65,24 @@ function Sheet({ data }: { data: CombinedReportResponse }) {
         <FigureTable title={tc('money.accounts')} figures={parts.accounts} />
       ) : null}
       {parts.sections.map((section) => (
-        <DocSection key={section.key} title={section.title} long>
-          <PrintTable
-            label={section.title}
-            columns={section.columns}
-            rows={section.rows}
-            rowKey={section.rowKey}
-            footer={section.footer.length ? section.footer : undefined}
-            opening={section.opening}
-          />
-        </DocSection>
+        <SectionTable key={section.key} section={section} />
       ))}
     </ReportSheet>
+  );
+}
+
+function SectionTable({ section }: { section: CombinedSection<never> }) {
+  return (
+    <DocSection title={section.title} long>
+      <PrintTable
+        label={section.title}
+        columns={section.columns}
+        rows={section.rows}
+        rowKey={section.rowKey}
+        footer={section.footer.length ? section.footer : undefined}
+        opening={section.opening}
+      />
+    </DocSection>
   );
 }
 

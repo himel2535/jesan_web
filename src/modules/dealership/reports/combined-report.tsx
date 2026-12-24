@@ -18,6 +18,7 @@ import {
   Smartphone,
   Tag,
   TrendingUp,
+  Truck,
   Vault,
   Wallet,
   type LucideIcon,
@@ -104,6 +105,10 @@ const LOOK: Record<string, { hue: ReportHue; icon: LucideIcon }> = {
   in: { hue: 'green', icon: ArrowDownToLine },
   out: { hue: 'orange', icon: ArrowUpFromLine },
   closing: { hue: 'blue', icon: Vault },
+  supplierPurchased: { hue: 'purple', icon: ShoppingBag },
+  supplierPaid: { hue: 'green', icon: Banknote },
+  supplierAdvance: { hue: 'aqua', icon: HandCoins },
+  supplierOpening: { hue: 'indigo', icon: Landmark },
 };
 
 const METHOD_HUES: readonly ReportHue[] = ['purple', 'blue', 'aqua', 'pink', 'indigo', 'green'];
@@ -160,6 +165,32 @@ function Body({ data }: { data: CombinedReportResponse }) {
       ) : null}
       {advance ? (
         <KpiCard hue="blue" icon={Wallet} label={advance.label} value={advance.value} />
+      ) : null}
+      {parts.suppliers ? (
+        <>
+          <ReportSection title={tc('suppliers.title')}>
+            <KpiGrid>
+              {parts.suppliers.figures.map((figure) =>
+                figure.key === 'supplierDue' ? (
+                  <KpiCard
+                    key={figure.key}
+                    hue="pink"
+                    icon={Truck}
+                    label={figure.label}
+                    value={figure.value}
+                    note={figure.note}
+                    tone="danger"
+                  />
+                ) : (
+                  card(figure)
+                ),
+              )}
+            </KpiGrid>
+          </ReportSection>
+          {parts.suppliers.table.rows.length > 0 ? (
+            <TableSection section={parts.suppliers.table} empty={t('print.empty')} />
+          ) : null}
+        </>
       ) : null}
       {parts.profit ? (
         <ReportSection

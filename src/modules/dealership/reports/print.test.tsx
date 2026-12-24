@@ -342,6 +342,83 @@ describe('combined report', () => {
     expect(card).not.toHaveTextContent('৳8,000');
   });
 
+  const owedToSuppliers: NonNullable<CombinedReportResponse['suppliers']> = {
+    totals: {
+      dueAtStart: '49000.00',
+      advanceAtStart: '3000.00',
+      opening: '46000.00',
+      purchased: '9000.00',
+      paidAtPurchase: '500.00',
+      paidLater: '1500.00',
+      paid: '2000.00',
+      closing: '53000.00',
+      dueAtEnd: '56000.00',
+      dueCount: 1,
+      advanceAtEnd: '3000.00',
+      advanceCount: 1,
+    },
+    items: [
+      {
+        supplier: { id: 's1', code: 'S-001', nameEn: 'Sample Mill', nameBn: 'নমুনা মিল' },
+        opening: '49000.00',
+        purchased: '9000.00',
+        paid: '2000.00',
+        closing: '56000.00',
+      },
+      {
+        supplier: { id: 's2', code: 'S-002', nameEn: 'Paid Ahead', nameBn: 'অগ্রিম' },
+        opening: '-3000.00',
+        purchased: '0.00',
+        paid: '0.00',
+        closing: '-3000.00',
+      },
+    ],
+  };
+
+  it('suppliers: what all of them are owed, then one by one, an advance named as such', async () => {
+    nav.search = 'range=day&date=2026-11-03';
+    mockApi({
+      [`GET ${B}/reports/combined`]: () => json(200, combined({ suppliers: owedToSuppliers })),
+    });
+    const { container } = renderInBusiness(
+      <CombinedReport slug="example-cement" businessId={BID} />,
+      { me: owner },
+    );
+    const due = (await screen.findByText('Supplier due at the end')).closest('article')!;
+    expect(due).toHaveTextContent('৳56,000');
+    expect(due).toHaveTextContent('Owed to 1 supplier');
+    expect(screen.getByText('Paid in this period').closest('article')).toHaveTextContent(
+      '৳2,000At purchase ৳500 · afterwards ৳1,500',
+    );
+    expect(screen.getByRole('row', { name: /Sample Mill/ })).toHaveTextContent(
+      'Sample Mill (S-001)৳49,000৳9,000৳2,000৳56,000',
+    );
+    expect(screen.getByRole('row', { name: /Paid Ahead/ })).toHaveTextContent('৳3,000 (advance)');
+    expect(screen.getByRole('row', { name: /advance deducted/ })).toHaveTextContent(
+      '৳46,000৳9,000৳2,000৳53,000',
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('suppliers are on the printed sheet too, and nowhere when the API leaves them out', async () => {
+    nav.search = 'range=day&date=2026-11-03';
+    nav.pathname = '/b/example-cement/reports/combined/print';
+    let suppliers: CombinedReportResponse['suppliers'] = owedToSuppliers;
+    mockApi({ [`GET ${B}/reports/combined`]: () => json(200, combined({ suppliers })) });
+    const first = renderInBusiness(<CombinedPrint slug="example-cement" businessId={BID} />, {
+      me: owner,
+    });
+    const table = await screen.findByRole('table', { name: 'Supplier by supplier' });
+    expect(within(table).getByRole('row', { name: /Sample Mill/ })).toHaveTextContent('৳56,000');
+    expect(screen.getByText('Supplier due at the end')).toBeInTheDocument();
+    first.unmount();
+
+    suppliers = undefined;
+    renderInBusiness(<CombinedPrint slug="example-cement" businessId={BID} />, { me: owner });
+    await screen.findByRole('heading', { name: 'Combined report' });
+    expect(screen.queryByText('Supplier due at the end')).not.toBeInTheDocument();
+  });
+
   it('shows profit, cash and due when the API sends them, and month rows for a year', async () => {
     nav.search = 'range=fiscalYear&fy=2025';
     mockApi({

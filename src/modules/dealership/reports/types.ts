@@ -387,6 +387,32 @@ export interface CombinedMoney {
   accounts?: { account: AccountRef; balance: string }[];
 }
 
+/** Every supplier over the window (`supplier.due.view`). Signed balances: negative = advance. */
+export interface CombinedSuppliers {
+  totals: {
+    dueAtStart: string;
+    advanceAtStart: string;
+    opening: string;
+    purchased: string;
+    paidAtPurchase: string;
+    paidLater: string;
+    /** `paidAtPurchase + paidLater`; `opening + purchased - paid = closing`. */
+    paid: string;
+    closing: string;
+    dueAtEnd: string;
+    dueCount: number;
+    advanceAtEnd: string;
+    advanceCount: number;
+  };
+  items: {
+    supplier: PartyRef;
+    opening: string;
+    purchased: string;
+    paid: string;
+    closing: string;
+  }[];
+}
+
 export interface CombinedMoneyRow {
   id: string;
   date: string;
@@ -502,6 +528,8 @@ export interface CombinedReportResponse {
   /** The window before, with its totals (same gates). */
   previous?: { from: string; to: string } & Partial<Record<CombinedChangeKey, string | number>>;
   change?: Partial<Record<CombinedChangeKey, string | null>>;
+  /** Absent without `supplier.due.view`. */
+  suppliers?: CombinedSuppliers;
   rows?: CombinedRow[];
   /**
    * The typed opening-balance months inside the window, as one row (`key: 'opening'`), with

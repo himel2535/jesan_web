@@ -601,7 +601,20 @@
       "creditLimitHint": "Leave empty for no limit. Shown for information only; it never blocks a purchase.",
       "noLimit": "No limit",
       "purchasedAmount": "Purchased",
-      "paidAmount": "Paid"
+      "paidAmount": "Paid",
+      "totals": {
+        "title": "All suppliers together",
+        "due": "Total due to suppliers",
+        "dueNote": "Owed to {count, number} of {total, number} suppliers",
+        "purchased": "Total purchased",
+        "purchasedNote": "From all suppliers, so far",
+        "paid": "Total paid",
+        "paidNote": "At purchase and afterwards",
+        "advance": "Advance paid",
+        "advanceNote": "{count, plural, one {With # supplier} other {With # suppliers}}",
+        "opening": "Opening due",
+        "openingNote": "Due brought in when the suppliers were added"
+      }
     },
     "purchases": {
       "title": "Purchases",
@@ -1759,6 +1772,28 @@
           "note": "Note",
           "in": "Money in",
           "out": "Money out"
+        },
+        "suppliers": {
+          "title": "Suppliers",
+          "bySupplier": "Supplier by supplier",
+          "due": "Supplier due at the end",
+          "dueNote": "{count, plural, one {Owed to # supplier} other {Owed to # suppliers}}",
+          "purchased": "Purchased in this period",
+          "purchasedNote": "From all suppliers",
+          "paid": "Paid in this period",
+          "paidNote": "At purchase {atPurchase} · afterwards {later}",
+          "advance": "Supplier advance at the end",
+          "advanceNote": "{count, plural, one {With # supplier} other {With # suppliers}}",
+          "opening": "Supplier due at the start",
+          "openingNote": "Advance at the start {advance}",
+          "advanceOf": "{amount} (advance)",
+          "netTotal": "Total (advance deducted)",
+          "columns": {
+            "opening": "Due at the start",
+            "purchased": "Purchased",
+            "paid": "Paid",
+            "closing": "Due at the end"
+          }
         }
       },
       "print": {

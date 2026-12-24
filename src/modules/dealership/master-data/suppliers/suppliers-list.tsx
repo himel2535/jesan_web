@@ -17,6 +17,7 @@ import { ListToolbar } from '../shared/list-toolbar';
 import { DetailsLink, RowActions } from '../shared/row-actions';
 import { ListEmpty, ListSkeleton, LoadError, Notice } from '../shared/states';
 import type { Supplier } from '../types';
+import { SupplierTotals } from './supplier-totals';
 
 const buttonLink =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
@@ -86,6 +87,7 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
 
   return (
     <div className="space-y-2">
+      {canSeeDue ? <SupplierTotals slug={slug} businessId={businessId} /> : null}
       <div className="flex flex-wrap items-end justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <ListToolbar searchPlaceholder={t('suppliers.searchPlaceholder')} />

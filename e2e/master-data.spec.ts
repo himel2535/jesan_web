@@ -118,6 +118,7 @@ test('Bengali and dark theme render the same data without errors', async ({ page
   await expect(page.getByRole('row', { name: /Advance Shop/ })).toContainText('অগ্রিম');
   await page.goto('/b/example-cement/suppliers');
   await expect(page.getByText('প্রধান সরবরাহকারী')).toBeVisible();
+  await expect(page.getByText('সরবরাহকারীদের মোট বাকি')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/core/i18n/config';
 import { useFormat } from '@/core/i18n/use-format';
+import { absoluteMoney, isNegativeMoney } from '@/core/lib/money';
 import { accountText } from '../bank-accounts/label';
 import { useNameOf } from '../master-data/shared/display';
 import { useMethodLabel } from '../sales/shared';
@@ -15,6 +16,7 @@ import type {
   CombinedMoneyRow,
   CombinedReportResponse,
   CombinedRow,
+  CombinedSuppliers,
   CombinedTransactions,
 } from './types';
 
@@ -289,6 +291,102 @@ export function useCombinedParts(data: CombinedReportResponse) {
     value: format.money(balance),
     negative: below(balance),
   }));
+
+  // Every supplier together, then one by one: what was owed at the start, bought, paid, still owed.
+  const owed = data.suppliers;
+  let suppliers: { figures: CombinedFigure[]; table: AnySection } | null = null;
+  if (owed) {
+    const sum = owed.totals;
+    const balance = (value: string) =>
+      isNegativeMoney(value)
+        ? tc('suppliers.advanceOf', { amount: format.money(absoluteMoney(value)) })
+        : format.money(value);
+    // An advance is taken off the last row's balances, so the row says so.
+    const hasAdvance = /[1-9]/.test(sum.advanceAtStart) || /[1-9]/.test(sum.advanceAtEnd);
+    type Line = CombinedSuppliers['items'][number];
+    const right = { align: 'right' as const };
+    suppliers = {
+      figures: [
+        {
+          key: 'supplierDue',
+          label: tc('suppliers.due'),
+          value: format.money(sum.dueAtEnd),
+          note: tc('suppliers.dueNote', { count: sum.dueCount }),
+        },
+        {
+          key: 'supplierPurchased',
+          label: tc('suppliers.purchased'),
+          value: format.money(sum.purchased),
+          note: tc('suppliers.purchasedNote'),
+        },
+        {
+          key: 'supplierPaid',
+          label: tc('suppliers.paid'),
+          value: format.money(sum.paid),
+          note: tc('suppliers.paidNote', {
+            atPurchase: format.money(sum.paidAtPurchase),
+            later: format.money(sum.paidLater),
+          }),
+        },
+        {
+          key: 'supplierAdvance',
+          label: tc('suppliers.advance'),
+          value: format.money(sum.advanceAtEnd),
+          note: tc('suppliers.advanceNote', { count: sum.advanceCount }),
+        },
+        {
+          key: 'supplierOpening',
+          label: tc('suppliers.opening'),
+          value: format.money(sum.dueAtStart),
+          note: tc('suppliers.openingNote', { advance: format.money(sum.advanceAtStart) }),
+        },
+      ],
+      table: section<Line>({
+        key: 'suppliers',
+        title: tc('suppliers.bySupplier'),
+        columns: [
+          {
+            key: 'supplier',
+            header: t('columns.supplier'),
+            cell: (row) => `${nameOf(row.supplier)} (${row.supplier.code})`,
+          },
+          {
+            key: 'opening',
+            header: tc('suppliers.columns.opening'),
+            cell: (row) => balance(row.opening),
+            ...right,
+          },
+          {
+            key: 'purchased',
+            header: tc('suppliers.columns.purchased'),
+            cell: (row) => format.money(row.purchased),
+            ...right,
+          },
+          {
+            key: 'paid',
+            header: tc('suppliers.columns.paid'),
+            cell: (row) => format.money(row.paid),
+            ...right,
+          },
+          {
+            key: 'closing',
+            header: tc('suppliers.columns.closing'),
+            cell: (row) => balance(row.closing),
+            ...right,
+          },
+        ],
+        rows: owed.items,
+        rowKey: (row) => row.supplier.id,
+        footer: [
+          hasAdvance ? tc('suppliers.netTotal') : t('common.total'),
+          balance(sum.opening),
+          format.money(sum.purchased),
+          format.money(sum.paid),
+          balance(sum.closing),
+        ],
+      }),
+    };
+  }
 
   const sections: AnySection[] = [];
   const openingRow = data.openingRow ?? null;
@@ -582,6 +680,7 @@ export function useCombinedParts(data: CombinedReportResponse) {
   return {
     moves,
     accounts,
+    suppliers,
     figures,
     profit,
     bridge,

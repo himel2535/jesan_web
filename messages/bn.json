@@ -601,7 +601,20 @@
       "creditLimitHint": "সীমা না থাকলে খালি রাখুন। শুধু তথ্যের জন্য: কোনো কেনাকে আটকায় না।",
       "noLimit": "সীমা নেই",
       "purchasedAmount": "কেনা হয়েছে",
-      "paidAmount": "পরিশোধ হয়েছে"
+      "paidAmount": "পরিশোধ হয়েছে",
+      "totals": {
+        "title": "সব সরবরাহকারী মিলিয়ে",
+        "due": "সরবরাহকারীদের মোট বাকি",
+        "dueNote": "{total, number} জনের মধ্যে {count, number} জনের কাছে বাকি",
+        "purchased": "মোট কেনা",
+        "purchasedNote": "সব সরবরাহকারীর কাছ থেকে, এ পর্যন্ত",
+        "paid": "মোট পরিশোধ",
+        "paidNote": "কেনার সময় ও পরে মিলিয়ে",
+        "advance": "অগ্রিম দেওয়া",
+        "advanceNote": "{count, plural, one {# জনের কাছে} other {# জনের কাছে}}",
+        "opening": "শুরুর বাকি",
+        "openingNote": "সরবরাহকারী যোগ করার সময়ের বাকি"
+      }
     },
     "purchases": {
       "title": "কেনা",
@@ -1759,6 +1772,28 @@
           "note": "নোট",
           "in": "জমা",
           "out": "খরচ"
+        },
+        "suppliers": {
+          "title": "সরবরাহকারী",
+          "bySupplier": "সরবরাহকারী অনুযায়ী",
+          "due": "শেষে সরবরাহকারীদের বাকি",
+          "dueNote": "{count, plural, one {# জনের কাছে বাকি} other {# জনের কাছে বাকি}}",
+          "purchased": "এই সময়ে কেনা",
+          "purchasedNote": "সব সরবরাহকারীর কাছ থেকে",
+          "paid": "এই সময়ে পরিশোধ",
+          "paidNote": "কেনার সময় {atPurchase} · পরে {later}",
+          "advance": "শেষে সরবরাহকারীদের কাছে অগ্রিম",
+          "advanceNote": "{count, plural, one {# জনের কাছে} other {# জনের কাছে}}",
+          "opening": "শুরুতে সরবরাহকারীদের বাকি",
+          "openingNote": "শুরুতে অগ্রিম {advance}",
+          "advanceOf": "{amount} (অগ্রিম)",
+          "netTotal": "মোট (অগ্রিম বাদে)",
+          "columns": {
+            "opening": "শুরুতে বাকি",
+            "purchased": "কেনা",
+            "paid": "পরিশোধ",
+            "closing": "শেষে বাকি"
+          }
         }
       },
       "print": {

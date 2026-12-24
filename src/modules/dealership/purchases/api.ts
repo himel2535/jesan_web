@@ -131,11 +131,12 @@ export function usePurchasesSummary(
 
 // ---- Supplier payments ----
 
-/** Only the supplier's balance and ledger move; nothing about stock or purchases itself. */
+/** Only what suppliers are owed moves (the combined report shows it too); nothing about stock. */
 export const SUPPLIER_PAYMENT_REFRESH = [
   'supplierPayments',
   'suppliers',
   'supplierLedger',
+  'reportsCombined',
   ...ACCOUNT_MONEY,
 ] as const;
 
