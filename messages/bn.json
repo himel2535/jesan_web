@@ -815,6 +815,7 @@
         "quantity": "পরিবর্তন",
         "balanceAfter": "পরের স্টক",
         "source": "উৎস",
+        "purchasePrice": "কেনা-দাম / {unit}",
         "reason": "কারণ",
         "by": "কে",
         "emptyTitle": "এখনো কোনো চলাচল নেই",

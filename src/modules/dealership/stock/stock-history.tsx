@@ -21,7 +21,7 @@ import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useUnits } from '../master-data/api';
-import { useNameOf } from '../master-data/shared/display';
+import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailSkeleton, LoadError, Notice } from '../master-data/shared/states';
 import { useMovements } from './api';
 import { AdjustStockDialog } from './adjust-dialog';
@@ -48,7 +48,8 @@ function useMovementFilters(): MovementFilters {
 
 /**
  * One product's stock history, newest first, 10 per page: signed change, stock after, source
- * (a purchase code links to the purchase), reason and who. Filters in the URL.
+ * (a purchase code links to the purchase), what that purchase cost per unit, reason and who.
+ * The price only with `product.cost.view` and when the API sent it. Filters in the URL.
  */
 export function StockHistory({
   slug,
@@ -72,6 +73,7 @@ export function StockHistory({
   const params = useSearchParams();
   const canAdjust = useCan('stock.adjust');
   const canSeePurchases = useCan('purchase.view');
+  const canSeeCost = useCan('product.cost.view');
   const filters = useMovementFilters();
   const query = useMovements(slug, businessId, productId, filters);
   const units = useUnits(slug, businessId);
@@ -114,6 +116,7 @@ export function StockHistory({
   const unitName = unit ? localizedName(unit, locale) : product.unitKey;
   const decimals = unit?.decimals ?? 0;
   const filtered = Boolean(filters.from || filters.to || filters.kind);
+  const showCost = canSeeCost && items.some((m) => 'purchaseUnitPrice' in m);
   const day = (d: string) => format.date(`${d}T00:00:00+06:00`);
   const kindLabel = (k: string) => dt(`dealership.stock.kinds.${k}`, k);
 
@@ -262,6 +265,11 @@ export function StockHistory({
                         <th scope="col" className={table.th}>
                           {t('movements.source')}
                         </th>
+                        {showCost ? (
+                          <th scope="col" className={cn(table.th, 'text-right')}>
+                            {t('movements.purchasePrice', { unit: unitName })}
+                          </th>
+                        ) : null}
                         <th scope="col" className={table.th}>
                           {t('movements.reason')}
                         </th>
@@ -282,6 +290,11 @@ export function StockHistory({
                             {format.quantity(m.balanceAfter)}
                           </td>
                           <td className={table.td}>{source(m)}</td>
+                          {showCost ? (
+                            <td className={cn(table.td, 'text-right')}>
+                              {m.purchaseUnitPrice ? <Money value={m.purchaseUnitPrice} /> : '—'}
+                            </td>
+                          ) : null}
                           <td className={cn(table.td, 'text-fg-muted')}>{m.reason ?? '—'}</td>
                           <td className={cn(table.td, 'whitespace-nowrap')}>{m.createdBy.name}</td>
                         </tr>
@@ -305,6 +318,14 @@ export function StockHistory({
                         {source(m)}
                         {m.reason ? <span className="text-fg-muted"> · {m.reason}</span> : null}
                       </p>
+                      {showCost && m.purchaseUnitPrice ? (
+                        <p className="mt-1 text-sm">
+                          <span className="text-fg-muted">
+                            {t('movements.purchasePrice', { unit: unitName })}:
+                          </span>{' '}
+                          <Money value={m.purchaseUnitPrice} className="font-semibold" />
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

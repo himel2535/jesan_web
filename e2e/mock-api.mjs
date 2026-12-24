@@ -4107,6 +4107,11 @@ http
           items: pg.items.map((m) => {
             const copy = { ...m };
             delete copy.productId;
+            if (perms.includes('product.cost.view')) {
+              const bought = purchases.find((pu) => pu.id === m.source.id);
+              copy.purchaseUnitPrice =
+                bought?.items.find((i) => i.productId === p.id)?.unitPrice ?? null;
+            }
             return copy;
           }),
         });
