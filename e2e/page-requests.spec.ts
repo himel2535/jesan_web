@@ -129,11 +129,16 @@ test('the Collections cards and dues follow a new collection at once, without a 
   page,
 }) => {
   await signIn(page, '/b/example-cement/collections');
+  // A customer of its own: other tests check the ledgers of the seeded ones to the taka.
+  const created = await page.request.post('/api/v1/b/example-cement/customers', {
+    data: { nameEn: 'Corner Shop', phone: '01700000099', openingBalance: '5000' },
+  });
+  expect(created.status()).toBe(201);
   const taka = (text: string) => Number(/৳([\d,]+)/.exec(text)?.[1]?.replaceAll(',', ''));
   const total = async () => taka(await tile(page, 'Total Collection Amount').innerText());
   const collect = async (amount: string) => {
     await page.getByRole('link', { name: 'Take a collection' }).click();
-    await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+    await pickOption(page, 'Customer', 'Corner Shop', /Corner Shop/);
     await page.getByLabel('Amount').fill(amount);
     await page.getByLabel('Method').selectOption('cash');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -142,14 +147,14 @@ test('the Collections cards and dues follow a new collection at once, without a 
     await expect(page.getByRole('columnheader', { name: 'Current due' })).toBeVisible();
   };
   const due = async () => {
-    const row = page.getByRole('row').filter({ hasText: 'Sample Store One' }).first();
+    const row = page.getByRole('row').filter({ hasText: 'Corner Shop' }).first();
     return taka(await row.getByRole('cell').nth(5).innerText());
   };
   const before = await total();
   await collect('100');
   await expect.poll(total).toBe(before + 100);
-  const owed = await due();
+  await expect.poll(due).toBe(4900);
   await collect('300');
   await expect.poll(total).toBe(before + 400);
-  await expect.poll(due).toBe(owed - 300);
+  await expect.poll(due).toBe(4600);
 });
