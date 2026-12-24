@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { requireSession } from '@/core/auth/session';
 import { businessDisplayName, localizedName } from '@/core/auth/types';
 import { businessBasePath } from '@/core/module-system/business-nav';
+import { BackupReminder } from '@/core/settings/backup';
 import { BusinessCard } from '@/core/ui/business-card';
 import { hueForIndex } from '@/core/ui/dash-hues';
 import { EmptyState } from '@/core/ui/empty-state';
@@ -110,6 +111,7 @@ export default async function EnterpriseDashboardPage() {
           </li>
         </ul>
       )}
+      {businesses[0] ? <BackupReminder businessSlug={businesses[0].slug} /> : null}
     </div>
   );
 }

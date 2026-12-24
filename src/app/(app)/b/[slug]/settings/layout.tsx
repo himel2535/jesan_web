@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { lookupBusiness } from '@/core/module-system/business-context';
 import { getModuleManifest } from '@/modules/registry';
 import { moduleSettingsTabs, settingsPath, settingsSections } from '@/core/settings/access';
+import { BackupCard } from '@/core/settings/backup';
 import { DangerZone } from '@/core/settings/danger-zone';
 import { TabNav } from '@/core/ui/tab-nav';
 import { Forbidden } from '@/core/ui/forbidden';
@@ -45,6 +46,7 @@ export default async function SettingsLayout({
       <PageHeader title={t('title')} description={t('description', { business: lookup.name })} />
       <TabNav label={t('navLabel')} items={items} variant="pill" />
       {children}
+      <BackupCard />
       <DangerZone />
     </>
   );

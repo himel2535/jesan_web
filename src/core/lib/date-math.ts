@@ -14,3 +14,8 @@ export function addDays(iso: string, days: number): string | null {
   if (back.getUTCMonth() !== mo - 1) return null;
   return date.toISOString().slice(0, 10);
 }
+
+/** Whole days from one `YYYY-MM-DD` to a later one (negative when it is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}

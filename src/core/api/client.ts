@@ -134,13 +134,11 @@ function skipsRefresh(path: string): boolean {
 }
 
 /**
- * fetch-based API call: cookies included, 3 s timeout, one normalized error type (ApiError).
- *
  * On 401 (docs/API.md §3): one shared refresh, then the request is sent once more — even when the
  * refresh failed, because another tab may have refreshed a moment earlier and the browser already
  * holds the new cookie. A second 401 means the session is over: the auth-failure handler runs.
  */
-export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function sendSignedIn(path: string, options: ApiRequestOptions): Promise<Response> {
   let response = await send(path, options);
 
   if (response.status === 401 && !options.skipAuthRefresh && !skipsRefresh(path)) {
@@ -148,8 +146,45 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     response = await send(path, options);
     if (response.status === 401) onAuthFailure?.();
   }
+  return response;
+}
 
-  const body = await readBody(response);
-  if (!response.ok) throw apiErrorFromResponse(response.status, body, response.headers);
-  return body as T;
+async function errorOf(response: Response): Promise<ApiError> {
+  return apiErrorFromResponse(response.status, await readBody(response), response.headers);
+}
+
+/** fetch-based API call: cookies included, a timeout, one normalized error type (ApiError). */
+export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const response = await sendSignedIn(path, options);
+  if (!response.ok) throw await errorOf(response);
+  return (await readBody(response)) as T;
+}
+
+export interface DownloadedFile {
+  blob: Blob;
+  /** As the API named it, or null when it did not. */
+  name: string | null;
+}
+
+/** A file from the API. Give it a `timeoutMs` that fits the whole download, not only the start. */
+export async function apiDownload(
+  path: string,
+  options: ApiRequestOptions,
+): Promise<DownloadedFile> {
+  const response = await sendSignedIn(path, options);
+  if (!response.ok) throw await errorOf(response);
+  try {
+    const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
+    return { blob: await response.blob(), name: name ?? null };
+  } catch (cause) {
+    if (options.signal?.aborted) throw cause;
+    // The API breaks the connection when it cannot finish a file: never keep half of one.
+    throw new ApiError({
+      kind: 'network',
+      status: 0,
+      code: 'NETWORK',
+      message: 'The download was cut off',
+      details: cause,
+    });
+  }
 }

@@ -103,6 +103,15 @@ describe('<DangerZone> (development database reset)', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/turned off on this server/);
   });
 
+  it('offers a backup first, in place of the reset dialog', async () => {
+    mockApi({});
+    render();
+    const dialog = await openDialog();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take a backup first' }));
+    expect(screen.getByRole('dialog', { name: 'Download the full backup' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Reset the whole database?' })).toBeNull();
+  });
+
   it('is in Bengali in bn and has no basic accessibility violations', async () => {
     mockApi({});
     const { container } = render(ownerMe, 'bn');

@@ -1,6 +1,6 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
+import { Download, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -13,6 +13,7 @@ import { PasswordInput } from '@/core/ui/password-input';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useToast } from '@/core/ui/toast';
 import { useResetDatabase } from './api';
+import { BackupDialog } from './backup';
 
 /** Must match the API (docs/API.md §14-ঘ). */
 export const RESET_CONFIRM_TEXT = 'RESET';
@@ -24,7 +25,7 @@ export const RESET_CONFIRM_TEXT = 'RESET';
 export function DangerZone() {
   const t = useTranslations('settings.dangerZone');
   const { user } = useSession();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<'reset' | 'backup' | null>(null);
   if (!user.isPlatformOwner) return null;
 
   return (
@@ -41,17 +42,20 @@ export function DangerZone() {
             </h2>
             <p className="max-w-prose text-sm text-fg-muted">{t('description')}</p>
           </div>
-          <Button variant="danger" onClick={() => setOpen(true)}>
+          <Button variant="danger" onClick={() => setOpen('reset')}>
             {t('open')}
           </Button>
         </div>
       </Card>
-      {open ? <ResetDatabaseDialog onClose={() => setOpen(false)} /> : null}
+      {open === 'reset' ? (
+        <ResetDatabaseDialog onClose={() => setOpen(null)} onBackup={() => setOpen('backup')} />
+      ) : null}
+      {open === 'backup' ? <BackupDialog onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
 
-function ResetDatabaseDialog({ onClose }: { onClose: () => void }) {
+function ResetDatabaseDialog({ onClose, onBackup }: { onClose: () => void; onBackup: () => void }) {
   const t = useTranslations('settings.dangerZone');
   const id = useId();
   const router = useRouter();
@@ -98,6 +102,13 @@ function ResetDatabaseDialog({ onClose }: { onClose: () => void }) {
     >
       <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <p className="text-sm text-fg-muted">{t('dialogIntro')}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+          <p className="text-sm">{t('backupFirst')}</p>
+          <Button variant="secondary" onClick={onBackup} disabled={mutation.isPending}>
+            <Download aria-hidden className="size-4" />
+            {t('backupButton')}
+          </Button>
+        </div>
         <div role="alert">
           {serverError ? (
             <p className="rounded-lg border border-danger px-3 py-2 text-sm font-medium text-danger">
