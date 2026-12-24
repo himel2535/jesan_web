@@ -26,7 +26,7 @@ for (const theme of ['glass', 'night', 'light'] as const) {
       { name: 'NEXT_LOCALE', value: 'bn', url: 'http://localhost:3000' },
       { name: 'theme', value: theme, url: 'http://localhost:3000' },
     ]);
-    // With a purchase target set, the Cash Flow panel is at its fullest, and only once it is known.
+    // With a purchase target set, the Credit Total panel is at its fullest, and only once it is known.
     await page.route('**/dashboard/overview?*', async (route) => {
       const response = await route.fetch();
       const json = await response.json();
@@ -43,14 +43,14 @@ for (const theme of ['glass', 'night', 'light'] as const) {
     // The last box of the first row and the one in the last panel: the right edge of the page.
     const edges = () =>
       page.evaluate(() =>
-        ['.dash-kpi-row article:last-child', '[aria-labelledby="dash-cash-flow"] li'].map(
+        ['.dash-kpi-row article:last-child', '[aria-labelledby="dash-credit-total"] li'].map(
           (selector) => {
             const rect = document.querySelector(selector)?.getBoundingClientRect();
             return rect ? [Math.round(rect.left), Math.round(rect.right)] : null;
           },
         ),
       );
-    const target = page.locator('[aria-labelledby="dash-cash-flow"] [role="progressbar"]');
+    const target = page.locator('[aria-labelledby="dash-credit-total"] [role="progressbar"]');
 
     // 896 and 900: where the whole dashboard only just fits, or only just does not.
     for (const height of [789, 896, 900]) {

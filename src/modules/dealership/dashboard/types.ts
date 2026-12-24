@@ -57,6 +57,8 @@ export interface FinanceSummaryResponse {
   customerDue: string;
   /** Sum of active customers' credit limits (no limit = 0). Absent without `customer.due.view`. */
   customerCreditLimit?: string;
+  /** Sum of active suppliers' credit limits (no limit = 0). Absent without `supplier.due.view`. */
+  supplierCreditLimit?: string;
   expenses: string;
   commissionReceived: string;
   /** Absent without `profit.view`. */

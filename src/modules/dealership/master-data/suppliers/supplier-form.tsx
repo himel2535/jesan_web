@@ -44,8 +44,8 @@ type FieldName = (typeof FIELDS)[number];
  * Create (no `supplier`) or edit a supplier. Rules from jesan-api DTOs: English name required
  * (Bangla and phone optional), address ≤ 255. Opening due and credit limit need
  * `supplier.due.view` to see or set at creation, and `supplier.balance.edit` + a reason to
- * change afterwards (owner level). `creditLimit` is informational only: it never blocks a
- * purchase.
+ * change afterwards (owner level). The API refuses a purchase whose unpaid part would take the
+ * due above `creditLimit`.
  */
 export function SupplierForm({
   slug,

@@ -53,7 +53,13 @@ const routes = ({
   withProfit = true,
   target = null as number | null,
   creditLimit = '400000.00' as string | null,
-}: { withProfit?: boolean; target?: number | null; creditLimit?: string | null } = {}) => ({
+  supplierLimit = '1500000.00' as string | null,
+}: {
+  withProfit?: boolean;
+  target?: number | null;
+  creditLimit?: string | null;
+  supplierLimit?: string | null;
+} = {}) => ({
   [`GET ${B}/dashboard/kpis`]: () => json(200, { current: kpiWindow }),
   [`GET ${B}/reports/sales`]: () =>
     json(200, {
@@ -83,6 +89,7 @@ const routes = ({
       customerDue: '275000.00',
       // Absent (not zero) for a user without customer.due.view.
       ...(creditLimit === null ? {} : { customerCreditLimit: creditLimit }),
+      ...(supplierLimit === null ? {} : { supplierCreditLimit: supplierLimit }),
       expenses: '95000.00',
       commissionReceived: '125000.00',
       ...(withProfit
@@ -94,7 +101,7 @@ const routes = ({
             grossProfit: '30450.00',
             netProfit: '60450.00',
             // netProfit − creditSales − stockBuildUp − manualNet + financingNet, as the API guarantees.
-            cashFlowNet: '45750.00',
+            creditTotalNet: '45750.00',
             bridge: {
               creditSales: '159450.00',
               stockBuildUp: '-144750.00',
@@ -275,7 +282,7 @@ describe('<DashboardView>', () => {
       'Key Information',
       'Financial Summary',
       'Monthly / Daily Summary',
-      'Cash Flow Snapshot',
+      'Credit Total',
     ]) {
       // The chart panels load their code lazily, so wait for them.
       expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
@@ -535,54 +542,77 @@ describe('<DashboardView>', () => {
     expect(within(keyInfo).getByText('Total Due')).toBeInTheDocument();
   });
 
-  describe('Key Information: Total Credit', () => {
-    const keyInfoOf = async (creditLimit: string | null, me = ownerMe) => {
-      mockApi(routes({ creditLimit }));
+  describe('Key Information and Credit Total', () => {
+    const panels = async (creditLimit: string | null, me = ownerMe, extra: object = {}) => {
+      mockApi(routes({ creditLimit, ...extra }));
       renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me });
-      const heading = await screen.findByRole('heading', { name: 'Key Information' });
-      return heading.closest('section') as HTMLElement;
+      const panel = async (name: string) =>
+        (await screen.findByRole('heading', { name })).closest('section') as HTMLElement;
+      return { keyInfo: await panel('Key Information'), credit: await panel('Credit Total') };
     };
+    /** The amount standing under a label. */
+    const under = (panel: HTMLElement, label: string) =>
+      within(panel).getByText(label).closest('li');
+    const without = (...gone: string[]) =>
+      meWith(
+        ownerMe,
+        ownerMe.businesses[0]!.permissions.filter((key) => !gone.includes(key)),
+      );
 
     it('no longer shows Monthly Commission, even to the owner', async () => {
-      const keyInfo = await keyInfoOf('400000.00');
+      const { keyInfo } = await panels('400000.00');
       await within(keyInfo).findByText('Total Due');
       expect(within(keyInfo).queryByText('Monthly Commission')).toBeNull();
     });
 
-    it('shows the total of every customer’s credit limit, with no warning while the due is within it', async () => {
-      const keyInfo = await keyInfoOf('400000.00');
-      expect(await within(keyInfo).findByText('Total Credit')).toBeInTheDocument();
-      expect(await within(keyInfo).findByText('৳ 4,00,000')).toBeInTheDocument();
-      expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
+    it('has Cash in Hand in Key Information, and nowhere else', async () => {
+      const { keyInfo } = await panels('400000.00');
+      await within(keyInfo).findByText('৳ 3,50,000');
+      expect(under(keyInfo, 'Cash in Hand')).toHaveTextContent('৳ 3,50,000');
+      expect(screen.getAllByText('Cash in Hand')).toHaveLength(1);
     });
 
-    it('shows a red signal on Total Due when the due is above the total credit', async () => {
-      const keyInfo = await keyInfoOf('250000.00');
+    it('shows what customers and suppliers are allowed on two lines, never added up', async () => {
+      const { keyInfo, credit } = await panels('400000.00');
+      await within(credit).findByText('৳ 4,00,000');
+      expect(under(credit, 'Customer Credit')).toHaveTextContent('৳ 4,00,000');
+      expect(under(credit, 'Supplier Credit')).toHaveTextContent('৳ 15,00,000');
+      expect(within(credit).queryByText('৳ 19,00,000')).toBeNull();
+      expect(within(keyInfo).queryByText('৳ 4,00,000')).toBeNull();
+      expect(within(keyInfo).queryByRole('img', { name: /above/ })).toBeNull();
+    });
+
+    it('shows a red signal on Total Due when the due is above the customers’ credit', async () => {
+      const { keyInfo } = await panels('250000.00');
       expect(
-        await within(keyInfo).findByRole('img', { name: 'Total Due is above Total Credit' }),
+        await within(keyInfo).findByRole('img', { name: 'Total Due is above Customer Credit' }),
       ).toBeInTheDocument();
     });
 
-    it('shows no signal when due equals the total credit', async () => {
-      const keyInfo = await keyInfoOf('275000.00');
-      await within(keyInfo).findByText('Total Credit');
-      expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
+    it('shows no signal when due equals the customers’ credit', async () => {
+      const { keyInfo, credit } = await panels('275000.00');
+      await within(credit).findByText('৳ 2,75,000');
+      expect(within(keyInfo).queryByRole('img', { name: /above/ })).toBeNull();
     });
 
-    it('holds the row from the first paint, as a dash, until the credit total arrives', async () => {
-      const keyInfo = await keyInfoOf(null);
-      expect(await within(keyInfo).findByText('Total Credit')).toBeInTheDocument();
+    it('holds the lines as a dash until the figures arrive, or if the API is older', async () => {
+      const { credit } = await panels(null, ownerMe, { supplierLimit: null });
+      expect(under(credit, 'Customer Credit')).toHaveTextContent('—');
+      expect(under(credit, 'Supplier Credit')).toHaveTextContent('—');
     });
 
-    it('leaves out the row and the signal without customer.due.view', async () => {
-      const without = meWith(
-        ownerMe,
-        ownerMe.businesses[0]!.permissions.filter((key) => key !== 'customer.due.view'),
-      );
-      const keyInfo = await keyInfoOf(null, without);
+    it('leaves out each line without its own permission, and the signal with the first', async () => {
+      const { keyInfo, credit } = await panels(null, without('customer.due.view'));
       await within(keyInfo).findByText('Total Due');
-      expect(within(keyInfo).queryByText('Total Credit')).toBeNull();
-      expect(within(keyInfo).queryByRole('img', { name: /above Total Credit/ })).toBeNull();
+      expect(within(credit).queryByText('Customer Credit')).toBeNull();
+      expect(await within(credit).findByText('Supplier Credit')).toBeInTheDocument();
+      expect(within(keyInfo).queryByRole('img', { name: /above/ })).toBeNull();
+    });
+
+    it('leaves out Supplier Credit without supplier.due.view', async () => {
+      const { credit } = await panels('400000.00', without('supplier.due.view'));
+      expect(await within(credit).findByText('Customer Credit')).toBeInTheDocument();
+      expect(within(credit).queryByText('Supplier Credit')).toBeNull();
     });
   });
 
@@ -681,13 +711,15 @@ describe('<DashboardView>', () => {
   it('shows the owner a purchase-target card with an edit button and no target yet', async () => {
     mockApi(routes({ target: null }));
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+    const creditTotal = (await screen.findByRole('heading', { name: 'Credit Total' })).closest(
       'section',
     ) as HTMLElement;
-    expect(await within(cashFlow).findByText('Monthly Purchase Target')).toBeInTheDocument();
-    expect(await within(cashFlow).findByText('No target set yet')).toBeInTheDocument();
+    expect(await within(creditTotal).findByText('Monthly Purchase Target')).toBeInTheDocument();
+    expect(await within(creditTotal).findByText('No target set yet')).toBeInTheDocument();
     // The owner has dashboard.settings.manage, so the "Set target" control is there.
-    expect(await within(cashFlow).findByRole('button', { name: /Set target/ })).toBeInTheDocument();
+    expect(
+      await within(creditTotal).findByRole('button', { name: /Set target/ }),
+    ).toBeInTheDocument();
   });
 
   it('shows a manager the purchase target read-only, with no edit button', async () => {
@@ -695,49 +727,49 @@ describe('<DashboardView>', () => {
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, {
       me: meWith(managerMe, MANAGER_PERMISSIONS),
     });
-    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+    const creditTotal = (await screen.findByRole('heading', { name: 'Credit Total' })).closest(
       'section',
     ) as HTMLElement;
-    await within(cashFlow).findByText('Monthly Purchase Target');
+    await within(creditTotal).findByText('Monthly Purchase Target');
     // Manager sees the progress but no pencil edit control (owner-only).
-    expect(within(cashFlow).queryByRole('button', { name: /Edit target/ })).toBeNull();
-    expect(within(cashFlow).queryByRole('button', { name: /Set target/ })).toBeNull();
+    expect(within(creditTotal).queryByRole('button', { name: /Edit target/ })).toBeNull();
+    expect(within(creditTotal).queryByRole('button', { name: /Set target/ })).toBeNull();
     // The target figure is still visible, read-only.
-    expect(within(cashFlow).getByText(/40,000/)).toBeInTheDocument();
+    expect(within(creditTotal).getByText(/40,000/)).toBeInTheDocument();
   });
 
   it('puts the owner’s "Edit target" control beside the "Monthly Purchase Target" heading, not below the progress bar', async () => {
     mockApi(routes({ target: 40_000 }));
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+    const creditTotal = (await screen.findByRole('heading', { name: 'Credit Total' })).closest(
       'section',
     ) as HTMLElement;
-    const heading = await within(cashFlow).findByText('Monthly Purchase Target');
-    const editButton = await within(cashFlow).findByRole('button', { name: /Edit target/ });
+    const heading = await within(creditTotal).findByText('Monthly Purchase Target');
+    const editButton = await within(creditTotal).findByRole('button', { name: /Edit target/ });
     // Same row as the heading, not a separate line underneath it.
     expect(editButton.closest('div')).toBe(heading.closest('div'));
   });
 
-  it('no longer shows "Customer Due" inside the Cash Flow Snapshot (it already has a home in Key Information)', async () => {
+  it('no longer shows "Customer Due" inside the Credit Total panel (it already has a home in Key Information)', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+    const creditTotal = (await screen.findByRole('heading', { name: 'Credit Total' })).closest(
       'section',
     ) as HTMLElement;
-    await within(cashFlow).findByText('Cash in Hand');
-    expect(within(cashFlow).queryByText('Customer Due')).toBeNull();
+    await within(creditTotal).findByText('Customer Credit');
+    expect(within(creditTotal).queryByText('Customer Due')).toBeNull();
   });
 
-  it('credits the developer at the bottom of the Cash Flow Snapshot', async () => {
+  it('credits the developer at the bottom of the Credit Total panel', async () => {
     mockApi(routes());
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
-    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+    const creditTotal = (await screen.findByRole('heading', { name: 'Credit Total' })).closest(
       'section',
     ) as HTMLElement;
-    expect(within(cashFlow).getByText('Developed by')).toBeInTheDocument();
-    expect(within(cashFlow).getByText('CodeTox-IT Ltd.')).toBeInTheDocument();
+    expect(within(creditTotal).getByText('Developed by')).toBeInTheDocument();
+    expect(within(creditTotal).getByText('CodeTox-IT Ltd.')).toBeInTheDocument();
     // The old loose "cash in hand" / "profit" notes no longer sit under the two figures.
-    expect(within(cashFlow).queryByText(/profit, not cash/i)).toBeNull();
+    expect(within(creditTotal).queryByText(/profit, not cash/i)).toBeNull();
   });
 
   it('owner edits the target and PUTs the value to /dashboard/settings', async () => {
@@ -747,13 +779,13 @@ describe('<DashboardView>', () => {
     });
     renderInBusiness(<DashboardView slug="example-cement" businessId={BID} />, { me: ownerMe });
     const user = userEvent.setup();
-    const cashFlow = (await screen.findByRole('heading', { name: 'Cash Flow Snapshot' })).closest(
+    const creditTotal = (await screen.findByRole('heading', { name: 'Credit Total' })).closest(
       'section',
     ) as HTMLElement;
-    await user.click(await within(cashFlow).findByRole('button', { name: /Set target/ }));
-    const input = await within(cashFlow).findByPlaceholderText('e.g. 40,000');
+    await user.click(await within(creditTotal).findByRole('button', { name: /Set target/ }));
+    const input = await within(creditTotal).findByPlaceholderText('e.g. 40,000');
     await user.type(input, '40000');
-    await user.click(within(cashFlow).getByRole('button', { name: 'Save' }));
+    await user.click(within(creditTotal).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       const put = calls.find((c) => c.method === 'PUT' && c.path === `${B}/dashboard/settings`);
       expect(put?.body).toEqual({ monthlyPurchaseTargetBags: 40_000 });
