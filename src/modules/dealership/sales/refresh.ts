@@ -5,6 +5,7 @@ import { ACCOUNT_MONEY } from '../bank-accounts/keys';
  * - an order holds prices, so correcting one re-prices delivered lines → deliveries, balances
  * - a delivery moves stock and the ledger
  * - a collection only moves the balance and the ledger
+ * - the collections list shows what each customer owes now, so whatever moves a balance refreshes it
  *
  * Kept in its own module (not `'use client'`) so the manifest gives an approved change request the
  * same list as a change made directly.
@@ -18,6 +19,7 @@ export const ORDER_REFRESH = [
   'salesSummary',
   'deliveries',
   'customers',
+  'collections',
   'ledger',
   'accountsSummary',
   'reportsSales',
@@ -28,6 +30,7 @@ export const DELIVERY_REFRESH = [
   'salesSummary',
   'stock',
   'customers',
+  'collections',
   'ledger',
   'accountsSummary',
   'reportsSales',
@@ -36,6 +39,8 @@ export const DELIVERY_REFRESH = [
 ] as const;
 export const COLLECTION_REFRESH = [
   'collections',
+  'collectionsSummary',
+  'reportsCollections',
   'customers',
   'ledger',
   'accountsSummary',
@@ -45,3 +50,5 @@ export const COLLECTION_REFRESH = [
   'dashboardCashbook',
   ...ACCOUNT_MONEY,
 ] as const;
+/** A customer's name and typed balance show on every collection row of theirs. */
+export const CUSTOMER_REFRESH = ['customers', 'collections'] as const;

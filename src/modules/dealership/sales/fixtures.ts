@@ -5,6 +5,8 @@
  */
 import type {
   Collection,
+  CollectionRow,
+  CollectionsSummary,
   Delivery,
   DeliverySummary,
   LedgerPage,
@@ -242,6 +244,20 @@ export const collection = (overrides: Partial<Collection> = {}): Collection => (
   voidedBy: null,
   updatedAt: '2026-11-19T10:08:51.164Z',
   ...overrides,
+});
+
+/** A row of `GET collections`; without a balance, as for someone who may not see it. */
+export const collectionRow = (currentBalance?: string): CollectionRow => ({
+  ...collection(),
+  customer: { ...customerRef, ...(currentBalance === undefined ? {} : { currentBalance }) },
+});
+
+/** `GET collections/summary`. */
+export const collectionsSummary = (): CollectionsSummary => ({
+  today: { totalAmount: '15600.00', totalFreightAmount: '600.00' },
+  thisMonth: { totalAmount: '48356.00', totalFreightAmount: '2100.00' },
+  thisFiscalYear: { totalAmount: '122010.00', totalFreightAmount: '2300.00' },
+  total: { totalAmount: '1417441.00', totalFreightAmount: '2500.00' },
 });
 
 export const ledgerPage = (overrides: Partial<LedgerPage> = {}): LedgerPage => ({

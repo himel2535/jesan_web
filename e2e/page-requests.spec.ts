@@ -105,3 +105,51 @@ test('the Purchases cards follow a new purchase at once, without a reload', asyn
   await page.getByRole('navigation').first().getByRole('link', { name: 'Purchases' }).click();
   await expect.poll(bags).toBe(before + 7);
 });
+
+test('the Collections page: one request for the cards, one for the list with every due', async ({
+  page,
+}) => {
+  await signIn(page, '/b/example-cement/collections');
+  const { calls, prefetched } = await requestsOf(page);
+  await expect(tile(page, 'Total Collection Amount')).toBeVisible();
+
+  const own = calls.filter((call) => call.startsWith('/api/v1/b/'));
+  expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
+    // The methods in the filter.
+    '/api/v1/b/example-cement/collection-methods',
+    '/api/v1/b/example-cement/collections/summary',
+    '/api/v1/b/example-cement/collections?page=1',
+  ]);
+  expect(new Set(calls).size).toBe(calls.length);
+  expect(calls.length).toBeLessThanOrEqual(5);
+  expect(prefetched).toEqual([]);
+});
+
+test('the Collections cards and dues follow a new collection at once, without a reload', async ({
+  page,
+}) => {
+  await signIn(page, '/b/example-cement/collections');
+  const taka = (text: string) => Number(/৳([\d,]+)/.exec(text)?.[1]?.replaceAll(',', ''));
+  const total = async () => taka(await tile(page, 'Total Collection Amount').innerText());
+  const collect = async (amount: string) => {
+    await page.getByRole('link', { name: 'Take a collection' }).click();
+    await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+    await page.getByLabel('Amount').fill(amount);
+    await page.getByLabel('Method').selectOption('cash');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The collection was saved.')).toBeVisible();
+    await page.getByRole('navigation').first().getByRole('link', { name: 'Collections' }).click();
+    await expect(page.getByRole('columnheader', { name: 'Current due' })).toBeVisible();
+  };
+  const due = async () => {
+    const row = page.getByRole('row').filter({ hasText: 'Sample Store One' }).first();
+    return taka(await row.getByRole('cell').nth(5).innerText());
+  };
+  const before = await total();
+  await collect('100');
+  await expect.poll(total).toBe(before + 100);
+  const owed = await due();
+  await collect('300');
+  await expect.poll(total).toBe(before + 400);
+  await expect.poll(due).toBe(owed - 300);
+});

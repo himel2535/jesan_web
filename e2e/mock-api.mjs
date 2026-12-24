@@ -2687,6 +2687,26 @@ http
         if (key) salesIdempotency.set(`${email}:${key}`, c);
         return send(res, 201, collectionView(c));
       }
+      if (rest === 'collections/summary' && req.method === 'GET') {
+        if (!need('report.view')) return;
+        const now = today();
+        const year = Number(now.slice(0, 4)) - (Number(now.slice(5, 7)) >= 7 ? 0 : 1);
+        const since = (from) => {
+          const active = collections.filter(
+            (c) => c.status === 'active' && c.collectionDate >= from && c.collectionDate <= now,
+          );
+          return {
+            totalAmount: sumMoneyStr(active.map((c) => c.amount)),
+            totalFreightAmount: sumMoneyStr(active.map((c) => c.freightAmount ?? '0.00')),
+          };
+        };
+        return send(res, 200, {
+          today: since(now),
+          thisMonth: since(`${now.slice(0, 7)}-01`),
+          thisFiscalYear: since(`${year}-07-01`),
+          total: since('2000-01-01'),
+        });
+      }
       if (rest === 'collections' && req.method === 'GET') {
         if (!need('collection.view')) return;
         const f = Object.fromEntries(url.searchParams);
@@ -2700,7 +2720,16 @@ http
             (!f.to || c.collectionDate <= f.to),
         );
         const pg = pageOf(list, page);
-        return send(res, 200, { ...pg, items: pg.items.map(collectionView) });
+        const mayDue = perms.includes('customer.view') && perms.includes('customer.due.view');
+        return send(res, 200, {
+          ...pg,
+          items: pg.items.map((c) => {
+            const view = collectionView(c);
+            if (!mayDue) return view;
+            const { currentBalance } = customers.find((x) => x.id === c.customerId);
+            return { ...view, customer: { ...view.customer, currentBalance } };
+          }),
+        });
       }
       let cm = rest.match(/^collections\/([^/]+)(\/void)?$/);
       if (cm) {
