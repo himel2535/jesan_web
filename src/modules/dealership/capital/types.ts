@@ -291,6 +291,8 @@ export interface FundPosition {
     supplierPayable: string;
     customerAdvance: string;
     interBusinessPayable: string;
+    /** Still owed to banks and people (the Loans page). */
+    bankLoan: string;
     total: string;
   };
   netWorth: string;

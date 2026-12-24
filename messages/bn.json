@@ -2299,6 +2299,7 @@
           "supplierPayable": "সরবরাহকারীকে দেনা",
           "customerAdvance": "গ্রাহকের অগ্রিম জমা",
           "interBusinessPayable": "মালিকের অন্য ব্যবসাকে দেনা",
+          "bankLoan": "ব্যাংক ও অন্য ঋণ",
           "total": "মোট"
         },
         "inter": {

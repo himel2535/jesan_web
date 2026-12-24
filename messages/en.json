@@ -2299,6 +2299,7 @@
           "supplierPayable": "Owed to suppliers",
           "customerAdvance": "Customers’ advance held",
           "interBusinessPayable": "Owed to the owner’s other businesses",
+          "bankLoan": "Bank and other loans",
           "total": "Total"
         },
         "inter": {
