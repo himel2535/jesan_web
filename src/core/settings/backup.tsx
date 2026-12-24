@@ -14,26 +14,46 @@ import { PasswordInput } from '@/core/ui/password-input';
 import { Field, describedBy } from '@/core/ui/text-field';
 import { useToast } from '@/core/ui/toast';
 import { settingsPath } from './access';
-import { useBackupStatus, useDownloadBackup, type BackupStatus } from './api';
+import { useBackupStatus, useDownloadBackup, type BackupComputer, type BackupStatus } from './api';
+import { ComputerBackupDialog } from './computer-backup';
 
 /** From this many days on, the owner is reminded to take a new backup. */
 export const REMIND_AFTER_DAYS = 7;
 
-const isDue = ({ daysAgo }: BackupStatus) => daysAgo === null || daysAgo >= REMIND_AFTER_DAYS;
+/** A computer saves one every day: from this many days on, something stopped it. */
+export const COMPUTER_LATE_AFTER_DAYS = 2;
 
-/** "Last backup: 24 Dec 2026 (7 days ago)", or that there never was one. */
-function useLastBackupText() {
+const isLate = (computer: BackupComputer) => computer.daysAgo >= COMPUTER_LATE_AFTER_DAYS;
+
+/** A backup by hand is only asked for while no computer saves one by itself. */
+const isDue = ({ daysAgo, computers }: BackupStatus) =>
+  computers.length === 0 && (daysAgo === null || daysAgo >= REMIND_AFTER_DAYS);
+
+/** Every computer stopped. While one still saves, only its card in Settings shows the other. */
+const hasStopped = ({ computers }: BackupStatus) => computers.length > 0 && computers.every(isLate);
+
+function useBackupTexts() {
   const t = useTranslations('settings.backup');
   const format = useFormat();
-  return ({ lastBackupAt, daysAgo }: BackupStatus) => {
-    if (lastBackupAt === null || daysAgo === null) return t('never');
-    const ago =
+  const when = (moment: string, daysAgo: number) => ({
+    date: format.date(moment),
+    ago:
       daysAgo <= 0
         ? t('today')
         : daysAgo === 1
           ? t('yesterday')
-          : t('daysAgo', { days: format.number(daysAgo) });
-    return t('last', { date: format.date(lastBackupAt), ago });
+          : t('daysAgo', { days: format.number(daysAgo) }),
+  });
+  return {
+    /** "Last backup: 24 Dec 2026 (7 days ago)", or that there never was one, not even on a computer. */
+    last: ({ lastBackupAt, daysAgo, computers }: BackupStatus) =>
+      lastBackupAt === null || daysAgo === null
+        ? computers.length > 0
+          ? null
+          : t('never')
+        : t('last', when(lastBackupAt, daysAgo)),
+    computer: ({ name, lastBackupAt, daysAgo }: BackupComputer) =>
+      t('computerLast', { name, ...when(lastBackupAt, daysAgo) }),
   };
 }
 
@@ -46,8 +66,8 @@ export function BackupCard() {
   const t = useTranslations('settings.backup');
   const { user } = useSession();
   const status = useBackupStatus({ enabled: user.isPlatformOwner });
-  const lastBackupText = useLastBackupText();
-  const [open, setOpen] = useState(false);
+  const texts = useBackupTexts();
+  const [open, setOpen] = useState<'download' | 'computer' | null>(null);
   if (!user.isPlatformOwner) return null;
 
   return (
@@ -64,24 +84,54 @@ export function BackupCard() {
             <p
               className={`min-h-5 text-sm ${status.data && isDue(status.data) ? 'font-semibold text-danger' : 'text-fg-muted'}`}
             >
-              {status.data ? lastBackupText(status.data) : null}
+              {status.data ? texts.last(status.data) : null}
             </p>
           </div>
-          <Button onClick={() => setOpen(true)}>{t('open')}</Button>
+          <Button onClick={() => setOpen('download')}>{t('open')}</Button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          <div className="space-y-1">
+            <h3 className="font-semibold">{t('computerTitle')}</h3>
+            <p className="max-w-prose text-sm text-fg-muted">{t('computerDescription')}</p>
+            <ul className="min-h-5 text-sm">
+              {status.data?.computers.map((computer) => (
+                <li
+                  key={`${computer.name} ${computer.lastBackupAt}`}
+                  className={isLate(computer) ? 'font-semibold text-danger' : 'text-fg-muted'}
+                >
+                  {texts.computer(computer)}
+                  {isLate(computer) ? ` ${t('computerLate')}` : null}
+                </li>
+              ))}
+              {status.data?.computers.length === 0 ? (
+                <li className="text-fg-muted">{t('computerNone')}</li>
+              ) : null}
+            </ul>
+          </div>
+          <Button variant="secondary" onClick={() => setOpen('computer')}>
+            {t('computerOpen')}
+          </Button>
         </div>
       </Card>
-      {open ? <BackupDialog onClose={() => setOpen(false)} /> : null}
+      {open === 'download' ? <BackupDialog onClose={() => setOpen(null)} /> : null}
+      {open === 'computer' ? <ComputerBackupDialog onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
 
-/** On the page of all businesses, only when a new backup is due. Below the cards: it moves none. */
+/**
+ * On the page of all businesses, only when a new backup is due or the computers stopped saving
+ * theirs. Below the cards: it moves none.
+ */
 export function BackupReminder({ businessSlug }: { businessSlug: string }) {
   const t = useTranslations('settings.backup');
   const { user } = useSession();
   const status = useBackupStatus({ enabled: user.isPlatformOwner });
-  const lastBackupText = useLastBackupText();
-  if (!status.data || !isDue(status.data)) return null;
+  const texts = useBackupTexts();
+  if (!status.data) return null;
+  const stopped = hasStopped(status.data);
+  if (!stopped && !isDue(status.data)) return null;
+  const newest = status.data.computers[0];
 
   return (
     <Card
@@ -91,16 +141,18 @@ export function BackupReminder({ businessSlug }: { businessSlug: string }) {
     >
       <div>
         <h2 id="backup-reminder-title" className="font-semibold">
-          {t('reminderTitle')}
+          {t(stopped ? 'stoppedTitle' : 'reminderTitle')}
         </h2>
-        <p className="text-sm text-fg-muted">{lastBackupText(status.data)}</p>
+        <p className={`text-sm ${stopped ? 'font-semibold text-danger' : 'text-fg-muted'}`}>
+          {stopped && newest ? texts.computer(newest) : texts.last(status.data)}
+        </p>
       </div>
       <Link
         href={settingsPath(businessSlug, 'users')}
         prefetch={false}
         className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-fg underline underline-offset-4"
       >
-        {t('reminderLink')}
+        {t(stopped ? 'stoppedLink' : 'reminderLink')}
       </Link>
     </Card>
   );

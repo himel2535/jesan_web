@@ -43,3 +43,17 @@ test('a manager sees neither the backup nor the reminder', async ({ page }) => {
   await expect(page.getByRole('table')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Full backup' })).toHaveCount(0);
 });
+
+test('the owner copies the command that sets up the backup on a computer', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await signIn(page, 'owner', '/b/example-cement/settings/users');
+  await expect(page.getByText('Not set up on any computer yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Set up on a computer' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Automatic backup on your computer' });
+  await dialog.getByRole('button', { name: 'Mac' }).click();
+  await dialog.getByRole('button', { name: 'Copy' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^curl -fsSL https:\/\/\S+\/install\.sh \| bash$/,
+  );
+});
