@@ -51,6 +51,8 @@ function supplier(overrides: Partial<Supplier> = {}, withDue = true): Supplier {
     purchasedAmount: '394000.00',
     paidAmount: '300000.00',
     creditLimit: null,
+    availableCredit: null,
+    creditUsagePercent: null,
     isActive: true,
     createdAt: '2026-11-17T08:38:04.236Z',
     updatedAt: '2026-11-17T08:38:04.236Z',
@@ -62,6 +64,8 @@ function supplier(overrides: Partial<Supplier> = {}, withDue = true): Supplier {
     delete s.purchasedAmount;
     delete s.paidAmount;
     delete s.creditLimit;
+    delete s.availableCredit;
+    delete s.creditUsagePercent;
   }
   return s;
 }
@@ -231,16 +235,81 @@ describe('<SupplierForm> edit', () => {
 });
 
 describe('<SupplierDetail>', () => {
-  it('view only: no due rows; no deactivate button', async () => {
+  it('view only: no KPI cards; no deactivate button', async () => {
     mockApi({ [`GET ${B}/suppliers/s1`]: () => json(200, supplier({}, false)) });
     renderInBusiness(<SupplierDetail slug="example-cement" businessId={BID} id="s1" />, {
       me: meWith(['supplier.view']),
     });
     await screen.findByRole('heading', { name: 'Akij Cement' });
-    expect(screen.queryByText('Current due')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ledger Balance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Credit limit')).not.toBeInTheDocument();
+    expect(screen.queryByText('Available balance')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Actions for Akij Cement' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('owner, no credit limit: shows Ledger Balance and Credit limit ("No limit") but no Available balance card', async () => {
+    mockApi({
+      [`GET ${B}/suppliers/s1`]: () =>
+        json(200, { ...supplier(), availableCredit: null, creditUsagePercent: null }),
+    });
+    renderInBusiness(<SupplierDetail slug="example-cement" businessId={BID} id="s1" />, {
+      me: ownerMe,
+    });
+    await screen.findByRole('heading', { name: 'Akij Cement' });
+    expect(screen.getByText('Ledger Balance')).toBeInTheDocument();
+    expect(screen.getByText('Credit limit')).toBeInTheDocument();
+    expect(screen.getByText('No limit')).toBeInTheDocument();
+    expect(screen.queryByText('Available balance')).not.toBeInTheDocument();
+    // Purchased + Paid are rows in the Account section now, not big KPI cards.
+    expect(screen.getByText('Purchased')).toBeInTheDocument();
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+  });
+
+  it('owner, with credit limit: Available balance card shows the figure and the usage percent', async () => {
+    mockApi({
+      [`GET ${B}/suppliers/s1`]: () =>
+        json(
+          200,
+          supplier({
+            currentBalance: '94000.00',
+            creditLimit: '500000.00',
+            availableCredit: '406000.00',
+            creditUsagePercent: '18.8',
+          }),
+        ),
+    });
+    renderInBusiness(<SupplierDetail slug="example-cement" businessId={BID} id="s1" />, {
+      me: ownerMe,
+    });
+    await screen.findByRole('heading', { name: 'Akij Cement' });
+    expect(screen.getByText('Available balance')).toBeInTheDocument();
+    expect(screen.getByText('৳4,06,000')).toBeInTheDocument();
+    expect(screen.getByText('Used 18.8%')).toBeInTheDocument();
+    // Credit limit card has the figure, not "No limit".
+    expect(screen.queryByText('No limit')).not.toBeInTheDocument();
+    expect(screen.getByText('৳5,00,000')).toBeInTheDocument();
+  });
+
+  it('owner, over the limit: Available balance is negative and the note names the overshoot in red', async () => {
+    mockApi({
+      [`GET ${B}/suppliers/s1`]: () =>
+        json(
+          200,
+          supplier({
+            currentBalance: '550000.00',
+            creditLimit: '500000.00',
+            availableCredit: '-50000.00',
+            creditUsagePercent: '110.0',
+          }),
+        ),
+    });
+    renderInBusiness(<SupplierDetail slug="example-cement" businessId={BID} id="s1" />, {
+      me: ownerMe,
+    });
+    await screen.findByRole('heading', { name: 'Akij Cement' });
+    expect(screen.getByText('Over the limit by ৳50,000')).toBeInTheDocument();
   });
 
   it('owner: pay the supplier opens a modal and shows a notice; only this entry refreshed', async () => {

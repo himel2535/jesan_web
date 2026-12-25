@@ -3,6 +3,7 @@
 import {
   CircleCheck,
   CreditCard,
+  Gauge,
   History,
   Languages,
   MapPin,
@@ -14,9 +15,14 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useCan } from '@/core/auth/can';
+import type { Locale } from '@/core/i18n/config';
+import { formatNumber } from '@/core/i18n/format';
+import { useFormat } from '@/core/i18n/use-format';
+import { absoluteMoney } from '@/core/lib/money';
+import { cn } from '@/core/ui/cn';
 import {
   Breadcrumbs,
   DetailHero,
@@ -105,7 +111,8 @@ function SupplierView({
     { icon: <MapPin />, label: t('common.address'), value: s.address ?? '—' },
   ];
 
-  // Only what the API sent (supplier.due.view); otherwise these rows do not exist.
+  // Only what the API sent (supplier.due.view); otherwise these rows do not exist. Credit limit
+  // and the current due are a KPI card above, so they are not repeated here.
   const account: DetailField[] = [
     ...(hasSupplierDueFields(s) && s.openingBalance !== undefined
       ? [
@@ -116,12 +123,21 @@ function SupplierView({
           },
         ]
       : []),
-    ...(hasSupplierDueFields(s) && s.creditLimit !== undefined
+    ...(hasSupplierDueFields(s) && s.purchasedAmount !== undefined
       ? [
           {
-            icon: <CreditCard />,
-            label: t('suppliers.creditLimit'),
-            value: <SupplierCreditLimit value={s.creditLimit} />,
+            icon: <Truck />,
+            label: t('suppliers.purchasedAmount'),
+            value: <Money value={s.purchasedAmount} />,
+          },
+        ]
+      : []),
+    ...(hasSupplierDueFields(s) && s.paidAmount !== undefined
+      ? [
+          {
+            icon: <CircleCheck />,
+            label: t('suppliers.paidAmount'),
+            value: <Money value={s.paidAmount} />,
           },
         ]
       : []),
@@ -189,25 +205,31 @@ function SupplierView({
           <DetailStat
             emphasis
             icon={<Wallet />}
-            label={t('suppliers.currentBalance')}
+            label={t('suppliers.ledgerBalance')}
             value={<Balance value={s.currentBalance} className="font-semibold" />}
             href={canSeeLedger ? `${base}/${s.id}/ledger` : undefined}
             linkLabel={t('purchases.ledger.tabLedger')}
           />
-          {s.purchasedAmount !== undefined ? (
+          {s.creditLimit !== undefined ? (
             <DetailStat
-              icon={<Truck />}
+              icon={<CreditCard />}
               hue="purple"
-              label={t('suppliers.purchasedAmount')}
-              value={<Money value={s.purchasedAmount} className="font-medium" />}
+              label={t('suppliers.creditLimit')}
+              value={<SupplierCreditLimit value={s.creditLimit} />}
             />
           ) : null}
-          {s.paidAmount !== undefined ? (
+          {s.creditLimit !== undefined && s.creditLimit !== null && s.availableCredit ? (
             <DetailStat
-              icon={<CircleCheck />}
+              icon={<Gauge />}
               hue="green"
-              label={t('suppliers.paidAmount')}
-              value={<Money value={s.paidAmount} className="font-semibold" />}
+              label={t('suppliers.availableCredit')}
+              value={<Money value={s.availableCredit} className="font-semibold" />}
+              note={
+                <CreditUsageNote
+                  percent={s.creditUsagePercent}
+                  availableCredit={s.availableCredit}
+                />
+              }
             />
           ) : null}
         </DetailStats>
@@ -248,6 +270,50 @@ function SupplierView({
         </Modal>
       ) : null}
     </DetailPage>
+  );
+}
+
+/**
+ * Share of the credit limit the current due takes, with a thin bar and the percentage in words.
+ * Under the limit: a brand-coloured bar and "Used 35.4%". Over the limit (a historical state the
+ * API will not create afresh): the bar fills, turns danger and the line names the overshoot. Only
+ * rendered when there is a limit and a percentage: the caller decides whether the card itself is
+ * drawn. All inline spans so the `<p>` from `DetailStat.note` stays valid HTML.
+ */
+function CreditUsageNote({
+  percent,
+  availableCredit,
+}: {
+  percent: string | null | undefined;
+  availableCredit: string;
+}) {
+  const t = useTranslations('dealership.suppliers');
+  const locale = useLocale() as Locale;
+  const format = useFormat();
+  if (percent === null || percent === undefined) return null;
+  const share = Number(percent);
+  if (!Number.isFinite(share)) return null;
+  const overLimit = share > 100;
+  const barWidth = Math.min(100, Math.max(0, share));
+  return (
+    <span className="flex flex-col gap-1">
+      <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-[var(--dash-border)]">
+        <span
+          className={cn(
+            'block h-full rounded-full',
+            overLimit ? 'bg-danger' : 'bg-[var(--dash-green-accent)]',
+          )}
+          style={{ width: `${barWidth}%` }}
+        />
+      </span>
+      <span className={cn('tabular-nums', overLimit && 'text-danger')}>
+        {overLimit
+          ? t('creditUsageOverLimit', { amount: format.money(absoluteMoney(availableCredit)) })
+          : t('creditUsage', {
+              percent: formatNumber(share, locale, { maximumFractionDigits: 1 }),
+            })}
+      </span>
+    </span>
   );
 }
 

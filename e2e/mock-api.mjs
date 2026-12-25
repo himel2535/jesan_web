@@ -4890,7 +4890,20 @@ http
         'purchasedAmount',
         'paidAmount',
         'creditLimit',
+        'availableCredit',
+        'creditUsagePercent',
       ];
+      /** Adds the two derived credit figures jesan-api computes in `toResponse`. */
+      const withSupplierCredit = (s) => {
+        if (s.creditLimit === null || s.creditLimit === undefined) {
+          return { ...s, availableCredit: null, creditUsagePercent: null };
+        }
+        const limit = Number(s.creditLimit);
+        const due = Number(s.currentBalance);
+        const available = (limit - due).toFixed(2);
+        const percent = limit === 0 ? null : ((Math.max(0, due) / limit) * 100).toFixed(1);
+        return { ...s, availableCredit: available, creditUsagePercent: percent };
+      };
       if (rest === 'suppliers' && req.method === 'GET') {
         if (!need('supplier.view')) return;
         const list = sorted(
@@ -4900,7 +4913,7 @@ http
         return send(res, 200, {
           ...pageOf(list, page),
           items: pageOf(list, page).items.map((s) =>
-            hide(perms, s, supplierDueFields, 'supplier.due.view'),
+            hide(perms, withSupplierCredit(s), supplierDueFields, 'supplier.due.view'),
           ),
         });
       }
@@ -4949,7 +4962,11 @@ http
         };
         s.currentBalance = s.openingBalance;
         suppliers.push(s);
-        return send(res, 201, hide(perms, s, supplierDueFields, 'supplier.due.view'));
+        return send(
+          res,
+          201,
+          hide(perms, withSupplierCredit(s), supplierDueFields, 'supplier.due.view'),
+        );
       }
       r = rest.match(/^suppliers\/([^/]+)\/ledger$/);
       if (r && req.method === 'GET') {
@@ -4990,7 +5007,11 @@ http
           if ('creditLimit' in body) s.creditLimit = body.creditLimit;
         }
         s.updatedAt = new Date().toISOString();
-        return send(res, 200, hide(perms, s, supplierDueFields, 'supplier.due.view'));
+        return send(
+          res,
+          200,
+          hide(perms, withSupplierCredit(s), supplierDueFields, 'supplier.due.view'),
+        );
       }
       r = rest.match(/^suppliers\/([^/]+)$/);
       if (r && req.method === 'GET') {
@@ -4998,7 +5019,11 @@ http
         return (
           need('supplier.view') &&
           (s
-            ? send(res, 200, hide(perms, s, supplierDueFields, 'supplier.due.view'))
+            ? send(
+                res,
+                200,
+                hide(perms, withSupplierCredit(s), supplierDueFields, 'supplier.due.view'),
+              )
             : err(res, 404, 'Supplier not found', 'SUPPLIER_NOT_FOUND'))
         );
       }
