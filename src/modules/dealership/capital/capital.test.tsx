@@ -424,13 +424,32 @@ describe('<FundOverview>', () => {
     };
     mockApi({
       ...routes,
-      [`GET ${B}/fund/position`]: () => json(200, fundPosition({ liabilities })),
+      [`GET ${B}/fund/position`]: () =>
+        json(
+          200,
+          fundPosition({
+            liabilities,
+            bankOverdraftDetail: { limit: '500000.00', drawn: '40000.00', available: '460000.00' },
+          }),
+        ),
     });
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
     const row = (await screen.findByText('Bank and other loans')).parentElement!;
     await vi.waitFor(() => expect(row).toHaveTextContent('৳2,50,000'));
     const drawn = screen.getByText('Drawn on bank CC/OD limits').parentElement!;
     expect(drawn).toHaveTextContent('৳40,000');
+    expect(drawn).toHaveTextContent('Limit ৳5,00,000');
+    expect(drawn).toHaveTextContent('Drawn ৳40,000');
+  });
+
+  it('shows no CC/OD note when no account has a limit', async () => {
+    mockApi({
+      ...routes,
+      [`GET ${B}/fund/position`]: () => json(200, fundPosition({ bankOverdraftDetail: null })),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    const drawn = (await screen.findByText('Drawn on bank CC/OD limits')).parentElement!;
+    expect(drawn).not.toHaveTextContent('Limit');
   });
 
   it('asks for the position and the loans side by side, and nothing else', async () => {

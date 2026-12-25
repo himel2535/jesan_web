@@ -1315,7 +1315,7 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **নাম হিসেবে "Ledger Balance":** মালিক বললেন "ledger bhalance name diye kpi raikho" — iBOS ERP-র app-এ এটাই label। advance (ঋণাত্মক currentBalance) হলে `Balance` component ভেতরে "অগ্রিম" badge দেখায়, তাই label বদলানোর দরকার নেই।
 - **Mock (e2e):** `withSupplierCredit()` helper যোগ হয়েছে যা jesan-api-র `toResponse`-র সমান সূত্রে ঘর দুটো যোগ করে।
 
-## ২০২৬-১২-২৫ (৩): গ্রাহকের area বাছাই-যোগ্য তালিকা, inline তৈরি, ক্রম ও ফিল্টার (মালিকের অনুমোদিত প্ল্যান)
+## ২০২৬-১২-২৫ (৪): গ্রাহকের area বাছাই-যোগ্য তালিকা, inline তৈরি, ক্রম ও ফিল্টার (মালিকের অনুমোদিত প্ল্যান)
 
 - **area ফ্রি-টেক্সট → বাছাই-যোগ্য master data:** গ্রাহক ফর্মের area এখন `<select>` (business-এর active area তালিকা, `GET customer-areas` থেকে), আগের টেক্সট ঘরের বদলে। মান `areaId` (খালি = "কোনো এলাকা নয়")। `Customer.area` এখন object `{ id, nameEn, nameBn, sortOrder }` বা null — তালিকা/বিস্তারিত/ছাপায় locale অনুযায়ী `nameOf(area)` দিয়ে দেখানো।
 - **ফর্ম থেকেই নতুন area:** পণ্য ফর্মের category প্যাটার্ন হুবহু মিরর — `customer.manage` থাকলে "নতুন এলাকা" বাটন `AreaDialog` খোলে; সেভ হলে নতুন area সঙ্গে সঙ্গে select-এ বসে (refetch-এর আগেই `madeHere`)।
@@ -1325,3 +1325,9 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **নতুন error code:** `AREA_NAME_DUPLICATE`, `AREA_NOT_FOUND_OR_INACTIVE`, `AREA_NOT_FOUND` — `error-codes.ts` + দুই অনুবাদ ফাইলের `apiErrors.codes`-এ।
 - **i18n:** `dealership.areas.*` ও নতুন `dealership.customers.tab*`/`sort*` key দুই ফাইলে; "এলাকা" = `common.area`-র বাংলা। `dealership` ও `apiErrors` namespace আগে থেকেই client-এ।
 - **Mock (e2e):** `customerAreas` + `GET customer-areas`; গ্রাহকের area object; POST customers `areaId` নেয়; `?areaId=` ফিল্টার। print.spec-এ area এখন selectOption।
+
+## ২০২৬-১২-২৫ (৩): Fund & Capital পেজেও CC/OD লিমিটের ভাঙন (jesan-api-র `bankOverdraftDetail`)
+
+- **jesan-api-তে নতুন ফিল্ড** `fund/position.bankOverdraftDetail: { limit, drawn, available } | null` যোগ হওয়ার পর, Fund & Capital পেজের "ব্যবসার যা দেনা"-তে "ব্যাংকের CC/OD লিমিট থেকে নেওয়া" সারির নিচে এখন "Limit X · Drawn Y" লেখা (কোনো অ্যাকাউন্টে লিমিট না থাকলে কিছুই দেখায় না)।
+- **কোনো নতুন client-side API কল নয়:** ফিল্ডটা পেজের আগে থেকেই SSR-prefetch করা `fund/position` জবাবেই আসে, তাই `page-requests.spec.ts`-এর "browser asks for none" টেস্ট অক্ষত থাকে (যাচাই করা হয়েছে)।
+- **Balance Sheet-এ এখনো যোগ করিনি** — আগের এন্ট্রিতে লেখা কারণেই (ঐতিহাসিক তারিখ, কিন্তু লিমিটের ইতিহাস নেই)।
