@@ -20,6 +20,7 @@ import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
 import { FormError } from '../../master-data/shared/states';
 import type { Customer, Product } from '../../master-data/types';
+import { AccountField, useAccountChoice } from '../../bank-accounts/account-field';
 import { ProductPicker, useWarmProductPicker } from '../../purchases/product-picker';
 import { useCollectionMethods, useCreateCollection, useCreateOrder } from '../api';
 import { FormSkeleton } from '../skeletons';
@@ -55,6 +56,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
   const tf = useTranslations('dealership.sales.orders.form');
   const tc = useTranslations('dealership.sales.common');
   const tcol = useTranslations('dealership.sales.collections');
+  const ta = useTranslations('dealership.bankAccounts.field');
   const format = useFormat();
   const nameOf = useNameOf();
   const router = useRouter();
@@ -105,6 +107,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
 
   const promised = promisedDate(date, days);
   const chosenMethod = method;
+  const account = useAccountChoice(slug, businessId, chosenMethod, { enabled: canCollect });
 
   const validate = (): Errors => {
     const found: Errors = {};
@@ -124,6 +127,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
       if (!MONEY_PATTERN.test(amount) || !/[1-9]/.test(amount))
         found.amount = tcol('amountInvalid');
       if (!chosenMethod) found.method = tcol('methodRequired');
+      if (account.missing) found.accountId = ta('required');
     }
     return found;
   };
@@ -182,6 +186,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
         method: chosenMethod,
         amount: cleanMoneyInput(advance),
       };
+      if (account.accountId) collection.accountId = account.accountId;
       if (reference.trim()) collection.reference = reference.trim();
       try {
         await collect.mutateAsync({ input: collection, idempotencyKey: collectionKey });
@@ -477,7 +482,12 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
               </label>
               <p className="text-sm text-fg-muted">{tf('advanceHint')}</p>
               {takeAdvance ? (
-                <div className="grid gap-2.5 sm:grid-cols-3">
+                <div
+                  className={cn(
+                    'grid gap-2.5',
+                    account.options.length > 0 ? 'sm:grid-cols-2' : 'sm:grid-cols-3',
+                  )}
+                >
                   <Field id={fid('amount')} label={tc('amount')} error={errors.amount}>
                     <input
                       id={fid('amount')}
@@ -505,6 +515,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                       ))}
                     </select>
                   </Field>
+                  <AccountField id={fid('account')} choice={account} error={errors.accountId} />
                   <TextInput
                     id={fid('reference')}
                     label={tcol('reference')}

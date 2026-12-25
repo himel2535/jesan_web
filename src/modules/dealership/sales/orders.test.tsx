@@ -345,6 +345,68 @@ describe('<OrderForm> rules of its own', () => {
     expect(nav.push).toHaveBeenCalledWith('/b/example-cement/sales/o9?saved=created');
   });
 
+  it('a bank advance must name one of the active bank accounts', async () => {
+    const bank = (id: string, last4: string, over = {}) => ({
+      id,
+      channel: 'bank',
+      bankName: 'Example Bank',
+      branchName: 'Main',
+      accountName: 'Example Traders',
+      numberLast4: last4,
+      note: null,
+      isActive: true,
+      version: 1,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      ...over,
+    });
+    const { calls } = mockApi({
+      ...routes(WHOLE_UNIT),
+      [`GET ${B}/collection-methods`]: () => json(200, { items: ['cash', 'bank', 'bkash'] }),
+      [`GET ${B}/payment-accounts`]: () =>
+        json(200, {
+          items: [
+            bank('pa1', '1111'),
+            bank('pa2', '2222'),
+            bank('pa3', '3333', { isActive: false }),
+            bank('pa4', '4444', { channel: 'bkash', bankName: null }),
+          ],
+          channels: ['bank', 'bkash'],
+        }),
+      [`POST ${B}/orders`]: () => json(201, order(WHOLE_UNIT, { id: 'o9' })),
+      [`POST ${B}/collections`]: () => json(201, { id: 'col9' }),
+    });
+    renderInBusiness(<OrderForm slug="example-cement" businessId={BID} />, { me: managerP });
+    await choose(/Customer/, /C-00001/);
+    await choose(/Add a product/, /P-0001/);
+    await userEvent.type(screen.getByLabelText('Quantity (Bag)'), '100');
+    await userEvent.type(screen.getByLabelText('Unit price'), '565');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Take an advance now' }));
+    await userEvent.type(screen.getByLabelText('Amount'), '20000');
+    // Cash goes into no account.
+    await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
+    expect(screen.queryByLabelText('Account')).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Method'), 'bank');
+    const account = await screen.findByLabelText('Account');
+    expect(within(account).getAllByRole('option')).toHaveLength(3);
+    // Nothing is saved, not even the order, until the account is chosen.
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(account).toHaveAttribute('aria-invalid', 'true');
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+
+    await userEvent.selectOptions(account, 'pa2');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const posts = calls.filter((c) => c.method === 'POST');
+    expect(posts.map((p) => p.path)).toEqual([`${B}/orders`, `${B}/collections`]);
+    expect(posts[1]!.body).toEqual({
+      customerId: 'cu1',
+      orderId: 'o9',
+      method: 'bank',
+      accountId: 'pa2',
+      amount: '20000',
+    });
+  });
+
   it('a failed advance keeps the order and says so', async () => {
     mockApi({
       ...routes(WHOLE_UNIT),
