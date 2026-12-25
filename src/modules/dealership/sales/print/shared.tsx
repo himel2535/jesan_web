@@ -13,6 +13,7 @@ import { useCurrentLetterhead } from '@/core/print/letterhead';
 import { cn } from '@/core/ui/cn';
 import { useCustomer } from '../../master-data/api';
 import { useNameOf } from '../../master-data/shared/display';
+import type { AreaRef } from '../../master-data/types';
 import type { CustomerRef } from '../types';
 
 /**
@@ -36,9 +37,11 @@ export function useCustomerLines() {
   const nameOf = useNameOf();
   return (
     customer: CustomerRef,
-    record?: { phone: string; address: string | null; area: string | null },
+    record?: { phone: string; address: string | null; area: AreaRef | null },
   ) => {
-    const place = [record?.address, record?.area].filter(Boolean).join(', ');
+    const place = [record?.address, record?.area ? nameOf(record.area) : null]
+      .filter(Boolean)
+      .join(', ');
     return [nameOf(customer), customer.code, record?.phone, place || null];
   };
 }

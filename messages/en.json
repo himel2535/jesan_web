@@ -281,7 +281,10 @@
       "DATE_INVALID": "This is not a real date.",
       "DATE_IN_FUTURE": "The date cannot be in the future.",
       "COMPARE_DATE_INVALID": "The day compared with must be earlier.",
-      "COMPARE_DATE_IN_FUTURE": "The date cannot be in the future."
+      "COMPARE_DATE_IN_FUTURE": "The date cannot be in the future.",
+      "AREA_NAME_DUPLICATE": "This area name is already used in this business.",
+      "AREA_NOT_FOUND_OR_INACTIVE": "This area does not exist or is inactive. Choose another.",
+      "AREA_NOT_FOUND": "This area was not found."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -591,7 +594,14 @@
       "emptyTitle": "No customers yet",
       "emptyDescription": "Customers you add will appear here.",
       "totalCount": "Total customers",
-      "newSubtitle": "Add a new customer."
+      "newSubtitle": "Add a new customer.",
+      "tabsLabel": "Customers sections",
+      "tabCustomers": "Customers",
+      "tabAreas": "Areas",
+      "sortLabel": "Sort",
+      "sortArea": "By area",
+      "sortNewest": "Newest first",
+      "sortName": "By name"
     },
     "suppliers": {
       "title": "Supplier",
@@ -2888,6 +2898,23 @@
       "creditLimit": "Credit limit",
       "noLimit": "No limit set",
       "pending": "Still to deliver"
+    },
+    "areas": {
+      "title": "Areas",
+      "intro": "Customer areas, in display order. The first area’s customers show first.",
+      "new": "New area",
+      "newTitle": "New area",
+      "editTitle": "Edit {name}",
+      "detailTitle": "Area",
+      "sortOrder": "Display order",
+      "sortOrderHint": "Smaller numbers come first (0–10000).",
+      "sortOrderInvalid": "Use a whole number from 0 to 10000.",
+      "emptyTitle": "No areas yet",
+      "emptyDescription": "Create an area to group your customers.",
+      "newInline": "New area",
+      "customersInArea": "Customers in this area",
+      "none": "No area",
+      "allAreas": "All areas"
     }
   },
   "settings": {

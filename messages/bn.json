@@ -281,7 +281,10 @@
       "DATE_INVALID": "তারিখটি ঠিক নয়।",
       "DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।",
       "COMPARE_DATE_INVALID": "তুলনার দিনটি আগের হতে হবে।",
-      "COMPARE_DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।"
+      "COMPARE_DATE_IN_FUTURE": "ভবিষ্যতের তারিখ দেওয়া যাবে না।",
+      "AREA_NAME_DUPLICATE": "এই এলাকার নাম এই ব্যবসায় আগে থেকেই আছে।",
+      "AREA_NOT_FOUND_OR_INACTIVE": "এই এলাকা নেই বা নিষ্ক্রিয়। অন্য একটা বাছাই করুন।",
+      "AREA_NOT_FOUND": "এই এলাকা পাওয়া যায়নি।"
     },
     "problems": {
       "REQUIRED": "এই ঘরটা পূরণ করুন।",
@@ -591,7 +594,14 @@
       "emptyTitle": "এখনো কোনো গ্রাহক নেই",
       "emptyDescription": "আপনি যে গ্রাহক যোগ করবেন তারা এখানে দেখাবে।",
       "totalCount": "সর্বমোট গ্রাহক",
-      "newSubtitle": "নতুন গ্রাহক যোগ করুন।"
+      "newSubtitle": "নতুন গ্রাহক যোগ করুন।",
+      "tabsLabel": "গ্রাহকের অংশ",
+      "tabCustomers": "গ্রাহক",
+      "tabAreas": "এলাকা",
+      "sortLabel": "সাজানো",
+      "sortArea": "এলাকা অনুযায়ী",
+      "sortNewest": "নতুন আগে",
+      "sortName": "নাম অনুযায়ী"
     },
     "suppliers": {
       "title": "সরবরাহকারী",
@@ -2888,6 +2898,23 @@
       "creditLimit": "বাকির সীমা",
       "noLimit": "সীমা দেওয়া নেই",
       "pending": "ডেলিভারি বাকি"
+    },
+    "areas": {
+      "title": "এলাকা",
+      "intro": "গ্রাহকের এলাকা, দেখানোর ক্রমে। যে এলাকা আগে, তার গ্রাহক আগে দেখায়।",
+      "new": "নতুন এলাকা",
+      "newTitle": "নতুন এলাকা",
+      "editTitle": "{name} সম্পাদনা",
+      "detailTitle": "এলাকা",
+      "sortOrder": "দেখানোর ক্রম",
+      "sortOrderHint": "ছোট সংখ্যা আগে আসে (০–১০০০০)।",
+      "sortOrderInvalid": "০ থেকে ১০০০০ এর মধ্যে একটা পূর্ণসংখ্যা দিন।",
+      "emptyTitle": "এখনো কোনো এলাকা নেই",
+      "emptyDescription": "গ্রাহকদের দলে রাখতে একটা এলাকা তৈরি করুন।",
+      "newInline": "নতুন এলাকা",
+      "customersInArea": "এই এলাকার গ্রাহক",
+      "none": "কোনো এলাকা নয়",
+      "allAreas": "সব এলাকা"
     }
   },
   "settings": {

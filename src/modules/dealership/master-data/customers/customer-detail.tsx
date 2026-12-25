@@ -110,7 +110,7 @@ function CustomerView({
       value: <span className="tabular-nums">{c.phone}</span>,
     },
     { icon: <MapPin />, label: t('common.address'), value: c.address ?? '—' },
-    { icon: <MapIcon />, label: t('common.area'), value: c.area ?? '—' },
+    { icon: <MapIcon />, label: t('common.area'), value: c.area ? nameOf(c.area) : '—' },
   ];
 
   // Only what the API sent (customer.due.view); otherwise these rows do not exist.

@@ -31,6 +31,25 @@ export interface Category {
   updatedAt: string;
 }
 
+/** A customer area (business-scoped master data, like Category). `sortOrder` groups the list. */
+export interface Area {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The slim area object embedded in a customer response (null when the customer has no area). */
+export interface AreaRef {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  sortOrder: number;
+}
+
 export interface Product {
   id: string;
   code: string;
@@ -56,7 +75,8 @@ export interface Customer {
   nameBn: string | null;
   phone: string;
   address: string | null;
-  area: string | null;
+  /** The customer's area, or null. Set by `areaId`; grouped by `area.sortOrder` in the list. */
+  area: AreaRef | null;
   /** The three below are absent without `customer.due.view`. Negative = advance. */
   openingBalance?: string;
   currentBalance?: string;
@@ -164,11 +184,18 @@ export interface SupplierLedgerPage {
   total: number;
 }
 
+/** How the customer list is ordered. `area` (default) groups by area order, newest within each. */
+export type CustomerSort = 'area' | 'newest' | 'name';
+
 export interface ListParams {
   search?: string;
   active?: ActiveFilter;
   page?: number;
   categoryId?: string;
+  /** Customer list only: show just this area's customers. */
+  areaId?: string;
+  /** Customer list only. */
+  sort?: CustomerSort;
 }
 
 /** Field limits copied from jesan-api DTOs (master-data/dto/requests.ts). */

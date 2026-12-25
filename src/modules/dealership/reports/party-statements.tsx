@@ -671,7 +671,7 @@ function CustomerReport({ slug, businessId, id }: Props & { id: string }) {
               name: nameOf(c),
               code: c.code,
               phone: c.phone,
-              place: [c.address, c.area].filter(Boolean).join(', '),
+              place: [c.address, c.area ? nameOf(c.area) : null].filter(Boolean).join(', '),
               active: c.isActive,
               opening: c.openingBalance ?? '0',
               goods: c.deliveredAmount ?? '0',

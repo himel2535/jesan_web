@@ -160,6 +160,29 @@ const categories = [
     updatedAt: now,
   },
 ];
+const customerAreas = [
+  {
+    id: 'ar1',
+    nameEn: 'Bhairab',
+    nameBn: 'ভৈরব',
+    sortOrder: 0,
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: 'ar2',
+    nameEn: 'Kuliarchar',
+    nameBn: 'কুলিয়ারচর',
+    sortOrder: 10,
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  },
+];
+/** The slim area object a customer response carries (null when the customer has no area). */
+const areaRef = (a) =>
+  a ? { id: a.id, nameEn: a.nameEn, nameBn: a.nameBn, sortOrder: a.sortOrder } : null;
 const products = Array.from({ length: 12 }, (_, i) => {
   const n = i + 1;
   const cat = categories[n % 2];
@@ -186,7 +209,7 @@ const customers = [
     nameBn: 'নমুনা স্টোর এক',
     phone: '+8801000000001',
     address: null,
-    area: 'Sample Bazar',
+    area: areaRef(customerAreas[0]),
     openingBalance: '12500.00',
     currentBalance: '1250000.00',
     creditLimit: null,
@@ -4815,13 +4838,20 @@ http
         'deliveredAmount',
         'collectedAmount',
       ];
+      if (rest === 'customer-areas' && req.method === 'GET')
+        return (
+          need('customer.view') &&
+          send(res, 200, { items: sorted(customerAreas.filter(activeOk), sort) })
+        );
       if (rest === 'customers' && req.method === 'GET') {
         if (!need('customer.view')) return;
         const q = search.replace(/^0/, '');
+        const areaId = url.searchParams.get('areaId');
         const list = sorted(
           customers.filter(
             (c) =>
               activeOk(c) &&
+              (!areaId || c.area?.id === areaId) &&
               (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
           ),
           sort,
@@ -4858,7 +4888,7 @@ http
           nameBn: body.nameBn ?? null,
           phone,
           address: body.address ?? null,
-          area: body.area ?? null,
+          area: areaRef(customerAreas.find((a) => a.id === body.areaId)) ?? null,
           openingBalance: body.openingBalance
             ? `${body.openingBalance}`.includes('.')
               ? body.openingBalance
