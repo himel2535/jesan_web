@@ -2523,6 +2523,8 @@
       "new": "Add account",
       "total": "Total money",
       "available": "Can still pay",
+      "bankMobileTotal": "Bank & mobile",
+      "ccOdRemaining": "CC/OD limit left",
       "balanceNow": "Balance now",
       "unassigned": "{method}: account not set",
       "unassignedHint": "Money recorded before an account was chosen can be moved into an account under Capital & fund → Moves between methods.",
@@ -2581,6 +2583,12 @@
         "other": "Other",
         "mobile": "Mobile banking",
         "unset": "Not set"
+      },
+      "breakdown": {
+        "bank": "Bank",
+        "mobile": "Mobile",
+        "limit": "Limit",
+        "drawn": "Drawn"
       }
     },
     "balanceSheet": {

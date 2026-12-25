@@ -1,11 +1,21 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Pencil, Scale, Wallet } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BookOpen,
+  CreditCard,
+  Landmark,
+  Pencil,
+  Scale,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
 import { useCan } from '@/core/auth/can';
+import { isNegativeMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
@@ -62,19 +72,15 @@ export function StatementView({
   const data = query.data;
   const { account } = data;
   const bank = account.channel === 'bank';
-  const facts: [string, ReactNode][] = [
+  // What the account is: a short, readable strip. What it holds: figure cards, apart from that,
+  // so the money (and the room still left on a CC/OD limit) stands out instead of hiding in a grid.
+  const identity: [string, ReactNode][] = [
     [ta('col.bank'), account.bankName ?? methodLabel(account.channel)],
     ...(bank ? [[ta('col.branch'), account.branchName ?? '—'] as [string, ReactNode]] : []),
     [ta('col.type'), bank ? ta(`types.${account.accountType ?? 'unset'}`) : ta('types.mobile')],
     [ta('form.accountName'), account.accountName],
-    [ta('balanceNow'), <Money key="balance" value={account.balance} />],
-    ...(account.overdraftLimit !== null && account.available !== null
-      ? ([
-          [ta('col.limit'), <Money key="limit" value={account.overdraftLimit} />],
-          [ta('available'), <Money key="available" value={account.available} />],
-        ] as [string, ReactNode][])
-      : []),
   ];
+  const hasLimit = account.overdraftLimit !== null && account.available !== null;
 
   const dateInput = (key: 'from' | 'to', value: string) => (
     <div>
@@ -124,14 +130,38 @@ export function StatementView({
       <div role="status">
         {notice ? <p className="text-sm font-medium text-success">{notice}</p> : null}
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-card border border-border bg-surface p-3 sm:grid-cols-3 lg:grid-cols-4">
-        {facts.map(([label, value]) => (
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-card border border-border bg-surface p-3 sm:grid-cols-4">
+        {identity.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="text-sm text-fg-muted">{label}</dt>
             <dd className="font-medium break-words">{value}</dd>
           </div>
         ))}
       </dl>
+      <KpiGrid columns={hasLimit ? 'sm:grid-cols-3' : 'sm:grid-cols-1'}>
+        <KpiStat
+          hue={isNegativeMoney(account.balance) ? 'orange' : 'blue'}
+          icon={Wallet}
+          label={ta('balanceNow')}
+          value={<Money value={account.balance} />}
+        />
+        {hasLimit ? (
+          <>
+            <KpiStat
+              hue="purple"
+              icon={Landmark}
+              label={ta('col.limit')}
+              value={<Money value={account.overdraftLimit as string} />}
+            />
+            <KpiStat
+              hue="green"
+              icon={CreditCard}
+              label={ta('available')}
+              value={<Money value={account.available as string} />}
+            />
+          </>
+        ) : null}
+      </KpiGrid>
       <FilterBar>
         {dateInput('from', data.from)}
         {dateInput('to', data.to)}
