@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useEarly } from '@/core/api/early';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
+import { useFormat } from '@/core/i18n/use-format';
 import { isNegativeMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
@@ -87,8 +88,16 @@ function PositionSections({
   position: FundPosition | undefined;
 }) {
   const t = useTranslations('dealership.capital.overview');
+  const format = useFormat();
   const day = useBusinessDay();
   const loss = p !== undefined && isNegativeMoney(p.retained);
+  const overdraft = p?.bankOverdraftDetail;
+  const overdraftNote = overdraft
+    ? t('liabilities.bankOverdraftNote', {
+        limit: format.money(overdraft.limit),
+        drawn: format.money(overdraft.drawn),
+      })
+    : undefined;
 
   return (
     <>
@@ -200,6 +209,7 @@ function PositionSections({
               {
                 label: t('liabilities.bankOverdraft'),
                 value: <Figure value={p?.liabilities.bankOverdraft} />,
+                note: overdraftNote,
               },
               {
                 label: t('liabilities.total'),

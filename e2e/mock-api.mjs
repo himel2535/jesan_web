@@ -5545,6 +5545,7 @@ http
               bankOverdraft: '0.00',
               total: '0.00',
             },
+            bankOverdraftDetail: null,
             netWorth: fixed(fund),
             retained: '0.00',
             safeToMove: fixed(fund),
