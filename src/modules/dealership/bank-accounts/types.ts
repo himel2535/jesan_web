@@ -11,10 +11,17 @@ export interface AccountRef {
   numberLast4: string;
 }
 
+export const ACCOUNT_TYPES = ['current', 'savings', 'snd', 'cc', 'od', 'other'] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
 export interface PaymentAccount extends AccountRef {
   /** Only with `payment.account.manage`. */
   accountNumber?: string;
   branchName: string | null;
+  /** Null on a mobile account, and on a bank account opened before types (2026-12-25). */
+  accountType: AccountType | null;
+  /** CC/OD limit: how far below zero it may go. Only with `payment.account.manage`. */
+  overdraftLimit?: string | null;
   note: string | null;
   isActive: boolean;
   version: number;
@@ -28,8 +35,12 @@ export interface PaymentAccountList {
 
 export interface AccountBalance extends AccountRef {
   branchName: string | null;
+  accountType: AccountType | null;
   isActive: boolean;
   balance: string;
+  overdraftLimit: string | null;
+  /** Balance + limit: what can still be paid out. Null without a limit. */
+  available: string | null;
 }
 
 export interface PocketBalance {
@@ -46,7 +57,8 @@ export interface AccountBalances {
 }
 
 export interface AccountStatement extends Page<LedgerItem> {
-  account: AccountRef;
+  /** As it is now, whatever the period. */
+  account: AccountBalance;
   from: string;
   to: string;
   openingBalance: string;
@@ -61,6 +73,8 @@ export interface PaymentAccountInput {
   branchName?: string;
   accountNumber: string;
   accountName: string;
+  accountType?: AccountType;
+  overdraftLimit?: string | null;
   note?: string;
 }
 

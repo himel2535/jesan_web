@@ -26,7 +26,7 @@ test('manager sees last purchase prices; salesman never does (column, cells, det
 }) => {
   await signIn(page, 'manager', '/b/example-cement/products');
   await expect(page.getByRole('columnheader', { name: 'Last purchase price' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Sample PCC 01/ })).toContainText('৳501');
+  await expect(page.getByRole('row', { name: /Sample PCC 05/ })).toContainText('৳505');
   // Not purchased yet → a dash, no amount.
   await expect(page.getByRole('row', { name: /Sample PCC 07/ })).toContainText('—');
 
@@ -35,18 +35,20 @@ test('manager sees last purchase prices; salesman never does (column, cells, det
     .context()
     .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
   await signIn(salesman, 'salesman', '/b/example-cement/products');
-  await expect(salesman.getByRole('rowheader', { name: /Sample PCC 01/ })).toBeVisible();
+  await expect(salesman.getByRole('rowheader', { name: /Sample PCC 05/ })).toBeVisible();
   await expect(salesman.getByRole('columnheader', { name: 'Last purchase price' })).toHaveCount(0);
   await expect(salesman.locator('main')).not.toContainText('Last purchase price');
-  await expect(salesman.locator('main')).not.toContainText('৳501');
-  await salesman.getByRole('link', { name: 'Sample PCC 01', exact: true }).click();
-  await expect(salesman.getByRole('heading', { name: 'Sample PCC 01' })).toBeVisible();
+  await expect(salesman.locator('main')).not.toContainText('৳505');
+  await salesman.getByRole('link', { name: 'Sample PCC 05', exact: true }).click();
+  await expect(salesman.getByRole('heading', { name: 'Sample PCC 05' })).toBeVisible();
   await expect(salesman.locator('main')).not.toContainText('Last purchase price');
 });
 
 test('search (debounced, in the URL) and paging', async ({ page }) => {
   await signIn(page, 'manager', '/b/example-cement/products');
   await expect(page.getByText('Showing 1–10 of 12')).toBeVisible();
+  // The last one added is on top.
+  await expect(page.getByRole('rowheader').first()).toContainText('Sample OPC 12');
   await page.getByRole('link', { name: 'Page 2' }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(page.getByText('Showing 11–12 of 12')).toBeVisible();
@@ -126,28 +128,28 @@ test('Details button opens the record; owner deactivates from the Actions menu w
   page,
 }) => {
   await signIn(page, 'owner', '/b/example-cement/products');
-  await page.getByRole('link', { name: 'Details of Sample OPC 02' }).click();
-  await expect(page.getByRole('heading', { name: 'Sample OPC 02' })).toBeVisible();
+  await page.getByRole('link', { name: 'Details of Sample OPC 04' }).click();
+  await expect(page.getByRole('heading', { name: 'Sample OPC 04' })).toBeVisible();
   await page.goBack();
 
-  await page.getByRole('button', { name: 'Actions for Sample OPC 02' }).click();
+  await page.getByRole('button', { name: 'Actions for Sample OPC 04' }).click();
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
   await expect(page.getByText('Delete', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Deactivate' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Deactivate Sample OPC 02?' });
+  const dialog = page.getByRole('dialog', { name: 'Deactivate Sample OPC 04?' });
   await dialog.getByRole('button', { name: 'Deactivate' }).click();
   await expect(dialog.getByText(/at least 3 characters/)).toBeVisible();
   await dialog.getByLabel('Reason for the change').fill('e2e check');
   await dialog.getByRole('button', { name: 'Deactivate' }).click();
   await expect(page.getByText('Status saved.')).toBeVisible();
   // Active-only list: the row is gone; nothing else was reloaded by hand.
-  await expect(page.getByRole('rowheader', { name: /Sample OPC 02/ })).toHaveCount(0);
+  await expect(page.getByRole('rowheader', { name: /Sample OPC 04/ })).toHaveCount(0);
 
   // Put it back so the other tests see the same data.
   await page.getByLabel('Status').selectOption('all');
-  await page.getByRole('button', { name: 'Actions for Sample OPC 02' }).click();
+  await page.getByRole('button', { name: 'Actions for Sample OPC 04' }).click();
   await page.getByRole('button', { name: 'Activate' }).click();
-  const again = page.getByRole('dialog', { name: 'Activate Sample OPC 02?' });
+  const again = page.getByRole('dialog', { name: 'Activate Sample OPC 04?' });
   await again.getByLabel('Reason for the change').fill('e2e restore');
   await again.getByRole('button', { name: 'Activate' }).click();
   await expect(page.getByText('Status saved.')).toBeVisible();

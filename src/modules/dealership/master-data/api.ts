@@ -44,12 +44,18 @@ export function useUnits(slug: string, businessId: string) {
   return useQuery(unitsQuery(slug, businessId));
 }
 
-export function useCategories(slug: string, businessId: string, active: ActiveFilter = 'true') {
+/** In their own order for the lists of a form; `newest` (the last one added first) for the page. */
+export function useCategories(
+  slug: string,
+  businessId: string,
+  active: ActiveFilter = 'true',
+  sort: 'name' | 'newest' = 'name',
+) {
   return useQuery({
-    queryKey: dealershipKeys.list(businessId, 'categories', { active }),
+    queryKey: dealershipKeys.list(businessId, 'categories', { active, sort }),
     queryFn: ({ signal }) =>
       apiFetch<{ items: Category[] }>(`${base(slug)}/product-categories`, {
-        query: { active },
+        query: { active, sort },
         signal,
       }).then((r) => r.items),
     staleTime: 5 * 60_000, // business settings: rarely change, wanted by four pages
@@ -104,7 +110,8 @@ export function useProducts(slug: string, businessId: string, params: ListParams
 /**
  * Pick-lists that load the next page (10 rows, as the API sends) when scrolled to the end. The
  * key sits under the same entity as the plain list, so a save that refreshes `products` or
- * `customers` refreshes these too, and nothing else.
+ * `customers` refreshes these too, and nothing else. In name order: the lists of the pages show
+ * the last one added first, but a name is easier found in a list by name.
  */
 function nextPage<T>(last: Page<T>) {
   return last.page * last.pageSize < last.total ? last.page + 1 : undefined;
@@ -121,7 +128,7 @@ export function useInfiniteProducts(
     queryKey: dealershipKeys.list(businessId, 'products', { ...clean, scroll: true }),
     queryFn: ({ pageParam, signal }) =>
       apiFetch<Page<Product>>(`${base(slug)}/products`, {
-        query: { ...clean, page: pageParam },
+        query: { ...clean, page: pageParam, sort: 'name' },
         signal,
       }),
     initialPageParam: 1,
@@ -140,7 +147,7 @@ export function useInfiniteCustomers(
     queryKey: dealershipKeys.list(businessId, 'customers', { ...clean, scroll: true }),
     queryFn: ({ pageParam, signal }) =>
       apiFetch<Page<Customer>>(`${base(slug)}/customers`, {
-        query: { ...clean, page: pageParam },
+        query: { ...clean, page: pageParam, sort: 'name' },
         signal,
       }),
     initialPageParam: 1,
@@ -242,6 +249,29 @@ export function useSuppliers(slug: string, businessId: string, params: ListParam
   });
 }
 
+/**
+ * Every supplier in name order, for a dropdown: the API sends ten a page, and a business has a
+ * few dozen at most. Under `suppliers`, so a save that refreshes the list refreshes this too.
+ */
+export function useSupplierOptions(slug: string, businessId: string, active: ActiveFilter) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'suppliers', { active, options: true }),
+    queryFn: async ({ signal }) => {
+      const read = (page: number) =>
+        apiFetch<Page<Supplier>>(`${base(slug)}/suppliers`, {
+          query: { active, page, sort: 'name' },
+          signal,
+        });
+      const first = await read(1);
+      const pages = Math.ceil(first.total / first.pageSize);
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, i) => read(i + 2)),
+      );
+      return [first, ...rest].flatMap((page) => page.items);
+    },
+  });
+}
+
 /** Under `suppliers`, so whatever refreshes the list refreshes these totals. */
 export function useSupplierSummary(slug: string, businessId: string, enabled: boolean) {
   return useQuery({
@@ -263,7 +293,7 @@ export function useInfiniteSuppliers(
     queryKey: dealershipKeys.list(businessId, 'suppliers', { ...clean, scroll: true }),
     queryFn: ({ pageParam, signal }) =>
       apiFetch<Page<Supplier>>(`${base(slug)}/suppliers`, {
-        query: { ...clean, page: pageParam },
+        query: { ...clean, page: pageParam, sort: 'name' },
         signal,
       }),
     initialPageParam: 1,

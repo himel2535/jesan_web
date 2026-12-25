@@ -262,6 +262,8 @@
       "CHANNEL_UNKNOWN": "Choose a valid kind of account.",
       "BANK_NAME_REQUIRED": "Enter the bank name.",
       "BRANCH_NAME_REQUIRED": "Enter the branch name.",
+      "ACCOUNT_TYPE_REQUIRED": "Choose the account type.",
+      "ACCOUNT_LIMIT_INSUFFICIENT": "This bank account’s balance and limit are not enough for this. Pay less, use another account, or ask the owner to raise the limit.",
       "TO_ACCOUNT_INVALID": "Choose a different account to receive the money.",
       "COMMISSION_METHOD_UNKNOWN": "This payment method is not available.",
       "LOAN_NOT_FOUND": "This loan was not found.",
@@ -2348,6 +2350,7 @@
           "customerAdvance": "Customers’ advance held",
           "interBusinessPayable": "Owed to the owner’s other businesses",
           "bankLoan": "Bank and other loans",
+          "bankOverdraft": "Drawn on bank CC/OD limits",
           "total": "Total"
         },
         "inter": {
@@ -2519,6 +2522,8 @@
       "description": "The bank and mobile accounts of {business} and what each holds",
       "new": "Add account",
       "total": "Total money",
+      "available": "Can still pay",
+      "balanceNow": "Balance now",
       "unassigned": "{method}: account not set",
       "unassignedHint": "Money recorded before an account was chosen can be moved into an account under Capital & fund → Moves between methods.",
       "inactive": "Inactive",
@@ -2534,9 +2539,14 @@
       "form": {
         "newTitle": "Add account",
         "editTitle": "Edit account",
-        "channel": "Kind",
+        "channel": "Bank or mobile",
         "bankName": "Bank name",
         "branchName": "Branch name",
+        "accountType": "Account type",
+        "typeChoose": "Choose the type",
+        "typeRequired": "Choose the account type.",
+        "overdraftLimit": "CC/OD limit (optional)",
+        "overdraftLimitHint": "How far below zero this account may go. Payments past balance + limit are stopped. Leave empty for no limit.",
         "accountNumber": "Account number",
         "mobileNumber": "Mobile number",
         "accountName": "Account name",
@@ -2557,7 +2567,20 @@
       "list": "Accounts",
       "col": {
         "bank": "Bank / mobile",
+        "branch": "Branch",
+        "type": "Type",
+        "limit": "CC/OD limit",
         "balance": "Balance"
+      },
+      "types": {
+        "current": "Current",
+        "savings": "Savings",
+        "snd": "SND/STD",
+        "cc": "CC (cash credit)",
+        "od": "OD/SOD",
+        "other": "Other",
+        "mobile": "Mobile banking",
+        "unset": "Not set"
       }
     },
     "balanceSheet": {
@@ -2612,6 +2635,7 @@
         "customerAdvance": "Customer advances",
         "interBusinessPayable": "Due to other businesses",
         "bankLoan": "Bank and other loans",
+        "bankOverdraft": "Drawn on bank CC/OD limits",
         "total": "Total"
       },
       "equity": {

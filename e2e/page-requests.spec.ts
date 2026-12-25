@@ -81,7 +81,7 @@ test('the Purchases page: cards and list come with the page, only the filter is 
   expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
     // The names in the supplier filter. The server asks for the rest while it sends the page
     // (purchases/early-server.ts).
-    '/api/v1/b/example-cement/suppliers?active=all&page=1',
+    '/api/v1/b/example-cement/suppliers?active=all&page=1&sort=name',
   ]);
   expect(new Set(calls).size).toBe(calls.length);
   expect(calls.length).toBeLessThanOrEqual(2);

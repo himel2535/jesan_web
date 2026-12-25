@@ -6,6 +6,7 @@ import { json, mockApi, renderInBusiness } from '../../../../test/settings-utils
 import { ExpenseForm } from '../expenses/expense-form';
 import { BankAccountsView } from './accounts-view';
 import { accountText, channelOf } from './label';
+import { StatementView } from './statement-view';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -36,6 +37,8 @@ const account = {
   numberLast4: '7890',
   accountNumber: '1234567890',
   branchName: 'Agrabad',
+  accountType: 'cc',
+  overdraftLimit: '1000000.00',
   note: null,
   isActive: true,
   version: 1,
@@ -58,7 +61,7 @@ describe('<BankAccountsView>', () => {
       [`GET ${B}/payment-accounts`]: list,
       [`GET ${B}/payment-accounts/balances`]: () =>
         json(200, {
-          accounts: [{ ...account, balance: '900.00' }],
+          accounts: [{ ...account, balance: '900.00', available: '1000900.00' }],
           others: [{ method: 'bank', balance: '1500.00', unassigned: true }],
           total: '2400.00',
         }),
@@ -66,6 +69,12 @@ describe('<BankAccountsView>', () => {
     renderInBusiness(<BankAccountsView slug="example-cement" businessId="b1" />, { me });
     expect(await screen.findByText('1234567890')).toBeInTheDocument();
     expect(await screen.findByText('৳900')).toBeInTheDocument();
+    // Branch and type have columns of their own; the limit and what is left of it are shown.
+    const row = screen.getByText('1234567890').closest('tr')!;
+    expect(within(row).getByRole('cell', { name: 'Agrabad' })).toBeInTheDocument();
+    expect(within(row).getByRole('cell', { name: 'CC (cash credit)' })).toBeInTheDocument();
+    expect(within(row).getByRole('cell', { name: '৳10,00,000' })).toBeInTheDocument();
+    expect(within(row).getByText('৳10,00,900')).toBeInTheDocument();
     expect(screen.getByText(/account not set/)).toBeInTheDocument();
     expect(screen.getByText('৳2,400')).toBeInTheDocument();
   });
@@ -83,16 +92,79 @@ describe('<BankAccountsView>', () => {
     await userEvent.type(within(dialog).getByLabelText(/Account number/), '99887766');
     await userEvent.type(within(dialog).getByLabelText(/Account name/), 'Jesan');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(within(dialog).getByText('Choose the account type.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await userEvent.selectOptions(within(dialog).getByLabelText('Account type'), 'current');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     await vi.waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST')!;
     expect(post.body).toEqual({
       channel: 'bank',
       bankName: 'BRAC',
       branchName: 'GEC',
+      accountType: 'current',
       accountNumber: '99887766',
       accountName: 'Jesan',
     });
     expect(post.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+});
+
+describe('<StatementView>', () => {
+  const statement = {
+    account: { ...account, balance: '-200000.00', available: '800000.00' },
+    from: '2026-12-01',
+    to: '2026-12-25',
+    openingBalance: '0.00',
+    totalIn: '0.00',
+    totalOut: '200000.00',
+    closingBalance: '-200000.00',
+    items: [],
+    page: 1,
+    pageSize: 10,
+    total: 0,
+  };
+  const view = <StatementView slug="example-cement" businessId="b1" accountId="a1" />;
+
+  it('shows the account and edits it there; a changed limit needs a reason', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/payment-accounts`]: list,
+      [`GET ${B}/payment-accounts/a1/statement`]: () => json(200, statement),
+      [`PATCH ${B}/payment-accounts/a1`]: () => json(200, account),
+    });
+    renderInBusiness(view, { me });
+    expect(await screen.findByText('৳8,00,000')).toBeInTheDocument();
+    expect(screen.getByText('CC (cash credit)')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog');
+    const limit = within(dialog).getByLabelText(/CC\/OD limit/);
+    expect(within(dialog).queryByLabelText(/Reason/)).not.toBeInTheDocument();
+    await userEvent.clear(limit);
+    await userEvent.type(limit, '1500000');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'The bank raised it');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      overdraftLimit: '1500000',
+      reason: 'The bank raised it',
+    });
+  });
+
+  it('has no Edit button without the permission', async () => {
+    mockApi({
+      [`GET ${B}/payment-accounts`]: list,
+      [`GET ${B}/payment-accounts/a1/statement`]: () => json(200, statement),
+    });
+    const viewer = {
+      ...me,
+      businesses: me.businesses.map((b) => ({
+        ...b,
+        permissions: b.permissions.filter((p) => p !== 'payment.account.manage'),
+      })),
+    };
+    renderInBusiness(view, { me: viewer });
+    expect(await screen.findByText('৳8,00,000')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 });
 

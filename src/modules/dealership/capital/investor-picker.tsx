@@ -39,6 +39,7 @@ export function InvestorPicker({
   const query = useInvestors(slug, businessId, {
     search: deferred || undefined,
     active: 'true',
+    sort: 'name',
     page: 1,
   });
   const create = useCreateInvestor(slug, businessId);

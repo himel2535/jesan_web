@@ -1,10 +1,12 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Scale, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Pencil, Scale, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { useCan } from '@/core/auth/can';
+import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
 import { Pagination } from '@/core/ui/pagination';
@@ -16,10 +18,14 @@ import { dateParam, useBusinessDay, useSetFilters } from '../expenses/shared';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useMethodLabel } from '../sales/shared';
-import { useAccountStatement } from './api';
+import { AccountForm } from './account-form';
+import { useAccountStatement, usePaymentAccounts } from './api';
 import { accountText } from './label';
 
-/** One account's money in and out over a period, to hold against the bank's own statement. */
+/**
+ * One account: what it is and holds now (with an Edit button for `payment.account.manage`), and
+ * its money in and out over a period, to hold against the bank's own statement.
+ */
 export function StatementView({
   slug,
   businessId,
@@ -30,6 +36,8 @@ export function StatementView({
   accountId: string;
 }) {
   const t = useTranslations('dealership.bankAccounts.statement');
+  const ta = useTranslations('dealership.bankAccounts');
+  const tc = useTranslations('dealership.common');
   const tl = useTranslations('dealership.accounts.ledger');
   const id = useId();
   const day = useBusinessDay();
@@ -42,10 +50,31 @@ export function StatementView({
     page: parsePageParam(params.get('page')),
   };
   const query = useAccountStatement(slug, businessId, accountId, filters);
+  // The form needs the whole number, which only the list gives, and only to who may edit.
+  const canManage = useCan('payment.account.manage');
+  const list = usePaymentAccounts(slug, businessId, canManage);
+  const editable = list.data?.items.find((account) => account.id === accountId);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (query.isPending) return <ListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const data = query.data;
+  const { account } = data;
+  const bank = account.channel === 'bank';
+  const facts: [string, ReactNode][] = [
+    [ta('col.bank'), account.bankName ?? methodLabel(account.channel)],
+    ...(bank ? [[ta('col.branch'), account.branchName ?? '—'] as [string, ReactNode]] : []),
+    [ta('col.type'), bank ? ta(`types.${account.accountType ?? 'unset'}`) : ta('types.mobile')],
+    [ta('form.accountName'), account.accountName],
+    [ta('balanceNow'), <Money key="balance" value={account.balance} />],
+    ...(account.overdraftLimit !== null && account.available !== null
+      ? ([
+          [ta('col.limit'), <Money key="limit" value={account.overdraftLimit} />],
+          [ta('available'), <Money key="available" value={account.available} />],
+        ] as [string, ReactNode][])
+      : []),
+  ];
 
   const dateInput = (key: 'from' | 'to', value: string) => (
     <div>
@@ -65,15 +94,44 @@ export function StatementView({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end justify-between gap-1.5">
-        <p className="font-medium">{accountText(data.account)}</p>
-        <Link
-          href={`/b/${encodeURIComponent(slug)}/bank-accounts`}
-          prefetch={false}
-          className="inline-flex min-h-10 items-center text-sm font-medium underline"
-        >
-          {t('back')}
-        </Link>
+        <p className="font-medium">
+          {accountText(account)}
+          {account.isActive ? null : (
+            <span className="ml-2 text-xs font-medium text-danger">{ta('inactive')}</span>
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`/b/${encodeURIComponent(slug)}/bank-accounts`}
+            prefetch={false}
+            className="inline-flex min-h-10 items-center text-sm font-medium underline"
+          >
+            {t('back')}
+          </Link>
+          {editable ? (
+            <Button
+              onClick={() => {
+                setNotice(null);
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden className="size-4" />
+              {tc('edit')}
+            </Button>
+          ) : null}
+        </div>
       </div>
+      <div role="status">
+        {notice ? <p className="text-sm font-medium text-success">{notice}</p> : null}
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-card border border-border bg-surface p-3 sm:grid-cols-3 lg:grid-cols-4">
+        {facts.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-sm text-fg-muted">{label}</dt>
+            <dd className="font-medium break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
       <FilterBar>
         {dateInput('from', data.from)}
         {dateInput('to', data.to)}
@@ -160,6 +218,16 @@ export function StatementView({
           <Pagination totalItems={data.total} pageSize={data.pageSize || PAGE_SIZE} />
         </>
       )}
+      {editing && editable ? (
+        <AccountForm
+          slug={slug}
+          businessId={businessId}
+          account={editable}
+          channels={list.data?.channels ?? []}
+          onClose={() => setEditing(false)}
+          onSaved={setNotice}
+        />
+      ) : null}
     </div>
   );
 }

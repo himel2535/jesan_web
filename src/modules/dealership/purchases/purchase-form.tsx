@@ -21,7 +21,7 @@ import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormStep } from '@/core/ui/form-layout';
 import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
-import { useSuppliers, useUnits } from '../master-data/api';
+import { useSupplierOptions, useUnits } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
 import { TextInput } from '../master-data/shared/fields';
 import { FormError, FormSkeleton } from '../master-data/shared/states';
@@ -34,7 +34,7 @@ import { AccountField, useAccountChoice } from '../bank-accounts/account-field';
 import { useSupplierDueMessage } from './supplier-due-error';
 
 interface Line {
-  product: Pick<Product, 'id' | 'code' | 'nameEn' | 'nameBn' | 'unitKey'>;
+  product: Pick<Product, 'id' | 'code' | 'nameEn' | 'nameBn' | 'unitKey' | 'category'>;
   quantity: string;
   unitPrice: string;
 }
@@ -57,7 +57,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
   const id = useId();
   const errorMessage = useErrorMessage();
   const units = useUnits(slug, businessId);
-  const suppliers = useSuppliers(slug, businessId, { active: 'true', page: 1 });
+  const suppliers = useSupplierOptions(slug, businessId, 'true');
   const paymentMethods = useSupplierPaymentMethods(slug, businessId);
   const methodLabel = useSupplierMethodLabel();
   // The picker sits behind the skeleton gate below; start its list now, in this wave.
@@ -232,7 +232,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
               className={inputClass}
             >
               <option value="">{t('form.supplierChoose')}</option>
-              {(suppliers.data?.items ?? []).map((s) => (
+              {(suppliers.data ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.isPrincipal ? t('form.supplierPrincipal', { name: nameOf(s) }) : nameOf(s)}
                 </option>
@@ -286,6 +286,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                       <span className="font-mono text-xs text-fg-muted">{line.product.code}</span>{' '}
                       {name}
                     </p>
+                    <p className="text-sm text-fg-muted">{nameOf(line.product.category)}</p>
                     {productError ? (
                       <p className="text-sm font-medium text-danger">{productError}</p>
                     ) : null}

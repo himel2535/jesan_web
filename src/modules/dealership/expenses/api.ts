@@ -74,16 +74,18 @@ const refreshOn404 = (refresh: () => Promise<unknown>) => (error: unknown) =>
 
 // ---- Expense categories ----
 
+/** In their own order for the lists of a form; `newest` (the last one added first) for the page. */
 export function useExpenseCategories(
   slug: string,
   businessId: string,
   active: 'true' | 'false' | 'all' = 'true',
+  sort: 'name' | 'newest' = 'name',
 ) {
   return useQuery({
-    queryKey: dealershipKeys.list(businessId, 'expenseCategories', { active }),
+    queryKey: dealershipKeys.list(businessId, 'expenseCategories', { active, sort }),
     queryFn: ({ signal }) =>
       apiFetch<{ items: ExpenseCategory[] }>(`${base(slug)}/expense-categories`, {
-        query: { active },
+        query: { active, sort },
         signal,
       }).then((r) => r.items),
     staleTime: 5 * 60_000, // business settings: rarely change, wanted by several pages

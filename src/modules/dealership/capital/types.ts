@@ -84,6 +84,8 @@ export interface InvestorPage {
 export type InvestorActive = 'true' | 'false' | 'all';
 
 export interface InvestorFilters {
+  /** By name in a form's list; the page shows the last one added first. */
+  sort?: 'name';
   search?: string;
   active: InvestorActive;
   page: number;
@@ -293,6 +295,8 @@ export interface FundPosition {
     interBusinessPayable: string;
     /** Still owed to banks and people (the Loans page). */
     bankLoan: string;
+    /** Drawn on the CC/OD limits of bank accounts. */
+    bankOverdraft: string;
     total: string;
   };
   netWorth: string;

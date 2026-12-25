@@ -675,6 +675,7 @@ const BALANCE_NOW = balanceLines(
     customerAdvance: 90000,
     interBusinessPayable: 120000,
     bankLoan: 200000,
+    bankOverdraft: 0,
     total: 590000,
   },
   { capital: 1240000, retained: 120000, total: 1360000 },
@@ -694,6 +695,7 @@ const BALANCE_BEFORE = balanceLines(
     customerAdvance: 80000,
     interBusinessPayable: 110000,
     bankLoan: 200000,
+    bankOverdraft: 0,
     total: 560000,
   },
   { capital: 1160000, retained: 90000, total: 1250000 },
@@ -714,6 +716,7 @@ const BALANCE_CHANGE = {
       customerAdvance: 10000,
       interBusinessPayable: 10000,
       bankLoan: 0,
+      bankOverdraft: 0,
       total: 30000,
     },
     { capital: 80000, retained: 30000, total: 110000 },
@@ -1282,6 +1285,11 @@ const pageOf = (items, page) => ({
   pageSize: 10,
   total: items.length,
 });
+/** The last one added first, or by name for the lists of a form (docs/API.md: `sort`). */
+const sorted = (list, sort) =>
+  sort === 'name'
+    ? [...list].sort((a, b) => (a.nameEn ?? a.name).localeCompare(b.nameEn ?? b.name))
+    : [...list].reverse();
 const match = (q, ...values) =>
   !q || values.some((v) => v && String(v).toLowerCase().includes(q.toLowerCase()));
 
@@ -1384,23 +1392,42 @@ http
       const activeOk = (r) => active === 'all' || r.isActive === (active === 'true');
       const search = url.searchParams.get('search') ?? '';
 
+      const sort = url.searchParams.get('sort') ?? 'newest';
+
       // ---- Bank and mobile accounts ----
+      const accountBalance = (a) => ({
+        id: a.id,
+        channel: a.channel,
+        bankName: a.bankName,
+        branchName: a.branchName,
+        accountName: a.accountName,
+        numberLast4: a.numberLast4,
+        accountType: a.accountType,
+        isActive: a.isActive,
+        balance: '0.00',
+        overdraftLimit: a.overdraftLimit,
+        available: a.overdraftLimit,
+      });
       if (rest === 'payment-accounts' && req.method === 'GET') {
         const manage = perms.includes('payment.account.manage');
         return send(res, 200, {
-          items: paymentAccounts.map(({ accountNumber, ...a }) =>
-            manage ? { ...a, accountNumber } : a,
+          items: sorted(paymentAccounts).map(({ accountNumber, overdraftLimit, ...a }) =>
+            manage ? { ...a, accountNumber, overdraftLimit } : a,
           ),
           channels: ['bank', 'bkash', 'nagad'],
         });
       }
       if (rest === 'payment-accounts' && req.method === 'POST') {
         if (!need('payment.account.manage')) return;
+        if (body.channel === 'bank' && !body.accountType)
+          return err(res, 400, 'Choose the type', 'ACCOUNT_TYPE_REQUIRED', 'accountType');
         const account = {
           id: `pa${paymentAccounts.length + 1}`,
           channel: body.channel,
           bankName: body.bankName ?? null,
           branchName: body.branchName ?? null,
+          accountType: body.accountType ?? null,
+          overdraftLimit: body.overdraftLimit ? Number(body.overdraftLimit).toFixed(2) : null,
           accountName: body.accountName,
           accountNumber: body.accountNumber,
           numberLast4: String(body.accountNumber).slice(-4),
@@ -1412,10 +1439,23 @@ http
         paymentAccounts.push(account);
         return send(res, 201, account);
       }
+      const accountPatch = rest.match(/^payment-accounts\/([^/]+)$/);
+      if (accountPatch && req.method === 'PATCH') {
+        if (!need('payment.account.manage')) return;
+        const account = paymentAccounts.find((a) => a.id === accountPatch[1]);
+        if (!account) return err(res, 404, 'Not found');
+        const { reason, ...patch } = body;
+        if (('overdraftLimit' in patch || 'accountNumber' in patch) && !reason)
+          return err(res, 400, 'Say why', 'REASON_REQUIRED', 'reason');
+        if (patch.overdraftLimit) patch.overdraftLimit = Number(patch.overdraftLimit).toFixed(2);
+        Object.assign(account, patch, { version: account.version + 1 });
+        account.numberLast4 = String(account.accountNumber).slice(-4);
+        return send(res, 200, account);
+      }
       if (rest === 'payment-accounts/balances' && req.method === 'GET') {
         if (!need('cashbook.view')) return;
         return send(res, 200, {
-          accounts: paymentAccounts.map((a) => ({ ...a, balance: '0.00' })),
+          accounts: sorted(paymentAccounts).map(accountBalance),
           others: [{ method: 'cash', balance: '0.00', unassigned: false }],
           total: '0.00',
         });
@@ -1426,7 +1466,7 @@ http
         const account = paymentAccounts.find((a) => a.id === statement[1]);
         if (!account) return err(res, 404, 'Not found');
         return send(res, 200, {
-          account,
+          account: accountBalance(account),
           from: url.searchParams.get('from') ?? today().slice(0, 7) + '-01',
           to: url.searchParams.get('to') ?? today(),
           openingBalance: '0.00',
@@ -1448,15 +1488,21 @@ http
           })
         );
       if (rest === 'product-categories' && req.method === 'GET')
-        return need('product.view') && send(res, 200, { items: categories.filter(activeOk) });
+        return (
+          need('product.view') &&
+          send(res, 200, { items: sorted(categories.filter(activeOk), sort) })
+        );
       if (rest === 'products' && req.method === 'GET') {
         if (!need('product.view')) return;
         const cat = url.searchParams.get('categoryId');
-        const list = products.filter(
-          (p) =>
-            activeOk(p) &&
-            (!cat || p.category.id === cat) &&
-            match(search, p.nameEn, p.nameBn, p.code),
+        const list = sorted(
+          products.filter(
+            (p) =>
+              activeOk(p) &&
+              (!cat || p.category.id === cat) &&
+              match(search, p.nameEn, p.nameBn, p.code),
+          ),
+          sort,
         );
         return send(res, 200, {
           ...pageOf(list, page),
@@ -2866,7 +2912,9 @@ http
         if (!need('expense.view')) return;
         const activeQ = url.searchParams.get('active') ?? 'true';
         const ok = (c) => activeQ === 'all' || c.isActive === (activeQ === 'true');
-        return send(res, 200, { items: expenseCategories.filter(ok).map(expenseCategoryView) });
+        return send(res, 200, {
+          items: sorted(expenseCategories.filter(ok), sort).map(expenseCategoryView),
+        });
       }
       if (rest === 'expense-categories' && req.method === 'POST') {
         if (!need('expense.category.manage')) return;
@@ -4770,10 +4818,13 @@ http
       if (rest === 'customers' && req.method === 'GET') {
         if (!need('customer.view')) return;
         const q = search.replace(/^0/, '');
-        const list = customers.filter(
-          (c) =>
-            activeOk(c) &&
-            (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
+        const list = sorted(
+          customers.filter(
+            (c) =>
+              activeOk(c) &&
+              (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
+          ),
+          sort,
         );
         return send(res, 200, {
           ...pageOf(list, page),
@@ -4842,8 +4893,9 @@ http
       ];
       if (rest === 'suppliers' && req.method === 'GET') {
         if (!need('supplier.view')) return;
-        const list = suppliers.filter(
-          (s) => activeOk(s) && match(search, s.nameEn, s.nameBn, s.code),
+        const list = sorted(
+          suppliers.filter((s) => activeOk(s) && match(search, s.nameEn, s.nameBn, s.code)),
+          sort,
         );
         return send(res, 200, {
           ...pageOf(list, page),
@@ -5465,6 +5517,7 @@ http
               customerAdvance: '0.00',
               interBusinessPayable: '0.00',
               bankLoan: '0.00',
+              bankOverdraft: '0.00',
               total: '0.00',
             },
             netWorth: fixed(fund),

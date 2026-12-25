@@ -6,19 +6,27 @@ import { newIdempotencyKey } from '@/core/approvals/api';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { Button } from '@/core/ui/button';
 import { Modal } from '@/core/ui/modal';
-import { Field, inputClass } from '@/core/ui/text-field';
-import { ReasonInput, TextInput, reasonError } from '../master-data/shared/fields';
+import { Field, describedBy, inputClass } from '@/core/ui/text-field';
+import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
+import { MoneyInput, ReasonInput, TextInput, reasonError } from '../master-data/shared/fields';
 import { FormError } from '../master-data/shared/states';
 import { useMethodLabel } from '../sales/shared';
 import { useCreateAccount, useUpdateAccount } from './api';
-import { ACCOUNT_LIMITS, type PaymentAccount, type PaymentAccountPatch } from './types';
+import {
+  ACCOUNT_LIMITS,
+  ACCOUNT_TYPES,
+  type AccountType,
+  type PaymentAccount,
+  type PaymentAccountPatch,
+} from './types';
 
 const NUMBER = /^[A-Za-z0-9][A-Za-z0-9 -]{3,39}$/;
 type Errors = Record<string, string | undefined>;
 
 /**
  * Add a bank or mobile account, or correct one (`payment.account.manage`). The kind never
- * changes, and there is no opening balance: money already recorded is moved in from the fund.
+ * changes, and there is no opening balance: money already recorded is moved in from the fund. A
+ * bank account also has a type and, for a CC or OD account, a limit it may go below zero by.
  */
 export function AccountForm({
   slug,
@@ -36,6 +44,7 @@ export function AccountForm({
   onSaved: (message: string) => void;
 }) {
   const t = useTranslations('dealership.bankAccounts.form');
+  const tt = useTranslations('dealership.bankAccounts.types');
   const tc = useTranslations('dealership.common');
   const id = useId();
   const methodLabel = useMethodLabel();
@@ -50,6 +59,8 @@ export function AccountForm({
   const [branchName, setBranchName] = useState(account?.branchName ?? '');
   const [accountNumber, setAccountNumber] = useState(account?.accountNumber ?? '');
   const [accountName, setAccountName] = useState(account?.accountName ?? '');
+  const [accountType, setAccountType] = useState<AccountType | ''>(account?.accountType ?? '');
+  const [limit, setLimit] = useState(account?.overdraftLimit ?? '');
   const [note, setNote] = useState(account?.note ?? '');
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -58,6 +69,10 @@ export function AccountForm({
   const chosen = channel || (channels.includes('bank') ? 'bank' : (channels[0] ?? ''));
   const bank = chosen === 'bank';
   const numberChanged = account !== null && accountNumber.trim() !== account.accountNumber;
+  const cleanLimit = cleanMoneyInput(limit);
+  const limitChanged =
+    account !== null && bank && !sameMoney(cleanLimit, account.overdraftLimit ?? null);
+  const needsReason = numberChanged || limitChanged;
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,9 +81,12 @@ export function AccountForm({
     if (!chosen) found.channel = tc('required');
     if (bank && !bankName.trim()) found.bankName = tc('required');
     if (bank && !branchName.trim()) found.branchName = tc('required');
+    if (bank && !accountType) found.accountType = t('typeRequired');
+    if (bank && cleanLimit && !MONEY_PATTERN.test(cleanLimit))
+      found.overdraftLimit = tc('moneyInvalid');
     if (!NUMBER.test(accountNumber.trim())) found.accountNumber = t('numberInvalid');
     if (!accountName.trim()) found.accountName = tc('required');
-    if (numberChanged && reasonError(reason)) found.reason = tc('reasonRequired');
+    if (needsReason && reasonError(reason)) found.reason = tc('reasonRequired');
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length) return;
@@ -79,18 +97,28 @@ export function AccountForm({
         const patch: PaymentAccountPatch = {};
         if (bank && bankName.trim() !== account.bankName) patch.bankName = bankName.trim();
         if (bank && branchName.trim() !== account.branchName) patch.branchName = branchName.trim();
+        if (bank && accountType && accountType !== account.accountType)
+          patch.accountType = accountType;
+        if (limitChanged) patch.overdraftLimit = cleanLimit || null;
         if (numberChanged) patch.accountNumber = accountNumber.trim();
         if (accountName.trim() !== account.accountName) patch.accountName = accountName.trim();
         if (note.trim() !== (account.note ?? '')) patch.note = note.trim();
         if (Object.keys(patch).length === 0) return setFormError(tc('nothingToChange'));
-        if (numberChanged) patch.reason = reason.trim();
+        if (needsReason) patch.reason = reason.trim();
         await update.mutateAsync({ id: account.id, patch });
         onSaved(tc('saved'));
       } else {
         await create.mutateAsync({
           input: {
             channel: chosen,
-            ...(bank ? { bankName: bankName.trim(), branchName: branchName.trim() } : {}),
+            ...(bank
+              ? {
+                  bankName: bankName.trim(),
+                  branchName: branchName.trim(),
+                  accountType: accountType || undefined,
+                  ...(cleanLimit ? { overdraftLimit: cleanLimit } : {}),
+                }
+              : {}),
             accountNumber: accountNumber.trim(),
             accountName: accountName.trim(),
             ...(note.trim() ? { note: note.trim() } : {}),
@@ -105,6 +133,8 @@ export function AccountForm({
         'channel',
         'bankName',
         'branchName',
+        'accountType',
+        'overdraftLimit',
         'accountNumber',
         'accountName',
         'note',
@@ -162,10 +192,40 @@ export function AccountForm({
         )}
         {bank ? text('bankName', bankName, setBankName) : null}
         {bank ? text('branchName', branchName, setBranchName) : null}
+        {bank ? (
+          <Field id={fid('type')} label={t('accountType')} error={errors.accountType}>
+            <select
+              id={fid('type')}
+              value={accountType}
+              required
+              onChange={(e) => setAccountType(e.target.value as AccountType | '')}
+              aria-invalid={Boolean(errors.accountType) || undefined}
+              aria-describedby={describedBy(fid('type'), { error: Boolean(errors.accountType) })}
+              className={inputClass}
+            >
+              <option value="">{t('typeChoose')}</option>
+              {ACCOUNT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {tt(type)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
         {text('accountNumber', accountNumber, setAccountNumber)}
         {text('accountName', accountName, setAccountName)}
+        {bank ? (
+          <MoneyInput
+            id={fid('limit')}
+            label={t('overdraftLimit')}
+            hint={t('overdraftLimitHint')}
+            value={limit}
+            onChange={setLimit}
+            error={errors.overdraftLimit}
+          />
+        ) : null}
         {text('note', note, setNote, false)}
-        {numberChanged ? (
+        {needsReason ? (
           <ReasonInput
             id={fid('reason')}
             value={reason}

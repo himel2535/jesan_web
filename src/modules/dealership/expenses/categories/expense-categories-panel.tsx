@@ -33,7 +33,7 @@ export function ExpenseCategoriesPanel({ slug, businessId }: { slug: string; bus
   const isDesktop = useIsDesktop();
   const canManage = useCan('expense.category.manage');
   const [active, setActive] = useState<ActiveFilter>('all');
-  const query = useExpenseCategories(slug, businessId, active);
+  const query = useExpenseCategories(slug, businessId, active, 'newest');
   const save = useSaveExpenseCategory(slug, businessId);
   const [editing, setEditing] = useState<ExpenseCategory | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
