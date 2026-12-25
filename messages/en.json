@@ -615,7 +615,8 @@
       "availableCredit": "Available balance",
       "availableCreditNote": "How much more may still be bought on credit",
       "creditUsage": "Used {percent}%",
-      "creditUsageOverLimit": "Over the limit by {amount}",
+      "creditOffAtLimit": "Buying on credit is off · the limit is reached",
+      "creditOffOverLimit": "Buying on credit is off · {amount} over the limit",
       "purchasedAmount": "Purchased",
       "paidAmount": "Paid",
       "totals": {

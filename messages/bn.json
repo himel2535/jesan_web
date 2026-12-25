@@ -615,7 +615,8 @@
       "availableCredit": "অবশিষ্ট সীমা",
       "availableCreditNote": "আর কত টাকা বাকিতে কেনা যাবে",
       "creditUsage": "ব্যবহৃত {percent}%",
-      "creditUsageOverLimit": "সীমার {amount} টাকা উপরে",
+      "creditOffAtLimit": "বাকিতে কেনা বন্ধ · সীমায় পৌঁছেছে",
+      "creditOffOverLimit": "বাকিতে কেনা বন্ধ · সীমার {amount} উপরে",
       "purchasedAmount": "কেনা হয়েছে",
       "paidAmount": "পরিশোধ হয়েছে",
       "totals": {

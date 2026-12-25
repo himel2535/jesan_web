@@ -1314,3 +1314,9 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **হিসাব API-র:** `availableCredit` ও `creditUsagePercent` API-র `toResponse`-এ হয় (`web/CLAUDE.md` "টাকার হিসাব ব্রাউজারে নয়")। Browser শুধু সংখ্যা ও progress bar আঁকে।
 - **নাম হিসেবে "Ledger Balance":** মালিক বললেন "ledger bhalance name diye kpi raikho" — iBOS ERP-র app-এ এটাই label। advance (ঋণাত্মক currentBalance) হলে `Balance` component ভেতরে "অগ্রিম" badge দেখায়, তাই label বদলানোর দরকার নেই।
 - **Mock (e2e):** `withSupplierCredit()` helper যোগ হয়েছে যা jesan-api-র `toResponse`-র সমান সূত্রে ঘর দুটো যোগ করে।
+
+## ২০২৬-১২-২৫ (৩): "অবশিষ্ট সীমা" ০ বা ঋণাত্মক হলে "বাকিতে কেনা বন্ধ" (মালিকের সংশোধন)
+
+- আগে progress bar-এর নিচে "ব্যবহৃত X%" লেখা ছিল, সীমায় ঠিক পৌঁছে গেলে "১০০%" দেখাত, তার উপরে গেলে "সীমার X টাকা উপরে" — কিন্তু মালিক বললেন সীমা পার করা **কোনোভাবেই যায় না** (API-র `SUPPLIER_DUE_TOO_LARGE` আটকায়), তাই সেই লেখা দেখে মনে হতে পারত যেন সীমা পার করা সম্ভব।
+- এখন `availableCredit ≤ 0` হলেই লাল বার সম্পূর্ণ ভরাট ও **"বাকিতে কেনা বন্ধ"** লাল হরফে। ঠিক সীমায় হলে "· সীমায় পৌঁছেছে", পুরনো historical overshoot থাকলে "· সীমার X টাকা উপরে"। `availableCredit > 0` হলে আগের মতোই সবুজ বার ও "ব্যবহৃত X.X%"।
+- হিসাব বদলায় না: `availableCredit` ও `creditUsagePercent` API-র সেই একই সংখ্যা; শুধু নিচের লেখা ও বার-এর রঙ বদলেছে। পুরো পরিশোধে (নগদ) কেনা এই অবস্থাতেও API চলতে দেয় — card-ও বলে "বাকিতে" বন্ধ, "কেনা" বন্ধ নয়।

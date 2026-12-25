@@ -274,11 +274,14 @@ function SupplierView({
 }
 
 /**
- * Share of the credit limit the current due takes, with a thin bar and the percentage in words.
- * Under the limit: a brand-coloured bar and "Used 35.4%". Over the limit (a historical state the
- * API will not create afresh): the bar fills, turns danger and the line names the overshoot. Only
- * rendered when there is a limit and a percentage: the caller decides whether the card itself is
- * drawn. All inline spans so the `<p>` from `DetailStat.note` stays valid HTML.
+ * Share of the credit limit the current due takes, with a thin bar and the share in words.
+ * Under the limit: a brand-coloured bar and "Used 35.4%". Reached the limit (`availableCredit`
+ * is "0.00"): a full red bar and "Buying on credit is off · the limit is reached", because the
+ * API (409 `SUPPLIER_DUE_TOO_LARGE`) will not let a credit purchase through from here — paying
+ * in full is still allowed. Over the limit (a historical state the API will not create afresh):
+ * the same off line, naming the overshoot. Only rendered when there is a limit and a share: the
+ * caller decides whether the card itself is drawn. All inline spans so the `<p>` from
+ * `DetailStat.note` stays valid HTML.
  */
 function CreditUsageNote({
   percent,
@@ -293,7 +296,8 @@ function CreditUsageNote({
   if (percent === null || percent === undefined) return null;
   const share = Number(percent);
   if (!Number.isFinite(share)) return null;
-  const overLimit = share > 100;
+  const roomLeft = Number(availableCredit);
+  const creditOff = Number.isFinite(roomLeft) && roomLeft <= 0;
   const barWidth = Math.min(100, Math.max(0, share));
   return (
     <span className="flex flex-col gap-1">
@@ -301,14 +305,16 @@ function CreditUsageNote({
         <span
           className={cn(
             'block h-full rounded-full',
-            overLimit ? 'bg-danger' : 'bg-[var(--dash-green-accent)]',
+            creditOff ? 'bg-danger' : 'bg-[var(--dash-green-accent)]',
           )}
           style={{ width: `${barWidth}%` }}
         />
       </span>
-      <span className={cn('tabular-nums', overLimit && 'text-danger')}>
-        {overLimit
-          ? t('creditUsageOverLimit', { amount: format.money(absoluteMoney(availableCredit)) })
+      <span className={cn('tabular-nums', creditOff && 'font-medium text-danger')}>
+        {creditOff
+          ? roomLeft < 0
+            ? t('creditOffOverLimit', { amount: format.money(absoluteMoney(availableCredit)) })
+            : t('creditOffAtLimit')
           : t('creditUsage', {
               percent: formatNumber(share, locale, { maximumFractionDigits: 1 }),
             })}
