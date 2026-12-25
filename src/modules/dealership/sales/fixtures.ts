@@ -57,7 +57,7 @@ export const customerRecord = (overrides: Record<string, unknown> = {}) => ({
   ...customerRef,
   phone: '+8801000000001',
   address: null,
-  area: 'Sample Bazar',
+  area: { id: 'ar1', nameEn: 'Sample Bazar', nameBn: 'নমুনা বাজার', sortOrder: 0 },
   openingBalance: '12500.00',
   currentBalance: '12500.00',
   creditLimit: '30000.00',

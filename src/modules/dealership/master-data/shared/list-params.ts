@@ -3,18 +3,22 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { parsePageParam } from '@/core/ui/pagination-logic';
-import type { ActiveFilter, ListParams } from '../types';
+import type { ActiveFilter, CustomerSort, ListParams } from '../types';
 
 const ACTIVE: readonly ActiveFilter[] = ['true', 'false', 'all'];
+const CUSTOMER_SORTS: readonly CustomerSort[] = ['area', 'newest', 'name'];
 
-/** List state lives in the URL (?search=&active=&category=&page=): reload and share keep it. */
+/** List state lives in the URL (?search=&active=&category=&area=&sort=&page=): reload/share keep it. */
 export function useListParams(): Required<Pick<ListParams, 'page' | 'active'>> & ListParams {
   const params = useSearchParams();
   const active = params.get('active');
+  const sort = params.get('sort');
   return {
     search: params.get('search')?.slice(0, 100) || undefined,
     active: ACTIVE.includes(active as ActiveFilter) ? (active as ActiveFilter) : 'true',
     categoryId: params.get('category') || undefined,
+    areaId: params.get('area') || undefined,
+    sort: CUSTOMER_SORTS.includes(sort as CustomerSort) ? (sort as CustomerSort) : undefined,
     page: parsePageParam(params.get('page')),
   };
 }

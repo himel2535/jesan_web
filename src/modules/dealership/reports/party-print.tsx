@@ -193,7 +193,7 @@ function PartyFullReport({
         lines: [
           `${nameOf(record)} (${record.code})`,
           record.phone,
-          [record.address, c?.area].filter(Boolean).join(', '),
+          [record.address, c?.area ? nameOf(c.area) : null].filter(Boolean).join(', '),
         ],
       }}
       facts={[

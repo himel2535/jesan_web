@@ -60,7 +60,9 @@ test('the glass theme: blue actions, round user button, nothing painted on paper
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'glass');
 
-  const active = page.getByRole('navigation').getByRole('link', { name: 'Customers' });
+  const active = page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Customers' });
   await expect(active).toHaveCSS('color', 'rgb(255, 255, 255)');
   const create = page.getByRole('link', { name: 'New customer' });
   await expect(create).toHaveCSS('background-image', /linear-gradient/);

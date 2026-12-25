@@ -29,7 +29,8 @@ async function newCustomer(page: Page) {
   await page.getByLabel('Name (English)').fill('Invoice Print Shop');
   await page.getByLabel('Phone').fill('01000000777');
   await page.getByLabel('Address').fill('12 Printing Road');
-  await page.getByLabel('Area').fill('Press Bazar');
+  // The first real area (locale-independent: the option label is translated).
+  await page.getByLabel('Area').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('heading', { name: 'Invoice Print Shop' })).toBeVisible();
 }
@@ -82,7 +83,7 @@ test('an invoice prints the delivery and the money taken against its order', asy
   await expect(sheet.getByText('All Kind of Rod WholeSaler')).toBeVisible();
   await expect(sheet.getByText('Invoice Print Shop')).toBeVisible();
   await expect(sheet.getByText('+8801000000777')).toBeVisible();
-  await expect(sheet.getByText('12 Printing Road, Press Bazar')).toBeVisible();
+  await expect(sheet.getByText('12 Printing Road, Bhairab')).toBeVisible();
   await expect(sheet.getByText('Sample OPC 10')).toBeVisible();
   await expect(sheet.getByText('80 Bag')).toBeVisible();
   await expect(sheet.getByText('৳45,200').first()).toBeVisible();

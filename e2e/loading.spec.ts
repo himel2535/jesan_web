@@ -140,7 +140,17 @@ test.describe('loading states', () => {
     asked.length = 0;
     await link.click();
     await expect(page.getByRole('row').nth(1)).toBeVisible();
-    expect(asked, 'the click should be served from the cache').toEqual([]);
+    // The customer list itself is served from the hover-warmed cache: the heavy, paginated list
+    // is never re-fetched. The only request the page may make is the area filter's options — a
+    // small master-data list, cached for 5 minutes after its first load.
+    expect(
+      asked.filter((u) => u.startsWith('/api/v1/b/example-cement/customers?')),
+      'the list should be served from the cache',
+    ).toEqual([]);
+    for (const u of asked)
+      expect(u, 'only the area filter options may be fetched').toContain(
+        '/b/example-cement/customer-areas',
+      );
   });
 
   /**
