@@ -15,6 +15,7 @@ import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormStep } from '@/core/ui/form-layout';
 import { cn } from '@/core/ui/cn';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
@@ -336,6 +337,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                       aria-describedby={priceError ? `${fid(`p${i}`)}-error` : undefined}
                       className={inputClass}
                     />
+                    <MoneyInWords value={line.unitPrice} />
                   </Field>
                   <div className="sm:text-right">
                     <p className="text-sm text-fg-muted">{tc('lineTotal')}</p>
@@ -499,6 +501,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                       aria-describedby={errors.amount ? `${fid('amount')}-error` : undefined}
                       className={inputClass}
                     />
+                    <MoneyInWords value={advance} />
                   </Field>
                   <Field id={fid('method')} label={tcol('method')} error={errors.method}>
                     <select

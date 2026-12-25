@@ -13,6 +13,7 @@ import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { EmptyState } from '@/core/ui/empty-state';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
@@ -308,6 +309,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
                   })}
                   className={inputClass}
                 />
+                <MoneyInWords value={freight} />
               </Field>
               <Field
                 id={fid('freightMethod')}

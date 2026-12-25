@@ -19,6 +19,7 @@ import {
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormStep } from '@/core/ui/form-layout';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useSuppliers, useUnits } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
@@ -316,6 +317,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                       aria-describedby={priceError ? `${fid(`p${i}`)}-error` : undefined}
                       className={inputClass}
                     />
+                    <MoneyInWords value={line.unitPrice} />
                   </Field>
                   <div className="sm:text-right">
                     <p className="text-sm text-fg-muted">{t('form.lineTotal')}</p>
@@ -389,6 +391,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
                   aria-describedby={errors.paidAmount ? `${fid('paidAmount')}-error` : undefined}
                   className={inputClass}
                 />
+                <MoneyInWords value={paidAmount} />
               </Field>
             ) : null}
             {/* Money actually changes hands here (full or partial), so the method matters;

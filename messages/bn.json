@@ -1,5 +1,12 @@
 {
   "common": {
+    "moneyInWords": {
+      "crore": "{count} কোটি",
+      "lakh": "{count} লাখ",
+      "thousand": "{count} হাজার",
+      "taka": "{amount} টাকা",
+      "minus": "ঋণাত্মক {amount}"
+    },
     "developedBy": "সফটওয়্যারটি তৈরি করেছে",
     "developerName": "CodeTox-IT Ltd.",
     "appName": "জিসান গ্রুপ",
