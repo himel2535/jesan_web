@@ -80,13 +80,29 @@ export interface Supplier {
   phone: string | null;
   address: string | null;
   isPrincipal: boolean;
-  /** The four below are absent without `supplier.due.view`. Negative = advance (we owe them). */
+  /** Absent without `supplier.due.view`. Negative = advance (the supplier owes us). */
   openingBalance?: string;
   currentBalance?: string;
   purchasedAmount?: string;
   paidAmount?: string;
-  /** null = no limit. Informational only: never blocks a purchase. */
+  /**
+   * `null` = no limit. Buying on credit stops when the current due would go over this (API
+   * returns 409 `SUPPLIER_DUE_TOO_LARGE`, not even the owner may push past it); paying in full
+   * is always allowed. Absent without `supplier.due.view`.
+   */
   creditLimit?: string | null;
+  /**
+   * `creditLimit − currentBalance`: how much more the business may still owe on this tab
+   * before it reaches the limit. `null` when there is no limit; negative when the due is
+   * already over the limit (a historical state the limit cannot create afresh).
+   */
+  availableCredit?: string | null;
+  /**
+   * Share of the limit the current due takes, as a string like `"35.4"` (one decimal).
+   * `null` when there is no limit or the limit is zero; `"0.0"` when the business owes
+   * nothing or sits on an advance; may be over `100` when the due is already over the limit.
+   */
+  creditUsagePercent?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
