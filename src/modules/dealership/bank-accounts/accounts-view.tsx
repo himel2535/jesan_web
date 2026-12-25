@@ -1,9 +1,10 @@
 'use client';
 
-import { Landmark, Plus, Smartphone, Wallet } from 'lucide-react';
+import { Building2, CreditCard, Landmark, Plus, Smartphone, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
+import { absoluteMoney, isNegativeMoney, sumMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
@@ -44,6 +45,21 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
   const held = new Map((balances.data?.accounts ?? []).map((a) => [a.id, a]));
   const canSeeLimits = canSeeBalances || canManage;
   const base = `/b/${encodeURIComponent(slug)}/bank-accounts`;
+
+  // Bank vs. mobile, and what is left of every CC/OD limit: added up here (BigInt, not float)
+  // from the same rows the table shows, so the two stay in step with each other.
+  const accounts = balances.data?.accounts ?? [];
+  const bankAccounts = accounts.filter((a) => a.channel === 'bank');
+  const mobileAccounts = accounts.filter((a) => a.channel !== 'bank');
+  const bankTotal = sumMoney(bankAccounts.map((a) => a.balance)) ?? '0.00';
+  const mobileTotal = sumMoney(mobileAccounts.map((a) => a.balance)) ?? '0.00';
+  const bankMobileTotal = sumMoney([bankTotal, mobileTotal]) ?? '0.00';
+  const limited = accounts.filter((a) => a.overdraftLimit !== null && a.available !== null);
+  const totalLimit = sumMoney(limited.map((a) => a.overdraftLimit as string)) ?? '0.00';
+  const totalAvailable = sumMoney(limited.map((a) => a.available as string)) ?? '0.00';
+  const totalDrawn =
+    sumMoney(limited.map((a) => (isNegativeMoney(a.balance) ? absoluteMoney(a.balance) : '0'))) ??
+    '0.00';
 
   const title = (account: PaymentAccount) => (
     <span className="flex flex-wrap items-center gap-2">
@@ -125,6 +141,46 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
               value={<Money value={row.balance} />}
             />
           ))}
+          <KpiStat
+            hue="teal"
+            icon={Building2}
+            label={t('bankMobileTotal')}
+            value={<Money value={bankMobileTotal} />}
+            note={
+              bankAccounts.length === 0 && mobileAccounts.length === 0 ? undefined : (
+                <span className="flex flex-wrap gap-x-2">
+                  {bankAccounts.length > 0 ? (
+                    <span>
+                      {t('breakdown.bank')}: <Money value={bankTotal} />
+                    </span>
+                  ) : null}
+                  {mobileAccounts.length > 0 ? (
+                    <span>
+                      {t('breakdown.mobile')}: <Money value={mobileTotal} />
+                    </span>
+                  ) : null}
+                </span>
+              )
+            }
+          />
+          {limited.length > 0 ? (
+            <KpiStat
+              hue="orange"
+              icon={CreditCard}
+              label={t('ccOdRemaining')}
+              value={<Money value={totalAvailable} />}
+              note={
+                <span className="flex flex-wrap gap-x-2">
+                  <span>
+                    {t('breakdown.limit')}: <Money value={totalLimit} />
+                  </span>
+                  <span>
+                    {t('breakdown.drawn')}: <Money value={totalDrawn} />
+                  </span>
+                </span>
+              }
+            />
+          ) : null}
         </KpiGrid>
       ) : null}
       {balances.data?.others.some((row) => row.unassigned && /[1-9]/.test(row.balance)) ? (

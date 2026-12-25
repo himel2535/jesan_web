@@ -68,15 +68,23 @@ describe('<BankAccountsView>', () => {
     });
     renderInBusiness(<BankAccountsView slug="example-cement" businessId="b1" />, { me });
     expect(await screen.findByText('1234567890')).toBeInTheDocument();
-    expect(await screen.findByText('৳900')).toBeInTheDocument();
     // Branch and type have columns of their own; the limit and what is left of it are shown.
     const row = screen.getByText('1234567890').closest('tr')!;
+    expect(within(row).getByText('৳900')).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: 'Agrabad' })).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: 'CC (cash credit)' })).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: '৳10,00,000' })).toBeInTheDocument();
     expect(within(row).getByText('৳10,00,900')).toBeInTheDocument();
     expect(screen.getByText(/account not set/)).toBeInTheDocument();
     expect(screen.getByText('৳2,400')).toBeInTheDocument();
+    // The two summary cards add up the accounts themselves (BigInt, not the server).
+    const bankMobileCard = screen.getByText('Bank & mobile').closest('article')!;
+    expect(bankMobileCard).toHaveTextContent('৳900');
+    expect(bankMobileCard).toHaveTextContent('Bank: ৳900');
+    const ccCard = screen.getByText('CC/OD limit left').closest('article')!;
+    expect(ccCard).toHaveTextContent('৳10,00,900');
+    expect(ccCard).toHaveTextContent('Limit: ৳10,00,000');
+    expect(ccCard).toHaveTextContent('Drawn: ৳0');
   });
 
   it('adds an account with its bank, branch, number and name', async () => {
