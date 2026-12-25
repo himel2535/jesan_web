@@ -9,6 +9,7 @@ import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../master-data/shared/display';
 import { TextInput } from '../master-data/shared/fields';
@@ -169,6 +170,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
                 aria-describedby={describedBy(fid('amount'), { error: Boolean(errors.amount) })}
                 className={inputClass}
               />
+              <MoneyInWords value={amount} />
             </Field>
             <TextInput
               id={fid('note')}

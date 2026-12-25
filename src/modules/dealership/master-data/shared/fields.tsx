@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { cn } from '@/core/ui/cn';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { LIMITS } from '../types';
 
@@ -19,6 +20,8 @@ interface TextInputProps {
   required?: boolean;
   readOnly?: boolean;
   autoComplete?: string;
+  /** Shown right under the input, above the hint. */
+  below?: ReactNode;
 }
 
 /** Label + input + hint + error, wired with aria-invalid and aria-describedby. */
@@ -35,6 +38,7 @@ export function TextInput({
   required,
   readOnly,
   autoComplete = 'off',
+  below,
 }: TextInputProps) {
   return (
     <Field id={id} label={label} hint={hint} error={error}>
@@ -52,6 +56,7 @@ export function TextInput({
         aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(error) })}
         className={cn(inputClass, readOnly && 'bg-surface-muted text-fg-muted')}
       />
+      {below}
     </Field>
   );
 }
@@ -64,8 +69,15 @@ export function TextInput({
 export function MoneyInput({
   signed = false,
   ...props
-}: Omit<TextInputProps, 'inputMode' | 'type' | 'maxLength'> & { signed?: boolean }) {
-  return <TextInput {...props} inputMode={signed ? 'decimal' : 'numeric'} maxLength={16} />;
+}: Omit<TextInputProps, 'inputMode' | 'type' | 'maxLength' | 'below'> & { signed?: boolean }) {
+  return (
+    <TextInput
+      {...props}
+      inputMode={signed ? 'decimal' : 'numeric'}
+      maxLength={16}
+      below={<MoneyInWords value={props.value} />}
+    />
+  );
 }
 
 /** Required reason for owner-level corrections (3–500 characters; saved in the audit log). */
