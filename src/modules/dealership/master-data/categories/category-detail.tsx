@@ -44,7 +44,7 @@ export function CategoryDetail({
   const nameOf = useNameOf();
   const canManage = useCan('product.manage');
   const canDeactivate = useCan('product.deactivate');
-  const query = useCategories(slug, businessId, 'all');
+  const query = useCategories(slug, businessId, 'all', 'newest');
   const save = useSaveCategory(slug, businessId);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);

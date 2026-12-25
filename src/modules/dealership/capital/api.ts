@@ -186,7 +186,7 @@ export function useUpdateFundControl(slug: string, businessId: string) {
 
 // ---- Investors ----
 
-const INVESTOR_FILTER_KEYS = ['search', 'active'] as const;
+const INVESTOR_FILTER_KEYS = ['search', 'active', 'sort'] as const;
 
 export function useInvestors(
   slug: string,

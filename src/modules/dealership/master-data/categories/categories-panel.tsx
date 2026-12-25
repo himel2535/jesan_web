@@ -32,7 +32,7 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
   const canManage = useCan('product.manage');
   const canDeactivate = useCan('product.deactivate');
   const [active, setActive] = useState<ActiveFilter>('all');
-  const query = useCategories(slug, businessId, active);
+  const query = useCategories(slug, businessId, active, 'newest');
   const save = useSaveCategory(slug, businessId);
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

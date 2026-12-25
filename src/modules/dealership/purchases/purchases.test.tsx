@@ -374,6 +374,43 @@ describe('<PurchaseForm>', () => {
     await choose(/Add a product/, name);
   }
 
+  it('shows the category of a product in the list and on its line', async () => {
+    mockApi(baseRoutes);
+    renderInBusiness(<PurchaseForm slug="example-cement" businessId={BID} />, { me: managerP });
+    const picker = await screen.findByRole('combobox', { name: /Add a product/ });
+    await userEvent.click(picker);
+    expect(await screen.findByRole('option', { name: /P-0001 Sample OPC/ })).toHaveTextContent(
+      product('p1', 'P-0001', 'Sample OPC').category.nameEn,
+    );
+    await userEvent.keyboard('{Escape}');
+    await addLine(/P-0001 Sample OPC/);
+    expect(screen.getByText(product('p1', 'P-0001', 'x').category.nameEn)).toBeInTheDocument();
+  });
+
+  it('offers every supplier in name order, not only the first ten', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      ...supplier,
+      id: `s${i + 1}`,
+      nameEn: `Supplier ${i + 1}`,
+      isActive: true,
+    }));
+    const { calls } = mockApi({
+      ...baseRoutes,
+      [`GET ${B}/suppliers`]: ({ url }) => {
+        const at = Number(new URL(url, 'http://x').searchParams.get('page'));
+        const items = many.slice((at - 1) * 10, at * 10);
+        return json(200, { items, page: at, pageSize: 10, total: many.length });
+      },
+    });
+    renderInBusiness(<PurchaseForm slug="example-cement" businessId={BID} />, { me: managerP });
+    const select = await screen.findByLabelText(/^Supplier \*/);
+    await userEvent.selectOptions(select, 's12');
+    expect(select).toHaveValue('s12');
+    const asked = calls.filter((c) => c.path === `${B}/suppliers`);
+    expect(asked).toHaveLength(2);
+    expect(asked.every((c) => c.url.includes('sort=name'))).toBe(true);
+  });
+
   it('lines, display totals (exact), nothing chosen by default; sends strings; one request with one key', async () => {
     let resolve: (r: Response) => void = () => {};
     const { calls } = mockApi({

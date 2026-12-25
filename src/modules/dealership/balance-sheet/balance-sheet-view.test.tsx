@@ -80,7 +80,7 @@ describe('<BalanceSheetView>', () => {
     expect(within(tile).getByText('৳70,000')).toBeInTheDocument();
     expect(tile.closest('[aria-busy="true"]')).toBeNull();
     // Line for line the same tables, so nothing under them moved.
-    expect(frame).toHaveLength(14);
+    expect(frame).toHaveLength(15);
     expect(lineLabels()).toEqual(frame);
     // The sheet, money in, money out and one line of totals: nothing twice.
     expect(calls.map((call) => call.path).sort()).toEqual([

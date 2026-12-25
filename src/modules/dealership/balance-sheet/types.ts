@@ -17,6 +17,8 @@ export interface LiabilityLines {
   customerAdvance: string;
   interBusinessPayable: string;
   bankLoan: string;
+  /** Drawn on the CC/OD limits of bank accounts. */
+  bankOverdraft: string;
   total: string;
 }
 

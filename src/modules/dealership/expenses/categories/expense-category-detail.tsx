@@ -44,7 +44,7 @@ export function ExpenseCategoryDetail({
   const format = useFormat();
   const nameOf = useNameOf();
   const canManage = useCan('expense.category.manage');
-  const query = useExpenseCategories(slug, businessId, 'all');
+  const query = useExpenseCategories(slug, businessId, 'all', 'newest');
   const save = useSaveExpenseCategory(slug, businessId);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);

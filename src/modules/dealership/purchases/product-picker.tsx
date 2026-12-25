@@ -18,8 +18,8 @@ export function useWarmProductPicker(slug: string, businessId: string) {
 
 /**
  * Pick an active product from a dropdown: searches name or code on the server (300 ms debounce)
- * and loads ten more each time the list is scrolled to its end. Products already chosen are
- * shown but disabled.
+ * and loads ten more each time the list is scrolled to its end. Each product shows its category
+ * under its name. Products already chosen are shown but disabled.
  */
 export function ProductPicker({
   slug,
@@ -62,9 +62,10 @@ export function ProductPicker({
       loadingText={t('loading')}
       renderItem={(p) => (
         <span className="flex w-full items-center justify-between gap-1.5">
-          <span>
+          <span className="min-w-0">
             <span className="font-mono text-xs text-fg-muted">{p.code}</span>{' '}
             <span className="font-medium">{nameOf(p)}</span>
+            <span className="block text-xs text-fg-muted">{nameOf(p.category)}</span>
           </span>
           {excludeIds.includes(p.id) ? (
             <span className="text-xs">{t('alreadyAdded')}</span>

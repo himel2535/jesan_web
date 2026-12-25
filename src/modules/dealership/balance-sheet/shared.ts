@@ -69,7 +69,13 @@ export function useBalanceSides() {
         title: t('liabilities.title'),
         rows: [
           ...(
-            ['supplierPayable', 'customerAdvance', 'interBusinessPayable', 'bankLoan'] as const
+            [
+              'supplierPayable',
+              'customerAdvance',
+              'interBusinessPayable',
+              'bankLoan',
+              'bankOverdraft',
+            ] as const
           ).map(liability),
           equity('capital'),
           equity('retained'),

@@ -198,6 +198,10 @@ function PositionSections({
                 value: <Figure value={p?.liabilities.bankLoan} />,
               },
               {
+                label: t('liabilities.bankOverdraft'),
+                value: <Figure value={p?.liabilities.bankOverdraft} />,
+              },
+              {
                 label: t('liabilities.total'),
                 value: <Figure value={p?.liabilities.total} />,
                 total: true,

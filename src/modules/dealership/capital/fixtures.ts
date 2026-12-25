@@ -100,6 +100,7 @@ export const fundPosition = (overrides: Partial<FundPosition> = {}): FundPositio
     customerAdvance: '0.00',
     interBusinessPayable: '0.00',
     bankLoan: '0.00',
+    bankOverdraft: '0.00',
     total: '20000.00',
   },
   netWorth: '490000.00',

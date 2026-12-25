@@ -14,7 +14,7 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useKnownIsDesktop } from '@/core/ui/use-media-query';
-import { useSuppliers } from '../master-data/api';
+import { useSupplierOptions } from '../master-data/api';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, ListSkeleton, LoadError } from '../master-data/shared/states';
@@ -64,7 +64,7 @@ export function PurchasesList({
   const maySeeCost = useCan('product.cost.view');
   const canCreate = mayCreate && maySeeCost;
   const filters = parsePurchaseFilters(params);
-  const suppliers = useSuppliers(slug, businessId, { active: 'all', page: 1 });
+  const suppliers = useSupplierOptions(slug, businessId, 'all');
   // Name of a product picked in this session (the URL keeps only the id).
   const [pickedName, setPickedName] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -127,7 +127,7 @@ export function PurchasesList({
               className={inputClass}
             >
               <option value="">{t('filters.supplierAll')}</option>
-              {(suppliers.data?.items ?? []).map((s) => (
+              {(suppliers.data ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {nameOf(s)}
                 </option>

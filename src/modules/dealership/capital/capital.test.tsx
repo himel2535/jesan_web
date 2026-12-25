@@ -415,11 +415,12 @@ describe('<FundOverview>', () => {
     expect(await screen.findByText('The figures agree.')).toBeInTheDocument();
   });
 
-  it('lists the bank loan among what the business owes', async () => {
+  it('lists the bank loan and the drawn CC/OD limit among what the business owes', async () => {
     const liabilities = {
       ...fundPosition().liabilities,
       bankLoan: '250000.00',
-      total: '270000.00',
+      bankOverdraft: '40000.00',
+      total: '310000.00',
     };
     mockApi({
       ...routes,
@@ -428,6 +429,8 @@ describe('<FundOverview>', () => {
     renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
     const row = (await screen.findByText('Bank and other loans')).parentElement!;
     await vi.waitFor(() => expect(row).toHaveTextContent('৳2,50,000'));
+    const drawn = screen.getByText('Drawn on bank CC/OD limits').parentElement!;
+    expect(drawn).toHaveTextContent('৳40,000');
   });
 
   it('asks for the position and the loans side by side, and nothing else', async () => {
