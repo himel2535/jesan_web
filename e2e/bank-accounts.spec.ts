@@ -40,4 +40,10 @@ test('owner adds a bank account and pays through it', async ({ browser }) => {
   await page.goto('/b/example-cement/expenses/new');
   await page.getByLabel('Method').selectOption('bank');
   await expect(page.getByLabel('Account', { exact: true })).toContainText('Example Bank ••4455');
+
+  // The advance on a new order asks for the account too.
+  await page.goto('/b/example-cement/sales/new');
+  await page.getByRole('checkbox', { name: 'Take an advance now' }).check();
+  await page.getByLabel('Method').selectOption('bank');
+  await expect(page.getByLabel('Account', { exact: true })).toContainText('Example Bank ••4455');
 });
