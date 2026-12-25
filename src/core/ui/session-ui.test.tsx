@@ -156,27 +156,25 @@ describe('<BusinessSwitcher>', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('shows the principal supplier name when the business names one, else its own name', async () => {
+  it('names a business by its own name, not by its principal supplier', async () => {
+    const principalSupplier = { nameEn: 'Example Steels Ltd', nameBn: 'উদাহরণ স্টিলস লিমিটেড' };
     const withSupplier: Me = {
       ...managerMe,
-      businesses: [
-        managerMe.businesses[0]!,
-        {
-          ...managerMe.businesses[1]!,
-          principalSupplier: { nameEn: 'BSRM Steels Ltd', nameBn: 'বিএসআরএম স্টিলস লিমিটেড' },
-        },
-      ],
+      businesses: managerMe.businesses.map((business) => ({ ...business, principalSupplier })),
     };
     inBusiness(withSupplier, <BusinessSwitcher />);
-    await userEvent.click(screen.getByRole('button', { name: 'Switch business' }));
+    const toggle = screen.getByRole('button', { name: 'Switch business' });
+    expect(toggle).toHaveTextContent('Example Cement');
+    await userEvent.click(toggle);
     expect(screen.getByRole('link', { name: 'Example Cement' })).toHaveAttribute(
       'href',
       '/b/example-cement',
     );
-    expect(screen.getByRole('link', { name: 'BSRM Steels Ltd' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Example Rod' })).toHaveAttribute(
       'href',
       '/b/example-rod',
     );
+    expect(screen.queryByText('Example Steels Ltd')).not.toBeInTheDocument();
   });
 });
 

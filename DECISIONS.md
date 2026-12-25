@@ -936,6 +936,7 @@
 - মালিক চাননি কার্ডে generic "Manage your {type} business operations." লাইন — সরিয়ে ফেলা হলো (`BusinessCard`-এর `description` prop, `dashboard.cardDescription` key সম্পূর্ণ বাদ)।
 - Topbar-এর business switcher (`business-switcher.tsx`) আগে শুধু ব্যবসার নিজের নাম দেখাত; এখন Enterprise Dashboard কার্ডের সাথে একই precedence ব্যবহার করে: `principalSupplier` থাকলে তার নাম, না হলে ব্যবসার নিজের নাম — নতুন shared helper `businessDisplayName()` (`src/core/auth/types.ts`), দুই জায়গাতেই (`business-switcher.tsx`, `(enterprise)/page.tsx`) reuse করা।
 - Akij-এর জন্য এটা ঠিকমতো কাজ করতে `jesan_api`-তে (PR #60) তার `principalSupplier`-ও পূর্ণ কোম্পানির নামে বদলানো হয়েছে (আগে ছোট নাম "Akij Cement" ছিল, যা switcher-এ ভুল দেখাত)। ইনভয়েস/রিসিট-এর issuer name (`sales/print/shared.tsx`) অপরিবর্তিত — ওটা ব্যবসার নিজের আইনি নাম হওয়াই ঠিক।
+- **সংশোধন (২০২৬-১২-২৫, মালিকের নির্দেশ):** switcher-এর বাটন ও তালিকায় আবার ব্যবসার নিজের নাম (Jesan Enterprise, Zisan Traders, …), প্রধান সরবরাহকারীর নয়। Dashboard-এর কার্ড অপরিবর্তিত: উপরে ব্যবসার শিরোনাম, নিচে সরবরাহকারীর নাম (`businessDisplayName()` এখন শুধু সেখানে)।
 
 ## গতিশীল সরবরাহকারী, বাকিতে কেনা ও সাপ্লায়ার পেমেন্ট (২০২৬-১২-১৫, frontend — jesan_api PR #61-এর সাথে)
 
