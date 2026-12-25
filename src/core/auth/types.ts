@@ -41,8 +41,9 @@ export function localizedName(item: LocalizedName, locale: string): string {
 }
 
 /**
- * The company/brand name a business is recognized by: its `principalSupplier` when it names one
- * (the manufacturer it distributes for), else the business's own name.
+ * The company name under the heading of an Enterprise Dashboard card: the business's
+ * `principalSupplier` when it names one (the manufacturer it distributes for), else its own name.
+ * Anywhere that names the business itself (the topbar switcher) uses `localizedName`.
  */
 export function businessDisplayName(business: MeBusiness, locale: string): string {
   return business.principalSupplier
