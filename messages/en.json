@@ -1,5 +1,12 @@
 {
   "common": {
+    "moneyInWords": {
+      "crore": "{count} crore",
+      "lakh": "{count} lakh",
+      "thousand": "{count} thousand",
+      "taka": "{amount} taka",
+      "minus": "Minus {amount}"
+    },
     "developedBy": "Developed by",
     "developerName": "CodeTox-IT Ltd.",
     "appName": "Jesan Group",

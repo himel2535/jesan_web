@@ -16,6 +16,7 @@ import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import type { MoreItem } from '@/core/ui/detail-page';
 import { Modal } from '@/core/ui/modal';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { newIdempotencyKey, usePreviewChange, useSubmitChange } from './api';
 import { ImpactList, NOTE_MAX, NOTE_MIN } from './detail';
@@ -467,6 +468,11 @@ export function ChangeRequestDialog({
                           })}
                         />
                       )}
+                      {field.type === 'money' ||
+                      field.type === 'signedMoney' ||
+                      field.type === 'moneyOrNone' ? (
+                        <MoneyInWords value={values[field.key] ?? ''} />
+                      ) : null}
                     </Field>
                   ) : null}
                 </div>

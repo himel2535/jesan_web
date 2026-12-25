@@ -10,6 +10,7 @@ import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useCustomer } from '../../master-data/api';
 import { Balance, useNameOf } from '../../master-data/shared/display';
@@ -215,6 +216,7 @@ export function CollectionForm({
                 })}
                 className={inputClass}
               />
+              <MoneyInWords value={amount} />
             </Field>
             <Field id={fid('method')} label={t('method')} error={errors.method}>
               <select

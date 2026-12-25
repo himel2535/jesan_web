@@ -21,6 +21,7 @@ import { Button } from '@/core/ui/button';
 import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
 import { Modal } from '@/core/ui/modal';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useUnits } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
@@ -513,6 +514,7 @@ function CorrectDialog({
                           aria-describedby={errors[pKey] ? `${fid(`p${i}`)}-error` : undefined}
                           className={inputClass}
                         />
+                        <MoneyInWords value={lines[i]!.unitPrice} />
                       </Field>
                     ) : null}
                   </div>
@@ -557,6 +559,7 @@ function CorrectDialog({
                     aria-describedby={errors.paidAmount ? `${fid('paidAmount')}-error` : undefined}
                     className={inputClass}
                   />
+                  <MoneyInWords value={paidAmount} />
                 </Field>
               ) : null}
               {/* Money actually changes hands here (full or partial); full credit pays

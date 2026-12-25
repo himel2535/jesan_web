@@ -57,6 +57,7 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 - URL-এ ভাষার প্রিফিক্স নেই; ভাষা `NEXT_LOCALE` cookie-তে।
 - নতুন namespace client component-এ লাগলে `src/core/i18n/client-messages.ts`-এ যোগ করো, নইলে ব্রাউজারে যাবে না।
 - সংখ্যা, টাকা, পরিমাণ, তারিখ শুধু `src/core/i18n/format.ts` (`useFormat()` client-এ) দিয়ে। নিজে `toLocaleString` বা ৳ বসানো নয়। টাকার হিসাব ব্রাউজারে নয়।
+- টাকা লেখার প্রতিটা ঘরে input-এর ঠিক নিচে `<MoneyInWords value={…} />` (`src/core/ui/money-in-words.tsx`): "২ কোটি ৫০ লাখ টাকা"। `MoneyInput`-এ আপনা থেকে আছে; পরিমাণের ঘরে নয়।
 - এককের নাম (বস্তা, টন, …) কোনো বার্তায় হার্ডকোড নয়: অনুবাদে `{unit}` প্যারামিটার, মান `GET product-units` থেকে। নতুন ব্যবসার ধরন যোগ করার নিয়ম `docs/adding-a-business.md`-এ।
 
 **থিম ও স্টাইল**

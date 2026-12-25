@@ -12,6 +12,7 @@ import { Button } from '@/core/ui/button';
 import { NO_ACTIONS, presentItems, type RecordActions } from '@/core/ui/detail-page';
 import { ConfirmDialog } from '@/core/ui/confirm-dialog';
 import { Modal } from '@/core/ui/modal';
+import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { ReasonInput, TextInput, reasonError } from '../../master-data/shared/fields';
 import { FormError } from '../../master-data/shared/states';
@@ -301,6 +302,7 @@ function CorrectCollectionDialog({
               aria-describedby={describedBy(fid('amount'), { error: Boolean(errors.amount) })}
               className={inputClass}
             />
+            <MoneyInWords value={amount} />
           </Field>
           <Field id={fid('method')} label={t('method')} error={errors.method}>
             <select
