@@ -299,6 +299,8 @@ export interface FundPosition {
     bankOverdraft: string;
     total: string;
   };
+  /** Null when no account on the business has a CC/OD limit. */
+  bankOverdraftDetail: { limit: string; drawn: string; available: string } | null;
   netWorth: string;
   /** What the business earned and kept; negative means a loss. */
   retained: string;

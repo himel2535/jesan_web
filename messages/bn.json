@@ -2357,6 +2357,7 @@
           "interBusinessPayable": "মালিকের অন্য ব্যবসাকে দেনা",
           "bankLoan": "ব্যাংক ও অন্য ঋণ",
           "bankOverdraft": "ব্যাংকের CC/OD লিমিট থেকে নেওয়া",
+          "bankOverdraftNote": "লিমিট {limit} · নেওয়া হয়েছে {drawn}",
           "total": "মোট"
         },
         "inter": {

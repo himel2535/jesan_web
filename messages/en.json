@@ -2357,6 +2357,7 @@
           "interBusinessPayable": "Owed to the owner’s other businesses",
           "bankLoan": "Bank and other loans",
           "bankOverdraft": "Drawn on bank CC/OD limits",
+          "bankOverdraftNote": "Limit {limit} · Drawn {drawn}",
           "total": "Total"
         },
         "inter": {

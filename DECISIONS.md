@@ -1314,3 +1314,9 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **হিসাব API-র:** `availableCredit` ও `creditUsagePercent` API-র `toResponse`-এ হয় (`web/CLAUDE.md` "টাকার হিসাব ব্রাউজারে নয়")। Browser শুধু সংখ্যা ও progress bar আঁকে।
 - **নাম হিসেবে "Ledger Balance":** মালিক বললেন "ledger bhalance name diye kpi raikho" — iBOS ERP-র app-এ এটাই label। advance (ঋণাত্মক currentBalance) হলে `Balance` component ভেতরে "অগ্রিম" badge দেখায়, তাই label বদলানোর দরকার নেই।
 - **Mock (e2e):** `withSupplierCredit()` helper যোগ হয়েছে যা jesan-api-র `toResponse`-র সমান সূত্রে ঘর দুটো যোগ করে।
+
+## ২০২৬-১২-২৫ (৩): Fund & Capital পেজেও CC/OD লিমিটের ভাঙন (jesan-api-র `bankOverdraftDetail`)
+
+- **jesan-api-তে নতুন ফিল্ড** `fund/position.bankOverdraftDetail: { limit, drawn, available } | null` যোগ হওয়ার পর, Fund & Capital পেজের "ব্যবসার যা দেনা"-তে "ব্যাংকের CC/OD লিমিট থেকে নেওয়া" সারির নিচে এখন "Limit X · Drawn Y" লেখা (কোনো অ্যাকাউন্টে লিমিট না থাকলে কিছুই দেখায় না)।
+- **কোনো নতুন client-side API কল নয়:** ফিল্ডটা পেজের আগে থেকেই SSR-prefetch করা `fund/position` জবাবেই আসে, তাই `page-requests.spec.ts`-এর "browser asks for none" টেস্ট অক্ষত থাকে (যাচাই করা হয়েছে)।
+- **Balance Sheet-এ এখনো যোগ করিনি** — আগের এন্ট্রিতে লেখা কারণেই (ঐতিহাসিক তারিখ, কিন্তু লিমিটের ইতিহাস নেই)।
