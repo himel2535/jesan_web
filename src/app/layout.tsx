@@ -39,14 +39,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} data-theme={theme} className={`${latin.variable} ${bengali.variable}`}>
       <head>
-        <meta name="theme-color" content="#09090b" />
+        <meta name="theme-color" content={theme === 'dark' ? '#09090b' : '#ffffff'} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Jesan Group" />
       </head>
       {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body>. */}
       <body suppressHydrationWarning className="min-h-dvh bg-bg font-sans text-fg antialiased">
-        <div className="pwa-titlebar" aria-hidden="true" />
         <NextIntlClientProvider messages={pickClientMessages(messages)}>
           <QueryProvider>
             {children}
