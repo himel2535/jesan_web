@@ -236,38 +236,3 @@ html:has([data-steady-scrollbar]) {
     display: table-header-group;
   }
 }
-
-/* PWA window-controls-overlay: app background extends into the title bar area.
-   "Jesan Group" text, "Uninstall" and three-dot menu disappear; only native
-   window controls (traffic lights on Mac, buttons on Windows) remain. */
-@media (display-mode: window-controls-overlay) {
-  body {
-    padding-top: env(titlebar-area-height, 0px);
-  }
-
-  .pwa-titlebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: env(titlebar-area-height, 0px);
-    background: var(--bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    z-index: 100;
-    -webkit-app-region: drag;
-    app-region: drag;
-  }
-
-  [data-theme='glass'] .pwa-titlebar {
-    background: linear-gradient(90deg, var(--sidebar) 15.5rem, rgb(246 249 254 / 0.85) 15.5rem);
-  }
-
-  [data-theme='glass'].sidebar-collapsed .pwa-titlebar {
-    background: linear-gradient(90deg, var(--sidebar) 4rem, rgb(246 249 254 / 0.85) 4rem);
-  }
-
-  [data-theme='dark'] .pwa-titlebar {
-    background: var(--bg);
-  }
-}
