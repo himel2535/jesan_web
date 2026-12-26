@@ -1337,3 +1337,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - আগে progress bar-এর নিচে "ব্যবহৃত X%" লেখা ছিল, সীমায় ঠিক পৌঁছে গেলে "১০০%" দেখাত, তার উপরে গেলে "সীমার X টাকা উপরে" — কিন্তু মালিক বললেন সীমা পার করা **কোনোভাবেই যায় না** (API-র `SUPPLIER_DUE_TOO_LARGE` আটকায়), তাই সেই লেখা দেখে মনে হতে পারত যেন সীমা পার করা সম্ভব।
 - এখন `availableCredit ≤ 0` হলেই লাল বার সম্পূর্ণ ভরাট ও **"বাকিতে কেনা বন্ধ"** লাল হরফে। ঠিক সীমায় হলে "· সীমায় পৌঁছেছে", পুরনো historical overshoot থাকলে "· সীমার X টাকা উপরে"। `availableCredit > 0` হলে আগের মতোই সবুজ বার ও "ব্যবহৃত X.X%"।
 - হিসাব বদলায় না: `availableCredit` ও `creditUsagePercent` API-র সেই একই সংখ্যা; শুধু নিচের লেখা ও বার-এর রঙ বদলেছে। পুরো পরিশোধে (নগদ) কেনা এই অবস্থাতেও API চলতে দেয় — card-ও বলে "বাকিতে" বন্ধ, "কেনা" বন্ধ নয়।
+
+## ২০২৬-১২-২৬: PWA সেটআপ (Progressive Web App)
+
+- **পদ্ধতি:** Extra package ছাড়া — Next.js 16 built-in `manifest.ts` + hand-crafted service worker। কারণ: কোনো নতুন dependency নেই, Turbopack-safe, পুরো নিয়ন্ত্রণ নিজের হাতে।
+- **Service Worker (`public/sw.js`):** Static assets stale-while-revalidate, API GET responses network-first with cache fallback (auth endpoints excluded)। Auth cookie HttpOnly তাই SW তে কোনো token handling নেই।
+- **Icons:** `jesan-group.png` থেকে Python Pillow দিয়ে 192x192, 512x512 (regular + maskable) এবং apple-touch-icon (180x180) generate করা হয়েছে।
+- **Install prompt:** `beforeinstallprompt` event ধরে bottom banner দেখায়; dismiss করলে ১৪ দিন লুকায় (localStorage)।
+- **Offline data entry (Level 3) এখন করা হয়নি:** IndexedDB + Background Sync + conflict resolution আলাদা phase এ করা হবে। কারণ: shared financial data তে conflict resolution ঝুঁকিপূর্ণ।

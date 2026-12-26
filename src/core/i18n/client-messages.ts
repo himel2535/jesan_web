@@ -24,6 +24,7 @@ export const CLIENT_NAMESPACES = [
   'settings',
   'permissions',
   'approvals',
+  'pwa',
   // Module namespaces whose client pages need them (module type names, not business names).
   'dealership',
 ] as const satisfies readonly (keyof Messages)[];
