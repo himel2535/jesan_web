@@ -452,6 +452,81 @@ describe('<FundOverview>', () => {
     expect(drawn).not.toHaveTextContent('Limit');
   });
 
+  it('"Where the money came from" totals every source and matches total assets', async () => {
+    mockApi({
+      ...routes,
+      [`GET ${B}/fund/position`]: () =>
+        json(
+          200,
+          fundPosition({
+            capital: {
+              invested: '300000.00',
+              withdrawn: '0.00',
+              transferredIn: '0.00',
+              transferredOut: '0.00',
+              net: '300000.00',
+            },
+            retained: '50000.00',
+            liabilities: {
+              supplierPayable: '80000.00',
+              customerAdvance: '15000.00',
+              interBusinessPayable: '5000.00',
+              bankLoan: '100000.00',
+              bankOverdraft: '20000.00',
+              total: '220000.00',
+            },
+            // Sources of funds = Equity 350000 + Liabilities 220000 = Assets 570000.
+            assets: {
+              fund: '400000.00',
+              stock: '120000.00',
+              customerReceivable: '50000.00',
+              supplierAdvance: '0.00',
+              interBusinessReceivable: '0.00',
+              total: '570000.00',
+            },
+            netWorth: '350000.00',
+          }),
+        ),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    const panel = (
+      await screen.findByRole('heading', { name: 'Where the money came from' })
+    ).closest('section')!;
+    expect(panel).toHaveTextContent('Own funds');
+    expect(panel).toHaveTextContent('Borrowed funds');
+    const owners = within(panel).getByText('Owner’s capital invested').parentElement!;
+    await vi.waitFor(() => expect(owners).toHaveTextContent('৳3,00,000'));
+    const kept = within(panel).getByText('Earnings kept in the business').parentElement!;
+    expect(kept).toHaveTextContent('৳50,000');
+    const credit = within(panel).getByText('Supplier credit (trade credit)').parentElement!;
+    expect(credit).toHaveTextContent('৳80,000');
+    const total = within(panel).getByText('Total funds the business is using').parentElement!;
+    expect(total).toHaveTextContent('৳5,70,000');
+  });
+
+  it('"Where the money came from" shows a loss carried with a minus and still sums to assets', async () => {
+    mockApi({
+      ...routes,
+      [`GET ${B}/fund/position`]: () =>
+        json(
+          200,
+          fundPosition({
+            // Default fixture already has retained -10000; assets.total 510000 equals
+            // capital.net 500000 − 10000 + liabilities.total 20000.
+            retained: '-10000.00',
+          }),
+        ),
+    });
+    renderInBusiness(<FundOverview slug="example-cement" businessId={BID} />, { me: owner });
+    const panel = (
+      await screen.findByRole('heading', { name: 'Where the money came from' })
+    ).closest('section')!;
+    const kept = within(panel).getByText('Earnings kept in the business').parentElement!;
+    await vi.waitFor(() => expect(kept).toHaveTextContent('-৳10,000'));
+    const total = within(panel).getByText('Total funds the business is using').parentElement!;
+    expect(total).toHaveTextContent('৳5,10,000');
+  });
+
   it('asks for the position and the loans side by side, and nothing else', async () => {
     let send: (r: Response) => void = () => {};
     const { calls } = mockApi({
