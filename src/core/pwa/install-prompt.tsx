@@ -9,27 +9,12 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const DISMISS_KEY = 'jesan-pwa-dismiss';
-const DISMISS_DAYS = 14;
-
-function wasDismissedRecently(): boolean {
-  try {
-    const ts = localStorage.getItem(DISMISS_KEY);
-    if (!ts) return false;
-    return Date.now() - Number(ts) < DISMISS_DAYS * 86_400_000;
-  } catch {
-    return false;
-  }
-}
-
 export function InstallPrompt() {
   const t = useTranslations('pwa');
   const [show, setShow] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    if (wasDismissedRecently()) return;
-
     const handler = (e: Event) => {
       e.preventDefault();
       deferredPrompt.current = e as BeforeInstallPromptEvent;
@@ -49,11 +34,6 @@ export function InstallPrompt() {
   }, []);
 
   const handleDismiss = useCallback(() => {
-    try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      // Storage unavailable — banner won't reappear this session anyway.
-    }
     deferredPrompt.current = null;
     setShow(false);
   }, []);
