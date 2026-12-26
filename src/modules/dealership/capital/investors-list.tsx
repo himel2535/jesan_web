@@ -25,6 +25,7 @@ import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
 import { useInvestors } from './api';
 import { CapitalTabs, buttonLink, useBusinessDay, useSetFilters } from './shared';
+import { SuppliersWithCredit } from './suppliers-with-credit';
 import { FilterBar, KpiGrid, KpiStat, flowClass, table } from './ui';
 import type { Investor, InvestorActive, InvestorFilters, InvestorSummary } from './types';
 
@@ -306,6 +307,7 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />
         </>
       )}
+      <SuppliersWithCredit slug={slug} businessId={businessId} />
     </div>
   );
 }

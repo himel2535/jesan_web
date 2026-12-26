@@ -26,6 +26,39 @@ import { InvestorEdit } from './investor-edit';
 import { InvestorForm } from './investor-form';
 import { InvestorsList } from './investors-list';
 
+const supplierRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 's1',
+  code: 'S-001',
+  nameEn: 'Akij Cement',
+  nameBn: 'আকিজ সিমেন্ট',
+  phone: null,
+  address: null,
+  isPrincipal: true,
+  openingBalance: '0.00',
+  currentBalance: '94000.00',
+  purchasedAmount: '394000.00',
+  paidAmount: '300000.00',
+  creditLimit: '500000.00',
+  availableCredit: '406000.00',
+  creditUsagePercent: '18.8',
+  isActive: true,
+  createdAt: '2026-11-17T08:38:04.236Z',
+  updatedAt: '2026-11-17T08:38:04.236Z',
+  ...overrides,
+});
+
+const supplierSummary = (overrides: Record<string, unknown> = {}) => ({
+  supplierCount: 3,
+  due: '94000.00',
+  dueCount: 1,
+  advance: '0.00',
+  advanceCount: 0,
+  openingBalance: '0.00',
+  purchasedAmount: '394000.00',
+  paidAmount: '300000.00',
+  ...overrides,
+});
+
 const nav = vi.hoisted(() => ({
   search: '',
   replace: vi.fn(),
@@ -130,7 +163,8 @@ describe('<InvestorsList>', () => {
     });
     renderInBusiness(<InvestorsList slug="example-cement" businessId={BID} />, { me: owner });
     await screen.findByRole('rowheader', { name: /Example Investor/ });
-    const url = new URL(calls[0]!.url, 'http://x');
+    const investors = calls.find((c) => c.path.endsWith('/investors'))!;
+    const url = new URL(investors.url, 'http://x');
     expect(url.searchParams.get('page')).toBe('2');
     expect(url.searchParams.get('active')).toBe('all');
     expect(url.searchParams.get('search')).toBe('rah');
@@ -140,6 +174,99 @@ describe('<InvestorsList>', () => {
     mockApi({ [`GET ${B}/investors`]: () => json(200, investorPage([])) });
     renderInBusiness(<InvestorsList slug="example-cement" businessId={BID} />, { me: owner });
     expect(await screen.findByText('No investors yet')).toBeInTheDocument();
+  });
+
+  it('"Suppliers who gave credit" lists top suppliers owed, biggest first, and asks hasDue=true&sort=balance', async () => {
+    const { calls } = mockApi({
+      [`GET ${B}/investors`]: () => json(200, investorPage([])),
+      [`GET ${B}/suppliers/summary`]: () =>
+        json(200, supplierSummary({ dueCount: 2, due: '140000.00' })),
+      [`GET ${B}/suppliers`]: () =>
+        json(200, {
+          items: [
+            supplierRow({
+              id: 's1',
+              nameEn: 'Akij Cement',
+              currentBalance: '94000.00',
+              creditLimit: '500000.00',
+              availableCredit: '406000.00',
+              creditUsagePercent: '18.8',
+            }),
+            supplierRow({
+              id: 's2',
+              code: 'S-002',
+              nameEn: 'Bashundhara',
+              nameBn: 'বসুন্ধরা',
+              isPrincipal: false,
+              currentBalance: '46000.00',
+              creditLimit: null,
+              availableCredit: null,
+              creditUsagePercent: null,
+            }),
+          ],
+          total: 2,
+          page: 1,
+          pageSize: 10,
+        }),
+    });
+    renderInBusiness(<InvestorsList slug="example-cement" businessId={BID} />, { me: owner });
+    const panel = (
+      await screen.findByRole('heading', { name: 'Suppliers who gave credit' })
+    ).closest('section')!;
+    await screen.findByText('2 suppliers with an outstanding due');
+    expect(panel).toHaveTextContent('৳1,40,000');
+    const akij = within(panel).getByText('Akij Cement').closest('tr')!;
+    expect(akij).toHaveTextContent('৳94,000');
+    expect(akij).toHaveTextContent('৳5,00,000');
+    expect(akij).toHaveTextContent('৳4,06,000');
+    expect(akij).toHaveTextContent('18.8%');
+    const bash = within(panel).getByText('Bashundhara').closest('tr')!;
+    expect(bash).toHaveTextContent('৳46,000');
+    // No credit limit → dash in the limit, available and usage columns.
+    expect(bash.querySelectorAll('td')[0]).toHaveTextContent('—');
+    const url = new URL(calls.find((c) => c.path.endsWith('/suppliers'))!.url, 'http://x');
+    expect(url.searchParams.get('hasDue')).toBe('true');
+    expect(url.searchParams.get('sort')).toBe('balance');
+    expect(url.searchParams.get('active')).toBe('all');
+  });
+
+  it('"Suppliers who gave credit" offers a link to the rest when more than one page is owed', async () => {
+    mockApi({
+      [`GET ${B}/investors`]: () => json(200, investorPage([])),
+      [`GET ${B}/suppliers/summary`]: () =>
+        json(200, supplierSummary({ dueCount: 15, due: '620000.00' })),
+      [`GET ${B}/suppliers`]: () =>
+        json(200, {
+          items: Array.from({ length: 10 }, (_, i) =>
+            supplierRow({ id: `s${i + 1}`, nameEn: `Supplier ${i + 1}` }),
+          ),
+          total: 15,
+          page: 1,
+          pageSize: 10,
+        }),
+    });
+    renderInBusiness(<InvestorsList slug="example-cement" businessId={BID} />, { me: owner });
+    expect(await screen.findByRole('link', { name: 'See 5 more suppliers' })).toBeInTheDocument();
+  });
+
+  it('"Suppliers who gave credit" is hidden for a user without supplier.due.view', async () => {
+    mockApi({ [`GET ${B}/investors`]: () => json(200, investorPage([])) });
+    const noDue = {
+      ...owner,
+      businesses: owner.businesses.map((b) =>
+        b.id === BID
+          ? {
+              ...b,
+              permissions: b.permissions.filter((p) => p !== 'supplier.due.view'),
+            }
+          : b,
+      ),
+    };
+    renderInBusiness(<InvestorsList slug="example-cement" businessId={BID} />, { me: noDue });
+    await screen.findByText('No investors yet');
+    expect(
+      screen.queryByRole('heading', { name: 'Suppliers who gave credit' }),
+    ).not.toBeInTheDocument();
   });
 });
 

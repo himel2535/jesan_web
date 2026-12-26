@@ -187,6 +187,12 @@ export interface SupplierLedgerPage {
 /** How the customer list is ordered. `area` (default) groups by area order, newest within each. */
 export type CustomerSort = 'area' | 'newest' | 'name';
 
+/** How the supplier list is ordered. `balance` (newest 2026-12-26) lines up biggest due first. */
+export type SupplierSort = 'newest' | 'name' | 'balance';
+
+/** Supplier list only: filter by the sign of the current balance. */
+export type SupplierHasDue = 'true' | 'false' | 'all';
+
 export interface ListParams {
   search?: string;
   active?: ActiveFilter;
@@ -194,8 +200,10 @@ export interface ListParams {
   categoryId?: string;
   /** Customer list only: show just this area's customers. */
   areaId?: string;
-  /** Customer list only. */
-  sort?: CustomerSort;
+  /** Customer list, or a supplier list with `?sort=balance`. */
+  sort?: CustomerSort | SupplierSort;
+  /** Supplier list only (newest 2026-12-26). */
+  hasDue?: SupplierHasDue;
 }
 
 /** Field limits copied from jesan-api DTOs (master-data/dto/requests.ts). */

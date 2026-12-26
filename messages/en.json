@@ -2519,6 +2519,24 @@
           "required": "Choose who is putting this money in or taking it out."
         }
       },
+      "suppliersWithCredit": {
+        "title": "Suppliers who gave credit",
+        "noteCount": "{count, plural, one {# supplier} other {# suppliers}} with an outstanding due",
+        "noteHelp": "trade credit financing the business right now",
+        "noteEmpty": "No supplier is owed anything right now.",
+        "empty": "No supplier is owed anything right now.",
+        "loadError": "Could not load suppliers.",
+        "inactive": "Inactive",
+        "details": "Details",
+        "seeMore": "See {count, plural, one {# more supplier} other {# more suppliers}}",
+        "columns": {
+          "name": "Supplier",
+          "creditLimit": "Credit limit",
+          "owed": "We owe",
+          "available": "Available",
+          "usage": "Used"
+        }
+      },
       "methodTransfers": {
         "title": "Moves between methods",
         "description": "Money {business} moved from one method to another, such as bank to cash. The total does not change.",
