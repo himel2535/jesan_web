@@ -8,6 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
+    display_override: ['window-controls-overlay'],
     background_color: '#09090b',
     theme_color: '#09090b',
     orientation: 'any',
@@ -27,5 +28,5 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'maskable',
       },
     ],
-  };
+  } as MetadataRoute.Manifest & { display_override: string[] };
 }
