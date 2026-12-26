@@ -6,9 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Jesan',
     description: 'Jesan Enterprise multi-business ERP platform',
     start_url: '/',
-    display: 'standalone',
-    background_color: '#ffffff',
-    theme_color: '#18181b',
+    display: 'fullscreen',
+    background_color: '#09090b',
+    theme_color: '#09090b',
     orientation: 'any',
     icons: [
       { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
