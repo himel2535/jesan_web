@@ -37,6 +37,7 @@ function cleanParams(params: ListParams) {
   if (params.areaId) out.areaId = params.areaId;
   if (params.sort) out.sort = params.sort;
   if (params.active && params.active !== 'true') out.active = params.active;
+  if (params.hasDue) out.hasDue = params.hasDue;
   out.page = params.page ?? 1;
   return out;
 }
