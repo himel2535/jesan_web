@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Jesan',
     description: 'Jesan Enterprise multi-business ERP platform',
     start_url: '/',
+    scope: '/',
     display: 'standalone',
-    display_override: ['window-controls-overlay', 'standalone'],
     background_color: '#09090b',
     theme_color: '#09090b',
     orientation: 'any',
@@ -27,5 +27,5 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'maskable',
       },
     ],
-  } as MetadataRoute.Manifest & { display_override: string[] };
+  };
 }

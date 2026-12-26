@@ -236,22 +236,3 @@ html:has([data-steady-scrollbar]) {
     display: table-header-group;
   }
 }
-
-/* PWA: extend content into the title bar when window-controls-overlay is active */
-@media (display-mode: window-controls-overlay) {
-  body {
-    padding-top: env(titlebar-area-height, 0px);
-  }
-
-  .pwa-titlebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: env(titlebar-area-height, 0px);
-    background: var(--bg);
-    z-index: 100;
-    -webkit-app-region: drag;
-    app-region: drag;
-  }
-}
