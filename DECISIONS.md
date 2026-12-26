@@ -1356,3 +1356,13 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **Icons:** `jesan-group.png` থেকে Python Pillow দিয়ে 192x192, 512x512 (regular + maskable) এবং apple-touch-icon (180x180) generate করা হয়েছে।
 - **Install prompt:** `beforeinstallprompt` event ধরে bottom banner দেখায়; dismiss করলে ১৪ দিন লুকায় (localStorage)।
 - **Offline data entry (Level 3) এখন করা হয়নি:** IndexedDB + Background Sync + conflict resolution আলাদা phase এ করা হবে। কারণ: shared financial data তে conflict resolution ঝুঁকিপূর্ণ।
+
+## ২০২৬-১২-২৬ (৩): Investors পেজে "ক্রেডিট দেওয়া সরবরাহকারী" প্যানেল + API-তে `hasDue` ও `sort=balance`
+
+- **jesan-api:** `GET /b/<slug>/suppliers` এখন নতুন query নেয় — `hasDue=true` রাখে শুধু যাদের `currentBalance > 0`, `hasDue=false` রাখে শুধু যারা অগ্রিম ভাসিয়ে রেখেছে (`<= 0`), `all` বা না দিলে সবাই। `sort=balance` বাকি সবচেয়ে বেশি যার, সে আগে। `SupplierListQueryDto` নতুন (ListQueryDto extend না করে আলাদা, sort set wider বলে)। `SUPPLIER_SORTS = ['newest','name','balance']`। হিসাবে কোনো বদল নেই।
+- **jesan-web:** `/b/<slug>/capital/investors`-এ ইনভেস্টর টেবিলের নিচে নতুন কমলা Panel **"ক্রেডিট দেওয়া সরবরাহকারী"** (Truck আইকন)। সারাংশ: `GET suppliers/summary`-এর `dueCount` ও `due`। টেবিলে উপরের ১০ জন `GET suppliers?hasDue=true&sort=balance&active=all&page=1`; কলাম: নাম, ক্রেডিট সীমা, যা দেনা, অবশিষ্ট সীমা, ব্যবহৃত %। মোট ১০-এর বেশি হলে "আরও X জন দেখুন" লিংক `/suppliers`-এ। মালিকের ইচ্ছা — supplier credit তালিকা investor পেজেও দেখতে হবে, "trade credit হিসেবে অর্থায়নকারী"।
+- **অনুমতি:** panel-এর গেট `supplier.due.view` (owner-only, ঘরে টাকা পাঠানোর গেটের সমান); না থাকলে পুরো panel-ই নেই, মৃত জায়গা নয়। page নিজে `capital.view` (owner-only), তাই দুটোই থাকবে একসাথে।
+- **হিসাব ব্রাউজারে নয়:** মোট বাকি, যোগ, ব্যবহৃত %, অবশিষ্ট সীমা — সব API থেকে। "আরও X জন" সংখ্যাটা `total - items.length`, string-sum নয়, int-sub।
+- **নতুন URL filter জুড়িনি সাপ্লায়ার তালিকা পেজে:** `?hasDue=` URL binding এই PR-এ scope বাইরে; investor panel-এ সরাসরি hook কল, URL-এ কিছু বসায় না — তাই investor list-এর নিজের `?page=` এর সাথে ঠোকাঠুকি হয় না।
+- **a11y:** FigureList-এর মতো বেসিক table pattern, sr-only "details" heading, পরিষ্কার scope, color token-ভিত্তিক; axe scan সবুজ।
+- **Mock e2e:** `hasDue` ও `sort=balance` handler-এ যোগ হয়েছে যাতে ভবিষ্যৎ Playwright সেটিংসের সাথে মেলে।

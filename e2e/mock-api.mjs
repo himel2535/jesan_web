@@ -4936,10 +4936,24 @@ http
       };
       if (rest === 'suppliers' && req.method === 'GET') {
         if (!need('supplier.view')) return;
-        const list = sorted(
-          suppliers.filter((s) => activeOk(s) && match(search, s.nameEn, s.nameBn, s.code)),
-          sort,
+        const hasDue = url.searchParams.get('hasDue');
+        const dueMatch = (s) => {
+          const v = Number(s.currentBalance ?? '0');
+          if (hasDue === 'true') return v > 0;
+          if (hasDue === 'false') return v <= 0;
+          return true; // omitted or 'all'
+        };
+        const filtered = suppliers.filter(
+          (s) => activeOk(s) && dueMatch(s) && match(search, s.nameEn, s.nameBn, s.code),
         );
+        const list =
+          sort === 'balance'
+            ? [...filtered].sort(
+                (a, b) =>
+                  Number(b.currentBalance ?? '0') - Number(a.currentBalance ?? '0') ||
+                  a.id.localeCompare(b.id),
+              )
+            : sorted(filtered, sort);
         return send(res, 200, {
           ...pageOf(list, page),
           items: pageOf(list, page).items.map((s) =>
