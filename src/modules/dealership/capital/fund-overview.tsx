@@ -7,6 +7,7 @@ import {
   CreditCard,
   HandCoins,
   Info,
+  Layers,
   PiggyBank,
   Scale,
   ShieldCheck,
@@ -30,7 +31,7 @@ import { FundControlCard } from './fund-control';
 import { CapitalTabs, useBusinessDay, useMethodLabel } from './shared';
 import type { EarlyFund } from './early';
 import type { FundMethodNet, FundPosition } from './types';
-import { FigureList, KpiGrid, KpiStat, Panel, flowClass } from './ui';
+import { FigureList, KpiGrid, KpiStat, Panel, SectionSubheader, flowClass } from './ui';
 
 /**
  * The owner's view of one business: what it holds, what the owner has put in, what it owns and
@@ -140,6 +141,8 @@ function PositionSections({
         />
       </KpiGrid>
 
+      <SourcesOfFunds position={p} />
+
       <div className="grid gap-2 lg:grid-cols-2">
         <Panel icon={PiggyBank} hue="green" title={t('capital.title')} note={t('capital.note')}>
           <FigureList
@@ -221,6 +224,68 @@ function PositionSections({
         </Panel>
       </div>
     </>
+  );
+}
+
+/**
+ * A single answer to "where is every taka in the business coming from?": owner's capital, kept-back
+ * earnings (or losses carried), supplier credit (trade credit), customer advances, CC/OD drawn,
+ * bank loans, and any debt to the owner's other businesses. Nothing new is computed — each figure
+ * is the exact string the API already returned, and the total is `assets.total` because sources of
+ * funds equals total assets by accounting identity (Equity + Liabilities = Assets). The usual
+ * balance sheet view below still shows the same pieces split as what the business owns vs. owes.
+ */
+function SourcesOfFunds({ position: p }: { position: FundPosition | undefined }) {
+  const t = useTranslations('dealership.capital.overview.sources');
+  return (
+    <Panel icon={Layers} hue="purple" title={t('title')} note={t('note')}>
+      <SectionSubheader>{t('ownSection')}</SectionSubheader>
+      <FigureList
+        rows={[
+          {
+            label: t('ownerCapital'),
+            value: <Figure value={p?.capital.net} />,
+            note: t('ownerCapitalNote'),
+          },
+          {
+            label: t('retained'),
+            value: <Figure value={p?.retained} />,
+            note: t('retainedNote'),
+          },
+        ]}
+      />
+      <SectionSubheader>{t('debtSection')}</SectionSubheader>
+      <FigureList
+        rows={[
+          {
+            label: t('supplierCredit'),
+            value: <Figure value={p?.liabilities.supplierPayable} />,
+            note: t('supplierCreditNote'),
+          },
+          {
+            label: t('customerAdvances'),
+            value: <Figure value={p?.liabilities.customerAdvance} />,
+            note: t('customerAdvancesNote'),
+          },
+          {
+            label: t('bankOverdraftDrawn'),
+            value: <Figure value={p?.liabilities.bankOverdraft} />,
+            note: t('bankOverdraftDrawnNote'),
+          },
+          {
+            label: t('bankLoans'),
+            value: <Figure value={p?.liabilities.bankLoan} />,
+            note: t('bankLoansNote'),
+          },
+          {
+            label: t('interBusinessOwed'),
+            value: <Figure value={p?.liabilities.interBusinessPayable} />,
+            note: t('interBusinessOwedNote'),
+          },
+          { label: t('total'), value: <Figure value={p?.assets.total} />, total: true },
+        ]}
+      />
+    </Panel>
   );
 }
 

@@ -1338,7 +1338,18 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - এখন `availableCredit ≤ 0` হলেই লাল বার সম্পূর্ণ ভরাট ও **"বাকিতে কেনা বন্ধ"** লাল হরফে। ঠিক সীমায় হলে "· সীমায় পৌঁছেছে", পুরনো historical overshoot থাকলে "· সীমার X টাকা উপরে"। `availableCredit > 0` হলে আগের মতোই সবুজ বার ও "ব্যবহৃত X.X%"।
 - হিসাব বদলায় না: `availableCredit` ও `creditUsagePercent` API-র সেই একই সংখ্যা; শুধু নিচের লেখা ও বার-এর রঙ বদলেছে। পুরো পরিশোধে (নগদ) কেনা এই অবস্থাতেও API চলতে দেয় — card-ও বলে "বাকিতে" বন্ধ, "কেনা" বন্ধ নয়।
 
-## ২০২৬-১২-২৬: PWA সেটআপ (Progressive Web App)
+## ২০২৬-১২-২৬: Fund & Capital পেজে "টাকা কোথা থেকে এসেছে" (Sources of Funds) প্যানেল
+
+- **কী:** `/b/<slug>/capital`-এর KPI row-এর নিচে নতুন বেগুনি Panel "টাকা কোথা থেকে এসেছে" (Layers আইকন)। দুই subsection:
+  - **নিজস্ব তহবিল (মালিকের):** মালিকের দেওয়া মূলধন (`capital.net`), ব্যবসায় জমানো মুনাফা (`retained` — লোকসান থাকলে মাইনাস চিহ্নে)।
+  - **ধারের তহবিল (অন্যের টাকা):** সরবরাহকারীর বাকি / ট্রেড ক্রেডিট (`liabilities.supplierPayable`), গ্রাহকের অগ্রিম (`liabilities.customerAdvance`), ব্যাংক CC/OD নেওয়া (`liabilities.bankOverdraft`), ব্যাংক ও অন্য ঋণ (`liabilities.bankLoan`), মালিকের অন্য ব্যবসা থেকে ধার (`liabilities.interBusinessPayable`)।
+  - **মোট চলছে** = `assets.total` (accounting identity: Equity + Liabilities = Assets)।
+- **কোনো API বদল নেই:** প্রতিটা সংখ্যা `fund/position` জবাবে আগে থেকেই আছে, নতুন ঘর নেই, ব্রাউজারে কোনো হিসাব নেই। "মোট" লাইনটা `assets.total`-ই — কারণ আর্থিক পরিচয়ে Sources of Funds = Total Assets। Balance Sheet (`balance-sheet.service.ts`), Fund Position-এর লায়াবিলিটি/অ্যাসেট প্যানেল, কম্বাইন্ড রিপোর্ট কিছুই বদলায় না।
+- **সরবরাহকারীর বাকি invest হিসেবে দেখানো:** মালিকের ইচ্ছা ছিল "supplier er credit ki investment, liabilities credit er hishab ki howa uchit" — standard accounting অনুযায়ী সরবরাহকারীর বাকি **ট্রেড ক্রেডিট** (স্বল্পমেয়াদী লায়াবিলিটি, spontaneous short-term financing), মালিকের invest নয়। "তহবিলের উৎস"-এ এটা দেখানো হয়েছে অর্থায়নের উৎস হিসেবে — balance sheet-এ এখনো লায়াবিলিটি। মালিকের পুরো ছবি একই প্যানেলে: নিজস্ব + ধার = মোট।
+- **A11y:** subheader সরাসরি `<dl>`-এ রাখলে axe অভিযোগ করেছিল ("definition-list"); এখন `SectionSubheader` (`ui.tsx`-এ, `<h3>`) দুটি `<FigureList>`-এর মাঝে বসে। `<dl>` এখনো শুধু dt/dd জোড়া।
+- **Icon ও Hue:** বেগুনি (`Scale`/netWorth-এর KPI টাইল হিউ-এর সঙ্গে মিল) আর `Layers` আইকন (স্তরে স্তরে অর্থায়ন)। এই প্যানেলে কোনো নতুন অনুমতি নেই — পুরো পেজই `capital.view` (owner-only)।
+
+## ২০২৬-১২-২৬ (২): PWA সেটআপ (Progressive Web App)
 
 - **পদ্ধতি:** Extra package ছাড়া — Next.js 16 built-in `manifest.ts` + hand-crafted service worker। কারণ: কোনো নতুন dependency নেই, Turbopack-safe, পুরো নিয়ন্ত্রণ নিজের হাতে।
 - **Service Worker (`public/sw.js`):** Static assets stale-while-revalidate, API GET responses network-first with cache fallback (auth endpoints excluded)। Auth cookie HttpOnly তাই SW তে কোনো token handling নেই।

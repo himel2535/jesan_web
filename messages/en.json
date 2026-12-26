@@ -2371,6 +2371,27 @@
           "bankOverdraftNote": "Limit {limit} · Drawn {drawn}",
           "total": "Total"
         },
+        "sources": {
+          "title": "Where the money came from",
+          "note": "Every taka the business is standing on is either the owner’s own money, kept-back earnings, or someone else’s money being used for a while. The total is the same as what the business owns.",
+          "ownSection": "Own funds (the owner’s)",
+          "ownerCapital": "Owner’s capital invested",
+          "ownerCapitalNote": "Put in − taken out, ± moved between businesses.",
+          "retained": "Earnings kept in the business",
+          "retainedNote": "Profit left in; a loss carried shows with a minus so the total still adds up.",
+          "debtSection": "Borrowed funds (someone else’s)",
+          "supplierCredit": "Supplier credit (trade credit)",
+          "supplierCreditNote": "Bags bought but not paid for yet — spontaneous short-term financing.",
+          "customerAdvances": "Customer advances",
+          "customerAdvancesNote": "Money collected before the bags went out.",
+          "bankOverdraftDrawn": "Bank CC/OD drawn",
+          "bankOverdraftDrawnNote": "Short-term bank credit currently in use.",
+          "bankLoans": "Bank & other loans",
+          "bankLoansNote": "Long-term debt still owed to banks or others.",
+          "interBusinessOwed": "From the owner’s other businesses",
+          "interBusinessOwedNote": "Loans from the owner’s other businesses, not transfers for good.",
+          "total": "Total funds the business is using"
+        },
         "inter": {
           "title": "With the owner’s other businesses",
           "note": "Loans only. Capital moved for good is not here.",
