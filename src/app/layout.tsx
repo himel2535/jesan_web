@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <head>
         <meta name="theme-color" content={theme === 'dark' ? '#09090b' : '#ffffff'} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Jesan Group" />
       </head>
       {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body>. */}
