@@ -292,7 +292,28 @@ describe('<SupplierDetail>', () => {
     expect(screen.getByText('৳5,00,000')).toBeInTheDocument();
   });
 
-  it('owner, over the limit: Available balance is negative and the note names the overshoot in red', async () => {
+  it('owner, right at the limit: the card says buying on credit is off', async () => {
+    mockApi({
+      [`GET ${B}/suppliers/s1`]: () =>
+        json(
+          200,
+          supplier({
+            currentBalance: '500000.00',
+            creditLimit: '500000.00',
+            availableCredit: '0.00',
+            creditUsagePercent: '100.0',
+          }),
+        ),
+    });
+    renderInBusiness(<SupplierDetail slug="example-cement" businessId={BID} id="s1" />, {
+      me: ownerMe,
+    });
+    await screen.findByRole('heading', { name: 'Akij Cement' });
+    expect(screen.getByText('Buying on credit is off · the limit is reached')).toBeInTheDocument();
+    expect(screen.queryByText(/Used /)).not.toBeInTheDocument();
+  });
+
+  it('owner, over the limit (historical): same off line names the overshoot', async () => {
     mockApi({
       [`GET ${B}/suppliers/s1`]: () =>
         json(
@@ -309,7 +330,9 @@ describe('<SupplierDetail>', () => {
       me: ownerMe,
     });
     await screen.findByRole('heading', { name: 'Akij Cement' });
-    expect(screen.getByText('Over the limit by ৳50,000')).toBeInTheDocument();
+    expect(
+      screen.getByText('Buying on credit is off · ৳50,000 over the limit'),
+    ).toBeInTheDocument();
   });
 
   it('owner: pay the supplier opens a modal and shows a notice; only this entry refreshed', async () => {
