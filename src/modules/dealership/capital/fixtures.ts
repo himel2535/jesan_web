@@ -103,6 +103,7 @@ export const fundPosition = (overrides: Partial<FundPosition> = {}): FundPositio
     bankOverdraft: '0.00',
     total: '20000.00',
   },
+  bankOverdraftDetail: null,
   netWorth: '490000.00',
   retained: '-10000.00',
   safeToMove: '400000.00',

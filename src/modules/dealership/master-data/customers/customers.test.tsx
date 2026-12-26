@@ -52,7 +52,7 @@ function customer(overrides: Partial<Customer> = {}, withDue = true): Customer {
     nameBn: 'নমুনা স্টোর দুই',
     phone: '+8801000000002',
     address: null,
-    area: 'Sample Area',
+    area: null,
     openingBalance: '12500.00',
     currentBalance: '1250000.00',
     creditLimit: null,
@@ -70,9 +70,38 @@ function customer(overrides: Partial<Customer> = {}, withDue = true): Customer {
 }
 const page = (items: Customer[], total = items.length) => ({ items, page: 1, pageSize: 10, total });
 
+const AREAS = [
+  {
+    id: 'ar1',
+    nameEn: 'Bhairab',
+    nameBn: 'ভৈরব',
+    sortOrder: 0,
+    isActive: true,
+    createdAt: '2026-11-17T08:38:04.236Z',
+    updatedAt: '2026-11-17T08:38:04.236Z',
+  },
+  {
+    id: 'ar2',
+    nameEn: 'Kuliarchar',
+    nameBn: 'কুলিয়ারচর',
+    sortOrder: 10,
+    isActive: true,
+    createdAt: '2026-11-17T08:38:04.236Z',
+    updatedAt: '2026-11-17T08:38:04.236Z',
+  },
+];
+const areaRef = (a: (typeof AREAS)[number]) => ({
+  id: a.id,
+  nameEn: a.nameEn,
+  nameBn: a.nameBn,
+  sortOrder: a.sortOrder,
+});
+const areasRoute = { [`GET ${B}/customer-areas`]: () => json(200, { items: AREAS }) };
+
 describe('<CustomersList>', () => {
   it('manager (customer.due.view): due with lakh grouping, "no limit", advance label', async () => {
     mockApi({
+      ...areasRoute,
       [`GET ${B}/customers`]: () =>
         json(
           200,
@@ -109,7 +138,10 @@ describe('<CustomersList>', () => {
   });
 
   it('salesman (no customer.due.view): no due or credit-limit column, no amounts', async () => {
-    mockApi({ [`GET ${B}/customers`]: () => json(200, page([customer({}, false)])) });
+    mockApi({
+      ...areasRoute,
+      [`GET ${B}/customers`]: () => json(200, page([customer({}, false)])),
+    });
     const { container } = renderInBusiness(
       <CustomersList slug="example-cement" businessId={BID} />,
       { me: salesmanMe },
@@ -125,11 +157,14 @@ describe('<CustomersList>', () => {
   it('search by name, phone or code goes to the API from the URL; paging', async () => {
     nav.search = 'search=01000000002&page=2';
     const { calls } = mockApi({
+      ...areasRoute,
       [`GET ${B}/customers`]: () => json(200, { ...page([customer()], 12), page: 2 }),
     });
     renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, { me: managerMe });
     await screen.findByRole('rowheader', { name: /Sample Store Two/ });
-    expect(calls[0]!.url).toBe('/api/v1/b/example-cement/customers?search=01000000002&page=2');
+    expect(calls.find((c) => c.path.endsWith('/customers'))!.url).toBe(
+      '/api/v1/b/example-cement/customers?search=01000000002&page=2',
+    );
     expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('01000000002');
     expect(screen.getByRole('link', { name: 'Page 1' })).toHaveAttribute(
       'href',
@@ -139,6 +174,7 @@ describe('<CustomersList>', () => {
 
   it('is in Bengali and has no basic a11y violations', async () => {
     mockApi({
+      ...areasRoute,
       [`GET ${B}/customers`]: () => json(200, page([customer({ currentBalance: '-1500.00' })])),
     });
     const { container } = renderInBusiness(
@@ -160,6 +196,7 @@ describe('<CustomerForm> create', () => {
 
   it('phone required and checked; duplicate phone (409) shown on the phone field', async () => {
     const { calls } = mockApi({
+      ...areasRoute,
       [`POST ${B}/customers`]: () => apiError(409, 'PHONE_DUPLICATE', 'phone'),
     });
     renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: managerMe });
@@ -171,7 +208,7 @@ describe('<CustomerForm> create', () => {
     expect(screen.getByLabelText('Phone')).toHaveAccessibleDescription(
       /Enter a valid phone number/,
     );
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.path.endsWith('/customers'))).toHaveLength(0);
 
     await userEvent.clear(screen.getByLabelText('Phone'));
     await userEvent.type(screen.getByLabelText('Phone'), '01000000002');
@@ -184,6 +221,7 @@ describe('<CustomerForm> create', () => {
 
   it('manager: opening due (negative = advance) and credit limit sent as strings', async () => {
     const { calls } = mockApi({
+      ...areasRoute,
       [`POST ${B}/customers`]: () => json(201, customer({ id: 'cu9' })),
     });
     renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: managerMe });
@@ -192,7 +230,7 @@ describe('<CustomerForm> create', () => {
     expect(screen.getByText('Advance')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Credit limit'), '50,000');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
-    expect(calls[0]!.body).toEqual({
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
       nameEn: 'Karim Store',
       phone: '০১৭০০০০০০০০',
       openingBalance: '-200',
@@ -204,6 +242,7 @@ describe('<CustomerForm> create', () => {
   it('salesman: only name, phone, address; no due fields shown or sent; one request on double click', async () => {
     let resolve: (r: Response) => void = () => {};
     const { calls } = mockApi({
+      ...areasRoute,
       [`POST ${B}/customers`]: () => new Promise<Response>((r) => (resolve = r)),
     });
     renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: salesmanMe });
@@ -211,30 +250,47 @@ describe('<CustomerForm> create', () => {
     expect(screen.queryByLabelText('Credit limit')).not.toBeInTheDocument();
     await fill('01700000000');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Create' }));
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.body).toEqual({ nameEn: 'Karim Store', phone: '01700000000' });
+    expect(calls.filter((c) => c.path.endsWith('/customers'))).toHaveLength(1);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
+      nameEn: 'Karim Store',
+      phone: '01700000000',
+    });
     await act(async () => resolve(json(201, customer({}, false))));
   });
 });
 
 describe('<CustomerForm> edit', () => {
   it('manager (no customer.balance.edit): balances read-only; cleared area → null; same phone in another format not sent', async () => {
-    const { calls } = mockApi({ [`PATCH ${B}/customers/cu1`]: () => json(200, customer()) });
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`PATCH ${B}/customers/cu1`]: () => json(200, customer()),
+    });
     renderInBusiness(
-      <CustomerForm slug="example-cement" businessId={BID} customer={customer()} />,
+      <CustomerForm
+        slug="example-cement"
+        businessId={BID}
+        customer={customer({ area: areaRef(AREAS[0]!) })}
+      />,
       { me: managerMe },
     );
     expect(screen.getByText('Changing these needs owner-level permission.')).toBeInTheDocument();
     expect(screen.getByLabelText('Opening due')).toHaveAttribute('readonly');
+    // The current area is selected; the API's areas are the options.
+    expect(
+      await screen.findByRole('option', { name: 'Bhairab', selected: true }),
+    ).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText('Phone'));
     await userEvent.type(screen.getByLabelText('Phone'), '01000000002');
-    await userEvent.clear(screen.getByLabelText('Area'));
+    await userEvent.selectOptions(screen.getByLabelText('Area'), '');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(calls[0]!.body).toEqual({ area: null });
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ areaId: null });
   });
 
   it('owner: changing opening due or removing the credit limit needs a reason', async () => {
-    const { calls } = mockApi({ [`PATCH ${B}/customers/cu1`]: () => json(200, customer()) });
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`PATCH ${B}/customers/cu1`]: () => json(200, customer()),
+    });
     renderInBusiness(
       <CustomerForm
         slug="example-cement"
@@ -248,16 +304,93 @@ describe('<CustomerForm> edit', () => {
     await userEvent.clear(screen.getByLabelText('Credit limit'));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByLabelText('Reason for the change')).toHaveAccessibleDescription(/Write why/);
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
     await userEvent.type(
       screen.getByLabelText('Reason for the change'),
       'opening balance was mistyped',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(calls[0]!.body).toEqual({
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
       openingBalance: '13000',
       creditLimit: null,
       reason: 'opening balance was mistyped',
+    });
+  });
+});
+
+describe('customer area (select, inline create, filter)', () => {
+  it('create: choosing an area sends areaId', async () => {
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`POST ${B}/customers`]: () => json(201, customer({ id: 'cu9' })),
+    });
+    renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: managerMe });
+    await userEvent.type(screen.getByLabelText('Name (English)'), 'Karim Store');
+    await userEvent.type(screen.getByLabelText('Phone'), '01700000000');
+    await userEvent.selectOptions(await screen.findByLabelText('Area'), 'ar2');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/customers'))!.body).toEqual({
+      nameEn: 'Karim Store',
+      phone: '01700000000',
+      areaId: 'ar2',
+    });
+  });
+
+  it('create: a new area is made inline and selected, then sent with the customer', async () => {
+    const created = {
+      id: 'ar9',
+      nameEn: 'Shibpur',
+      nameBn: 'শিবপুর',
+      sortOrder: 0,
+      isActive: true,
+      createdAt: '2026-11-17T08:38:04.236Z',
+      updatedAt: '2026-11-17T08:38:04.236Z',
+    };
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`POST ${B}/customer-areas`]: () => json(201, created),
+      [`POST ${B}/customers`]: () => json(201, customer({ id: 'cu9' })),
+    });
+    renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: managerMe });
+    await userEvent.type(screen.getByLabelText('Name (English)'), 'Karim Store');
+    await userEvent.type(screen.getByLabelText('Phone'), '01700000000');
+    await userEvent.click(screen.getByRole('button', { name: 'New area' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Name (English)'), 'Shibpur');
+    await userEvent.type(within(dialog).getByLabelText('Name (Bangla)'), 'শিবপুর');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(
+      await screen.findByRole('option', { name: 'Shibpur', selected: true }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(
+      calls.find((c) => c.method === 'POST' && c.path.endsWith('/customer-areas'))!.body,
+    ).toEqual({
+      nameEn: 'Shibpur',
+      nameBn: 'শিবপুর',
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/customers'))!.body).toEqual({
+      nameEn: 'Karim Store',
+      phone: '01700000000',
+      areaId: 'ar9',
+    });
+  });
+
+  it('list: the area name shows; the area filter and sort write to the URL', async () => {
+    mockApi({
+      ...areasRoute,
+      [`GET ${B}/customers`]: () => json(200, page([customer({ area: areaRef(AREAS[0]!) })])),
+    });
+    renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, { me: managerMe });
+    const row = (await screen.findByRole('rowheader', { name: /Sample Store Two/ })).closest('tr')!;
+    expect(row).toHaveTextContent('Bhairab');
+    await userEvent.selectOptions(await screen.findByLabelText('Area'), 'ar2');
+    expect(nav.replace).toHaveBeenCalledWith('/b/example-cement/customers?area=ar2', {
+      scroll: false,
+    });
+    await userEvent.selectOptions(screen.getByLabelText('Sort'), 'newest');
+    expect(nav.replace).toHaveBeenCalledWith('/b/example-cement/customers?sort=newest', {
+      scroll: false,
     });
   });
 });
@@ -357,7 +490,10 @@ describe('<CustomerDetail>', () => {
 });
 
 describe('row Details and Actions (customers)', () => {
-  const routes = { [`GET ${B}/customers`]: () => json(200, page([customer()])) };
+  const routes = {
+    ...areasRoute,
+    [`GET ${B}/customers`]: () => json(200, page([customer()])),
+  };
 
   it('salesman: Details link and an Actions menu with Edit only', async () => {
     mockApi(routes);
@@ -411,7 +547,10 @@ describe('row Details and Actions (customers)', () => {
 
 describe('API error codes in the customer form', () => {
   it('server-side invalid phone shows under the phone field', async () => {
-    mockApi({ [`POST ${B}/customers`]: () => apiError(400, 'PHONE_INVALID', 'phone') });
+    mockApi({
+      ...areasRoute,
+      [`POST ${B}/customers`]: () => apiError(400, 'PHONE_INVALID', 'phone'),
+    });
     renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, {
       me: managerMe,
       locale: 'bn',

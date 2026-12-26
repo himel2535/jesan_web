@@ -1315,7 +1315,24 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **নাম হিসেবে "Ledger Balance":** মালিক বললেন "ledger bhalance name diye kpi raikho" — iBOS ERP-র app-এ এটাই label। advance (ঋণাত্মক currentBalance) হলে `Balance` component ভেতরে "অগ্রিম" badge দেখায়, তাই label বদলানোর দরকার নেই।
 - **Mock (e2e):** `withSupplierCredit()` helper যোগ হয়েছে যা jesan-api-র `toResponse`-র সমান সূত্রে ঘর দুটো যোগ করে।
 
-## ২০২৬-১২-২৫ (৩): "অবশিষ্ট সীমা" ০ বা ঋণাত্মক হলে "বাকিতে কেনা বন্ধ" (মালিকের সংশোধন)
+## ২০২৬-১২-২৫ (৪): গ্রাহকের area বাছাই-যোগ্য তালিকা, inline তৈরি, ক্রম ও ফিল্টার (মালিকের অনুমোদিত প্ল্যান)
+
+- **area ফ্রি-টেক্সট → বাছাই-যোগ্য master data:** গ্রাহক ফর্মের area এখন `<select>` (business-এর active area তালিকা, `GET customer-areas` থেকে), আগের টেক্সট ঘরের বদলে। মান `areaId` (খালি = "কোনো এলাকা নয়")। `Customer.area` এখন object `{ id, nameEn, nameBn, sortOrder }` বা null — তালিকা/বিস্তারিত/ছাপায় locale অনুযায়ী `nameOf(area)` দিয়ে দেখানো।
+- **ফর্ম থেকেই নতুন area:** পণ্য ফর্মের category প্যাটার্ন হুবহু মিরর — `customer.manage` থাকলে "নতুন এলাকা" বাটন `AreaDialog` খোলে; সেভ হলে নতুন area সঙ্গে সঙ্গে select-এ বসে (refetch-এর আগেই `madeHere`)।
+- **area ব্যবস্থাপনা পাতা:** `/b/<slug>/customers/areas` — গ্রাহক পাতায় "গ্রাহক | এলাকা" ট্যাব (`CustomersTabs`)। তালিকা, তৈরি/সম্পাদনা (nameEn, nameBn, **দেখানোর ক্রম** input), কারণসহ নিষ্ক্রিয় (`customer.deactivate`, মালিক-স্তর)। categories প্যানেলের মিরর, তবে **change-request plumbing বাদ**: area-র কোনো backend `ChangeHandler` নেই, তাই অনুমতি না থাকলে শুধু action-টাই থাকে না (মৃত বাটন বা অনুরোধ-প্রবাহ নয়)।
+- **তালিকার ডিফল্ট ক্রম area:** `GET customers` ডিফল্টে area-ক্রমে দল, ভেতরে নতুন আগে (backend)। toolbar-এ **এলাকা ফিল্টার** (`?area=` → `areaId`) আর **সাজানো** select (এলাকা/নতুন আগে/নাম; `?sort=`, ডিফল্ট area তাই URL-এ লেখে না)। মালিকের "প্রতিটা তালিকা newest-first"-এর অনুমোদিত ব্যতিক্রম শুধু গ্রাহকে — এলাকা-ক্রম চাওয়া হয়েছিল।
+- **invalidation:** `useSaveArea` → `areas` + `customers` (সারির area object ও ডিফল্ট দল বদলাতে পারে)। filter ছাড়া কিছু নয়।
+- **নতুন error code:** `AREA_NAME_DUPLICATE`, `AREA_NOT_FOUND_OR_INACTIVE`, `AREA_NOT_FOUND` — `error-codes.ts` + দুই অনুবাদ ফাইলের `apiErrors.codes`-এ।
+- **i18n:** `dealership.areas.*` ও নতুন `dealership.customers.tab*`/`sort*` key দুই ফাইলে; "এলাকা" = `common.area`-র বাংলা। `dealership` ও `apiErrors` namespace আগে থেকেই client-এ।
+- **Mock (e2e):** `customerAreas` + `GET customer-areas`; গ্রাহকের area object; POST customers `areaId` নেয়; `?areaId=` ফিল্টার। print.spec-এ area এখন selectOption।
+
+## ২০২৬-১২-২৫ (৩): Fund & Capital পেজেও CC/OD লিমিটের ভাঙন (jesan-api-র `bankOverdraftDetail`)
+
+- **jesan-api-তে নতুন ফিল্ড** `fund/position.bankOverdraftDetail: { limit, drawn, available } | null` যোগ হওয়ার পর, Fund & Capital পেজের "ব্যবসার যা দেনা"-তে "ব্যাংকের CC/OD লিমিট থেকে নেওয়া" সারির নিচে এখন "Limit X · Drawn Y" লেখা (কোনো অ্যাকাউন্টে লিমিট না থাকলে কিছুই দেখায় না)।
+- **কোনো নতুন client-side API কল নয়:** ফিল্ডটা পেজের আগে থেকেই SSR-prefetch করা `fund/position` জবাবেই আসে, তাই `page-requests.spec.ts`-এর "browser asks for none" টেস্ট অক্ষত থাকে (যাচাই করা হয়েছে)।
+- **Balance Sheet-এ এখনো যোগ করিনি** — আগের এন্ট্রিতে লেখা কারণেই (ঐতিহাসিক তারিখ, কিন্তু লিমিটের ইতিহাস নেই)।
+
+## ২০২৬-১২-২৫ (৫): "অবশিষ্ট সীমা" ০ বা ঋণাত্মক হলে "বাকিতে কেনা বন্ধ" (মালিকের সংশোধন)
 
 - আগে progress bar-এর নিচে "ব্যবহৃত X%" লেখা ছিল, সীমায় ঠিক পৌঁছে গেলে "১০০%" দেখাত, তার উপরে গেলে "সীমার X টাকা উপরে" — কিন্তু মালিক বললেন সীমা পার করা **কোনোভাবেই যায় না** (API-র `SUPPLIER_DUE_TOO_LARGE` আটকায়), তাই সেই লেখা দেখে মনে হতে পারত যেন সীমা পার করা সম্ভব।
 - এখন `availableCredit ≤ 0` হলেই লাল বার সম্পূর্ণ ভরাট ও **"বাকিতে কেনা বন্ধ"** লাল হরফে। ঠিক সীমায় হলে "· সীমায় পৌঁছেছে", পুরনো historical overshoot থাকলে "· সীমার X টাকা উপরে"। `availableCredit > 0` হলে আগের মতোই সবুজ বার ও "ব্যবহৃত X.X%"।

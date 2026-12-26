@@ -226,7 +226,9 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
                 {nameOf(customer)}
               </span>
               <span className="text-sm text-fg-muted">
-                {[customer.phone, customer.area].filter(Boolean).join(' · ')}
+                {[customer.phone, customer.area ? nameOf(customer.area) : null]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </p>
             <Button variant="secondary" onClick={() => setCustomer(null)} disabled={pending}>

@@ -14,6 +14,7 @@ import { CUSTOMER_REFRESH } from '../sales/refresh';
 import { unitsQuery } from './units-query';
 import type {
   ActiveFilter,
+  Area,
   Category,
   Customer,
   ListParams,
@@ -33,6 +34,8 @@ function cleanParams(params: ListParams) {
   const out: Record<string, string | number> = {};
   if (params.search) out.search = params.search;
   if (params.categoryId) out.categoryId = params.categoryId;
+  if (params.areaId) out.areaId = params.areaId;
+  if (params.sort) out.sort = params.sort;
   if (params.active && params.active !== 'true') out.active = params.active;
   out.page = params.page ?? 1;
   return out;
@@ -90,6 +93,46 @@ export function useSaveCategory(slug: string, businessId: string) {
             body,
           })
         : apiFetch<Category>(`${base(slug)}/product-categories`, { method: 'POST', body }),
+    onSuccess: refresh,
+    onError: refreshOn404(refresh),
+  });
+}
+
+// ---- Customer areas ----
+
+/** In sort order (the group order) for a form's list; `newest` for the management page. */
+export function useAreas(
+  slug: string,
+  businessId: string,
+  active: ActiveFilter = 'true',
+  sort: 'name' | 'newest' = 'name',
+) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'areas', { active, sort }),
+    queryFn: ({ signal }) =>
+      apiFetch<{ items: Area[] }>(`${base(slug)}/customer-areas`, {
+        query: { active, sort },
+        signal,
+      }).then((r) => r.items),
+    staleTime: 5 * 60_000, // business settings: rarely change, wanted by the customer form and list
+  });
+}
+
+export type AreaInput = { nameEn?: string; nameBn?: string; sortOrder?: number };
+export type AreaPatch = AreaInput & { isActive?: boolean; reason?: string };
+
+export function useSaveArea(slug: string, businessId: string) {
+  const invalidate = useInvalidate(businessId);
+  // The area list, plus customers (a row's area object and the default grouping may change).
+  const refresh = () => invalidate('areas', 'customers');
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: AreaPatch }) =>
+      id
+        ? apiFetch<Area>(`${base(slug)}/customer-areas/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body,
+          })
+        : apiFetch<Area>(`${base(slug)}/customer-areas`, { method: 'POST', body }),
     onSuccess: refresh,
     onError: refreshOn404(refresh),
   });
@@ -214,7 +257,7 @@ export type CustomerInput = {
   nameBn?: string | null;
   phone?: string;
   address?: string | null;
-  area?: string | null;
+  areaId?: string | null;
   openingBalance?: string;
   creditLimit?: string | null;
   isActive?: boolean;
