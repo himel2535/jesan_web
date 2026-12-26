@@ -175,6 +175,19 @@ export function FigureList({ rows }: { rows: FigureRow[] }) {
   );
 }
 
+/**
+ * A text-only subheader for a section inside a Panel: stands apart from a FigureList above it or
+ * below. Used to group a long list of figures into named sub-blocks (e.g. own funds vs. borrowed
+ * funds) without sitting inside a `<dl>`, which an accessibility checker would then refuse.
+ */
+export function SectionSubheader({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="mt-2 px-1 pb-0.5 text-xs font-semibold tracking-wide text-[var(--dash-fg-muted)] uppercase first:mt-0">
+      {children}
+    </h3>
+  );
+}
+
 /** Money that came in reads green, money that went out amber; the words carry it too. */
 export const flowClass = {
   in: 'dash-scope font-semibold text-[var(--dash-success)]',
