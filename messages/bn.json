@@ -3492,5 +3492,11 @@
       "lastPurchasePrice": "শেষ কেনা-দাম",
       "purchaseCounter": "মাসে কেনা পরিমাণ"
     }
+  },
+  "pwa": {
+    "installTitle": "জিসান গ্রুপ ইনস্টল করুন",
+    "installDescription": "হোম স্ক্রিনে যোগ করুন — দ্রুত, অ্যাপের মতো অভিজ্ঞতা পাবেন",
+    "installButton": "ইনস্টল",
+    "dismissButton": "এখন না"
   }
 }

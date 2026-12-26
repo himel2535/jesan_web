@@ -1348,3 +1348,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **সরবরাহকারীর বাকি invest হিসেবে দেখানো:** মালিকের ইচ্ছা ছিল "supplier er credit ki investment, liabilities credit er hishab ki howa uchit" — standard accounting অনুযায়ী সরবরাহকারীর বাকি **ট্রেড ক্রেডিট** (স্বল্পমেয়াদী লায়াবিলিটি, spontaneous short-term financing), মালিকের invest নয়। "তহবিলের উৎস"-এ এটা দেখানো হয়েছে অর্থায়নের উৎস হিসেবে — balance sheet-এ এখনো লায়াবিলিটি। মালিকের পুরো ছবি একই প্যানেলে: নিজস্ব + ধার = মোট।
 - **A11y:** subheader সরাসরি `<dl>`-এ রাখলে axe অভিযোগ করেছিল ("definition-list"); এখন `SectionSubheader` (`ui.tsx`-এ, `<h3>`) দুটি `<FigureList>`-এর মাঝে বসে। `<dl>` এখনো শুধু dt/dd জোড়া।
 - **Icon ও Hue:** বেগুনি (`Scale`/netWorth-এর KPI টাইল হিউ-এর সঙ্গে মিল) আর `Layers` আইকন (স্তরে স্তরে অর্থায়ন)। এই প্যানেলে কোনো নতুন অনুমতি নেই — পুরো পেজই `capital.view` (owner-only)।
+
+## ২০২৬-১২-২৬ (২): PWA সেটআপ (Progressive Web App)
+
+- **পদ্ধতি:** Extra package ছাড়া — Next.js 16 built-in `manifest.ts` + hand-crafted service worker। কারণ: কোনো নতুন dependency নেই, Turbopack-safe, পুরো নিয়ন্ত্রণ নিজের হাতে।
+- **Service Worker (`public/sw.js`):** Static assets stale-while-revalidate, API GET responses network-first with cache fallback (auth endpoints excluded)। Auth cookie HttpOnly তাই SW তে কোনো token handling নেই।
+- **Icons:** `jesan-group.png` থেকে Python Pillow দিয়ে 192x192, 512x512 (regular + maskable) এবং apple-touch-icon (180x180) generate করা হয়েছে।
+- **Install prompt:** `beforeinstallprompt` event ধরে bottom banner দেখায়; dismiss করলে ১৪ দিন লুকায় (localStorage)।
+- **Offline data entry (Level 3) এখন করা হয়নি:** IndexedDB + Background Sync + conflict resolution আলাদা phase এ করা হবে। কারণ: shared financial data তে conflict resolution ঝুঁকিপূর্ণ।
