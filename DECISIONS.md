@@ -1332,37 +1332,10 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **কোনো নতুন client-side API কল নয়:** ফিল্ডটা পেজের আগে থেকেই SSR-prefetch করা `fund/position` জবাবেই আসে, তাই `page-requests.spec.ts`-এর "browser asks for none" টেস্ট অক্ষত থাকে (যাচাই করা হয়েছে)।
 - **Balance Sheet-এ এখনো যোগ করিনি** — আগের এন্ট্রিতে লেখা কারণেই (ঐতিহাসিক তারিখ, কিন্তু লিমিটের ইতিহাস নেই)।
 
-## ২০২৬-১২-২৫ (৫): "অবশিষ্ট সীমা" ০ বা ঋণাত্মক হলে "বাকিতে কেনা বন্ধ" (মালিকের সংশোধন)
-
-- আগে progress bar-এর নিচে "ব্যবহৃত X%" লেখা ছিল, সীমায় ঠিক পৌঁছে গেলে "১০০%" দেখাত, তার উপরে গেলে "সীমার X টাকা উপরে" — কিন্তু মালিক বললেন সীমা পার করা **কোনোভাবেই যায় না** (API-র `SUPPLIER_DUE_TOO_LARGE` আটকায়), তাই সেই লেখা দেখে মনে হতে পারত যেন সীমা পার করা সম্ভব।
-- এখন `availableCredit ≤ 0` হলেই লাল বার সম্পূর্ণ ভরাট ও **"বাকিতে কেনা বন্ধ"** লাল হরফে। ঠিক সীমায় হলে "· সীমায় পৌঁছেছে", পুরনো historical overshoot থাকলে "· সীমার X টাকা উপরে"। `availableCredit > 0` হলে আগের মতোই সবুজ বার ও "ব্যবহৃত X.X%"।
-- হিসাব বদলায় না: `availableCredit` ও `creditUsagePercent` API-র সেই একই সংখ্যা; শুধু নিচের লেখা ও বার-এর রঙ বদলেছে। পুরো পরিশোধে (নগদ) কেনা এই অবস্থাতেও API চলতে দেয় — card-ও বলে "বাকিতে" বন্ধ, "কেনা" বন্ধ নয়।
-
-## ২০২৬-১২-২৬: Fund & Capital পেজে "টাকা কোথা থেকে এসেছে" (Sources of Funds) প্যানেল
-
-- **কী:** `/b/<slug>/capital`-এর KPI row-এর নিচে নতুন বেগুনি Panel "টাকা কোথা থেকে এসেছে" (Layers আইকন)। দুই subsection:
-  - **নিজস্ব তহবিল (মালিকের):** মালিকের দেওয়া মূলধন (`capital.net`), ব্যবসায় জমানো মুনাফা (`retained` — লোকসান থাকলে মাইনাস চিহ্নে)।
-  - **ধারের তহবিল (অন্যের টাকা):** সরবরাহকারীর বাকি / ট্রেড ক্রেডিট (`liabilities.supplierPayable`), গ্রাহকের অগ্রিম (`liabilities.customerAdvance`), ব্যাংক CC/OD নেওয়া (`liabilities.bankOverdraft`), ব্যাংক ও অন্য ঋণ (`liabilities.bankLoan`), মালিকের অন্য ব্যবসা থেকে ধার (`liabilities.interBusinessPayable`)।
-  - **মোট চলছে** = `assets.total` (accounting identity: Equity + Liabilities = Assets)।
-- **কোনো API বদল নেই:** প্রতিটা সংখ্যা `fund/position` জবাবে আগে থেকেই আছে, নতুন ঘর নেই, ব্রাউজারে কোনো হিসাব নেই। "মোট" লাইনটা `assets.total`-ই — কারণ আর্থিক পরিচয়ে Sources of Funds = Total Assets। Balance Sheet (`balance-sheet.service.ts`), Fund Position-এর লায়াবিলিটি/অ্যাসেট প্যানেল, কম্বাইন্ড রিপোর্ট কিছুই বদলায় না।
-- **সরবরাহকারীর বাকি invest হিসেবে দেখানো:** মালিকের ইচ্ছা ছিল "supplier er credit ki investment, liabilities credit er hishab ki howa uchit" — standard accounting অনুযায়ী সরবরাহকারীর বাকি **ট্রেড ক্রেডিট** (স্বল্পমেয়াদী লায়াবিলিটি, spontaneous short-term financing), মালিকের invest নয়। "তহবিলের উৎস"-এ এটা দেখানো হয়েছে অর্থায়নের উৎস হিসেবে — balance sheet-এ এখনো লায়াবিলিটি। মালিকের পুরো ছবি একই প্যানেলে: নিজস্ব + ধার = মোট।
-- **A11y:** subheader সরাসরি `<dl>`-এ রাখলে axe অভিযোগ করেছিল ("definition-list"); এখন `SectionSubheader` (`ui.tsx`-এ, `<h3>`) দুটি `<FigureList>`-এর মাঝে বসে। `<dl>` এখনো শুধু dt/dd জোড়া।
-- **Icon ও Hue:** বেগুনি (`Scale`/netWorth-এর KPI টাইল হিউ-এর সঙ্গে মিল) আর `Layers` আইকন (স্তরে স্তরে অর্থায়ন)। এই প্যানেলে কোনো নতুন অনুমতি নেই — পুরো পেজই `capital.view` (owner-only)।
-
-## ২০২৬-১২-২৬ (২): PWA সেটআপ (Progressive Web App)
+## ২০২৬-১২-২৬: PWA সেটআপ (Progressive Web App)
 
 - **পদ্ধতি:** Extra package ছাড়া — Next.js 16 built-in `manifest.ts` + hand-crafted service worker। কারণ: কোনো নতুন dependency নেই, Turbopack-safe, পুরো নিয়ন্ত্রণ নিজের হাতে।
 - **Service Worker (`public/sw.js`):** Static assets stale-while-revalidate, API GET responses network-first with cache fallback (auth endpoints excluded)। Auth cookie HttpOnly তাই SW তে কোনো token handling নেই।
 - **Icons:** `jesan-group.png` থেকে Python Pillow দিয়ে 192x192, 512x512 (regular + maskable) এবং apple-touch-icon (180x180) generate করা হয়েছে।
 - **Install prompt:** `beforeinstallprompt` event ধরে bottom banner দেখায়; dismiss করলে ১৪ দিন লুকায় (localStorage)।
 - **Offline data entry (Level 3) এখন করা হয়নি:** IndexedDB + Background Sync + conflict resolution আলাদা phase এ করা হবে। কারণ: shared financial data তে conflict resolution ঝুঁকিপূর্ণ।
-
-## ২০২৬-১২-২৬ (৩): Investors পেজে "ক্রেডিট দেওয়া সরবরাহকারী" প্যানেল + API-তে `hasDue` ও `sort=balance`
-
-- **jesan-api:** `GET /b/<slug>/suppliers` এখন নতুন query নেয় — `hasDue=true` রাখে শুধু যাদের `currentBalance > 0`, `hasDue=false` রাখে শুধু যারা অগ্রিম ভাসিয়ে রেখেছে (`<= 0`), `all` বা না দিলে সবাই। `sort=balance` বাকি সবচেয়ে বেশি যার, সে আগে। `SupplierListQueryDto` নতুন (ListQueryDto extend না করে আলাদা, sort set wider বলে)। `SUPPLIER_SORTS = ['newest','name','balance']`। হিসাবে কোনো বদল নেই।
-- **jesan-web:** `/b/<slug>/capital/investors`-এ ইনভেস্টর টেবিলের নিচে নতুন কমলা Panel **"ক্রেডিট দেওয়া সরবরাহকারী"** (Truck আইকন)। সারাংশ: `GET suppliers/summary`-এর `dueCount` ও `due`। টেবিলে উপরের ১০ জন `GET suppliers?hasDue=true&sort=balance&active=all&page=1`; কলাম: নাম, ক্রেডিট সীমা, যা দেনা, অবশিষ্ট সীমা, ব্যবহৃত %। মোট ১০-এর বেশি হলে "আরও X জন দেখুন" লিংক `/suppliers`-এ। মালিকের ইচ্ছা — supplier credit তালিকা investor পেজেও দেখতে হবে, "trade credit হিসেবে অর্থায়নকারী"।
-- **অনুমতি:** panel-এর গেট `supplier.due.view` (owner-only, ঘরে টাকা পাঠানোর গেটের সমান); না থাকলে পুরো panel-ই নেই, মৃত জায়গা নয়। page নিজে `capital.view` (owner-only), তাই দুটোই থাকবে একসাথে।
-- **হিসাব ব্রাউজারে নয়:** মোট বাকি, যোগ, ব্যবহৃত %, অবশিষ্ট সীমা — সব API থেকে। "আরও X জন" সংখ্যাটা `total - items.length`, string-sum নয়, int-sub।
-- **নতুন URL filter জুড়িনি সাপ্লায়ার তালিকা পেজে:** `?hasDue=` URL binding এই PR-এ scope বাইরে; investor panel-এ সরাসরি hook কল, URL-এ কিছু বসায় না — তাই investor list-এর নিজের `?page=` এর সাথে ঠোকাঠুকি হয় না।
-- **a11y:** FigureList-এর মতো বেসিক table pattern, sr-only "details" heading, পরিষ্কার scope, color token-ভিত্তিক; axe scan সবুজ।
-- **Mock e2e:** `hasDue` ও `sort=balance` handler-এ যোগ হয়েছে যাতে ভবিষ্যৎ Playwright সেটিংসের সাথে মেলে।

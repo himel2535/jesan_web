@@ -46,7 +46,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body>. */}
       <body suppressHydrationWarning className="min-h-dvh bg-bg font-sans text-fg antialiased">
-        <div className="pwa-titlebar" aria-hidden="true" />
         <NextIntlClientProvider messages={pickClientMessages(messages)}>
           <QueryProvider>
             {children}
