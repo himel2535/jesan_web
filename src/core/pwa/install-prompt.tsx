@@ -10,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = 'jesan-pwa-dismiss';
-const DISMISS_DAYS = 14;
+const DISMISS_DAYS = 1;
 
 function wasDismissedRecently(): boolean {
   try {
@@ -28,11 +28,10 @@ export function InstallPrompt() {
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    if (wasDismissedRecently()) return;
-
     const handler = (e: Event) => {
       e.preventDefault();
       deferredPrompt.current = e as BeforeInstallPromptEvent;
+      if (wasDismissedRecently()) return;
       setShow(true);
     };
     window.addEventListener('beforeinstallprompt', handler);
