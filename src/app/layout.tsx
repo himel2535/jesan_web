@@ -6,6 +6,7 @@ import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { QueryProvider } from '@/core/api/query-provider';
 import { pickClientMessages } from '@/core/i18n/client-messages';
+import { PwaProvider } from '@/core/pwa/pwa-provider';
 import { THEME_COOKIE, resolveTheme } from '@/core/theme/config';
 import './globals.css';
 
@@ -19,7 +20,11 @@ const bengali = Noto_Sans_Bengali({
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('common');
-  return { title: t('appName') };
+  return {
+    title: t('appName'),
+    icons: { apple: '/icons/apple-touch-icon.png' },
+    other: { 'mobile-web-app-capable': 'yes' },
+  };
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -33,10 +38,19 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang={locale} data-theme={theme} className={`${latin.variable} ${bengali.variable}`}>
+      <head>
+        <meta name="theme-color" content={theme === 'dark' ? '#09090b' : '#ffffff'} />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Jesan Group" />
+      </head>
       {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body>. */}
       <body suppressHydrationWarning className="min-h-dvh bg-bg font-sans text-fg antialiased">
         <NextIntlClientProvider messages={pickClientMessages(messages)}>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            {children}
+            <PwaProvider />
+          </QueryProvider>
         </NextIntlClientProvider>
       </body>
     </html>

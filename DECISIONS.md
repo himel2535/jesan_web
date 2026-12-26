@@ -1331,3 +1331,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **jesan-api-তে নতুন ফিল্ড** `fund/position.bankOverdraftDetail: { limit, drawn, available } | null` যোগ হওয়ার পর, Fund & Capital পেজের "ব্যবসার যা দেনা"-তে "ব্যাংকের CC/OD লিমিট থেকে নেওয়া" সারির নিচে এখন "Limit X · Drawn Y" লেখা (কোনো অ্যাকাউন্টে লিমিট না থাকলে কিছুই দেখায় না)।
 - **কোনো নতুন client-side API কল নয়:** ফিল্ডটা পেজের আগে থেকেই SSR-prefetch করা `fund/position` জবাবেই আসে, তাই `page-requests.spec.ts`-এর "browser asks for none" টেস্ট অক্ষত থাকে (যাচাই করা হয়েছে)।
 - **Balance Sheet-এ এখনো যোগ করিনি** — আগের এন্ট্রিতে লেখা কারণেই (ঐতিহাসিক তারিখ, কিন্তু লিমিটের ইতিহাস নেই)।
+
+## ২০২৬-১২-২৬: PWA সেটআপ (Progressive Web App)
+
+- **পদ্ধতি:** Extra package ছাড়া — Next.js 16 built-in `manifest.ts` + hand-crafted service worker। কারণ: কোনো নতুন dependency নেই, Turbopack-safe, পুরো নিয়ন্ত্রণ নিজের হাতে।
+- **Service Worker (`public/sw.js`):** Static assets stale-while-revalidate, API GET responses network-first with cache fallback (auth endpoints excluded)। Auth cookie HttpOnly তাই SW তে কোনো token handling নেই।
+- **Icons:** `jesan-group.png` থেকে Python Pillow দিয়ে 192x192, 512x512 (regular + maskable) এবং apple-touch-icon (180x180) generate করা হয়েছে।
+- **Install prompt:** `beforeinstallprompt` event ধরে bottom banner দেখায়; dismiss করলে ১৪ দিন লুকায় (localStorage)।
+- **Offline data entry (Level 3) এখন করা হয়নি:** IndexedDB + Background Sync + conflict resolution আলাদা phase এ করা হবে। কারণ: shared financial data তে conflict resolution ঝুঁকিপূর্ণ।

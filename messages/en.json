@@ -3470,5 +3470,11 @@
       "lastPurchasePrice": "Last purchase price",
       "purchaseCounter": "Quantity bought in"
     }
+  },
+  "pwa": {
+    "installTitle": "Install Jesan Group",
+    "installDescription": "Add to your home screen for a faster, app-like experience",
+    "installButton": "Install",
+    "dismissButton": "Not now"
   }
 }
