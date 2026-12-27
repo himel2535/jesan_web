@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Scale, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Eye, Scale, Wallet } from 'lucide-react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -294,6 +295,9 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                   <th scope="col" className={cn(table.th, 'text-right')}>
                     {t('closing')}
                   </th>
+                  <th scope="col" className={table.th}>
+                    <span className="sr-only">{t('dayDetail.details')}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -348,6 +352,15 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
                     </td>
                     <td className={cn(table.td, 'text-right font-medium tabular-nums')}>
                       <Money value={row.closing} />
+                    </td>
+                    <td className={table.td}>
+                      <Link
+                        href={`/b/${encodeURIComponent(slug)}/cashbook/${row.date}`}
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs font-medium text-fg-muted hover:bg-surface-muted hover:text-fg"
+                      >
+                        <Eye aria-hidden className="size-3.5" />
+                        {t('dayDetail.details')}
+                      </Link>
                     </td>
                   </tr>
                 ))}

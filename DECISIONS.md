@@ -1339,3 +1339,10 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **Icons:** `jesan-group.png` থেকে Python Pillow দিয়ে 192x192, 512x512 (regular + maskable) এবং apple-touch-icon (180x180) generate করা হয়েছে।
 - **Install prompt:** `beforeinstallprompt` event ধরে bottom banner দেখায়; dismiss করলে ১৪ দিন লুকায় (localStorage)।
 - **Offline data entry (Level 3) এখন করা হয়নি:** IndexedDB + Background Sync + conflict resolution আলাদা phase এ করা হবে। কারণ: shared financial data তে conflict resolution ঝুঁকিপূর্ণ।
+
+## ২০২৬-১২-২৭: ক্যাশবুক দিনভিত্তিক বিস্তারিত (Day Detail) পেজ
+
+- **নতুন route `/b/[slug]/cashbook/[date]`:** ক্যাশবুক ওভারভিউ-র দিনের সারিতে "বিস্তারিত" বাটন → এই পেজে যায়।
+- **লেআউট:** উপরে ৫টি KPI (opening, in, out, closing, method transferred), নিচে দুই পাশে Money In ও Money Out টেবিল, তারপর Internal Transfers সেকশন।
+- **প্রতিটা entry-র সব তথ্য:** সময়, ধরন, কোড, ব্যক্তি, নোট/কারণ, পদ্ধতি, অ্যাকাউন্ট, টাকা।
+- **API:** `GET /cash-book/:date` (backend-এর নতুন endpoint)।

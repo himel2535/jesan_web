@@ -14,6 +14,7 @@ import type { Page } from '../master-data/types';
 import { expensesReportQuery } from '../reports/api';
 import type { ExpenseSummaryRanges } from './shared';
 import type {
+  CashBookDayDetailResponse,
   CashBookFilters,
   CashBookResponse,
   Expense,
@@ -220,5 +221,15 @@ export function useCashBook(slug: string, businessId: string, filters: CashBookF
     queryFn: ({ signal }) =>
       apiFetch<CashBookResponse>(`${base(slug)}/cash-book`, { query, signal }),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useCashBookDay(slug: string, businessId: string, date: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'cashBook', date),
+    queryFn: ({ signal }) =>
+      apiFetch<CashBookDayDetailResponse>(`${base(slug)}/cash-book/${encodeURIComponent(date)}`, {
+        signal,
+      }),
   });
 }

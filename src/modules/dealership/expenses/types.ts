@@ -161,6 +161,21 @@ export interface CashBookFilters {
   page: number;
 }
 
+export interface CashBookDayDetailResponse {
+  date: string;
+  openingBalance: string;
+  closingBalance: string;
+  totals: {
+    in: string;
+    out: string;
+    net: string;
+    methodTransferred: string;
+  };
+  entriesIn: import('../accounts/types').LedgerItem[];
+  entriesOut: import('../accounts/types').LedgerItem[];
+  internalTransfers: import('../accounts/types').LedgerItem[];
+}
+
 /** Field limits copied from the jesan-api DTOs (docs/API.md §13). */
 export const EXPENSE_LIMITS = {
   nameEn: 80,
