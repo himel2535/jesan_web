@@ -47,22 +47,17 @@ export function CashBookDayDetailSkeleton() {
           <Skeleton key={i} className="h-[4.5rem] w-full rounded-card" />
         ))}
       </div>
-      {/* Money In / Money Out side by side */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {/* Money In / Money Out panels: heading bar, header row, rows, total bar */}
+      <div className="grid items-stretch gap-1.5 lg:grid-cols-2">
         {Array.from({ length: 2 }, (_, s) => (
-          <div key={s} className="space-y-1.5">
-            {/* Section header */}
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-6 w-28" />
-              <Skeleton className="ml-auto h-7 w-24 rounded-full" />
-            </div>
-            {/* Table: header + 4 rows */}
-            <div className="space-y-0 rounded-card border border-border p-1">
-              <Skeleton className="h-9 w-full rounded-t-md" />
-              {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="mt-0.5 h-10 w-full" />
+          <div key={s} className="flex flex-col overflow-hidden rounded-card border border-border">
+            <Skeleton className="h-9 w-full rounded-none" />
+            <div className="space-y-0.5 p-0.5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="h-[2.25rem] w-full" />
               ))}
             </div>
+            <Skeleton className="mt-auto h-9 w-full rounded-none" />
           </div>
         ))}
       </div>
