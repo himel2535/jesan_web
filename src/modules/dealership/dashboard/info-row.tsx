@@ -12,6 +12,7 @@ export function InfoRow({
   label,
   period,
   value,
+  loading = false,
   alert,
 }: {
   icon: ReactNode;
@@ -20,6 +21,7 @@ export function InfoRow({
   /** Short period tag shown next to the label, e.g. "(This FY)"; omit when none. */
   period?: string;
   value: string | undefined;
+  loading?: boolean;
   /** Accessible text for a red warning dot; omit for none. */
   alert?: string;
 }) {
@@ -62,14 +64,18 @@ export function InfoRow({
           />
         )}
       </p>
-      <p
-        className={cn(
-          'shrink-0 text-sm font-bold tabular-nums',
-          tone === 'red' ? 'text-[var(--dash-due-fg)]' : 'text-[var(--dash-fg)]',
-        )}
-      >
-        {value ?? '—'}
-      </p>
+      {loading ? (
+        <div className="h-4 w-16 shrink-0 animate-pulse rounded bg-[var(--dash-border)]" />
+      ) : (
+        <p
+          className={cn(
+            'shrink-0 text-sm font-bold tabular-nums',
+            tone === 'red' ? 'text-[var(--dash-due-fg)]' : 'text-[var(--dash-fg)]',
+          )}
+        >
+          {value ?? '—'}
+        </p>
+      )}
     </li>
   );
 }

@@ -99,6 +99,7 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
                   }
                 : undefined
             }
+            loading={!monthlySummary.data}
           />
         </div>
       </div>
@@ -127,6 +128,7 @@ function DashboardBody({ slug, businessId }: { slug: string; businessId: string 
             today={today}
             customerCreditLimit={monthlySummary.data?.customerCreditLimit}
             supplierCreditLimit={monthlySummary.data?.supplierCreditLimit}
+            loading={!monthlySummary.data}
           />
         </div>
       </div>

@@ -8,7 +8,7 @@ import { absoluteMoney, isNegativeMoney, sumMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
-import { ListSkeleton } from '@/core/ui/skeleton';
+import { BankAccountsSkeleton } from '@/core/ui/skeleton';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { KpiGrid, KpiStat, Panel, table, type CapitalHue } from '../capital/ui';
 import { Money } from '../master-data/shared/display';
@@ -39,7 +39,7 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
   const [editing, setEditing] = useState<PaymentAccount | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  if (list.isPending) return <ListSkeleton />;
+  if (list.isPending) return <BankAccountsSkeleton />;
   if (list.isError) return <LoadError error={list.error} onRetry={() => void list.refetch()} />;
 
   const held = new Map((balances.data?.accounts ?? []).map((a) => [a.id, a]));

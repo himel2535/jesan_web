@@ -147,9 +147,13 @@ export function FinancialSummary({
                     />
                     <span className="truncate text-[var(--dash-fg-muted)]">{row.label}</span>
                   </span>
-                  <span className="shrink-0 font-semibold text-[var(--dash-fg)] tabular-nums">
-                    {row.value === undefined ? '—' : format.moneyRounded(row.value)}
-                  </span>
+                  {row.value === undefined ? (
+                    <span className="inline-block h-3.5 w-14 shrink-0 animate-pulse rounded bg-[var(--dash-border)]" />
+                  ) : (
+                    <span className="shrink-0 font-semibold text-[var(--dash-fg)] tabular-nums">
+                      {format.moneyRounded(row.value)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -173,9 +177,13 @@ export function FinancialSummary({
               <p className="text-xs font-semibold text-[var(--dash-fg)]">
                 {t('summary.netProfit')}
               </p>
-              <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
-                {data?.netProfit === undefined ? '—' : format.moneyRounded(data.netProfit)}
-              </p>
+              {data?.netProfit === undefined ? (
+                <div className="h-6 w-24 animate-pulse rounded bg-[var(--dash-border)]" />
+              ) : (
+                <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
+                  {format.moneyRounded(data.netProfit)}
+                </p>
+              )}
               {periods.previous !== null && (
                 <p
                   className={cn(
@@ -206,9 +214,13 @@ export function FinancialSummary({
               <p className="text-xs font-semibold text-[var(--dash-fg)]">
                 {t('summary.cashFlowNet')}
               </p>
-              <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
-                {data?.cashFlowNet === undefined ? '—' : format.moneyRounded(data.cashFlowNet)}
-              </p>
+              {data?.cashFlowNet === undefined ? (
+                <div className="h-6 w-24 animate-pulse rounded bg-[var(--dash-border)]" />
+              ) : (
+                <p className="text-xl font-bold text-[var(--dash-fg)] tabular-nums">
+                  {format.moneyRounded(data.cashFlowNet)}
+                </p>
+              )}
             </div>
           </div>
         )}

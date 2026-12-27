@@ -73,6 +73,68 @@ export function DetailSkeleton({ lines = 3 }: { lines?: number }) {
   );
 }
 
+/**
+ * The bank-accounts page: a row of tinted KPI cards (totals and balances), then a panel with
+ * icon+title header and a table of accounts. Matches the shape of `BankAccountsView`.
+ */
+export function BankAccountsSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-2">
+      {/* KPI cards grid */}
+      <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div
+            key={i}
+            className="flex min-w-0 flex-col gap-1 rounded-card border border-border p-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <Skeleton className="h-7 w-32" />
+          </div>
+        ))}
+      </div>
+      {/* Panel: icon + title header, then table rows */}
+      <div className="space-y-1.5 rounded-card border border-border p-2 sm:p-2.5">
+        <div className="flex items-center gap-1.5">
+          <Skeleton className="size-9 shrink-0 rounded-xl" />
+          <Skeleton className="h-6 w-36" />
+        </div>
+        <div className="space-y-0">
+          <div className="flex gap-3 border-b border-border px-3 py-2.5">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-4 w-14" />
+            <Skeleton className="h-4 w-10" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-12" />
+            <Skeleton className="h-4 w-12" />
+          </div>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div
+              key={i}
+              className="flex items-center gap-3 border-b border-border px-3 py-3 last:border-0"
+            >
+              <div className="flex flex-1 items-center gap-2">
+                <Skeleton className="size-4 shrink-0 rounded" />
+                <Skeleton className="h-4 w-28" />
+              </div>
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-24 font-mono" />
+              <Skeleton className="ml-auto h-4 w-16" />
+              <Skeleton className="ml-auto h-5 w-20" />
+              <Skeleton className="size-8 shrink-0 rounded" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The form pages: a few fields, a line area and the buttons. */
 export function FormSkeleton() {
   return (

@@ -24,6 +24,7 @@ export function KeyInformation({
   canSeeCost,
   monthlyCost,
   fiscalCost,
+  loading = false,
 }: {
   customerDue: string | undefined;
   customerCreditLimit: string | undefined;
@@ -33,6 +34,7 @@ export function KeyInformation({
   canSeeCost: boolean;
   monthlyCost: CostData | undefined;
   fiscalCost: CostData | undefined;
+  loading?: boolean;
 }) {
   const t = useTranslations('dealership.dashboard');
   const format = useFormat();
@@ -75,6 +77,7 @@ export function KeyInformation({
             label={t('keyInfo.totalCost')}
             period={t('keyInfo.thisFiscalYearShort')}
             value={fiscalTotalCost == null ? undefined : format.moneyRounded(fiscalTotalCost)}
+            loading={loading}
           />
         )}
         {showCost && (
@@ -84,6 +87,7 @@ export function KeyInformation({
             label={t('keyInfo.monthlyCost')}
             period={t('keyInfo.thisMonthShort')}
             value={monthlyTotalCost == null ? undefined : format.moneyRounded(monthlyTotalCost)}
+            loading={loading}
           />
         )}
         <InfoRow
@@ -91,6 +95,7 @@ export function KeyInformation({
           tone="red"
           label={t('keyInfo.totalDue')}
           value={customerDue === undefined ? undefined : format.moneyRounded(customerDue)}
+          loading={loading}
           alert={dueAboveCredit ? t('keyInfo.dueAboveCredit') : undefined}
         />
         {cashInHand !== null && (
@@ -99,6 +104,7 @@ export function KeyInformation({
             tone="green"
             label={t('keyInfo.cashInHand')}
             value={cashInHand === undefined ? undefined : format.moneyRounded(cashInHand)}
+            loading={loading}
           />
         )}
       </ul>
