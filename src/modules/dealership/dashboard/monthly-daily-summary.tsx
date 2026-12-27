@@ -70,7 +70,11 @@ function Block({
           <div key={figure.key} className="flex min-w-0 items-baseline justify-between gap-2">
             <dt className="truncate text-[var(--dash-fg-muted)]">{figure.label}</dt>
             <dd className="shrink-0 font-semibold text-[var(--dash-fg)] tabular-nums">
-              {figure.value === undefined ? '—' : format.moneyRounded(figure.value)}
+              {figure.value === undefined ? (
+                <span className="inline-block h-3.5 w-14 animate-pulse rounded bg-[var(--dash-border)]" />
+              ) : (
+                format.moneyRounded(figure.value)
+              )}
             </dd>
           </div>
         ))}

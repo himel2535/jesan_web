@@ -19,12 +19,14 @@ export function CreditTotal({
   today,
   customerCreditLimit,
   supplierCreditLimit,
+  loading = false,
 }: {
   slug: string;
   businessId: string;
   today: string;
   customerCreditLimit: string | undefined;
   supplierCreditLimit: string | undefined;
+  loading?: boolean;
 }) {
   const t = useTranslations('dealership.dashboard.creditTotal');
   const format = useFormat();
@@ -55,6 +57,7 @@ export function CreditTotal({
               tone="blue"
               label={t('customer')}
               value={shown(customerCreditLimit)}
+              loading={loading}
             />
           )}
           {canSeeSuppliers && (
@@ -63,6 +66,7 @@ export function CreditTotal({
               tone="green"
               label={t('supplier')}
               value={shown(supplierCreditLimit)}
+              loading={loading}
             />
           )}
         </ul>
