@@ -1410,6 +1410,7 @@
       "dayDetail": {
         "title": "{date} — Daily Cash Book",
         "back": "Back to Cash Book",
+        "print": "Print",
         "moneyIn": "Money In",
         "moneyOut": "Money Out",
         "internalTransfers": "Internal Transfers",
