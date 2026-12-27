@@ -65,8 +65,7 @@ function EntryTable({
         <tbody>
           {entries.map((entry) => {
             const d = entry.details;
-            const partyName =
-              (isBn ? d?.partyNameBn : null) ?? d?.partyNameEn ?? null;
+            const partyName = (isBn ? d?.partyNameBn : null) ?? d?.partyNameEn ?? null;
             const categoryOrReason =
               d?.categoryNameEn || d?.categoryNameBn
                 ? isBn
