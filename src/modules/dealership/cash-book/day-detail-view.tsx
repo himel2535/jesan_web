@@ -92,11 +92,9 @@ function Panel({
 }
 
 function EntryTable({
-  tone,
   entries,
   emptyMessage,
 }: {
-  tone: keyof typeof TONE;
   entries: CashBookDayEntry[];
   emptyMessage: string;
 }) {
@@ -114,7 +112,7 @@ function EntryTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[13px]">
-        <thead className={cn('text-xs text-fg', TONE[tone].head)}>
+        <thead className="bg-tint-sky text-xs text-fg">
           <tr className="border-b border-[var(--dash-border)]">
             <th scope="col" className={cn(CELL, 'font-medium whitespace-nowrap')}>
               {t('time')}
@@ -173,7 +171,7 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[13px]">
-        <thead className={cn('text-xs text-fg', TONE.transfer.head)}>
+        <thead className="bg-tint-sky text-xs text-fg">
           <tr className="border-b border-[var(--dash-border)]">
             <th scope="col" className={cn(CELL, 'font-medium whitespace-nowrap')}>
               {t('time')}
@@ -304,10 +302,10 @@ export function CashBookDayDetailView({
 
       <div className="grid items-stretch gap-1.5 lg:grid-cols-2">
         <Panel tone="in" title={t('moneyIn')} total={data.totals.in}>
-          <EntryTable tone="in" entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
+          <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
         </Panel>
         <Panel tone="out" title={t('moneyOut')} total={data.totals.out}>
-          <EntryTable tone="out" entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
+          <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
         </Panel>
       </div>
 
