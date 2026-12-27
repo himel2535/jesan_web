@@ -162,7 +162,8 @@ export interface CashBookFilters {
 }
 
 export interface CashBookEntryDetails {
-  partyName?: string;
+  partyNameEn?: string;
+  partyNameBn?: string | null;
   sourceCode?: string;
   reference?: string | null;
   isFreight?: boolean;
