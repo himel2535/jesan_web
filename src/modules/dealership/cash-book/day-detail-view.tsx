@@ -13,9 +13,15 @@ import { useMethodLabel } from '../expenses/shared';
 import { ListSkeleton } from '../expenses/skeletons';
 import type { CashBookDayEntry } from '../expenses/types';
 
-function formatTime(isoString: string): string {
-  const d = new Date(isoString);
-  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+function nameSource(entry: CashBookDayEntry, isBn: boolean): string | null {
+  const d = entry.details;
+  if (!d) return null;
+  const party = (isBn ? d.partyNameBn : null) ?? d.partyNameEn ?? null;
+  if (party) return party;
+  const cat = isBn ? d.categoryNameBn : d.categoryNameEn;
+  if (cat) return cat;
+  if (d.isFreight) return null;
+  return null;
 }
 
 function EntryTable({
@@ -40,19 +46,10 @@ function EntryTable({
         <thead className={table.head}>
           <tr>
             <th scope="col" className={table.th}>
-              {t('time')}
-            </th>
-            <th scope="col" className={table.th}>
               {t('typeCode')}
             </th>
             <th scope="col" className={table.th}>
-              {t('party')}
-            </th>
-            <th scope="col" className={table.th}>
-              {t('category')}
-            </th>
-            <th scope="col" className={table.th}>
-              {t('noteRefPaper')}
+              {t('nameSource')}
             </th>
             <th scope="col" className={table.th}>
               {t('methodAccount')}
@@ -65,52 +62,28 @@ function EntryTable({
         <tbody>
           {entries.map((entry) => {
             const d = entry.details;
-            const partyName = (isBn ? d?.partyNameBn : null) ?? d?.partyNameEn ?? null;
-            const categoryOrReason =
-              d?.categoryNameEn || d?.categoryNameBn
-                ? isBn
-                  ? d.categoryNameBn
-                  : d.categoryNameEn
-                : d?.isFreight
-                  ? t('freight')
-                  : null;
-            const noteRefParts: string[] = [];
-            if (entry.note) noteRefParts.push(entry.note);
-            if (d?.reference) noteRefParts.push(d.reference);
-            if (d?.proofNote) noteRefParts.push(d.proofNote);
-            if (d?.supplierReference) noteRefParts.push(d.supplierReference);
+            const name = nameSource(entry, isBn);
+            const freight = d?.isFreight;
 
             return (
               <tr key={entry.id} className={table.row}>
-                <td className={cn(table.td, 'text-xs whitespace-nowrap tabular-nums')}>
-                  {formatTime(entry.createdAt)}
-                </td>
                 <td className={table.td}>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium">{t(entry.type as 'collection')}</span>
+                    <span className="text-sm font-medium">
+                      {t(entry.type as 'collection')}
+                      {freight ? (
+                        <span className="ml-1.5 text-xs font-normal text-fg-muted">
+                          ({t('freight')})
+                        </span>
+                      ) : null}
+                    </span>
                     {(d?.sourceCode ?? entry.code) ? (
                       <span className="text-xs text-fg-muted">{d?.sourceCode ?? entry.code}</span>
                     ) : null}
                   </div>
                 </td>
                 <td className={table.td}>
-                  <span className="text-sm font-medium">{partyName ?? '—'}</span>
-                </td>
-                <td className={table.td}>
-                  <span className="text-sm">{categoryOrReason ?? '—'}</span>
-                </td>
-                <td className={cn(table.td, 'max-w-[220px]')}>
-                  {noteRefParts.length > 0 ? (
-                    <div className="flex flex-col gap-0.5">
-                      {noteRefParts.map((part, i) => (
-                        <span key={i} className="text-xs break-words text-fg-muted">
-                          {part}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-xs text-fg-muted">—</span>
-                  )}
+                  <span className="text-sm font-medium">{name ?? '—'}</span>
                 </td>
                 <td className={table.td}>
                   <span className="text-sm">
@@ -139,9 +112,6 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
         <thead className={table.head}>
           <tr>
             <th scope="col" className={table.th}>
-              {t('time')}
-            </th>
-            <th scope="col" className={table.th}>
               {t('typeCode')}
             </th>
             <th scope="col" className={table.th}>
@@ -149,9 +119,6 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
             </th>
             <th scope="col" className={table.th}>
               {t('transferTo')}
-            </th>
-            <th scope="col" className={table.th}>
-              {t('noteRefPaper')}
             </th>
             <th scope="col" className={cn(table.th, 'text-right')}>
               {t('amount')}
@@ -161,9 +128,6 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
         <tbody>
           {entries.map((entry) => {
             const d = entry.details;
-            const noteRefParts: string[] = [];
-            if (entry.note) noteRefParts.push(entry.note);
-            if (d?.reference) noteRefParts.push(d.reference);
 
             const fromLabel = d?.fromMethod
               ? methodLabel(d.fromMethod, d.fromAccount ?? null)
@@ -182,9 +146,6 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
 
             return (
               <tr key={entry.id} className={table.row}>
-                <td className={cn(table.td, 'text-xs whitespace-nowrap tabular-nums')}>
-                  {formatTime(entry.createdAt)}
-                </td>
                 <td className={table.td}>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-medium">{t(entry.type as 'collection')}</span>
@@ -198,19 +159,6 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
                 </td>
                 <td className={table.td}>
                   <span className="text-sm">{toLabel}</span>
-                </td>
-                <td className={cn(table.td, 'max-w-[200px]')}>
-                  {noteRefParts.length > 0 ? (
-                    <div className="flex flex-col gap-0.5">
-                      {noteRefParts.map((part, i) => (
-                        <span key={i} className="text-xs break-words text-fg-muted">
-                          {part}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-xs text-fg-muted">—</span>
-                  )}
                 </td>
                 <td className={cn(table.td, 'text-right font-semibold tabular-nums')}>
                   <Money value={entry.amount} />
@@ -285,30 +233,33 @@ export function CashBookDayDetailView({
         />
       </SummaryTileGrid>
 
-      {/* Money In */}
-      <div className="space-y-1.5">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
-          <ArrowDownLeft aria-hidden className="size-4 text-success" />
-          {t('moneyIn')}
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-sm font-bold text-success tabular-nums">
-            {'+ '}
-            <Money value={data.totals.in} />
-          </span>
-        </h2>
-        <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
-      </div>
+      {/* Money In (left) & Money Out (right) — side by side */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {/* Money In */}
+        <div className="space-y-1.5">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+            <ArrowDownLeft aria-hidden className="size-4 text-success" />
+            {t('moneyIn')}
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-sm font-bold text-success tabular-nums">
+              {'+ '}
+              <Money value={data.totals.in} />
+            </span>
+          </h2>
+          <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
+        </div>
 
-      {/* Money Out */}
-      <div className="space-y-1.5">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
-          <ArrowUpRight aria-hidden className="size-4 text-danger" />
-          {t('moneyOut')}
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1 text-sm font-bold text-danger tabular-nums">
-            {'− '}
-            <Money value={data.totals.out} />
-          </span>
-        </h2>
-        <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
+        {/* Money Out */}
+        <div className="space-y-1.5">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+            <ArrowUpRight aria-hidden className="size-4 text-danger" />
+            {t('moneyOut')}
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1 text-sm font-bold text-danger tabular-nums">
+              {'− '}
+              <Money value={data.totals.out} />
+            </span>
+          </h2>
+          <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
+        </div>
       </div>
 
       {/* Internal Transfers */}
