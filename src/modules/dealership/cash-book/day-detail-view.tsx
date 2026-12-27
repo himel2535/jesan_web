@@ -2,7 +2,7 @@
 
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, RefreshCw, Scale, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Money } from '../master-data/shared/display';
@@ -11,19 +11,27 @@ import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
 import { useCashBookDay } from '../expenses/api';
 import { useMethodLabel } from '../expenses/shared';
 import { ListSkeleton } from '../expenses/skeletons';
-import type { LedgerItem } from '../accounts/types';
+import type { CashBookDayEntry } from '../expenses/types';
 
 function formatTime(isoString: string): string {
   const d = new Date(isoString);
   return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-function EntryTable({ entries, emptyMessage }: { entries: LedgerItem[]; emptyMessage: string }) {
+function EntryTable({
+  entries,
+  emptyMessage,
+}: {
+  entries: CashBookDayEntry[];
+  emptyMessage: string;
+}) {
   const t = useTranslations('dealership.cashBook.dayDetail');
   const methodLabel = useMethodLabel();
+  const locale = useLocale();
+  const isBn = locale === 'bn';
 
   if (entries.length === 0) {
-    return <p className="py-4 text-center text-sm text-fg-muted">{emptyMessage}</p>;
+    return <p className="py-6 text-center text-sm text-fg-muted">{emptyMessage}</p>;
   }
 
   return (
@@ -35,16 +43,19 @@ function EntryTable({ entries, emptyMessage }: { entries: LedgerItem[]; emptyMes
               {t('time')}
             </th>
             <th scope="col" className={table.th}>
-              {t('type')}
+              {t('typeCode')}
             </th>
             <th scope="col" className={table.th}>
-              {t('person')}
+              {t('party')}
             </th>
             <th scope="col" className={table.th}>
-              {t('note')}
+              {t('category')}
             </th>
             <th scope="col" className={table.th}>
-              {t('method')}
+              {t('noteRefPaper')}
+            </th>
+            <th scope="col" className={table.th}>
+              {t('methodAccount')}
             </th>
             <th scope="col" className={cn(table.th, 'text-right')}>
               {t('amount')}
@@ -52,35 +63,161 @@ function EntryTable({ entries, emptyMessage }: { entries: LedgerItem[]; emptyMes
           </tr>
         </thead>
         <tbody>
-          {entries.map((entry) => (
-            <tr key={entry.id} className={table.row}>
-              <td className={cn(table.td, 'whitespace-nowrap tabular-nums')}>
-                {formatTime(entry.createdAt)}
-              </td>
-              <td className={table.td}>
-                <span className="inline-flex items-center gap-1">
-                  <span className="text-sm font-medium">{t(entry.type)}</span>
-                </span>
-                {entry.code ? (
-                  <span className="ml-1.5 text-xs text-fg-muted">{entry.code}</span>
-                ) : null}
-              </td>
-              <td className={table.td}>
-                <span className="text-sm">{entry.createdBy.name}</span>
-              </td>
-              <td className={cn(table.td, 'max-w-[200px] truncate')}>
-                <span className="text-sm text-fg-muted">{entry.note ?? '—'}</span>
-              </td>
-              <td className={table.td}>
-                <span className="text-sm">
-                  {entry.method ? methodLabel(entry.method, entry.account) : '—'}
-                </span>
-              </td>
-              <td className={cn(table.td, 'text-right font-medium tabular-nums')}>
-                <Money value={entry.amount} />
-              </td>
-            </tr>
-          ))}
+          {entries.map((entry) => {
+            const d = entry.details;
+            const partyName = d?.partyName ?? null;
+            const categoryOrReason =
+              d?.categoryNameEn || d?.categoryNameBn
+                ? isBn
+                  ? d.categoryNameBn
+                  : d.categoryNameEn
+                : d?.isFreight
+                  ? t('freight')
+                  : null;
+            const noteRefParts: string[] = [];
+            if (entry.note) noteRefParts.push(entry.note);
+            if (d?.reference) noteRefParts.push(d.reference);
+            if (d?.proofNote) noteRefParts.push(d.proofNote);
+            if (d?.supplierReference) noteRefParts.push(d.supplierReference);
+
+            return (
+              <tr key={entry.id} className={table.row}>
+                <td className={cn(table.td, 'text-xs whitespace-nowrap tabular-nums')}>
+                  {formatTime(entry.createdAt)}
+                </td>
+                <td className={table.td}>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-sm font-medium">{t(entry.type as 'collection')}</span>
+                    {(d?.sourceCode ?? entry.code) ? (
+                      <span className="text-xs text-fg-muted">{d?.sourceCode ?? entry.code}</span>
+                    ) : null}
+                  </div>
+                </td>
+                <td className={table.td}>
+                  <span className="text-sm font-medium">{partyName ?? '—'}</span>
+                </td>
+                <td className={table.td}>
+                  <span className="text-sm">{categoryOrReason ?? '—'}</span>
+                </td>
+                <td className={cn(table.td, 'max-w-[220px]')}>
+                  {noteRefParts.length > 0 ? (
+                    <div className="flex flex-col gap-0.5">
+                      {noteRefParts.map((part, i) => (
+                        <span key={i} className="text-xs break-words text-fg-muted">
+                          {part}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-fg-muted">—</span>
+                  )}
+                </td>
+                <td className={table.td}>
+                  <span className="text-sm">
+                    {entry.method ? methodLabel(entry.method, entry.account) : '—'}
+                  </span>
+                </td>
+                <td className={cn(table.td, 'text-right font-semibold tabular-nums')}>
+                  <Money value={entry.amount} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
+  const t = useTranslations('dealership.cashBook.dayDetail');
+  const methodLabel = useMethodLabel();
+
+  return (
+    <div className={table.wrap}>
+      <table className={table.table}>
+        <thead className={table.head}>
+          <tr>
+            <th scope="col" className={table.th}>
+              {t('time')}
+            </th>
+            <th scope="col" className={table.th}>
+              {t('typeCode')}
+            </th>
+            <th scope="col" className={table.th}>
+              {t('transferFrom')}
+            </th>
+            <th scope="col" className={table.th}>
+              {t('transferTo')}
+            </th>
+            <th scope="col" className={table.th}>
+              {t('noteRefPaper')}
+            </th>
+            <th scope="col" className={cn(table.th, 'text-right')}>
+              {t('amount')}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => {
+            const d = entry.details;
+            const noteRefParts: string[] = [];
+            if (entry.note) noteRefParts.push(entry.note);
+            if (d?.reference) noteRefParts.push(d.reference);
+
+            const fromLabel = d?.fromMethod
+              ? methodLabel(d.fromMethod, d.fromAccount ?? null)
+              : entry.direction === 'out'
+                ? entry.method
+                  ? methodLabel(entry.method, entry.account)
+                  : '—'
+                : '—';
+            const toLabel = d?.toMethod
+              ? methodLabel(d.toMethod, d.toAccount ?? null)
+              : entry.direction === 'in'
+                ? entry.method
+                  ? methodLabel(entry.method, entry.account)
+                  : '—'
+                : '—';
+
+            return (
+              <tr key={entry.id} className={table.row}>
+                <td className={cn(table.td, 'text-xs whitespace-nowrap tabular-nums')}>
+                  {formatTime(entry.createdAt)}
+                </td>
+                <td className={table.td}>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-sm font-medium">{t(entry.type as 'collection')}</span>
+                    {d?.sourceCode ? (
+                      <span className="text-xs text-fg-muted">{d.sourceCode}</span>
+                    ) : null}
+                  </div>
+                </td>
+                <td className={table.td}>
+                  <span className="text-sm">{fromLabel}</span>
+                </td>
+                <td className={table.td}>
+                  <span className="text-sm">{toLabel}</span>
+                </td>
+                <td className={cn(table.td, 'max-w-[200px]')}>
+                  {noteRefParts.length > 0 ? (
+                    <div className="flex flex-col gap-0.5">
+                      {noteRefParts.map((part, i) => (
+                        <span key={i} className="text-xs break-words text-fg-muted">
+                          {part}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-fg-muted">—</span>
+                  )}
+                </td>
+                <td className={cn(table.td, 'text-right font-semibold tabular-nums')}>
+                  <Money value={entry.amount} />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -98,7 +235,6 @@ export function CashBookDayDetailView({
 }) {
   const t = useTranslations('dealership.cashBook.dayDetail');
   const tc = useTranslations('dealership.cashBook');
-  const methodLabel = useMethodLabel();
   const query = useCashBookDay(slug, businessId, date);
 
   if (query.isPending) return <ListSkeleton />;
@@ -149,91 +285,43 @@ export function CashBookDayDetailView({
         />
       </SummaryTileGrid>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="space-y-1.5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
-            <ArrowDownLeft aria-hidden className="size-4 text-success" />
-            {t('moneyIn')}
-            <span className="ml-auto text-sm font-medium text-success tabular-nums">
-              <Money value={data.totals.in} />
-            </span>
-          </h2>
-          <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
-        </div>
-
-        <div className="space-y-1.5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
-            <ArrowUpRight aria-hidden className="size-4 text-danger" />
-            {t('moneyOut')}
-            <span className="ml-auto text-sm font-medium text-danger tabular-nums">
-              <Money value={data.totals.out} />
-            </span>
-          </h2>
-          <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
-        </div>
+      {/* Money In */}
+      <div className="space-y-1.5">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+          <ArrowDownLeft aria-hidden className="size-4 text-success" />
+          {t('moneyIn')}
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-sm font-bold text-success tabular-nums">
+            {'+ '}
+            <Money value={data.totals.in} />
+          </span>
+        </h2>
+        <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
       </div>
 
+      {/* Money Out */}
+      <div className="space-y-1.5">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+          <ArrowUpRight aria-hidden className="size-4 text-danger" />
+          {t('moneyOut')}
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1 text-sm font-bold text-danger tabular-nums">
+            {'− '}
+            <Money value={data.totals.out} />
+          </span>
+        </h2>
+        <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
+      </div>
+
+      {/* Internal Transfers */}
       {data.internalTransfers.length > 0 ? (
         <div className="space-y-1.5">
           <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
             <RefreshCw aria-hidden className="size-4 text-fg-muted" />
             {t('internalTransfers')}
-            <span className="ml-auto text-sm font-medium text-fg-muted tabular-nums">
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1 text-sm font-bold text-fg-muted tabular-nums">
               <Money value={data.totals.methodTransferred} />
             </span>
           </h2>
-          <div className={table.wrap}>
-            <table className={table.table}>
-              <thead className={table.head}>
-                <tr>
-                  <th scope="col" className={table.th}>
-                    {t('time')}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    {t('type')}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    {t('person')}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    {t('note')}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    {t('method')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('amount')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.internalTransfers.map((entry) => (
-                  <tr key={entry.id} className={table.row}>
-                    <td className={cn(table.td, 'whitespace-nowrap tabular-nums')}>
-                      {formatTime(entry.createdAt)}
-                    </td>
-                    <td className={table.td}>
-                      <span className="text-sm font-medium">{t(entry.type)}</span>
-                    </td>
-                    <td className={table.td}>
-                      <span className="text-sm">{entry.createdBy.name}</span>
-                    </td>
-                    <td className={cn(table.td, 'max-w-[200px] truncate')}>
-                      <span className="text-sm text-fg-muted">{entry.note ?? '—'}</span>
-                    </td>
-                    <td className={table.td}>
-                      <span className="text-sm">
-                        {entry.method ? methodLabel(entry.method, entry.account) : '—'}
-                      </span>
-                    </td>
-                    <td className={cn(table.td, 'text-right font-medium tabular-nums')}>
-                      <Money value={entry.amount} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TransferTable entries={data.internalTransfers} />
         </div>
       ) : null}
     </div>
