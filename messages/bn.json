@@ -1410,6 +1410,7 @@
       "dayDetail": {
         "title": "{date} — দৈনিক ক্যাশ বই",
         "back": "ক্যাশ বইয়ে ফিরে যান",
+        "print": "প্রিন্ট",
         "moneyIn": "টাকা এসেছে",
         "moneyOut": "টাকা গেছে",
         "internalTransfers": "অভ্যন্তরীণ স্থানান্তর",

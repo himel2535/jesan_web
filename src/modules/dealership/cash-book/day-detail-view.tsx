@@ -1,6 +1,14 @@
 'use client';
 
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, RefreshCw, Scale, Wallet } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeft,
+  ArrowUpRight,
+  Printer,
+  RefreshCw,
+  Scale,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/core/ui/cn';
@@ -195,13 +203,23 @@ export function CashBookDayDetailView({
 
   return (
     <div className="space-y-3">
-      <Link
-        href={`/b/${encodeURIComponent(slug)}/cashbook`}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
-      >
-        <ArrowLeft aria-hidden className="size-4" />
-        {t('back')}
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link
+          href={`/b/${encodeURIComponent(slug)}/cashbook`}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {t('back')}
+        </Link>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-fg hover:bg-surface-muted print:hidden"
+        >
+          <Printer aria-hidden className="size-4" />
+          {t('print')}
+        </button>
+      </div>
 
       <SummaryTileGrid className="sm:grid-cols-2 lg:grid-cols-5">
         <SummaryTile
