@@ -10,7 +10,7 @@ import { LoadError } from '../master-data/shared/states';
 import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
 import { useCashBookDay } from '../expenses/api';
 import { useMethodLabel } from '../expenses/shared';
-import { ListSkeleton } from '../expenses/skeletons';
+import { CashBookDayDetailSkeleton } from './skeletons';
 import type { CashBookDayEntry } from '../expenses/types';
 
 function nameSource(entry: CashBookDayEntry, isBn: boolean): string | null {
@@ -37,11 +37,15 @@ function EntryTable({
   const isBn = locale === 'bn';
 
   if (entries.length === 0) {
-    return <p className="py-6 text-center text-sm text-fg-muted">{emptyMessage}</p>;
+    return (
+      <div className={cn(table.wrap, 'flex h-full items-center justify-center')}>
+        <p className="py-6 text-center text-sm text-fg-muted">{emptyMessage}</p>
+      </div>
+    );
   }
 
   return (
-    <div className={table.wrap}>
+    <div className={cn(table.wrap, 'h-full')}>
       <table className={table.table}>
         <thead className={table.head}>
           <tr>
@@ -185,7 +189,7 @@ export function CashBookDayDetailView({
   const tc = useTranslations('dealership.cashBook');
   const query = useCashBookDay(slug, businessId, date);
 
-  if (query.isPending) return <ListSkeleton />;
+  if (query.isPending) return <CashBookDayDetailSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const data = query.data;
 
@@ -233,10 +237,10 @@ export function CashBookDayDetailView({
         />
       </SummaryTileGrid>
 
-      {/* Money In (left) & Money Out (right) — side by side */}
+      {/* Money In (left) & Money Out (right) — side by side, equal height */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* Money In */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
             <ArrowDownLeft aria-hidden className="size-4 text-success" />
             {t('moneyIn')}
@@ -245,11 +249,13 @@ export function CashBookDayDetailView({
               <Money value={data.totals.in} />
             </span>
           </h2>
-          <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
+          <div className="min-h-0 flex-1">
+            <EntryTable entries={data.entriesIn} emptyMessage={t('noEntriesIn')} />
+          </div>
         </div>
 
         {/* Money Out */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
             <ArrowUpRight aria-hidden className="size-4 text-danger" />
             {t('moneyOut')}
@@ -258,7 +264,9 @@ export function CashBookDayDetailView({
               <Money value={data.totals.out} />
             </span>
           </h2>
-          <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
+          <div className="min-h-0 flex-1">
+            <EntryTable entries={data.entriesOut} emptyMessage={t('noEntriesOut')} />
+          </div>
         </div>
       </div>
 

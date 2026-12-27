@@ -23,7 +23,7 @@ import {
   useMethodLabel,
   useSetFilters,
 } from '../expenses/shared';
-import { ListSkeleton } from '../expenses/skeletons';
+import { CashBookListSkeleton } from './skeletons';
 import { currentFiscalYearRange } from '../fiscal-period';
 import { accountText } from '../bank-accounts/label';
 import { ListPrintLink } from '../statements/print-link';
@@ -64,7 +64,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
     </label>
   );
 
-  if (query.isPending) return <ListSkeleton />;
+  if (query.isPending) return <CashBookListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const data = query.data;
   // The typed opening-balance months in the range: counted in the totals but on no day, so one
