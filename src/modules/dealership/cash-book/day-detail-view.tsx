@@ -76,7 +76,7 @@ function Panel({
   return (
     <section
       aria-label={title}
-      className="flex min-w-0 flex-col overflow-hidden rounded-card border border-[var(--dash-border)]"
+      className="dash-scope flex min-w-0 flex-col overflow-hidden rounded-card border border-[var(--dash-border)]"
     >
       <h3 className={cn('flex items-center gap-2 px-3 py-2 text-sm font-semibold', head)}>
         <Icon aria-hidden className={cn('size-4', mark)} />
