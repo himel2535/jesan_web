@@ -161,6 +161,41 @@ export interface CashBookFilters {
   page: number;
 }
 
+export interface CashBookEntryDetails {
+  partyName?: string;
+  sourceCode?: string;
+  reference?: string | null;
+  isFreight?: boolean;
+  orderCode?: string | null;
+  categoryNameEn?: string;
+  categoryNameBn?: string;
+  proofNote?: string | null;
+  supplierReference?: string | null;
+  purchaseCode?: string | null;
+  fromMethod?: string;
+  toMethod?: string;
+  fromAccount?: AccountRef | null;
+  toAccount?: AccountRef | null;
+}
+
+export interface CashBookDayEntry {
+  id: string;
+  code: string | null;
+  type: string;
+  direction: string;
+  amount: string;
+  method: string | null;
+  account?: AccountRef | null;
+  referenceType: string | null;
+  referenceId: string | null;
+  entryDate: string;
+  note: string | null;
+  status: string;
+  createdBy: { id: string; name: string };
+  createdAt: string;
+  details: CashBookEntryDetails | null;
+}
+
 export interface CashBookDayDetailResponse {
   date: string;
   openingBalance: string;
@@ -171,9 +206,9 @@ export interface CashBookDayDetailResponse {
     net: string;
     methodTransferred: string;
   };
-  entriesIn: import('../accounts/types').LedgerItem[];
-  entriesOut: import('../accounts/types').LedgerItem[];
-  internalTransfers: import('../accounts/types').LedgerItem[];
+  entriesIn: CashBookDayEntry[];
+  entriesOut: CashBookDayEntry[];
+  internalTransfers: CashBookDayEntry[];
 }
 
 /** Field limits copied from the jesan-api DTOs (docs/API.md §13). */
