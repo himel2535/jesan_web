@@ -134,6 +134,7 @@ export const managerMe: Me = {
     name: 'Rahim Uddin',
     email: 'manager@example.com',
     phone: '+8801712345678',
+    avatarUrl: null,
     isActive: true,
     isPlatformOwner: false,
   },

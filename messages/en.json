@@ -419,7 +419,8 @@
     "theme": "Theme",
     "changePassword": "Change password",
     "logout": "Sign out",
-    "loggingOut": "Signing out…"
+    "loggingOut": "Signing out…",
+    "editProfile": "Edit profile"
   },
   "account": {
     "passwordTitle": "Change password",
@@ -3555,5 +3556,26 @@
     "installDescription": "Add to your home screen for a faster, app-like experience",
     "installButton": "Install",
     "dismissButton": "Not now"
+  },
+  "profile": {
+    "title": "Profile",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "phoneLocked": "Phone cannot be changed here",
+    "uploadPhoto": "Upload photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "cropTitle": "Crop photo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "save": "Save",
+    "cancel": "Cancel",
+    "uploading": "Uploading…",
+    "saved": "Profile updated",
+    "avatarUploaded": "Photo updated",
+    "avatarRemoved": "Photo removed",
+    "fileTooLarge": "Image must be under 2 MB",
+    "invalidFileType": "Only JPEG, PNG and WebP images are accepted"
   }
 }

@@ -9,6 +9,7 @@ export interface MeUser {
   name: string;
   email: string | null;
   phone: string | null;
+  avatarUrl: string | null;
   isActive: boolean;
   isPlatformOwner: boolean;
 }
