@@ -21,6 +21,7 @@ export const CLIENT_NAMESPACES = [
   'business',
   'userMenu',
   'account',
+  'profile',
   'settings',
   'permissions',
   'approvals',

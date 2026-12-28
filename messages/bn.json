@@ -419,7 +419,8 @@
     "theme": "থিম",
     "changePassword": "পাসওয়ার্ড বদলান",
     "logout": "লগআউট",
-    "loggingOut": "লগআউট হচ্ছে…"
+    "loggingOut": "লগআউট হচ্ছে…",
+    "editProfile": "প্রোফাইল সম্পাদনা"
   },
   "account": {
     "passwordTitle": "পাসওয়ার্ড বদলান",
@@ -3555,5 +3556,26 @@
     "installDescription": "হোম স্ক্রিনে যোগ করুন — দ্রুত, অ্যাপের মতো অভিজ্ঞতা পাবেন",
     "installButton": "ইনস্টল",
     "dismissButton": "এখন না"
+  },
+  "profile": {
+    "title": "প্রোফাইল",
+    "name": "নাম",
+    "email": "ইমেইল",
+    "phone": "ফোন",
+    "phoneLocked": "ফোন নম্বর এখান থেকে বদলানো যায় না",
+    "uploadPhoto": "ছবি আপলোড করুন",
+    "changePhoto": "ছবি বদলান",
+    "removePhoto": "ছবি মুছুন",
+    "cropTitle": "ছবি ক্রপ করুন",
+    "zoomIn": "বড় করুন",
+    "zoomOut": "ছোট করুন",
+    "save": "সংরক্ষণ",
+    "cancel": "বাতিল",
+    "uploading": "আপলোড হচ্ছে…",
+    "saved": "প্রোফাইল হালনাগাদ হয়েছে",
+    "avatarUploaded": "ছবি হালনাগাদ হয়েছে",
+    "avatarRemoved": "ছবি মুছে ফেলা হয়েছে",
+    "fileTooLarge": "ছবি ২ MB-র কম হতে হবে",
+    "invalidFileType": "শুধু JPEG, PNG ও WebP গ্রহণযোগ্য"
   }
 }
