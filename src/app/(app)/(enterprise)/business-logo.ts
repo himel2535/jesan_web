@@ -29,3 +29,19 @@ export function businessLogoSrc(companyNameEn: string): string | undefined {
     ? `/dashboard/logos/${file}`
     : undefined;
 }
+
+const BG_BY_NAME_KEYWORD: readonly { keyword: string; file: string }[] = [
+  { keyword: 'akij', file: 'jesan-enterprise-cement-bg.webp' },
+  { keyword: 'bsrm', file: 'zisan-traders-steel-bg.webp' },
+  { keyword: 'rod', file: 'zisan-traders-steel-bg.webp' },
+  { keyword: 'unique cement', file: 'pr-trade-cement-bg.webp' },
+];
+
+export function businessCardBgSrc(companyNameEn: string): string | undefined {
+  const name = companyNameEn.toLowerCase();
+  const file = BG_BY_NAME_KEYWORD.find((entry) => name.includes(entry.keyword))?.file;
+  if (!file) return undefined;
+  return existsSync(join(process.cwd(), 'public', 'images', 'business-cards', file))
+    ? `/images/business-cards/${file}`
+    : undefined;
+}
