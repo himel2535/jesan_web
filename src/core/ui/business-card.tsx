@@ -78,7 +78,7 @@ export function BusinessCard({
               aria-hidden
               fill
               sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover saturate-150 contrast-110"
+              className="object-cover contrast-110 saturate-150"
               style={{ objectPosition: BG_FOCAL_POSITION[bgSrc] ?? 'right' }}
               priority
             />
