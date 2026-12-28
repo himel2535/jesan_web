@@ -8,7 +8,7 @@ import { BusinessCard } from '@/core/ui/business-card';
 import { hueForIndex } from '@/core/ui/dash-hues';
 import { EmptyState } from '@/core/ui/empty-state';
 import { getModuleManifest } from '@/modules/registry';
-import { businessLogoSrc } from './business-logo';
+import { businessCardBgSrc, businessLogoSrc } from './business-logo';
 
 /**
  * Enterprise Dashboard: one card per business the user can open, straight from GET /auth/me
@@ -63,6 +63,7 @@ export default async function EnterpriseDashboardPage() {
                   href={businessBasePath(business.slug)}
                   hue={hueForIndex(index)}
                   logoSrc={businessLogoSrc((business.principalSupplier ?? business).nameEn)}
+                  bgSrc={businessCardBgSrc((business.principalSupplier ?? business).nameEn)}
                   heading={
                     business.cardHeading
                       ? localizedName(business.cardHeading, locale)

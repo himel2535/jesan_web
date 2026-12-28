@@ -26,12 +26,10 @@ export interface BusinessCardProps {
   hue: DashHue;
   /** Set only for the few businesses with a real logo file on disk (see `business-logo.ts`). */
   logoSrc?: string;
+  /** Background image path for the card (see `business-logo.ts`). */
+  bgSrc?: string;
 }
 
-/**
- * One business on the Enterprise Dashboard. The whole card is one link (one Tab stop); its text
- * (heading, type, name, role) is the link's accessible name.
- */
 export function BusinessCard({
   href,
   heading,
@@ -40,9 +38,9 @@ export function BusinessCard({
   roleText,
   hue,
   logoSrc,
+  bgSrc,
 }: BusinessCardProps) {
   const router = useRouter();
-  // The business dashboard is light: prefetch only when the user points at or focuses the card.
   const prefetch = () => router.prefetch(href);
   const initials = name
     .split(/\s+/)
@@ -51,6 +49,78 @@ export function BusinessCard({
     .map((word) => word[0])
     .join('')
     .toUpperCase();
+
+  if (bgSrc) {
+    return (
+      <Link
+        href={href}
+        prefetch={false}
+        onMouseEnter={prefetch}
+        onFocus={prefetch}
+        className={cn(
+          'group relative flex min-h-32 flex-col justify-between gap-2 overflow-hidden rounded-card border-l-4 p-2.5 text-fg shadow-sm transition-shadow hover:shadow-card',
+          DASH_HUE_CLASSES[hue].border,
+        )}
+      >
+        <div className="pointer-events-none absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none">
+          <Image
+            src={bgSrc}
+            alt=""
+            aria-hidden
+            fill
+            sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover"
+            priority
+          />
+        </div>
+        <div className="relative z-10 flex items-start gap-1.5">
+          <span
+            className={cn(
+              'inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg',
+              logoSrc ? 'bg-white/80 backdrop-blur-sm' : DASH_HUE_CLASSES[hue].iconBg,
+            )}
+          >
+            {logoSrc ? (
+              <Image
+                src={logoSrc}
+                alt=""
+                aria-hidden
+                width={48}
+                height={48}
+                className="size-full object-contain p-1"
+              />
+            ) : (
+              <span aria-hidden className="text-sm font-bold">
+                {initials}
+              </span>
+            )}
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-lg leading-snug font-semibold drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">
+              {heading}
+            </h2>
+            <p className="text-sm text-fg-muted drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]">
+              {typeLabel}
+            </p>
+            <p className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-fg drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">
+              {name}
+            </p>
+          </div>
+        </div>
+        <div className="relative z-10 flex items-center justify-between gap-2 text-sm">
+          <span className="text-fg-muted drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]">
+            {roleText}
+          </span>
+          <span
+            aria-hidden
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-white/60 backdrop-blur-sm transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+          >
+            <ArrowRight className="size-4" />
+          </span>
+        </div>
+      </Link>
+    );
+  }
 
   return (
     <Link
