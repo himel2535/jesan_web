@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Building2, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -31,13 +31,20 @@ export interface BusinessCardProps {
 }
 
 /**
- * Vertical focal point for each `bgSrc`, picked by hand so the zoomed-in crop lands on the asset's
- * most visually distinct detail instead of the plain sky/wall that the default center crop hits.
+ * Vertical focal point for each `bgSrc`, picked by hand so the crop lands on the asset's most
+ * visually distinct detail instead of the plain sky/wall that the default center crop hits.
  */
 const BG_FOCAL_POSITION: Record<string, string> = {
-  '/images/business-cards/jesan-enterprise-cement-bg.webp': 'right 80%',
+  '/images/business-cards/jesan-enterprise-cement-bg.webp': 'right 78%',
 };
 
+/**
+ * One business on the Enterprise Dashboard. The whole card is one link (one Tab stop); its text
+ * (heading, type, name, role) is the link's accessible name. `bgSrc`, when given, shows as a faint
+ * accent confined to the card's right edge, behind a gradient that fades it back into the card's
+ * own tinted background — never behind the text, which always sits on the plain `--dash-*` tokens
+ * (contrast-tested in dash-contrast.test.ts), not on the photo.
+ */
 export function BusinessCard({
   href,
   heading,
@@ -49,6 +56,7 @@ export function BusinessCard({
   bgSrc,
 }: BusinessCardProps) {
   const router = useRouter();
+  // The business dashboard is light: prefetch only when the user points at or focuses the card.
   const prefetch = () => router.prefetch(href);
   const initials = name
     .split(/\s+/)
@@ -57,81 +65,7 @@ export function BusinessCard({
     .map((word) => word[0])
     .join('')
     .toUpperCase();
-
-  if (bgSrc) {
-    return (
-      <Link
-        href={href}
-        prefetch={false}
-        onMouseEnter={prefetch}
-        onFocus={prefetch}
-        className={cn(
-          'group relative flex min-h-32 flex-col justify-between gap-2 overflow-hidden rounded-card border-l-4 p-2.5 text-card-photo-fg shadow-sm transition-shadow hover:shadow-card',
-          DASH_HUE_CLASSES[hue].border,
-        )}
-      >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 origin-right scale-[1.7] transition-transform duration-500 ease-out group-hover:scale-[1.74] motion-reduce:transition-none">
-            <Image
-              src={bgSrc}
-              alt=""
-              aria-hidden
-              fill
-              sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover contrast-110 saturate-150"
-              style={{ objectPosition: BG_FOCAL_POSITION[bgSrc] ?? 'right' }}
-              priority
-            />
-          </div>
-        </div>
-        <div className="relative z-10 flex items-start gap-1.5">
-          <span
-            className={cn(
-              'inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg',
-              logoSrc ? 'bg-white/80 backdrop-blur-sm' : DASH_HUE_CLASSES[hue].iconBg,
-            )}
-          >
-            {logoSrc ? (
-              <Image
-                src={logoSrc}
-                alt=""
-                aria-hidden
-                width={48}
-                height={48}
-                className="size-full object-contain p-1"
-              />
-            ) : (
-              <span aria-hidden className="text-sm font-bold">
-                {initials}
-              </span>
-            )}
-          </span>
-          <div className="min-w-0">
-            <h2 className="truncate text-lg leading-snug font-semibold drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-              {heading}
-            </h2>
-            <p className="text-sm text-card-photo-fg-muted drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-              {typeLabel}
-            </p>
-            <p className="mt-1 line-clamp-2 text-sm leading-snug font-medium drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-              {name}
-            </p>
-          </div>
-        </div>
-        <div className="relative z-10 flex items-center justify-between gap-2 text-sm">
-          <span className="text-card-photo-fg-muted drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-            {roleText}
-          </span>
-          <span
-            aria-hidden
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-white/70 text-card-photo-fg backdrop-blur-sm transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-          >
-            <ArrowRight className="size-4" />
-          </span>
-        </div>
-      </Link>
-    );
-  }
+  const hueClasses = DASH_HUE_CLASSES[hue];
 
   return (
     <Link
@@ -140,15 +74,32 @@ export function BusinessCard({
       onMouseEnter={prefetch}
       onFocus={prefetch}
       className={cn(
-        'group flex min-h-32 flex-col justify-between gap-2 rounded-card border-l-4 glass p-2.5 text-fg transition-shadow hover:shadow-card',
-        DASH_HUE_CLASSES[hue].border,
+        'group relative flex min-h-[232px] flex-col overflow-hidden rounded-card border p-5 shadow-sm transition-shadow duration-300 hover:shadow-[var(--dash-shadow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]',
+        hueClasses.cardBg,
       )}
     >
-      <div className="flex items-start gap-1.5">
+      {bgSrc ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-[44%] overflow-hidden rounded-r-card"
+        >
+          <Image
+            src={bgSrc}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 45vw"
+            style={{ objectPosition: BG_FOCAL_POSITION[bgSrc] ?? 'right center' }}
+            className="object-cover opacity-20 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+          />
+          <div className={cn('absolute inset-0', hueClasses.fadeGradient)} />
+        </div>
+      ) : null}
+
+      <div className="relative z-10 flex items-start gap-3">
         <span
           className={cn(
-            'inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg',
-            logoSrc ? 'bg-surface' : DASH_HUE_CLASSES[hue].iconBg,
+            'inline-flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl',
+            logoSrc ? 'bg-white/85' : hueClasses.iconBg,
           )}
         >
           {logoSrc ? (
@@ -156,27 +107,39 @@ export function BusinessCard({
               src={logoSrc}
               alt=""
               aria-hidden
-              width={48}
-              height={48}
-              className="size-full object-contain p-1"
+              width={56}
+              height={56}
+              className="size-full object-contain p-1.5"
             />
           ) : (
-            <span aria-hidden className="text-sm font-bold">
+            <span aria-hidden className="text-base font-bold">
               {initials}
             </span>
           )}
         </span>
-        <div className="min-w-0">
-          <h2 className="truncate text-lg leading-snug font-semibold">{heading}</h2>
-          <p className="text-sm text-fg-muted">{typeLabel}</p>
-          <p className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-fg">{name}</p>
+        <div className="min-w-0 pt-0.5">
+          <h2 className="line-clamp-2 text-xl leading-snug font-bold text-[var(--dash-fg)]">
+            {heading}
+          </h2>
+          <span className="mt-1.5 inline-block rounded-full border border-[var(--dash-border)] bg-[var(--dash-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--dash-fg-muted)]">
+            {typeLabel}
+          </span>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="text-fg-muted">{roleText}</span>
+
+      <div className="relative z-10 mt-3 flex items-start gap-1.5 text-sm text-[var(--dash-fg-muted)]">
+        <Building2 aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span className="line-clamp-2 leading-snug font-medium">{name}</span>
+      </div>
+
+      <div className="relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-[var(--dash-border)] pt-3">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm text-[var(--dash-fg-muted)]">
+          <User aria-hidden className="size-4 shrink-0" />
+          <span className="truncate">{roleText}</span>
+        </span>
         <span
           aria-hidden
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--dash-border)] bg-[var(--dash-surface)] text-[var(--dash-fg)] transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
         >
           <ArrowRight className="size-4" />
         </span>
