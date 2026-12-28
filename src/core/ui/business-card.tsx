@@ -4,6 +4,7 @@ import { ArrowRight, Building2, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { BottomWave, TopWave } from './business-card-waves';
 import { cn } from './cn';
 import { DASH_HUE_CLASSES, type DashHue } from './dash-hues';
 
@@ -50,21 +51,19 @@ export function BusinessCard({
       onMouseEnter={prefetch}
       onFocus={prefetch}
       className={cn(
-        'group relative flex min-h-[240px] flex-col overflow-hidden rounded-2xl border shadow-sm transition-shadow duration-300 hover:shadow-[var(--dash-shadow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]',
+        'group relative flex min-h-[280px] flex-col overflow-hidden rounded-[22px] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]',
         hueClasses.cardBg,
+        hueClasses.accentBorder,
       )}
     >
-      {/* Left accent stripe */}
-      <span
-        aria-hidden
-        className={cn('absolute inset-y-0 left-0 w-1 rounded-l-2xl', hueClasses.accentStripe)}
-      />
+      {/* Layer 2: Top-right decorative wave */}
+      <TopWave hue={hue} />
 
-      {/* Background image — right 42%, very subtle */}
+      {/* Layer 3: Background industrial photo — right 48%, sharp */}
       {bgSrc ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 w-[42%] overflow-hidden rounded-r-2xl"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[48%] overflow-hidden rounded-r-[22px]"
         >
           <Image
             src={bgSrc}
@@ -72,14 +71,18 @@ export function BusinessCard({
             fill
             sizes="(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 45vw"
             style={{ objectPosition: BG_FOCAL_POSITION[bgSrc] ?? 'right center' }}
-            className="object-cover opacity-[0.12] transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            className="object-cover opacity-[0.35] transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
           />
+          {/* White gradient mask: sharp left, transparent right */}
           <div className={cn('absolute inset-0', hueClasses.fadeGradient)} />
         </div>
       ) : null}
 
-      {/* Card content */}
-      <div className="relative z-10 flex flex-1 flex-col p-6 pl-7">
+      {/* Layer 4: Bottom-right decorative wave */}
+      <BottomWave hue={hue} />
+
+      {/* Layer 5: Card content — above all decorative layers */}
+      <div className="relative z-10 flex flex-1 flex-col p-5 pl-6">
         {/* Top: icon + heading + badge */}
         <div className="flex items-start gap-3.5">
           <span
@@ -127,7 +130,7 @@ export function BusinessCard({
           </span>
           <span
             aria-hidden
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--dash-border)] bg-[var(--dash-surface)] text-[var(--dash-fg)] transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--dash-border)] bg-white/80 text-[var(--dash-fg)] transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none"
           >
             <ArrowRight className="size-4" />
           </span>

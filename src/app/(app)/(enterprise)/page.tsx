@@ -8,6 +8,7 @@ import { BusinessCard } from '@/core/ui/business-card';
 import { hueForIndex } from '@/core/ui/dash-hues';
 import { EmptyState } from '@/core/ui/empty-state';
 import { getModuleManifest } from '@/modules/registry';
+import { EnterpriseBg } from '@/core/ui/enterprise-bg';
 import { businessCardBgSrc, businessLogoSrc } from './business-logo';
 
 /**
@@ -31,7 +32,8 @@ export default async function EnterpriseDashboardPage() {
   const { businesses } = session.me;
 
   return (
-    <div className="dash-scope">
+    <div className="dash-scope relative min-h-[calc(100vh-6rem)]">
+      <EnterpriseBg />
       <header className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-dashed border-[var(--dash-border)] pb-3">
         <div>
           <h1 className="text-page-title font-semibold text-[var(--dash-fg)]">
