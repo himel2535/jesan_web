@@ -16,7 +16,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProduction ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://res.cloudinary.com",
   "font-src 'self' data:",
   `connect-src 'self'${isProduction ? '' : ' ws: wss:'}`,
   "frame-ancestors 'none'",
@@ -48,11 +48,7 @@ const nextConfig: NextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
   async rewrites() {
-    const api = serverApiBaseUrl();
-    return [
-      { source: '/api/v1/:path*', destination: `${api}/:path*` },
-      { source: '/uploads/:path*', destination: `${api}/uploads/:path*` },
-    ];
+    return [{ source: '/api/v1/:path*', destination: `${serverApiBaseUrl()}/:path*` }];
   },
 };
 
