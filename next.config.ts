@@ -48,7 +48,11 @@ const nextConfig: NextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
   async rewrites() {
-    return [{ source: '/api/v1/:path*', destination: `${serverApiBaseUrl()}/:path*` }];
+    const api = serverApiBaseUrl();
+    return [
+      { source: '/api/v1/:path*', destination: `${api}/:path*` },
+      { source: '/uploads/:path*', destination: `${api}/uploads/:path*` },
+    ];
   },
 };
 
