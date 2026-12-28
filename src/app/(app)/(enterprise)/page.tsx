@@ -1,4 +1,4 @@
-import { Building2, Footprints, Plus } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { requireSession } from '@/core/auth/session';
 import { businessDisplayName, localizedName } from '@/core/auth/types';
@@ -17,9 +17,8 @@ import { businessCardBgSrc, businessLogoSrc } from './business-logo';
  * `.dash-scope` only wraps this page's own cards (not the sidebar/topbar): it activates the
  * `--dash-*` accent tokens the cards' hues read, already contrast-tested in `dash-contrast.test.ts`.
  *
- * The trailing "Add More Business" and "Jesan Footware · Coming Soon" tiles are static, not
- * data-driven (no business-creation API exists yet, and the latter names a specific future
- * business) — an owner-approved exception to "no business name in code", logged in DECISIONS.md.
+ * No static "Add More Business" or "Jesan Footware · Coming Soon" tiles here (2026-12-28 premium
+ * redesign removed them — DECISIONS.md): the grid holds only the real, API-driven businesses.
  */
 export default async function EnterpriseDashboardPage() {
   const [session, t, locale] = await Promise.all([
@@ -33,10 +32,12 @@ export default async function EnterpriseDashboardPage() {
 
   return (
     <div className="dash-scope">
-      <header className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-dashed border-[var(--dash-border)] pb-2">
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-dashed border-[var(--dash-border)] pb-3">
         <div>
           <h1 className="text-page-title font-semibold text-[var(--dash-fg)]">
-            {t('dashboard.title')}
+            {t('dashboard.welcomeBackPrefix')}{' '}
+            <span className="text-[var(--dash-blue-accent)]">{t('dashboard.title')}</span>{' '}
+            <span aria-hidden>{'👋'}</span>
           </h1>
           <p className="mt-1 text-sm text-[var(--dash-fg-muted)]">{t('dashboard.description')}</p>
         </div>
@@ -51,7 +52,7 @@ export default async function EnterpriseDashboardPage() {
           description={t('dashboard.emptyDescription')}
         />
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {businesses.map((business, index) => {
             const manifest = getModuleManifest(business.type);
             const typeLabel = manifest
@@ -76,40 +77,6 @@ export default async function EnterpriseDashboardPage() {
               </li>
             );
           })}
-          <li>
-            <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--dash-border)] p-2.5 text-center text-[var(--dash-fg-muted)]">
-              <span className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--dash-border)]">
-                <Plus aria-hidden className="size-5" />
-              </span>
-              <p className="font-semibold text-[var(--dash-fg)]">
-                {t('dashboard.addBusiness.title')}
-              </p>
-              <p className="text-sm">{t('dashboard.addBusiness.description')}</p>
-            </div>
-          </li>
-          <li>
-            <div className="flex min-h-32 flex-col gap-2 rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-2.5">
-              <span className="w-fit rounded-full bg-[var(--dash-purple-card-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--dash-purple-accent)]">
-                {t('dashboard.comingSoon.badge')}
-              </span>
-              <div className="flex items-start gap-1.5">
-                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-[var(--dash-purple-icon-bg)] text-[var(--dash-purple-accent)]">
-                  <Footprints aria-hidden className="size-5" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="truncate text-lg leading-snug font-semibold text-[var(--dash-fg)]">
-                    {t('dashboard.comingSoon.name')}
-                  </h2>
-                  <p className="text-sm text-[var(--dash-fg-muted)]">
-                    {t('dashboard.comingSoon.typeLabel')}
-                  </p>
-                </div>
-              </div>
-              <p className="line-clamp-2 text-sm text-[var(--dash-fg-muted)]">
-                {t('dashboard.comingSoon.description')}
-              </p>
-            </div>
-          </li>
         </ul>
       )}
       {businesses[0] ? <BackupReminder businessSlug={businesses[0].slug} /> : null}

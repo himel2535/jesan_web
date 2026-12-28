@@ -1346,3 +1346,10 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **লেআউট:** উপরে ৫টি KPI (opening, in, out, closing, method transferred), নিচে দুই পাশে Money In ও Money Out টেবিল, তারপর Internal Transfers সেকশন।
 - **প্রতিটা entry-র সব তথ্য:** সময়, ধরন, কোড, ব্যক্তি, নোট/কারণ, পদ্ধতি, অ্যাকাউন্ট, টাকা।
 - **API:** `GET /cash-book/:date` (backend-এর নতুন endpoint)।
+
+## ২০২৬-১২-২৮: All Businesses পেজের প্রিমিয়াম রিডিজাইন
+
+- **"Add More Business" ও "Jesan Footware · Coming Soon" কার্ড দুটো সম্পূর্ণ সরানো হলো** (মালিকের সরাসরি অনুমোদনে, নতুন মাস্টার স্পেক অনুযায়ী) — এটা ২০২৬-এর আগের এন্ট্রির (easier উপরে, ৯৩১-৯৩২ নং লাইন) বিপরীত সিদ্ধান্ত: এখন grid শুধু `session.me.businesses`-এর আসল, API-চালিত কার্ড দেখায়; business-creation বা Footware-এর কোনো placeholder নেই। `messages/{en,bn}.json`-এর `dashboard.addBusiness`/`dashboard.comingSoon` key দুটোও মুছে ফেলা হয়েছে (অব্যবহৃত)।
+- **`BusinessCard` সম্পূর্ণ redesign:** উচ্চতা ~232px, নতুন content hierarchy (initials badge → heading → "Distributor" pill → building-icon company name → থিন separator → owner role + arrow)। Background photo এখন শুধু কার্ডের ডান ৪৪% অংশে, opacity ~20%, hue-অনুযায়ী card-bg-এ fade করা gradient দিয়ে বাম দিকে মিশে যায় (আগের ভার্সনের মতো পুরো কার্ড জুড়ে ভিভিড ছবি নয়) — মাস্টার স্পেকের স্পষ্ট ১৫–২৫% intensity নির্দেশ অনুসরণ করে।
+- **`--card-photo-fg`/`--card-photo-fg-muted` টোকেন (DECISIONS.md-তে আগে না-লেখা একটা bug-fix exception) সরিয়ে ফেলা হলো:** নতুন ডিজাইনে টেক্সট সবসময় কার্ডের নিজের `--dash-*` tint-এর উপর বসে (ছবির উপর নয়), তাই `dash-contrast.test.ts`-এ আগে থেকেই পরীক্ষিত `dash-fg`/`dash-fg-muted` টোকেন ব্যবহার করাই যথেষ্ট — আলাদা theme-invariant টোকেনের দরকার আর নেই।
+- **Profile dropdown (`user-menu.tsx`) অপরিবর্তিত রাখা হলো:** পরিদর্শনে দেখা গেছে এটা ইতিমধ্যে মাস্টার স্পেকের চাওয়া কাঠামোর সাথে প্রায় হুবহু মেলে (avatar+status header, full-width Edit Profile/Change Password row, full-width Language/Theme row, full-width Sign Out) এবং এটা সব পেজের topbar-এ শেয়ার করা component — তাই অপ্রয়োজনীয় ঝুঁকি এড়াতে structurally বদলানো হয়নি, শুধু স্ক্রিনশটে ৪টা থিমেই যাচাই করা হয়েছে।
