@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { cn } from './cn';
 
 const sizes = {
@@ -38,25 +39,17 @@ export interface AvatarProps {
   className?: string;
 }
 
-export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
-  const sizeClass = sizes[size];
-  const gradient = gradients[hashCode(name) % gradients.length];
-
-  if (src) {
-    // eslint-disable-next-line @next/next/no-img-element -- avatar URL is from our API, varies per user
-    return (
-      <img
-        src={src}
-        alt={name}
-        className={cn(
-          'shrink-0 rounded-full object-cover ring-2 ring-border/50',
-          sizeClass,
-          className,
-        )}
-      />
-    );
-  }
-
+function InitialsFallback({
+  name,
+  gradient,
+  sizeClass,
+  className,
+}: {
+  name: string;
+  gradient: string;
+  sizeClass: string;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
@@ -69,5 +62,31 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
     >
       {firstGrapheme(name)}
     </span>
+  );
+}
+
+export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
+  const sizeClass = sizes[size];
+  const gradient = gradients[hashCode(name) % gradients.length]!;
+  const [imgError, setImgError] = useState(false);
+
+  if (src && !imgError) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- avatar URL is from our API, varies per user
+      <img
+        src={src}
+        alt={name}
+        onError={() => setImgError(true)}
+        className={cn(
+          'shrink-0 rounded-full object-cover ring-2 ring-border/50',
+          sizeClass,
+          className,
+        )}
+      />
+    );
+  }
+
+  return (
+    <InitialsFallback name={name} gradient={gradient} sizeClass={sizeClass} className={className} />
   );
 }
