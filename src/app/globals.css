@@ -31,6 +31,8 @@
   --color-tint-peach: var(--tint-peach);
   --color-tint-lilac: var(--tint-lilac);
   --color-logo-plate: var(--logo-plate);
+  --color-card-photo-fg: var(--card-photo-fg);
+  --color-card-photo-fg-muted: var(--card-photo-fg-muted);
   /* Royal blue as text; only defined inside `.login-scope`. */
   --color-accent-text: var(--accent-text);
 

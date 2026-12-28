@@ -32,6 +32,14 @@
   --logo-plate: transparent;
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
   --shadow-glass-value: 0 8px 32px rgb(0 0 0 / 0.08);
+  /*
+   * Text over a business card's background photo (src/core/ui/business-card.tsx): the photo is a
+   * fixed light image regardless of theme, so this pair is deliberately the same dark value in
+   * every theme (not redefined in the dark/night/glass blocks below) — the one place a token is
+   * intentionally theme-invariant, see DECISIONS.md.
+   */
+  --card-photo-fg: #101b46;
+  --card-photo-fg-muted: #46557d;
 }
 
 [data-theme='dark'] {
