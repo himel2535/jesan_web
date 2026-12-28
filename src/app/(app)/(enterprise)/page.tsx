@@ -52,7 +52,7 @@ export default async function EnterpriseDashboardPage() {
           description={t('dashboard.emptyDescription')}
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {businesses.map((business, index) => {
             const manifest = getModuleManifest(business.type);
             const typeLabel = manifest
