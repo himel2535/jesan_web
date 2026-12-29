@@ -9,7 +9,8 @@ import { EmptyState } from '@/core/ui/empty-state';
 import { FilterBar, table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useSrAssignments } from '../api';
 import { useNameOf } from '../shared/display';
@@ -61,26 +62,27 @@ export function SrAssignmentsPanel({ slug, businessId }: { slug: string; busines
 
   return (
     <div className="space-y-2">
-      <FilterBar>
-        <div>
-          <label htmlFor="sr-status" className="mb-1.5 block text-sm font-medium">
-            {t('common.status')}
-          </label>
-          <select
-            id="sr-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={inputClass}
-          >
-            {SR_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t('sr.status', { status: s })}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p className="min-w-0 flex-1 self-center text-sm text-fg-muted">{t('sr.historyIntro')}</p>
-      </FilterBar>
+      <FilterBar
+        search={
+          <div className="flex items-center gap-3">
+            <FilterSelect
+              id="sr-status"
+              chip={false}
+              label={t('common.status')}
+              value={status}
+              onChange={setStatus}
+              className="w-full md:w-44"
+            >
+              {SR_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {t('sr.status', { status: s })}
+                </option>
+              ))}
+            </FilterSelect>
+            <p className="hidden min-w-64 text-sm text-fg-muted md:block">{t('sr.historyIntro')}</p>
+          </div>
+        }
+      />
 
       {query.isPending ? (
         <ListSkeleton />
@@ -133,18 +135,22 @@ export function SrAssignmentsPanel({ slug, businessId }: { slug: string; busines
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((a) => (
-                  <li key={a.id} className="rounded-card border border-border bg-surface p-2">
-                    <span className="block font-medium">{a.user.name}</span>
-                    <span className="mt-1 block text-sm">{place(a)}</span>
-                    <span className="mt-1 block text-xs text-fg-muted">
-                      {day(a.startsOn)} – {until(a)}
-                      {a.endReason ? ` · ${a.endReason}` : ''}
-                    </span>
-                  </li>
+                  <MobileCard
+                    key={a.id}
+                    title={a.user.name}
+                    meta={place(a)}
+                    facts={[
+                      { label: t('sr.since'), value: day(a.startsOn) },
+                      { label: t('sr.until'), value: until(a) },
+                      a.endReason
+                        ? { label: t('sr.endReason'), value: a.endReason, wide: true }
+                        : null,
+                    ]}
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

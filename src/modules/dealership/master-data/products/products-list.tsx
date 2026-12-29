@@ -1,29 +1,27 @@
 'use client';
 
-import { Package, Plus } from 'lucide-react';
+import { Package } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { localizedName } from '@/core/auth/types';
 import { cn } from '@/core/ui/cn';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { FilterBar, table } from '@/core/ui/list';
+import { table } from '@/core/ui/list';
 import { useStock } from '../../stock/api';
 import { useCategories, useProducts, useSaveProduct, useUnits } from '../api';
-import { Money, StatusBadge, useNameOf } from '../shared/display';
+import { ActiveBadge, Money, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
 import { DetailsLink, RowActions } from '../shared/row-actions';
 import { ListEmpty, ListSkeleton, LoadError, Notice } from '../shared/states';
 import type { Product } from '../types';
-
-const buttonLink =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
 /**
  * Products of one business, 10 per page, searchable by English/Bangla name and code.
@@ -33,7 +31,6 @@ const buttonLink =
 export function ProductsList({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership');
   const locale = useLocale();
-  const id = useId();
   const nameOf = useNameOf();
   const isDesktop = useIsDesktop();
   const canManage = useCan('product.manage');
@@ -71,9 +68,9 @@ export function ProductsList({ slug, businessId }: { slug: string; businessId: s
   const filtered = Boolean(params.search || params.categoryId || params.active !== 'true');
   // Belt and braces: the column needs the permission AND the field in the data.
   const showCost = canSeeCost && items.some((p) => 'lastPurchasePrice' in p);
-  const actions = (p: Product) => (
+  const actions = (p: Product, variant?: 'link') => (
     <>
-      <DetailsLink href={`${base}/${p.id}`} name={nameOf(p)} />
+      <DetailsLink href={`${base}/${p.id}`} name={nameOf(p)} variant={variant} />
       <RowActions
         name={nameOf(p)}
         isActive={p.isActive}
@@ -89,37 +86,24 @@ export function ProductsList({ slug, businessId }: { slug: string; businessId: s
 
   return (
     <div className="space-y-2">
-      <FilterBar
-        action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('products.new')}
-            </Link>
-          ) : null
-        }
+      <ListToolbar
+        searchPlaceholder={t('products.searchPlaceholder')}
+        create={canManage ? { label: t('products.new'), href: `${base}/new` } : null}
+        clearKeys={['category']}
       >
-        <ListToolbar searchPlaceholder={t('products.searchPlaceholder')}>
-          <div>
-            <label htmlFor={`${id}-category`} className="mb-1.5 block text-sm font-medium text-fg">
-              {t('products.categoryFilter')}
-            </label>
-            <select
-              id={`${id}-category`}
-              value={params.categoryId ?? ''}
-              onChange={(e) => setParams({ category: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('products.allCategories')}</option>
-              {(categories.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {nameOf(c)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </ListToolbar>
-      </FilterBar>
+        <FilterSelect
+          label={t('products.categoryFilter')}
+          value={params.categoryId ?? ''}
+          onChange={(value) => setParams({ category: value || undefined })}
+        >
+          <option value="">{t('products.allCategories')}</option>
+          {(categories.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {nameOf(c)}
+            </option>
+          ))}
+        </FilterSelect>
+      </ListToolbar>
 
       <Notice>{notice}</Notice>
       {query.isPending ? (
@@ -214,7 +198,7 @@ export function ProductsList({ slug, businessId }: { slug: string; businessId: s
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((p) => (
                   <ProductCard
                     key={p.id}
@@ -224,10 +208,10 @@ export function ProductsList({ slug, businessId }: { slug: string; businessId: s
                     unitName={unitName}
                     stock={canSeeStock ? stockOf(p.id) : undefined}
                     showStock={canSeeStock}
-                    actions={actions(p)}
+                    actions={actions(p, 'link')}
                   />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />
@@ -257,36 +241,26 @@ function ProductCard({
   const t = useTranslations('dealership');
   const nameOf = useNameOf();
   return (
-    <li className="rounded-card border border-border bg-surface p-2">
-      <Link href={href} prefetch={false} className="block hover:underline">
-        <span className="flex items-start justify-between gap-1.5">
-          <span className="font-medium">{nameOf(product)}</span>
-          <StatusBadge active={product.isActive} />
-        </span>
-        <span className="mt-1 block text-xs text-fg-muted">
-          {product.code} · {nameOf(product.category)}
-        </span>
-        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {showCost && 'lastPurchasePrice' in product ? (
-            <span>
-              <span className="text-fg-muted">{t('products.lastPurchasePrice')}: </span>
-              <LastPrice value={product.lastPurchasePrice} />
-            </span>
-          ) : null}
-          <span>
-            <span className="text-fg-muted">{t('products.unit')}: </span>
-            {unitName(product.unitKey)}
-          </span>
-          {showStock ? (
-            <span>
-              <span className="text-fg-muted">{t('products.currentStock')}: </span>
-              <StockCell value={stock} />
-            </span>
-          ) : null}
-        </span>
-      </Link>
-      <div className="mt-1.5 flex items-center justify-end gap-1">{actions}</div>
-    </li>
+    <MobileCard
+      href={href}
+      title={nameOf(product)}
+      meta={`${product.code} · ${nameOf(product.category)}`}
+      badge={<ActiveBadge active={product.isActive} />}
+      facts={[
+        showStock && {
+          label: t('products.currentStock'),
+          value: <StockCell value={stock} />,
+          emphasis: true,
+        },
+        { label: t('products.unit'), value: unitName(product.unitKey) },
+        showCost &&
+          'lastPurchasePrice' in product && {
+            label: t('products.lastPurchasePrice'),
+            value: <LastPrice value={product.lastPurchasePrice} />,
+          },
+      ]}
+      actions={actions}
+    />
   );
 }
 

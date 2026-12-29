@@ -6,6 +6,7 @@ import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
 import { StatusPill } from '@/core/ui/detail-page';
+import { Pill } from '@/core/ui/pill';
 
 /** Money from the API (a string) formatted as ৳ with lakh grouping; never turned into a number. */
 export function Money({ value, className }: { value: string; className?: string }) {
@@ -59,6 +60,12 @@ export function StatusBadge({ active }: { active: boolean }) {
       {active ? t('active') : t('inactive')}
     </span>
   );
+}
+
+/** Active / Inactive as a list card's pill. */
+export function ActiveBadge({ active }: { active: boolean }) {
+  const t = useTranslations('dealership.common');
+  return <Pill tone={active ? 'success' : 'danger'}>{active ? t('active') : t('inactive')}</Pill>;
 }
 
 /** "English name" / "বাংলা নাম" by the current language; falls back to English. */

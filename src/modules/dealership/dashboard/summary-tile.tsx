@@ -38,17 +38,17 @@ export function SummaryTile({
         >
           {icon}
         </span>
-        <p className="min-w-0 truncate text-[13px] font-medium text-[var(--dash-fg-muted)]">
+        <p className="min-w-0 text-[13px] leading-tight font-medium text-[var(--dash-fg-muted)] sm:truncate">
           {label}
         </p>
       </div>
-      <div className="min-w-0 pl-9">
+      <div className="min-w-0 sm:pl-9">
         {loading ? (
           <div className="h-6 w-24 animate-pulse rounded bg-[var(--dash-border)]" />
         ) : (
           <p
             className={cn(
-              'truncate font-semibold text-[var(--dash-fg)] tabular-nums',
+              'font-semibold break-words text-[var(--dash-fg)] tabular-nums sm:truncate',
               highlighted && 'text-lg font-bold',
             )}
           >
@@ -71,7 +71,8 @@ export function SummaryTileGrid({
   return (
     <div
       className={cn(
-        'dash-scope grid grid-cols-1 gap-[var(--dash-gap)] rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1 shadow-[var(--dash-shadow)]',
+        // Phones: two tiles a row; an odd last tile takes the whole row.
+        'dash-scope grid grid-cols-2 gap-[var(--dash-gap)] rounded-card border border-[var(--dash-border)] bg-[var(--dash-surface)] p-1 shadow-[var(--dash-shadow)] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2',
         className,
       )}
     >

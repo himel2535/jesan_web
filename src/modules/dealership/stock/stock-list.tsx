@@ -1,9 +1,9 @@
 'use client';
 
-import { Boxes, History, SlidersHorizontal } from 'lucide-react';
+import { Boxes, ChevronRight, History, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { localizedName } from '@/core/auth/types';
 import { useFormat } from '@/core/i18n/use-format';
@@ -12,7 +12,8 @@ import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useCategories, useUnits } from '../master-data/api';
 import { Money, useNameOf } from '../master-data/shared/display';
@@ -25,6 +26,9 @@ import type { StockRow } from './types';
 
 const linkButton =
   'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-fg hover:bg-surface-muted';
+/** The quieter look of the same two actions in a phone card's footer. */
+const cardAction =
+  'inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-fg hover:bg-surface-muted';
 
 /**
  * Current stock per product, 10 per page. Everyone with `stock.view` sees quantities; the last
@@ -35,7 +39,6 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
   const tp = useTranslations('dealership.products');
   const tc = useTranslations('dealership.common');
   const locale = useLocale();
-  const id = useId();
   const format = useFormat();
   const nameOf = useNameOf();
   const isDesktop = useIsDesktop();
@@ -63,20 +66,12 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
   const showCost = items.some((r) => 'lastPurchasePrice' in r);
   const filtered = Boolean(params.search || params.categoryId || params.active !== 'true');
 
-  const actions = (row: StockRow) => (
+  const actions = (row: StockRow, card = false) => (
     <>
-      <Link
-        href={`${base}/${row.id}`}
-        prefetch={false}
-        aria-label={t('historyFor', { name: nameOf(row) })}
-        className={linkButton}
-      >
-        <History aria-hidden className="size-4" />
-        {t('history')}
-      </Link>
       {canAdjust ? (
         <Button
-          variant="secondary"
+          variant={card ? 'ghost' : 'secondary'}
+          className={card ? 'px-2 font-semibold' : undefined}
           aria-label={t('adjustFor', { name: nameOf(row) })}
           onClick={() => (
             setNotice(null),
@@ -92,6 +87,16 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
           {t('adjust')}
         </Button>
       ) : null}
+      <Link
+        href={`${base}/${row.id}`}
+        prefetch={false}
+        aria-label={t('historyFor', { name: nameOf(row) })}
+        className={card ? cardAction : linkButton}
+      >
+        {card ? null : <History aria-hidden className="size-4" />}
+        {t('history')}
+        {card ? <ChevronRight aria-hidden className="size-4" /> : null}
+      </Link>
     </>
   );
   const lastPrice = (row: StockRow) =>
@@ -103,25 +108,19 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
 
   return (
     <div className="space-y-2">
-      <ListToolbar searchPlaceholder={tp('searchPlaceholder')}>
-        <div>
-          <label htmlFor={`${id}-category`} className="mb-1.5 block text-sm font-medium text-fg">
-            {tp('categoryFilter')}
-          </label>
-          <select
-            id={`${id}-category`}
-            value={params.categoryId ?? ''}
-            onChange={(e) => setParams({ category: e.target.value || undefined })}
-            className={inputClass}
-          >
-            <option value="">{tp('allCategories')}</option>
-            {(categories.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {nameOf(c)}
-              </option>
-            ))}
-          </select>
-        </div>
+      <ListToolbar searchPlaceholder={tp('searchPlaceholder')} clearKeys={['category']}>
+        <FilterSelect
+          label={tp('categoryFilter')}
+          value={params.categoryId ?? ''}
+          onChange={(value) => setParams({ category: value || undefined })}
+        >
+          <option value="">{tp('allCategories')}</option>
+          {(categories.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {nameOf(c)}
+            </option>
+          ))}
+        </FilterSelect>
       </ListToolbar>
       <Notice>{notice}</Notice>
 
@@ -199,26 +198,25 @@ export function StockList({ slug, businessId }: { slug: string; businessId: stri
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((row) => (
-                  <li key={row.id} className="rounded-card border border-border bg-surface p-2">
-                    <p className="flex items-start justify-between gap-1.5">
-                      <span className="font-medium">{nameOf(row)}</span>
-                      <span className="font-semibold tabular-nums">{qty(row)}</span>
-                    </p>
-                    <p className="mt-1 text-xs text-fg-muted">
-                      {row.code} · {nameOf(row.category)}
-                    </p>
-                    {showCost ? (
-                      <p className="mt-2 text-sm">
-                        <span className="text-fg-muted">{t('lastPurchasePrice')}: </span>
-                        {lastPrice(row)}
-                      </p>
-                    ) : null}
-                    <div className="mt-1.5 flex flex-wrap justify-end gap-1">{actions(row)}</div>
-                  </li>
+                  <MobileCard
+                    key={row.id}
+                    href={`${base}/${row.id}`}
+                    title={nameOf(row)}
+                    meta={`${row.code} · ${nameOf(row.category)}`}
+                    facts={[
+                      { label: t('currentStock'), value: qty(row), emphasis: true },
+                      showCost && { label: t('lastPurchasePrice'), value: lastPrice(row) },
+                      showCost && {
+                        label: t('lastPurchasedAt'),
+                        value: row.lastPurchasedAt ? format.date(row.lastPurchasedAt) : '—',
+                      },
+                    ]}
+                    actions={actions(row, true)}
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

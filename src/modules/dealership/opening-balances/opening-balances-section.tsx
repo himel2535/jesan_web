@@ -6,7 +6,6 @@ import {
   HandCoins,
   NotebookPen,
   Pencil,
-  Plus,
   Scale,
   TriangleAlert,
   Users,
@@ -24,7 +23,7 @@ import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { CapitalTabs } from '../capital/shared';
 import { FilterBar, KpiGrid, KpiStat, Panel, flowClass, table } from '../capital/ui';
@@ -171,33 +170,26 @@ export function OpeningBalancesSection({ slug, businessId }: { slug: string; bus
       ) : null}
 
       <FilterBar
-        action={
-          canManage ? (
-            <Button onClick={() => setDialog({ entry: null })}>
-              <Plus aria-hidden className="size-4" />
-              {t('newEntry')}
-            </Button>
-          ) : null
+        create={
+          canManage ? { label: t('newEntry'), onClick: () => setDialog({ entry: null }) } : null
         }
-      >
-        <div className="max-w-xs">
-          <label htmlFor="opening-balance-fy" className="mb-1.5 block text-sm font-medium text-fg">
-            {t('selectFiscalYear')}
-          </label>
-          <select
+        search={
+          <FilterSelect
             id="opening-balance-fy"
-            value={fiscalYear}
-            onChange={(e) => setFiscalYear(Number(e.target.value))}
-            className={inputClass}
+            label={t('selectFiscalYear')}
+            value={String(fiscalYear)}
+            chip={false}
+            className="md:w-56"
+            onChange={(value) => setFiscalYear(Number(value))}
           >
             {options.map((fy) => (
               <option key={fy} value={fy}>
                 {fiscalYearLabel(fy, locale)}
               </option>
             ))}
-          </select>
-        </div>
-      </FilterBar>
+          </FilterSelect>
+        }
+      />
 
       {!canManage ? <p className="text-sm text-fg-muted">{t('readOnly')}</p> : null}
 

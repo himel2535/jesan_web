@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, ShoppingCart, X } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -12,7 +12,9 @@ import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterBar, FilterDate, FilterPicker, FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
+import { Pill } from '@/core/ui/pill';
 import { useKnownIsDesktop } from '@/core/ui/use-media-query';
 import { useSupplierOptions } from '../master-data/api';
 import { Money, useNameOf } from '../master-data/shared/display';
@@ -26,9 +28,6 @@ import { ProductPicker } from './product-picker';
 import { PurchasesSummaryCards, PurchasesSummaryFrame } from './summary-cards';
 import type { PurchaseFilters, PurchaseStatus, PurchaseSummary } from './types';
 
-const buttonLink =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
-
 export function PurchaseStatusBadge({ status }: { status: PurchaseStatus }) {
   const t = useTranslations('dealership.purchases.status');
   return (
@@ -36,6 +35,12 @@ export function PurchaseStatusBadge({ status }: { status: PurchaseStatus }) {
       {t(status)}
     </span>
   );
+}
+
+/** Active / void as a list card's pill. */
+function PurchaseStatusPill({ status }: { status: PurchaseStatus }) {
+  const t = useTranslations('dealership.purchases.status');
+  return <Pill tone={status === 'void' ? 'danger' : 'success'}>{t(status)}</Pill>;
 }
 
 /**
@@ -81,11 +86,14 @@ export function PurchasesList({
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
+  const clearFilters = () =>
+    setParams({
+      from: undefined,
+      to: undefined,
+      supplierId: undefined,
+      productId: undefined,
+      status: undefined,
+    });
 
   return (
     <div data-steady-scrollbar className="space-y-2">
@@ -93,116 +101,75 @@ export function PurchasesList({
         <PurchasesSummaryCards slug={slug} businessId={businessId} early={early?.summary} />
       </Suspense>
 
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div className="flex flex-wrap items-end gap-1.5">
-          <div>
-            {label(`${id}-from`, t('filters.from'))}
-            <input
-              id={`${id}-from`}
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to}
-              onChange={(e) => setParams({ from: e.target.value || undefined })}
-              className={inputClass}
+      <FilterBar
+        action={<ListPrintLink />}
+        create={canCreate ? { label: t('new'), href: `${base}/new` } : null}
+        onClearAll={() => (setPickedName(null), clearFilters())}
+      >
+        <FilterDate
+          id={`${id}-from`}
+          label={t('filters.from')}
+          value={filters.from}
+          max={filters.to}
+          onChange={(from) => setParams({ from })}
+        />
+        <FilterDate
+          id={`${id}-to`}
+          label={t('filters.to')}
+          value={filters.to}
+          min={filters.from}
+          onChange={(to) => setParams({ to })}
+        />
+        {/* A set width: the names arrive later, and a long one must not move the page. */}
+        <FilterSelect
+          id={`${id}-supplier`}
+          label={t('supplier')}
+          value={filters.supplierId ?? ''}
+          onChange={(supplierId) => setParams({ supplierId: supplierId || undefined })}
+          className="md:w-56"
+        >
+          <option value="">{t('filters.supplierAll')}</option>
+          {(suppliers.data ?? []).map((s) => (
+            <option key={s.id} value={s.id}>
+              {nameOf(s)}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          id={`${id}-status`}
+          label={t('status.label')}
+          value={filters.status ?? ''}
+          onChange={(status) => setParams({ status: status || undefined })}
+        >
+          <option value="">{t('status.all')}</option>
+          <option value="active">{t('status.active')}</option>
+          <option value="void">{t('status.void')}</option>
+        </FilterSelect>
+        <FilterPicker
+          id={`${id}-product`}
+          label={t('filters.product')}
+          emptyText={t('filters.productAll')}
+          chosen={filters.productId ? (pickedName ?? t('filters.productChipUnknown')) : undefined}
+          open={picking}
+          onToggle={() => setPicking((v) => !v)}
+          onClear={() => (setPickedName(null), setParams({ productId: undefined }))}
+          clearLabel={t('filters.clearProduct')}
+        />
+        {picking && !filters.productId ? (
+          <div className="w-full max-w-xl md:basis-full">
+            <ProductPicker
+              slug={slug}
+              businessId={businessId}
+              label={t('filters.product')}
+              onPick={(p) => {
+                setPickedName(nameOf(p));
+                setPicking(false);
+                setParams({ productId: p.id });
+              }}
             />
           </div>
-          <div>
-            {label(`${id}-to`, t('filters.to'))}
-            <input
-              id={`${id}-to`}
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from}
-              onChange={(e) => setParams({ to: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          {/* A set width: the names arrive later, and a long one must not move the page. */}
-          <div className="w-48 sm:w-56">
-            {label(`${id}-supplier`, t('supplier'))}
-            <select
-              id={`${id}-supplier`}
-              value={filters.supplierId ?? ''}
-              onChange={(e) => setParams({ supplierId: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('filters.supplierAll')}</option>
-              {(suppliers.data ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {nameOf(s)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            {label(`${id}-status`, t('status.label'))}
-            <select
-              id={`${id}-status`}
-              value={filters.status ?? ''}
-              onChange={(e) => setParams({ status: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('status.all')}</option>
-              <option value="active">{t('status.active')}</option>
-              <option value="void">{t('status.void')}</option>
-            </select>
-          </div>
-          <div>
-            {label(`${id}-product`, t('filters.product'))}
-            {filters.productId ? (
-              <div className="flex min-h-10 flex-wrap items-center gap-2 text-sm">
-                <span className="rounded-full border border-border px-3 py-1">
-                  {t('filters.productChip', {
-                    name: pickedName ?? t('filters.productChipUnknown'),
-                  })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => (setPickedName(null), setParams({ productId: undefined }))}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-medium underline"
-                >
-                  <X aria-hidden className="size-4" />
-                  {t('filters.clearProduct')}
-                </button>
-              </div>
-            ) : (
-              <button
-                id={`${id}-product`}
-                type="button"
-                aria-expanded={picking}
-                onClick={() => setPicking((v) => !v)}
-                className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 font-medium hover:bg-surface-muted"
-              >
-                {t('filters.product')}
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <ListPrintLink />
-          {canCreate ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('new')}
-            </Link>
-          ) : null}
-        </div>
-      </div>
-
-      {picking && !filters.productId ? (
-        <div className="max-w-xl">
-          <ProductPicker
-            slug={slug}
-            businessId={businessId}
-            label={t('filters.product')}
-            onPick={(p) => {
-              setPickedName(nameOf(p));
-              setPicking(false);
-              setParams({ productId: p.id });
-            }}
-          />
-        </div>
-      ) : null}
+        ) : null}
+      </FilterBar>
 
       <Suspense fallback={<ListSkeleton toolbar={false} />}>
         <PurchaseResults
@@ -210,15 +177,7 @@ export function PurchasesList({
           businessId={businessId}
           filters={filters}
           early={early}
-          onClear={() =>
-            setParams({
-              from: undefined,
-              to: undefined,
-              supplierId: undefined,
-              productId: undefined,
-              status: undefined,
-            })
-          }
+          onClear={clearFilters}
         />
       </Suspense>
     </div>
@@ -322,36 +281,28 @@ function PurchaseResults({
           </div>
         ) : null}
         {isDesktop !== true ? (
-          <ul className={cn('space-y-2', isDesktop === null && 'md:hidden')}>
+          <CardList className={cn(isDesktop === null && 'md:hidden')}>
             {items.map((p) => (
-              <li key={p.id} className="rounded-card border border-border bg-surface p-2">
-                <Link href={`${base}/${p.id}`} prefetch={false} className="block hover:underline">
-                  <span className="flex items-start justify-between gap-1.5">
-                    <span className="font-mono font-medium">{p.code}</span>
-                    <PurchaseStatusBadge status={p.status} />
-                  </span>
-                  <span className="mt-1 block text-xs text-fg-muted">
-                    {when(p.purchaseDate)} · {nameOf(p.supplier)}
-                  </span>
-                </Link>
-                <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
-                  <span>
-                    <span className="text-fg-muted">{t('totalQuantity')}: </span>
-                    <span className="tabular-nums">{format.quantity(p.totalQuantity)}</span>
-                  </span>
-                  {showAmount && p.totalAmount !== undefined ? (
-                    <span>
-                      <span className="text-fg-muted">{t('totalAmount')}: </span>
-                      <Money value={p.totalAmount} />
-                    </span>
-                  ) : null}
-                </p>
-                <div className="mt-1.5 flex justify-end">
-                  <DetailsLink href={`${base}/${p.id}`} name={p.code} />
-                </div>
-              </li>
+              <MobileCard
+                key={p.id}
+                href={`${base}/${p.id}`}
+                title={nameOf(p.supplier)}
+                meta={`${p.code} · ${when(p.purchaseDate)}`}
+                badge={<PurchaseStatusPill status={p.status} />}
+                facts={[
+                  showAmount &&
+                    p.totalAmount !== undefined && {
+                      label: t('totalAmount'),
+                      value: <Money value={p.totalAmount} />,
+                      emphasis: true,
+                    },
+                  { label: t('totalQuantity'), value: format.quantity(p.totalQuantity) },
+                  { label: t('lines'), value: format.number(p.itemCount) },
+                ]}
+                actions={<DetailsLink href={`${base}/${p.id}`} name={p.code} variant="link" />}
+              />
             ))}
-          </ul>
+          </CardList>
         ) : null}
       </div>
       <Pagination totalItems={total} pageSize={pageSize || PAGE_SIZE} />

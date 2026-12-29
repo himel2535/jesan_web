@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, ArrowUpFromLine, Landmark, Plus } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Landmark } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -10,6 +10,8 @@ import { cn } from '@/core/ui/cn';
 import { ListSkeleton } from '@/core/ui/skeleton';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
+import { FilterDate, FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
@@ -19,9 +21,7 @@ import { useCapitalEntries, useFundPosition } from './api';
 import {
   CapitalTabs,
   StatusText,
-  buttonLink,
   dateParam,
-  filterControl,
   useBusinessDay,
   useMethodLabel,
   useSetFilters,
@@ -93,80 +93,54 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
   const items = query.data?.items ?? [];
   const filtered = Boolean(filters.kind || filters.status || filters.from || filters.to);
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
-
   return (
     <div className="space-y-2">
       <CapitalTabs slug={slug} />
       <EntryTotals slug={slug} businessId={businessId} />
       <FilterBar
-        action={
-          <>
-            <ListPrintLink />
-            {canManage ? (
-              <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-                <Plus aria-hidden className="size-4" />
-                {t('entries.new')}
-              </Link>
-            ) : null}
-          </>
+        action={<ListPrintLink />}
+        create={canManage ? { label: t('entries.new'), href: `${base}/new` } : null}
+        onClearAll={() =>
+          setFilters({ kind: undefined, status: undefined, from: undefined, to: undefined })
         }
       >
-        <div>
-          {label(`${id}-from`, t('filters.from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={filterControl}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, t('filters.to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={filterControl}
-          />
-        </div>
-        <div className="xl:max-2xl:w-40">
-          {label(`${id}-kind`, t('entries.kind'))}
-          <select
-            id={`${id}-kind`}
-            value={filters.kind ?? ''}
-            onChange={(e) => setFilters({ kind: e.target.value || undefined })}
-            className={filterControl}
-          >
-            <option value="">{t('entries.kindAll')}</option>
-            {CAPITAL_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t(`entries.kinds.${k}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          {label(`${id}-status`, t('status.label'))}
-          <select
-            id={`${id}-status`}
-            value={filters.status ?? ''}
-            onChange={(e) => setFilters({ status: e.target.value || undefined })}
-            className={filterControl}
-          >
-            <option value="">{t('status.all')}</option>
-            <option value="active">{t('status.active')}</option>
-            <option value="void">{t('status.void')}</option>
-          </select>
-        </div>
+        <FilterDate
+          id={`${id}-from`}
+          label={t('filters.from')}
+          value={filters.from}
+          max={filters.to}
+          onChange={(from) => setFilters({ from })}
+        />
+        <FilterDate
+          id={`${id}-to`}
+          label={t('filters.to')}
+          value={filters.to}
+          min={filters.from}
+          onChange={(to) => setFilters({ to })}
+        />
+        <FilterSelect
+          id={`${id}-kind`}
+          label={t('entries.kind')}
+          value={filters.kind ?? ''}
+          onChange={(value) => setFilters({ kind: value || undefined })}
+        >
+          <option value="">{t('entries.kindAll')}</option>
+          {CAPITAL_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {t(`entries.kinds.${k}`)}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          id={`${id}-status`}
+          label={t('status.label')}
+          value={filters.status ?? ''}
+          onChange={(value) => setFilters({ status: value || undefined })}
+        >
+          <option value="">{t('status.all')}</option>
+          <option value="active">{t('status.active')}</option>
+          <option value="void">{t('status.void')}</option>
+        </FilterSelect>
       </FilterBar>
 
       {query.isPending ? (
@@ -259,34 +233,38 @@ export function CapitalEntriesList({ slug, businessId }: { slug: string; busines
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((entry) => (
-                  <li key={entry.id} className="rounded-card border border-border bg-surface p-2">
-                    <Link
-                      href={`${base}/${entry.id}`}
-                      prefetch={false}
-                      className="block hover:underline"
-                    >
-                      <span className="flex items-start justify-between gap-1.5">
-                        <span className="font-mono font-medium">{entry.code}</span>
-                        <StatusText status={entry.status} />
-                      </span>
-                      <span className="mt-1 block text-xs text-fg-muted">
-                        {day(entry.entryDate)} · {entry.investor.name} ·{' '}
-                        {t(`entries.kinds.${entry.kind}`)} ·{' '}
-                        {methodLabel(entry.method, entry.account)}
-                      </span>
-                    </Link>
-                    <p className="mt-2 text-sm">
-                      <span className="text-fg-muted">{t('common.amount')}: </span>
-                      <Money value={entry.amount} />
-                    </p>
-                    <div className="mt-1.5 flex justify-end">
-                      <DetailsLink href={`${base}/${entry.id}`} name={entry.code} />
-                    </div>
-                  </li>
+                  <MobileCard
+                    key={entry.id}
+                    href={`${base}/${entry.id}`}
+                    title={entry.investor.name}
+                    meta={`${entry.code} · ${day(entry.entryDate)}`}
+                    badge={<StatusText status={entry.status} />}
+                    facts={[
+                      {
+                        label: t('common.amount'),
+                        value: (
+                          <Money
+                            value={entry.amount}
+                            className={flowClass[entry.kind === 'investment' ? 'in' : 'out']}
+                          />
+                        ),
+                        emphasis: true,
+                      },
+                      { label: t('entries.kind'), value: t(`entries.kinds.${entry.kind}`) },
+                      {
+                        label: t('common.method'),
+                        value: methodLabel(entry.method, entry.account),
+                        wide: true,
+                      },
+                    ]}
+                    actions={
+                      <DetailsLink href={`${base}/${entry.id}`} name={entry.code} variant="link" />
+                    }
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCan } from '@/core/auth/can';
 import type { DetailField } from '@/core/ui/detail-page';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
 import { useSalesmen, useTerritoryTree } from '../master-data/api';
 import { useNameOf } from '../master-data/shared/display';
 import type { NamedRef, PlaceRef, SalePlace } from './types';
@@ -64,73 +65,61 @@ export function SalePlaceFilterFields({
   const territories = tree.data?.territories ?? [];
   const areas = tree.data?.areas ?? [];
   const loose = areas.filter((a) => !a.territoryId);
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
-
   return (
     <>
       {canFilterSr ? (
-        <div>
-          {label(`${idPrefix}-sr`, t('sr.salesman'))}
-          <select
-            id={`${idPrefix}-sr`}
-            value={value.srId ?? ''}
-            onChange={(e) => onChange({ srId: e.target.value || undefined })}
-            className={inputClass}
-          >
-            <option value="">{t('sr.allSalesmen')}</option>
-            {(salesmen.data ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <FilterSelect
+          id={`${idPrefix}-sr`}
+          label={t('sr.salesman')}
+          value={value.srId ?? ''}
+          onChange={(v) => onChange({ srId: v || undefined })}
+        >
+          <option value="">{t('sr.allSalesmen')}</option>
+          {(salesmen.data ?? []).map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </FilterSelect>
       ) : null}
       {canSeeTree && (territories.length > 0 || areas.length > 0) ? (
-        <div>
-          {label(`${idPrefix}-place`, t('sales.place.filter'))}
-          <select
-            id={`${idPrefix}-place`}
-            value={placeValue}
-            onChange={(e) => {
-              const [kind, id] = e.target.value.split(':');
-              onChange({
-                territoryId: kind === 't' ? id : undefined,
-                areaId: kind === 'a' ? id : undefined,
-              });
-            }}
-            className={inputClass}
-          >
-            <option value="">{t('sales.place.all')}</option>
-            {territories.map((territory) => (
-              <optgroup key={territory.id} label={nameOf(territory)}>
-                <option value={`t:${territory.id}`}>
-                  {t('sales.place.wholeTerritory', { name: nameOf(territory) })}
-                </option>
-                {areas
-                  .filter((a) => a.territoryId === territory.id)
-                  .map((a) => (
-                    <option key={a.id} value={`a:${a.id}`}>
-                      {nameOf(a)}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-            {loose.length ? (
-              <optgroup label={t('sales.place.noTerritory')}>
-                {loose.map((a) => (
+        <FilterSelect
+          id={`${idPrefix}-place`}
+          label={t('sales.place.filter')}
+          value={placeValue}
+          onChange={(v) => {
+            const [kind, id] = v.split(':');
+            onChange({
+              territoryId: kind === 't' ? id : undefined,
+              areaId: kind === 'a' ? id : undefined,
+            });
+          }}
+        >
+          <option value="">{t('sales.place.all')}</option>
+          {territories.map((territory) => (
+            <optgroup key={territory.id} label={nameOf(territory)}>
+              <option value={`t:${territory.id}`}>
+                {t('sales.place.wholeTerritory', { name: nameOf(territory) })}
+              </option>
+              {areas
+                .filter((a) => a.territoryId === territory.id)
+                .map((a) => (
                   <option key={a.id} value={`a:${a.id}`}>
                     {nameOf(a)}
                   </option>
                 ))}
-              </optgroup>
-            ) : null}
-          </select>
-        </div>
+            </optgroup>
+          ))}
+          {loose.length ? (
+            <optgroup label={t('sales.place.noTerritory')}>
+              {loose.map((a) => (
+                <option key={a.id} value={`a:${a.id}`}>
+                  {nameOf(a)}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+        </FilterSelect>
       ) : null}
     </>
   );
