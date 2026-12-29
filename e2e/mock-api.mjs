@@ -242,6 +242,25 @@ const withSr = (c) => {
   const u = a && salesmenOfBusiness.find((x) => x.id === a.userId);
   return { ...c, sr: u ? { id: u.id, name: u.name } : null };
 };
+/** Where a sale is made (territory phase 3): the customer's area, its territory and salesman. */
+const salePlace = (customer) => {
+  const area = customerAreas.find((a) => a.id === customer?.area?.id) ?? null;
+  return {
+    srId: customer ? (withSr(customer).sr?.id ?? null) : null,
+    areaId: area?.id ?? null,
+    territoryId: area?.territoryId ?? null,
+  };
+};
+/** The record's `sr`, `area`, `territory` as the API sends them. */
+const salePlaceView = (rec) => ({
+  sr: salesmenOfBusiness.find((u) => u.id === rec.srId) ?? null,
+  area: placeRef(customerAreas.find((a) => a.id === rec.areaId)),
+  territory: placeRef(territoryStore.territory.find((t) => t.id === rec.territoryId)),
+});
+const salePlaceMatch = (rec, f) =>
+  (!f.srId || rec.srId === f.srId) &&
+  (!f.areaId || rec.areaId === f.areaId) &&
+  (!f.territoryId || rec.territoryId === f.territoryId);
 const srAssignmentOut = (a) => ({
   id: a.id,
   user: salesmenOfBusiness.find((u) => u.id === a.userId),
@@ -1195,6 +1214,7 @@ function orderSummaryView(o, perms) {
     totalAmount: sumMoneyStr(o.items.map((i) => lineTotal(i.quantity, i.unitPrice))),
     status: o.status,
     deliveryStatus: o.status === 'void' ? 'pending' : orderStatusOf(o),
+    ...salePlaceView(o),
     createdBy: o.createdBy,
     createdAt: o.createdAt,
   };
@@ -1246,6 +1266,7 @@ function deliveryView(d, perms, full) {
     totalQuantity: qtyString(d.items.reduce((a, i) => a + Number(i.quantity), 0)),
     totalAmount: sumMoneyStr(d.items.map((i) => lineTotal(i.quantity, i.unitPrice))),
     status: d.status,
+    ...salePlaceView(d),
     createdBy: d.createdBy,
     createdAt: d.createdAt,
   };
@@ -1297,6 +1318,7 @@ function collectionView(c) {
     note: c.note,
     status: c.status,
     version: c.version,
+    ...salePlaceView(c),
     createdBy: c.createdBy,
     createdAt: c.createdAt,
     voidedAt: c.voidedAt,
@@ -1507,6 +1529,24 @@ http
       if (!m || m[1] !== 'example-cement') return err(res, 403, 'Access denied');
       const perms = me.businesses[0].permissions;
       const need = (p) => (perms.includes(p) ? true : (err(res, 403, 'Access denied'), false));
+      /** Whose sale (as jesan-api's saleSr): a salesman's own; else the one named; else `fallback`. */
+      const saleSr = (requested, fallback) => {
+        if (me.businesses[0].role.key === 'salesman') {
+          if (requested && requested !== me.user.id) {
+            err(res, 400, 'Not your own', 'SR_ID_NOT_ALLOWED', 'srId');
+            return undefined;
+          }
+          return me.user.id;
+        }
+        if (requested) {
+          if (!salesmenOfBusiness.some((u) => u.id === requested)) {
+            err(res, 400, 'Not an active salesman', 'SR_NOT_FOUND_OR_INACTIVE', 'srId');
+            return undefined;
+          }
+          return requested;
+        }
+        return fallback;
+      };
       const rest = m[2];
       const page = Number(url.searchParams.get('page') ?? 1);
       const active = url.searchParams.get('active') ?? 'true';
@@ -2457,9 +2497,14 @@ http
             ]);
         }
         const n = orders.length + 1;
+        const orderPlace = salePlace(customer);
+        const orderSr = saleSr(body.srId, orderPlace.srId);
+        if (orderSr === undefined) return;
         const nowIso = new Date().toISOString();
         const o = {
           id: `o${n}`,
+          ...orderPlace,
+          srId: orderSr,
           code: `ORD-${String(n).padStart(4, '0')}`,
           customerId: customer.id,
           orderDate: date,
@@ -2495,8 +2540,9 @@ http
         const list = orders.filter((o) => {
           const status = o.status === 'void' ? 'void' : orderStatusOf(o);
           return (
-            (!mine || o.createdBy.id === me.user.id) &&
+            (!mine || o.createdBy.id === me.user.id || o.srId === me.user.id) &&
             (!f.customerId || o.customerId === f.customerId) &&
+            salePlaceMatch(o, f) &&
             (!f.from || o.orderDate >= f.from) &&
             (!f.to || o.orderDate <= f.to) &&
             (!f.status ||
@@ -2718,6 +2764,9 @@ http
           code: `DEL-${String(n).padStart(4, '0')}`,
           orderId: o.id,
           customerId: customer.id,
+          srId: o.srId ?? null,
+          areaId: o.areaId ?? null,
+          territoryId: o.territoryId ?? null,
           deliveryDate: date,
           transportReference: body.transportReference ?? null,
           note: body.note ?? null,
@@ -2762,6 +2811,9 @@ http
             customerId: customer.id,
             orderId: o.id,
             deliveryId: d.id,
+            srId: me.businesses[0].role.key === 'salesman' ? me.user.id : (o.srId ?? null),
+            areaId: o.areaId ?? null,
+            territoryId: o.territoryId ?? null,
             collectionDate: date,
             method: body.freightMethod ?? 'cash',
             amount: money(fare),
@@ -2797,6 +2849,7 @@ http
           (d) =>
             (!f.orderId || d.orderId === f.orderId) &&
             (!f.customerId || d.customerId === f.customerId) &&
+            salePlaceMatch(d, f) &&
             (!f.status || d.status === f.status) &&
             (!f.from || d.deliveryDate >= f.from) &&
             (!f.to || d.deliveryDate <= f.to),
@@ -2908,10 +2961,14 @@ http
         const date = body.collectionDate ?? today();
         if (date > today())
           return err(res, 400, 'In the future', 'COLLECTION_DATE_IN_FUTURE', 'collectionDate');
+        let forOrder = null;
         if (body.orderId) {
-          const o = orders.find((x) => x.id === body.orderId && x.customerId === customer.id);
-          if (!o) return err(res, 404, 'Order not found', 'ORDER_NOT_FOUND', 'orderId');
+          forOrder = orders.find((x) => x.id === body.orderId && x.customerId === customer.id);
+          if (!forOrder) return err(res, 404, 'Order not found', 'ORDER_NOT_FOUND', 'orderId');
         }
+        const paidPlace = salePlace(customer);
+        const paidSr = saleSr(body.srId, forOrder?.srId ?? paidPlace.srId);
+        if (paidSr === undefined) return;
         const n = collections.length + 1;
         const nowIso = new Date().toISOString();
         const c = {
@@ -2919,6 +2976,8 @@ http
           code: `COL-${String(n).padStart(4, '0')}`,
           customerId: customer.id,
           orderId: body.orderId ?? null,
+          ...paidPlace,
+          srId: paidSr,
           collectionDate: date,
           method: body.method,
           amount: money(body.amount),
@@ -2972,6 +3031,7 @@ http
           (c) =>
             (!f.customerId || c.customerId === f.customerId) &&
             (!f.orderId || c.orderId === f.orderId) &&
+            salePlaceMatch(c, f) &&
             (!f.method || c.method === f.method) &&
             (!f.status || c.status === f.status) &&
             (!f.from || c.collectionDate >= f.from) &&

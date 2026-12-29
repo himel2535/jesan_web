@@ -208,3 +208,29 @@ test('the vehicle fare taken at delivery is a collection with its own column and
   await expect(manager.getByRole('columnheader', { name: 'Vehicle fare' })).toBeVisible();
   await expect(manager.getByRole('row', { name: /COL-/ }).first()).toContainText('৳6,000');
 });
+
+test('a collection counts for the salesman named, and the list filters by salesman', async ({
+  browser,
+}) => {
+  const manager = await as(browser, 'manager', '/b/example-cement/collections/new');
+  await pickOption(manager, 'Customer', 'Sample Store One', /C-00001/);
+  await manager.getByLabel('Amount').fill('1000');
+  await manager.getByLabel('Method').selectOption('cash');
+  const sr = manager.getByLabel('Salesman (SR)');
+  await expect(sr.locator('option', { hasText: 'Example Salesman' })).toBeAttached();
+  await sr.selectOption({ label: 'Example Salesman' });
+  await manager.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(manager.getByText('The collection was saved.')).toBeVisible();
+  // Whose it is and where it was made: the customer's area and its territory, set by the API.
+  await expect(manager.getByText('Example Salesman')).toBeVisible();
+  await expect(manager.getByText('Bhairab · Kishoreganj')).toBeVisible();
+  const code = (await manager.getByRole('heading', { name: /Collection COL-\d+/ }).textContent())!
+    .replace('Collection ', '')
+    .trim();
+
+  await manager.goto('/b/example-cement/collections');
+  await manager.getByLabel('Salesman (SR)').selectOption({ label: 'Example Salesman' });
+  await manager.waitForURL(/srId=u3/);
+  const row = manager.getByRole('row', { name: new RegExp(code) });
+  await expect(row).toContainText('Example Salesman');
+});

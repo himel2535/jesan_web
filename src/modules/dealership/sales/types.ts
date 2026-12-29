@@ -7,6 +7,23 @@ import type { NamedRef } from '../purchases/types';
 
 export type { NamedRef };
 
+/** An area or territory a record was made in (territory phase 3). */
+export interface PlaceRef {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+}
+
+/**
+ * The salesman a record counts for and where it was made, set by the API when it was made.
+ * All three are absent from an older API.
+ */
+export interface SalePlace {
+  sr?: NamedRef | null;
+  area?: PlaceRef | null;
+  territory?: PlaceRef | null;
+}
+
 export interface CustomerRef {
   id: string;
   code: string;
@@ -37,7 +54,7 @@ export type OrderDeliveryStatus = 'pending' | 'partial' | 'delivered';
 export const ORDER_STATUS_FILTERS = ['open', 'pending', 'partial', 'delivered', 'void'] as const;
 export type OrderStatusFilter = (typeof ORDER_STATUS_FILTERS)[number];
 
-export interface OrderSummary {
+export interface OrderSummary extends SalePlace {
   id: string;
   code: string;
   customer: CustomerRef;
@@ -89,6 +106,9 @@ export interface Order extends OrderSummary {
 }
 
 export interface OrderFilters {
+  srId?: string;
+  territoryId?: string;
+  areaId?: string;
   status?: OrderStatusFilter;
   customerId?: string;
   from?: string;
@@ -98,6 +118,8 @@ export interface OrderFilters {
 
 export interface OrderInput {
   customerId: string;
+  /** Only from someone with `sr.assign`; absent means the customer's area's salesman. */
+  srId?: string;
   deliveryWindow: DeliveryWindow;
   deliverBy?: string;
   orderDate?: string;
@@ -125,7 +147,7 @@ export interface DeliveryItem {
   lineTotal?: string;
 }
 
-export interface DeliverySummary {
+export interface DeliverySummary extends SalePlace {
   id: string;
   code: string;
   order: OrderRef;
@@ -154,6 +176,9 @@ export interface Delivery extends DeliverySummary {
 }
 
 export interface DeliveryFilters {
+  srId?: string;
+  territoryId?: string;
+  areaId?: string;
   orderId?: string;
   customerId?: string;
   status?: DocumentStatus;
@@ -184,7 +209,7 @@ export interface DeliveryPatch {
 
 // ---- Collections ----
 
-export interface Collection {
+export interface Collection extends SalePlace {
   id: string;
   code: string;
   customer: CustomerRef;
@@ -217,6 +242,9 @@ export interface CollectionRow extends Collection {
 }
 
 export interface CollectionFilters {
+  srId?: string;
+  territoryId?: string;
+  areaId?: string;
   customerId?: string;
   orderId?: string;
   method?: string;
@@ -228,6 +256,8 @@ export interface CollectionFilters {
 
 export interface CollectionInput {
   customerId: string;
+  /** Only from someone with `sr.assign`; absent means the order's or the area's salesman. */
+  srId?: string;
   orderId?: string;
   method: string;
   accountId?: string;

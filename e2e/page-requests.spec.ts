@@ -45,9 +45,13 @@ test('the Sales page: one request for the cards, one for the list', async ({ pag
   expect(own.filter((call) => !call.includes('change-requests')).sort()).toEqual([
     '/api/v1/b/example-cement/orders/summary',
     '/api/v1/b/example-cement/orders?page=1',
+    // The salesman and territory filters' options (territory phase 3): small master-data lists,
+    // asked for beside the list, never before it, and cached for 5 minutes.
+    '/api/v1/b/example-cement/sr-assignments/salesmen',
+    '/api/v1/b/example-cement/territory?active=all',
   ]);
   expect(new Set(calls).size).toBe(calls.length);
-  expect(calls.length).toBeLessThanOrEqual(3);
+  expect(calls.length).toBeLessThanOrEqual(5);
   expect(prefetched).toEqual([]);
 });
 
@@ -120,9 +124,12 @@ test('the Collections page: one request for the cards, one for the list with eve
     '/api/v1/b/example-cement/collection-methods',
     '/api/v1/b/example-cement/collections/summary',
     '/api/v1/b/example-cement/collections?page=1',
+    // The salesman and territory filters' options (territory phase 3), as on the Sales page.
+    '/api/v1/b/example-cement/sr-assignments/salesmen',
+    '/api/v1/b/example-cement/territory?active=all',
   ]);
   expect(new Set(calls).size).toBe(calls.length);
-  expect(calls.length).toBeLessThanOrEqual(5);
+  expect(calls.length).toBeLessThanOrEqual(7);
   expect(prefetched).toEqual([]);
 });
 

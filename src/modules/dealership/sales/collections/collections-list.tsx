@@ -29,6 +29,7 @@ import {
   useMethodLabel,
   useSetFilters,
 } from '../shared';
+import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import type { CollectionFilters, CollectionRow } from '../types';
 import { CollectionsSummaryCards } from './collection-summary-cards';
 
@@ -47,6 +48,7 @@ function useCollectionFilters(): CollectionFilters {
   return {
     customerId: p.get('customerId') || undefined,
     orderId: p.get('orderId') || undefined,
+    ...salePlaceFilters(p),
     method: p.get('method') || undefined,
     status: status === 'active' || status === 'void' ? status : undefined,
     from: dateParam(p, 'from'),
@@ -64,6 +66,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
   const ts = useTranslations('dealership.sales');
   const td = useTranslations('dealership.common');
   const tcust = useTranslations('dealership.customers');
+  const tsr = useTranslations('dealership.sr');
   const id = useId();
   const nameOf = useNameOf();
   const day = useBusinessDay();
@@ -80,8 +83,16 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
   const base = `/b/${encodeURIComponent(slug)}/collections`;
 
   const items = query.data?.items ?? [];
+  const showSr = hasSr(items);
   const filtered = Boolean(
-    filters.status || filters.customerId || filters.method || filters.from || filters.to,
+    filters.status ||
+    filters.customerId ||
+    filters.method ||
+    filters.from ||
+    filters.to ||
+    filters.srId ||
+    filters.territoryId ||
+    filters.areaId,
   );
 
   const label = (htmlFor: string, text: string) => (
@@ -152,6 +163,13 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
               <option value="void">{ts('status.void')}</option>
             </select>
           </div>
+          <SalePlaceFilterFields
+            slug={slug}
+            businessId={businessId}
+            idPrefix={id}
+            value={filters}
+            onChange={setFilters}
+          />
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ListPrintLink />
@@ -188,6 +206,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
               method: undefined,
               from: undefined,
               to: undefined,
+              ...NO_SALE_PLACE,
             })
           }
         />
@@ -225,6 +244,11 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                       <th scope="col" className={table.th}>
                         {tc('order')}
                       </th>
+                      {showSr ? (
+                        <th scope="col" className={table.th}>
+                          {tsr('short')}
+                        </th>
+                      ) : null}
                       <th scope="col" className={table.th}>
                         {ts('status.label')}
                       </th>
@@ -269,6 +293,11 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                             </td>
                           ) : null}
                           <td className={cn(table.td, 'font-mono')}>{c.order?.code ?? '—'}</td>
+                          {showSr ? (
+                            <td className={table.td}>
+                              <SrName sr={c.sr} />
+                            </td>
+                          ) : null}
                           <td className={table.td}>
                             <StatusText status={c.status} />
                           </td>
@@ -305,6 +334,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                       <span className="mt-1 block text-xs text-fg-muted">
                         {day(c.collectionDate)} · {nameOf(c.customer)} ·{' '}
                         {methodLabel(c.method, c.account)}
+                        {c.sr ? ` · ${tsr('short')}: ${c.sr.name}` : null}
                       </span>
                     </Link>
                     <p className="mt-2 text-sm">

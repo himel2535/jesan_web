@@ -33,6 +33,7 @@ import {
   useUnitInfo,
   useWarmCustomerPicker,
 } from '../shared';
+import { SrField } from '../sr';
 import { SALES_LIMITS, type CollectionInput, type OrderInput } from '../types';
 
 interface Line {
@@ -55,6 +56,7 @@ type Errors = Record<string, string | undefined>;
 export function OrderForm({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('dealership.sales.orders');
   const tf = useTranslations('dealership.sales.orders.form');
+  const tplace = useTranslations('dealership.sales.place');
   const tc = useTranslations('dealership.sales.common');
   const tcol = useTranslations('dealership.sales.collections');
   const ta = useTranslations('dealership.bankAccounts.field');
@@ -83,6 +85,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
   const [days, setDays] = useState('2');
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState('');
+  const [srId, setSrId] = useState('');
   const [takeAdvance, setTakeAdvance] = useState(false);
   const [advance, setAdvance] = useState('');
   const [method, setMethod] = useState('');
@@ -153,6 +156,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
     };
     if (promised) input.deliverBy = promised;
     if (note.trim()) input.note = note.trim();
+    if (srId) input.srId = srId;
 
     inFlight.current = true;
     const base = `/b/${encodeURIComponent(slug)}/sales`;
@@ -167,6 +171,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
         'deliveryWindow',
         'deliverBy',
         'note',
+        'srId',
         ...lines.flatMap((_, i) => [
           `items.${i}.productId`,
           `items.${i}.quantity`,
@@ -461,14 +466,28 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
         help={tf('stepExtraHelp')}
       >
         <div className={canCollect ? 'grid items-start gap-2.5 lg:grid-cols-2' : undefined}>
-          <TextInput
-            id={fid('note')}
-            label={tc('note')}
-            value={note}
-            onChange={setNote}
-            error={errors.note}
-            maxLength={SALES_LIMITS.note}
-          />
+          <div className="space-y-2.5">
+            <TextInput
+              id={fid('note')}
+              label={tc('note')}
+              value={note}
+              onChange={setNote}
+              error={errors.note}
+              maxLength={SALES_LIMITS.note}
+            />
+            <SrField
+              slug={slug}
+              businessId={businessId}
+              id={fid('sr')}
+              value={srId}
+              onChange={(value) => {
+                setSrId(value);
+                setErrors((e) => ({ ...e, srId: undefined }));
+              }}
+              error={errors.srId}
+              hint={tplace('orderSrHint')}
+            />
+          </div>
           {canCollect ? (
             <fieldset className="space-y-1.5 rounded-card border border-border bg-tint-peach p-2">
               <legend className="sr-only">{tf('advanceTitle')}</legend>

@@ -28,6 +28,7 @@ import {
   useCustomerFilterController,
   useSetFilters,
 } from '../shared';
+import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import type { DeliveryFilters } from '../types';
 
 function useDeliveryFilters(): DeliveryFilters {
@@ -36,6 +37,7 @@ function useDeliveryFilters(): DeliveryFilters {
   return {
     orderId: p.get('orderId') || undefined,
     customerId: p.get('customerId') || undefined,
+    ...salePlaceFilters(p),
     status: status === 'active' || status === 'void' ? status : undefined,
     from: dateParam(p, 'from'),
     to: dateParam(p, 'to'),
@@ -51,6 +53,7 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
   const tf = useTranslations('dealership.sales.filters');
   const ts = useTranslations('dealership.sales');
   const td = useTranslations('dealership.common');
+  const tsr = useTranslations('dealership.sr');
   const id = useId();
   const format = useFormat();
   const nameOf = useNameOf();
@@ -67,8 +70,16 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
   const showAmount = items.some((d) => 'totalAmount' in d);
   // Only with `collection.view`: without it the API leaves the field out, so no column either.
   const showFreight = items.some((d) => d.freightCollected !== undefined);
+  const showSr = hasSr(items);
   const filtered = Boolean(
-    filters.status || filters.customerId || filters.orderId || filters.from || filters.to,
+    filters.status ||
+    filters.customerId ||
+    filters.orderId ||
+    filters.from ||
+    filters.to ||
+    filters.srId ||
+    filters.territoryId ||
+    filters.areaId,
   );
 
   const label = (htmlFor: string, text: string) => (
@@ -119,6 +130,13 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
               <option value="void">{ts('status.void')}</option>
             </select>
           </div>
+          <SalePlaceFilterFields
+            slug={slug}
+            businessId={businessId}
+            idPrefix={id}
+            value={filters}
+            onChange={setFilters}
+          />
         </div>
         <div className="ml-auto flex items-center">
           <ListPrintLink />
@@ -149,6 +167,7 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
               orderId: undefined,
               from: undefined,
               to: undefined,
+              ...NO_SALE_PLACE,
             })
           }
         />
@@ -183,6 +202,11 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                       {showFreight ? (
                         <th scope="col" className={table.th}>
                           {t('freightCollected')}
+                        </th>
+                      ) : null}
+                      {showSr ? (
+                        <th scope="col" className={table.th}>
+                          {tsr('short')}
                         </th>
                       ) : null}
                       <th scope="col" className={table.th}>
@@ -240,6 +264,11 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                               ) : null}
                             </td>
                           ) : null}
+                          {showSr ? (
+                            <td className={table.td}>
+                              <SrName sr={d.sr} />
+                            </td>
+                          ) : null}
                           <td className={table.td}>
                             <StatusText status={d.status} />
                           </td>
@@ -275,6 +304,7 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
                         {day(d.deliveryDate)} · {nameOf(d.customer)} · {d.order.code}
+                        {d.sr ? ` · ${tsr('short')}: ${d.sr.name}` : null}
                       </span>
                     </Link>
                     <p className="mt-2 flex flex-wrap gap-x-4 text-sm">

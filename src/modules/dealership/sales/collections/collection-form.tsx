@@ -20,6 +20,7 @@ import type { Customer } from '../../master-data/types';
 import { useCollectionMethods, useCreateCollection, useOrders } from '../api';
 import { FormSkeleton } from '../skeletons';
 import { CustomerPicker, useMethodLabel, useWarmCustomerPicker } from '../shared';
+import { SrField } from '../sr';
 import { SALES_LIMITS, type CollectionInput } from '../types';
 import { AccountField, useAccountChoice } from '../../bank-accounts/account-field';
 
@@ -50,6 +51,7 @@ export function CollectionForm({
   const tc = useTranslations('dealership.sales.common');
   const ta = useTranslations('dealership.bankAccounts.field');
   const tf = useTranslations('dealership.sales.orders.form');
+  const tplace = useTranslations('dealership.sales.place');
   const tcust = useTranslations('dealership.customers');
   const params = useSearchParams();
   const id = useId();
@@ -76,6 +78,7 @@ export function CollectionForm({
   const [orderId, setOrderId] = useState(presetOrderId);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
+  const [srId, setSrId] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -114,6 +117,7 @@ export function CollectionForm({
     if (orderId) input.orderId = orderId;
     if (reference.trim()) input.reference = reference.trim();
     if (note.trim()) input.note = note.trim();
+    if (srId) input.srId = srId;
 
     inFlight.current = true;
     try {
@@ -130,6 +134,7 @@ export function CollectionForm({
         'collectionDate',
         'reference',
         'note',
+        'srId',
       ]);
       setErrors(split.fields);
       setFormError(split.form);
@@ -291,6 +296,18 @@ export function CollectionForm({
               onChange={setNote}
               error={errors.note}
               maxLength={SALES_LIMITS.note}
+            />
+            <SrField
+              slug={slug}
+              businessId={businessId}
+              id={fid('sr')}
+              value={srId}
+              onChange={(value) => {
+                setSrId(value);
+                setErrors((e) => ({ ...e, srId: undefined }));
+              }}
+              error={errors.srId}
+              hint={tplace('collectionSrHint')}
             />
           </div>
         </FormSection>
