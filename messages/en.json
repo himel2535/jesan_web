@@ -308,7 +308,8 @@
       "SR_ASSIGNMENT_DUPLICATE": "This salesman is already in charge here.",
       "SR_ASSIGNMENT_NOT_FOUND": "This charge was not found. The page has been refreshed.",
       "SR_ASSIGNMENT_ALREADY_ENDED": "This charge has already ended. The page has been refreshed.",
-      "AREA_ID_REQUIRED": "Choose one of your areas."
+      "AREA_ID_REQUIRED": "Choose one of your areas.",
+      "SR_ID_NOT_ALLOWED": "A salesman's own order or collection is always in their own name."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -1283,6 +1284,16 @@
         "quantityNote": "Quantity: {quantity}",
         "todayDeliveries": "Today's Deliveries",
         "pendingOrders": "Pending Orders"
+      },
+      "place": {
+        "label": "Area · territory",
+        "filter": "Territory or area",
+        "all": "All territories and areas",
+        "wholeTerritory": "All of {name}",
+        "noTerritory": "Areas with no territory",
+        "srAuto": "Automatic: the area's salesman",
+        "orderSrHint": "Whose order this counts as. Left automatic, the salesman in charge of the customer's area.",
+        "collectionSrHint": "Whose collection this counts as. Left automatic, the order's salesman, else the area's."
       }
     },
     "expenses": {

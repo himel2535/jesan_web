@@ -193,6 +193,7 @@ describe('<CollectionsList>', () => {
       `${B}/collection-methods`,
       `${B}/collections`,
       `${B}/collections/summary`,
+      `${B}/territory`,
     ]);
     await userEvent.selectOptions(screen.getByLabelText('Method'), 'cash');
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/collections?method=cash', {

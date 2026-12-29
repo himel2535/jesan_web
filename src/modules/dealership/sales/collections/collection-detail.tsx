@@ -35,6 +35,7 @@ import { LoadError, Notice } from '../../master-data/shared/states';
 import { useCollection } from '../api';
 import { DetailSkeleton } from '../skeletons';
 import { DocumentPill, useBusinessDay, useMethodLabel } from '../shared';
+import { useSalePlaceRows } from '../sr';
 import { PrintLink } from '../print/shared';
 import type { Collection } from '../types';
 import { useCollectionActions } from './collection-actions';
@@ -84,6 +85,7 @@ function CollectionView({
   const base = `/b/${encodeURIComponent(slug)}`;
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
+  const salePlaceRows = useSalePlaceRows();
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('collectionDate'), value: day(c.collectionDate) },
     {
@@ -133,6 +135,7 @@ function CollectionView({
     },
     { icon: <FileText />, label: t('reference'), value: c.reference ?? '—' },
     { icon: <StickyNote />, label: tc('note'), value: c.note ?? '—' },
+    ...salePlaceRows(c),
   ];
 
   return (

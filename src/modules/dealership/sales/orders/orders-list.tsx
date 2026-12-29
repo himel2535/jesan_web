@@ -29,18 +29,20 @@ import {
   useSetFilters,
 } from '../shared';
 import { SalesSummaryCards } from '../summary-cards';
+import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import { ORDER_STATUS_FILTERS, type OrderFilters, type OrderSummary } from '../types';
 
 const buttonLink =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
-/** Filters live in the URL (?status=&customerId=&from=&to=&page=). */
+/** Filters live in the URL (?status=&customerId=&srId=&territoryId=&areaId=&from=&to=&page=). */
 function useOrderFilters(): OrderFilters {
   const p = useSearchParams();
   const status = p.get('status');
   return {
     status: ORDER_STATUS_FILTERS.find((s) => s === status),
     customerId: p.get('customerId') || undefined,
+    ...salePlaceFilters(p),
     from: dateParam(p, 'from'),
     to: dateParam(p, 'to'),
     page: parsePageParam(p.get('page')),
@@ -58,6 +60,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const tf = useTranslations('dealership.sales.filters');
   const ts = useTranslations('dealership.sales');
   const td = useTranslations('dealership.common');
+  const tsr = useTranslations('dealership.sr');
   const id = useId();
   const format = useFormat();
   const nameOf = useNameOf();
@@ -73,7 +76,16 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
 
   const items = query.data?.items ?? [];
   const showAmount = items.some((o) => 'totalAmount' in o);
-  const filtered = Boolean(filters.status || filters.customerId || filters.from || filters.to);
+  const showSr = hasSr(items);
+  const filtered = Boolean(
+    filters.status ||
+    filters.customerId ||
+    filters.from ||
+    filters.to ||
+    filters.srId ||
+    filters.territoryId ||
+    filters.areaId,
+  );
 
   const label = (htmlFor: string, text: string) => (
     <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
@@ -127,6 +139,13 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
               ))}
             </select>
           </div>
+          <SalePlaceFilterFields
+            slug={slug}
+            businessId={businessId}
+            idPrefix={id}
+            value={filters}
+            onChange={setFilters}
+          />
         </div>
         {canCreate ? (
           <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
@@ -159,6 +178,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
               customerId: undefined,
               from: undefined,
               to: undefined,
+              ...NO_SALE_PLACE,
             })
           }
         />
@@ -193,6 +213,11 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
                       <th scope="col" className={table.th}>
                         {ts('deliveryStatus.label')}
                       </th>
+                      {showSr ? (
+                        <th scope="col" className={table.th}>
+                          {tsr('short')}
+                        </th>
+                      ) : null}
                       <th scope="col" className={table.th}>
                         {ts('status.label')}
                       </th>
@@ -208,6 +233,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
                         order={o}
                         href={`${base}/${o.id}`}
                         showAmount={showAmount}
+                        showSr={showSr}
                         date={day(o.orderDate)}
                       />
                     ))}
@@ -230,6 +256,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
                       </span>
                       <span className="mt-1 block text-xs text-fg-muted">
                         {day(o.orderDate)} · {nameOf(o.customer)}
+                        {o.sr ? ` · ${tsr('short')}: ${o.sr.name}` : null}
                       </span>
                     </Link>
                     <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
@@ -268,11 +295,13 @@ function OrderRow({
   order: o,
   href,
   showAmount,
+  showSr,
   date,
 }: {
   order: OrderSummary;
   href: string;
   showAmount: boolean;
+  showSr: boolean;
   date: string;
 }) {
   const format = useFormat();
@@ -299,6 +328,11 @@ function OrderRow({
       <td className={table.td}>
         <DeliveryProgress status={o.deliveryStatus} />
       </td>
+      {showSr ? (
+        <td className={table.td}>
+          <SrName sr={o.sr} />
+        </td>
+      ) : null}
       <td className={table.td}>
         <StatusText status={o.status} />
       </td>

@@ -35,6 +35,7 @@ import { LoadError, Notice } from '../../master-data/shared/states';
 import { useDelivery } from '../api';
 import { DetailSkeleton } from '../skeletons';
 import { DocumentPill, ProductName, useBusinessDay, useUnitInfo } from '../shared';
+import { useSalePlaceRows } from '../sr';
 import { PrintLink } from '../print/shared';
 import type { Delivery } from '../types';
 import { useDeliveryActions } from './delivery-actions';
@@ -85,6 +86,7 @@ function DeliveryView({
   const showPrices = d.items.some((i) => 'unitPrice' in i);
   const when = (iso: string) => format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
 
+  const salePlaceRows = useSalePlaceRows();
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('deliveryDate'), value: day(d.deliveryDate) },
     {
@@ -120,6 +122,7 @@ function DeliveryView({
         ]
       : []),
     { icon: <StickyNote />, label: tc('note'), value: d.note ?? '—' },
+    ...salePlaceRows(d),
   ];
 
   return (

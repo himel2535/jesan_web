@@ -49,6 +49,7 @@ import {
   useMethodLabel,
   useUnitInfo,
 } from '../shared';
+import { useSalePlaceRows } from '../sr';
 import { useOrderActions } from './order-actions';
 import type { Collection, Order, OrderDeliveryStatus } from '../types';
 
@@ -141,6 +142,7 @@ function OrderView({
         ])
       : null;
 
+  const salePlaceRows = useSalePlaceRows();
   const rows: DetailField[] = [
     { icon: <CalendarDays />, label: t('orderDate'), value: day(o.orderDate) },
     {
@@ -159,6 +161,7 @@ function OrderView({
     { icon: <Clock />, label: ts('window.label'), value: ts(`window.${o.deliveryWindow}`) },
     { icon: <CalendarClock />, label: t('deliverBy'), value: o.deliverBy ? day(o.deliverBy) : '—' },
     { icon: <StickyNote />, label: tc('note'), value: o.note ?? '—' },
+    ...salePlaceRows(o),
   ];
 
   const deliverable = o.status === 'active' && o.remainingQuantity !== '0';

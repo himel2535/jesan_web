@@ -130,7 +130,12 @@ describe('<OrdersList>', () => {
     const deliveries = tile('Total Deliveries');
     expect(deliveries.getByText('13')).toBeInTheDocument();
     expect(deliveries.getByText('This month: 5 · This FY: 8')).toBeInTheDocument();
-    expect(calls.map((c) => c.path).sort()).toEqual([`${B}/orders`, `${B}/orders/summary`]);
+    // Beside them only the territory filter's options (a small master-data list, cached).
+    expect(calls.map((c) => c.path).sort()).toEqual([
+      `${B}/orders`,
+      `${B}/orders/summary`,
+      `${B}/territory`,
+    ]);
     // Pages are fetched ahead when someone points at a row, never just because the page opened.
     expect(nav.prefetch).not.toHaveBeenCalled();
   });

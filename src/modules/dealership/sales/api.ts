@@ -56,7 +56,8 @@ function clean<T extends { page: number }>(filters: T, keys: readonly (keyof T)[
 
 // ---- Orders ----
 
-const ORDER_FILTER_KEYS = ['status', 'customerId', 'from', 'to'] as const;
+const PLACE_FILTER_KEYS = ['srId', 'territoryId', 'areaId'] as const;
+const ORDER_FILTER_KEYS = ['status', 'customerId', ...PLACE_FILTER_KEYS, 'from', 'to'] as const;
 
 export function ordersQuery(slug: string, businessId: string, filters: OrderFilters) {
   const query = clean(filters, ORDER_FILTER_KEYS);
@@ -120,7 +121,14 @@ export function useVoidOrder(slug: string, businessId: string) {
 
 // ---- Deliveries ----
 
-const DELIVERY_FILTER_KEYS = ['orderId', 'customerId', 'status', 'from', 'to'] as const;
+const DELIVERY_FILTER_KEYS = [
+  'orderId',
+  'customerId',
+  ...PLACE_FILTER_KEYS,
+  'status',
+  'from',
+  'to',
+] as const;
 
 export function deliveriesQuery(slug: string, businessId: string, filters: DeliveryFilters) {
   const query = clean(filters, DELIVERY_FILTER_KEYS);
@@ -189,7 +197,15 @@ export function useVoidDelivery(slug: string, businessId: string) {
 
 // ---- Collections ----
 
-const COLLECTION_FILTER_KEYS = ['customerId', 'orderId', 'method', 'status', 'from', 'to'] as const;
+const COLLECTION_FILTER_KEYS = [
+  'customerId',
+  'orderId',
+  ...PLACE_FILTER_KEYS,
+  'method',
+  'status',
+  'from',
+  'to',
+] as const;
 
 export function useCollections(
   slug: string,
