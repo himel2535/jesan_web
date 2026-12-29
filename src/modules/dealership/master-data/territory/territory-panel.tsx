@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Network, Users } from 'lucide-react';
+import { ChevronRight, Network, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
@@ -14,8 +14,9 @@ import { useSaveArea, useSaveLevel, useTerritoryTree } from '../api';
 import { StatusBadge, useNameOf } from '../shared/display';
 import { RowActions } from '../shared/row-actions';
 import { ListSkeleton, LoadError, Notice } from '../shared/states';
-import type { TerritoryLevel, TerritoryTree, TreeNode } from '../types';
+import type { TerritoryLevel, TerritoryTree, TreeArea, TreeNode, TreeTerritory } from '../types';
 import { LevelDialog } from './level-dialog';
+import { AssignSrDialog, EndSrDialog, type SrTarget } from './sr-dialogs';
 import { CHILD, areasOf, marketsOf, routesOf, territoriesOf } from './tree';
 
 /** URL param of the customer list for each level (see shared/list-params.ts). */
@@ -36,6 +37,8 @@ type Editing =
  * its active customers (a link to the customer list filtered there), its status and an Actions
  * menu: add the level below, Edit (`territory.manage`), Deactivate/Activate (`customer.deactivate`,
  * reason required). Territories with no zone and areas with no territory sit in their own groups.
+ * A territory or an area shows its salesman (SR; an area without one shows its territory's), and
+ * with `sr.assign` its menu puts one in charge, hands over, or ends the charge.
  * A small read (the whole tree, not paged); no blur on the list.
  */
 export function TerritoryPanel({ slug, businessId }: { slug: string; businessId: string }) {
@@ -44,6 +47,7 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
   const nameOf = useNameOf();
   const canManage = useCan('territory.manage');
   const canDeactivate = useCan('customer.deactivate');
+  const canAssign = useCan('sr.assign');
   const query = useTerritoryTree(slug, businessId, 'all');
   const saveArea = useSaveArea(slug, businessId);
   const saveZone = useSaveLevel(slug, businessId, 'zone');
@@ -51,6 +55,9 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
   const saveRoute = useSaveLevel(slug, businessId, 'route');
   const saveMarket = useSaveLevel(slug, businessId, 'market');
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [srAction, setSrAction] = useState<{ kind: 'assign' | 'end'; target: SrTarget } | null>(
+    null,
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(true);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -78,9 +85,68 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
     setEditing(next);
   };
 
-  const row = (l: TerritoryLevel, node: TreeNode) => {
+  /** A territory or an area as an SR target; other levels have no salesman of their own. */
+  const srTarget = (l: TerritoryLevel, node: TreeNode): SrTarget | null =>
+    l === 'territory'
+      ? { level: 'territory', node: node as TreeTerritory }
+      : l === 'area'
+        ? { level: 'area', node: node as TreeArea }
+        : null;
+
+  /** Who is in charge: the node's own salesman, or (an area) its territory's. */
+  const srChip = (tree: TerritoryTree, target: SrTarget | null) => {
+    if (!target) return null;
+    const own = target.node.sr;
+    const inherited =
+      !own && target.level === 'area' && target.node.territoryId
+        ? tree.territories.find((x) => x.id === target.node.territoryId)?.sr
+        : null;
+    const sr = own ?? inherited;
+    if (own === undefined && !inherited) return null; // an older API sends no `sr`
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs',
+          sr && !inherited ? 'text-fg' : 'text-fg-muted',
+        )}
+      >
+        <UserRound aria-hidden className="size-3.5" />
+        {sr
+          ? inherited
+            ? t('sr.viaTerritory', { name: sr.name })
+            : t('sr.inCharge', { name: sr.name })
+          : t('sr.none')}
+      </span>
+    );
+  };
+
+  const srItems = (target: SrTarget | null, active: boolean) => {
+    if (!target || !canAssign || !active) return [];
+    const items = [
+      {
+        label: target.node.sr ? t('sr.change') : t('sr.assign'),
+        onClick: () => {
+          setNotice(null);
+          setSrAction({ kind: 'assign', target });
+        },
+      },
+    ];
+    if (target.node.sr) {
+      items.push({
+        label: t('sr.end'),
+        onClick: () => {
+          setNotice(null);
+          setSrAction({ kind: 'end', target });
+        },
+      });
+    }
+    return items;
+  };
+
+  const row = (tree: TerritoryTree, l: TerritoryLevel, node: TreeNode) => {
     const child = CHILD[l];
     const name = nameOf(node);
+    const target = srTarget(l, node);
     return (
       <div
         className={cn(
@@ -93,6 +159,7 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
         </span>
         <span className="min-w-0 font-medium">{name}</span>
         {node.isActive ? null : <StatusBadge active={false} />}
+        {srChip(tree, target)}
         <span className="ms-auto flex items-center gap-1">
           <Link
             href={`${customersBase}?${CUSTOMER_PARAM[l]}=${encodeURIComponent(node.id)}`}
@@ -112,16 +179,17 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
               await toggle(l, node, reason);
               setNotice(t('common.statusChanged'));
             }}
-            extraItems={
-              canManage && child && node.isActive
+            extraItems={[
+              ...(canManage && child && node.isActive
                 ? [
                     {
                       label: t('territory.addChild', { level: child }),
                       onClick: () => open({ level: child, node: null, parentId: node.id }),
                     },
                   ]
-                : []
-            }
+                : []),
+              ...srItems(target, node.isActive),
+            ]}
           />
         </span>
       </div>
@@ -137,7 +205,7 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
     if (!child || kids.length === 0) {
       return (
         <li key={node.id} className="border-b border-border ps-11 last:border-b-0">
-          {row(l, node)}
+          {row(tree, l, node)}
         </li>
       );
     }
@@ -164,7 +232,7 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
               className={cn('size-4 transition-transform', isOpen && 'rotate-90')}
             />
           </button>
-          <div className="min-w-0 flex-1">{row(l, node)}</div>
+          <div className="min-w-0 flex-1">{row(tree, l, node)}</div>
         </div>
         {isOpen ? (
           <ul className="ms-5 border-s border-border ps-3">
@@ -278,6 +346,24 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
           )}
         </>
       )}
+
+      {srAction?.kind === 'assign' ? (
+        <AssignSrDialog
+          target={srAction.target}
+          onClose={() => setSrAction(null)}
+          onSaved={setNotice}
+          slug={slug}
+          businessId={businessId}
+        />
+      ) : srAction?.kind === 'end' ? (
+        <EndSrDialog
+          target={srAction.target}
+          onClose={() => setSrAction(null)}
+          onSaved={setNotice}
+          slug={slug}
+          businessId={businessId}
+        />
+      ) : null}
 
       {editing ? (
         <LevelDialog

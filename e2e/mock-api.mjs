@@ -17,6 +17,8 @@ const MANAGER = [
   'customer.view',
   'territory.manage',
   'territory.view',
+  'territory.all',
+  'sr.assign',
   'expense.category.manage',
   'expense.create',
   'expense.view',
@@ -203,6 +205,53 @@ const territoryStore = {
 };
 customerAreas[0].territoryId = 'tr1';
 customerAreas[1].territoryId = null;
+/** Salesmen in charge (phase 2): u3 has the Kishoreganj territory, so Bhairab (ar1) is theirs. */
+const salesmenOfBusiness = [{ id: 'u3', name: 'Example Salesman' }];
+const srAssignments = [
+  {
+    id: 'sa1',
+    userId: 'u3',
+    areaId: null,
+    territoryId: 'tr1',
+    startsOn: '2026-12-01',
+    endsOn: null,
+    endReason: null,
+    createdAt: now,
+  },
+];
+const openSr = (key, id) => srAssignments.find((a) => a.endsOn === null && a[key] === id) ?? null;
+const treeSr = (key, id) => {
+  const a = openSr(key, id);
+  const u = a && salesmenOfBusiness.find((x) => x.id === a.userId);
+  return u ? { id: u.id, name: u.name, assignmentId: a.id } : null;
+};
+/** Areas a salesman works in: own areas, plus their territories' areas not given to another. */
+const areasOfSr = (userId) =>
+  customerAreas
+    .filter((area) => {
+      const own = openSr('areaId', area.id);
+      if (own) return own.userId === userId;
+      return openSr('territoryId', area.territoryId)?.userId === userId;
+    })
+    .map((area) => area.id);
+/** A customer's salesman: their area's own, or else its territory's (as jesan-api). */
+const withSr = (c) => {
+  const area = customerAreas.find((a) => a.id === c.area?.id);
+  const a =
+    (area && openSr('areaId', area.id)) || (area && openSr('territoryId', area.territoryId));
+  const u = a && salesmenOfBusiness.find((x) => x.id === a.userId);
+  return { ...c, sr: u ? { id: u.id, name: u.name } : null };
+};
+const srAssignmentOut = (a) => ({
+  id: a.id,
+  user: salesmenOfBusiness.find((u) => u.id === a.userId),
+  area: placeRef(customerAreas.find((x) => x.id === a.areaId)),
+  territory: placeRef(territoryStore.territory.find((x) => x.id === a.territoryId)),
+  startsOn: a.startsOn,
+  endsOn: a.endsOn,
+  endReason: a.endReason,
+  createdAt: a.createdAt,
+});
 const LEVEL_OF_PATH = {
   zones: 'zone',
   territories: 'territory',
@@ -4897,15 +4946,80 @@ http
           list.filter(keep).map((x) => ({ ...x, customerCount: count(key, x.id) }));
         return send(res, 200, {
           zones: counted(territoryStore.zone, 'zone'),
-          territories: counted(territoryStore.territory, 'territory'),
+          territories: counted(territoryStore.territory, 'territory').map((x) => ({
+            ...x,
+            sr: treeSr('territoryId', x.id),
+          })),
           areas: counted(customerAreas, 'area').map((a) => ({
             ...a,
             territoryId: a.territoryId ?? null,
+            sr: treeSr('areaId', a.id),
           })),
           routes: counted(territoryStore.route, 'route'),
           markets: counted(territoryStore.market, 'market'),
           customersWithoutArea: liveCustomers.filter((c) => !c.area).length,
         });
+      }
+      if (rest === 'territory-scope' && req.method === 'GET') {
+        if (!need('customer.view')) return;
+        return perms.includes('territory.all')
+          ? send(res, 200, { all: true, areaIds: [] })
+          : send(res, 200, { all: false, areaIds: areasOfSr(me.user.id) });
+      }
+      if (rest === 'sr-assignments/salesmen' && req.method === 'GET') {
+        if (!need('sr.assign')) return;
+        return send(res, 200, { items: salesmenOfBusiness });
+      }
+      if (rest === 'sr-assignments' && req.method === 'GET') {
+        if (!need('territory.view')) return;
+        const status = url.searchParams.get('status') ?? 'open';
+        const list = srAssignments
+          .filter((a) => status === 'all' || (status === 'open') === (a.endsOn === null))
+          .slice()
+          .reverse()
+          .map(srAssignmentOut);
+        return send(res, 200, pageOf(list, Number(url.searchParams.get('page') ?? '1')));
+      }
+      if (rest === 'sr-assignments' && req.method === 'POST') {
+        if (!need('sr.assign')) return;
+        const key = body.areaId ? 'areaId' : 'territoryId';
+        if (Boolean(body.areaId) === Boolean(body.territoryId))
+          return err(res, 400, 'Give either an area or a territory', 'SR_TARGET_INVALID');
+        if (!salesmenOfBusiness.some((u) => u.id === body.userId))
+          return err(res, 400, 'Salesman not found', 'SR_NOT_FOUND_OR_INACTIVE', 'userId');
+        const current = openSr(key, body[key]);
+        if (current?.userId === body.userId)
+          return err(res, 409, 'Already in charge', 'SR_ASSIGNMENT_DUPLICATE', 'userId');
+        if (current && !body.replace)
+          return err(
+            res,
+            409,
+            'Someone else is in charge',
+            key === 'areaId' ? 'AREA_ALREADY_ASSIGNED' : 'TERRITORY_ALREADY_ASSIGNED',
+            key,
+          );
+        if (current) Object.assign(current, { endsOn: '2026-12-29', endReason: 'Handed over' });
+        const a = {
+          id: `sa${srAssignments.length + 1}`,
+          userId: body.userId,
+          areaId: body.areaId ?? null,
+          territoryId: body.territoryId ?? null,
+          startsOn: '2026-12-29',
+          endsOn: null,
+          endReason: null,
+          createdAt: new Date().toISOString(),
+        };
+        srAssignments.push(a);
+        return send(res, 201, srAssignmentOut(a));
+      }
+      r = rest.match(/^sr-assignments\/([^/]+)\/end$/);
+      if (r && req.method === 'POST') {
+        if (!need('sr.assign')) return;
+        const a = srAssignments.find((x) => x.id === r[1]);
+        if (!a) return err(res, 404, 'Not found', 'SR_ASSIGNMENT_NOT_FOUND');
+        if (a.endsOn) return err(res, 409, 'Already ended', 'SR_ASSIGNMENT_ALREADY_ENDED');
+        Object.assign(a, { endsOn: '2026-12-29', endReason: body.reason || null });
+        return send(res, 200, srAssignmentOut(a));
       }
       r = rest.match(/^(zones|territories|routes|markets)(?:\/([^/]+))?$/);
       if (r && (req.method === 'POST' || req.method === 'PATCH')) {
@@ -4974,6 +5088,8 @@ http
               (!areaId || c.area?.id === areaId) &&
               placeFilters.every(([key, id]) => !id || c[key]?.id === id) &&
               (!hasArea || Boolean(c.area) === (hasArea === 'true')) &&
+              (!url.searchParams.get('srId') ||
+                withSr(c).sr?.id === url.searchParams.get('srId')) &&
               (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
           ),
           sort,
@@ -4981,7 +5097,7 @@ http
         return send(res, 200, {
           ...pageOf(list, page),
           items: pageOf(list, page).items.map((c) =>
-            hide(perms, c, dueFields, 'customer.due.view'),
+            hide(perms, withSr(c), dueFields, 'customer.due.view'),
           ),
         });
       }
@@ -5028,7 +5144,7 @@ http
         };
         c.currentBalance = c.openingBalance;
         customers.push(c);
-        return send(res, 201, hide(perms, c, dueFields, 'customer.due.view'));
+        return send(res, 201, hide(perms, withSr(c), dueFields, 'customer.due.view'));
       }
       r = rest.match(/^customers\/([^/]+)$/);
       if (r && req.method === 'GET') {
@@ -5036,7 +5152,7 @@ http
         return (
           need('customer.view') &&
           (c
-            ? send(res, 200, hide(perms, c, dueFields, 'customer.due.view'))
+            ? send(res, 200, hide(perms, withSr(c), dueFields, 'customer.due.view'))
             : err(res, 404, 'Customer not found', 'CUSTOMER_NOT_FOUND'))
         );
       }

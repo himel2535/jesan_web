@@ -10,7 +10,8 @@ const CUSTOMER_SORTS: readonly CustomerSort[] = ['area', 'newest', 'name'];
 
 /**
  * List state lives in the URL (?search=&active=&category=&area=&sort=&page=, and on customers the
- * territory places ?zone=&territory=&route=&market=&hasArea=): reload/share keep it.
+ * territory places ?zone=&territory=&route=&market=&hasArea= and the salesman ?sr=): reload/share
+ * keep it.
  */
 export function useListParams(): Required<Pick<ListParams, 'page' | 'active'>> & ListParams {
   const params = useSearchParams();
@@ -26,6 +27,7 @@ export function useListParams(): Required<Pick<ListParams, 'page' | 'active'>> &
     routeId: params.get('route') || undefined,
     marketId: params.get('market') || undefined,
     hasArea: params.get('hasArea') === 'false' ? 'false' : undefined,
+    srId: params.get('sr') || undefined,
     sort: CUSTOMER_SORTS.includes(sort as CustomerSort) ? (sort as CustomerSort) : undefined,
     page: parsePageParam(params.get('page')),
   };

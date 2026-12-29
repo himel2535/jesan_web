@@ -20,10 +20,14 @@ import type {
   ListParams,
   Page,
   Product,
+  SrAssignment,
+  SrRef,
+  SrStatus,
   Supplier,
   SupplierLedgerPage,
   SupplierSummary,
   TerritoryLevel,
+  TerritoryScope,
   TerritoryTree,
 } from './types';
 
@@ -218,6 +222,85 @@ export function useSaveLevel(slug: string, businessId: string, level: TreeLevel)
           ),
     onSuccess: refresh,
     onError: refreshOn404(refresh),
+  });
+}
+
+// ---- Salesmen (SR) in charge of areas and territories (phase 2) ----
+
+const SR_REFRESH = ['territory', 'srAssignments', 'customers', 'territoryScope'] as const;
+
+export type SrAssignmentParams = {
+  status: SrStatus;
+  page: number;
+};
+
+/** History and current charges, paged 10, newest first. */
+export function useSrAssignments(slug: string, businessId: string, params: SrAssignmentParams) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'srAssignments', params),
+    queryFn: ({ signal }) =>
+      apiFetch<Page<SrAssignment>>(`${base(slug)}/sr-assignments`, {
+        query: { status: params.status, page: params.page },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Active salesmen who can be put in charge (`sr.assign`); a short list, by name. */
+export function useSalesmen(slug: string, businessId: string, enabled = true) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'salesmen', {}),
+    queryFn: ({ signal }) =>
+      apiFetch<{ items: SrRef[] }>(`${base(slug)}/sr-assignments/salesmen`, { signal }).then(
+        (r) => r.items,
+      ),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+}
+
+/** The areas the signed-in person works in: all, or a salesman's own (for the customer form). */
+export function useTerritoryScope(slug: string, businessId: string) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'territoryScope', {}),
+    queryFn: ({ signal }) => apiFetch<TerritoryScope>(`${base(slug)}/territory-scope`, { signal }),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface AssignSrInput {
+  userId: string;
+  areaId?: string;
+  territoryId?: string;
+  /** Hand over from whoever is in charge now. */
+  replace?: boolean;
+}
+
+export function useAssignSr(slug: string, businessId: string) {
+  const invalidate = useInvalidate(businessId);
+  return useMutation({
+    mutationFn: (body: AssignSrInput) =>
+      apiFetch<SrAssignment>(`${base(slug)}/sr-assignments`, { method: 'POST', body }),
+    onSuccess: () => invalidate(...SR_REFRESH),
+  });
+}
+
+export function useEndSrAssignment(slug: string, businessId: string) {
+  const invalidate = useInvalidate(businessId);
+  const refresh = () => invalidate(...SR_REFRESH);
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiFetch<SrAssignment>(`${base(slug)}/sr-assignments/${encodeURIComponent(id)}/end`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    onSuccess: refresh,
+    // Already ended or gone: the tree on screen is stale.
+    onError: (error: unknown) =>
+      error instanceof ApiError && (error.status === 404 || error.status === 409)
+        ? refresh()
+        : undefined,
   });
 }
 

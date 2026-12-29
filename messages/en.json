@@ -300,7 +300,15 @@
       "ZONE_NOT_FOUND": "This zone was not found.",
       "TERRITORY_NOT_FOUND": "This territory was not found.",
       "SALES_ROUTE_NOT_FOUND": "This route was not found.",
-      "MARKET_NOT_FOUND": "This market was not found."
+      "MARKET_NOT_FOUND": "This market was not found.",
+      "SR_TARGET_INVALID": "Choose either an area or a territory for the salesman.",
+      "SR_NOT_FOUND_OR_INACTIVE": "This person is not an active salesman of this business.",
+      "AREA_ALREADY_ASSIGNED": "Another salesman is in charge of this area now. Reopen the dialog to hand it over.",
+      "TERRITORY_ALREADY_ASSIGNED": "Another salesman is in charge of this territory now. Reopen the dialog to hand it over.",
+      "SR_ASSIGNMENT_DUPLICATE": "This salesman is already in charge here.",
+      "SR_ASSIGNMENT_NOT_FOUND": "This charge was not found. The page has been refreshed.",
+      "SR_ASSIGNMENT_ALREADY_ENDED": "This charge has already ended. The page has been refreshed.",
+      "AREA_ID_REQUIRED": "Choose one of your areas."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -607,7 +615,8 @@
       "sortLabel": "Sort",
       "sortArea": "By area",
       "sortNewest": "Newest first",
-      "sortName": "By name"
+      "sortName": "By name",
+      "tabSalesmen": "Salesmen"
     },
     "suppliers": {
       "title": "Supplier",
@@ -3026,6 +3035,33 @@
       "all": "All {level, select, zone {zones} territory {territories} area {areas} route {routes} other {markets}}",
       "noArea": "No area yet",
       "place": "Place"
+    },
+    "sr": {
+      "salesman": "Salesman (SR)",
+      "short": "SR",
+      "allSalesmen": "All salesmen",
+      "inCharge": "SR: {name}",
+      "viaTerritory": "SR: {name} (territory)",
+      "none": "No SR",
+      "assign": "Assign a salesman",
+      "change": "Hand over to another salesman",
+      "end": "End the charge",
+      "assignTitle": "Salesman for {name}",
+      "handover": "{name} is in charge now. Saving hands over: {name}'s charge ends today.",
+      "noSalesmen": "No other active salesman. Give a user the Salesman role in Settings first.",
+      "assigned": "Salesman assigned.",
+      "endTitle": "End {name}'s charge?",
+      "endBody": "{name} will no longer see or work with the customers of {place} from today. The history is kept.",
+      "endReason": "Reason",
+      "endReasonHint": "Optional, for the history.",
+      "ended": "Charge ended.",
+      "historyIntro": "Who is and was in charge of which territory or area. Assign and end on the Territory tab.",
+      "status": "{status, select, open {In charge now} ended {Ended} other {All}}",
+      "since": "From",
+      "until": "Until",
+      "now": "Now",
+      "emptyTitle": "No salesman in charge",
+      "emptyDescription": "Assign salesmen to territories or areas from the Territory tab."
     }
   },
   "settings": {

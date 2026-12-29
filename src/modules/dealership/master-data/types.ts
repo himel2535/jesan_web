@@ -76,11 +76,44 @@ export interface TreeNode {
   updatedAt: string;
 }
 export type TreeZone = TreeNode;
+/** The salesman (SR) in charge (phase 2): of the customer's area, or else of its territory. */
+export interface SrRef {
+  id: string;
+  name: string;
+}
+/** On a tree node: the node's own assignment (not one inherited from the territory). */
+export interface TreeSr extends SrRef {
+  assignmentId: string;
+}
 export interface TreeTerritory extends TreeNode {
   zoneId: string | null;
+  /** Absent from an older API. */
+  sr?: TreeSr | null;
 }
 export interface TreeArea extends TreeNode {
   territoryId: string | null;
+  sr?: TreeSr | null;
+}
+
+/** `GET sr-assignments`: one salesman in charge of one area or one territory. */
+export interface SrAssignment {
+  id: string;
+  user: SrRef;
+  area: PlaceRef | null;
+  territory: PlaceRef | null;
+  startsOn: string;
+  /** null while open. */
+  endsOn: string | null;
+  endReason: string | null;
+  createdAt: string;
+}
+export const SR_STATUSES = ['open', 'ended', 'all'] as const;
+export type SrStatus = (typeof SR_STATUSES)[number];
+
+/** `GET territory-scope`: every area (`all`), or only the caller's own (a salesman). */
+export interface TerritoryScope {
+  all: boolean;
+  areaIds: string[];
 }
 export interface TreeRoute extends TreeNode {
   areaId: string;
@@ -133,6 +166,8 @@ export interface Customer {
   /** Read through the area: moving an area or territory moves these too. */
   territory?: PlaceRef | null;
   zone?: PlaceRef | null;
+  /** The salesman in charge of the customer's area (or its territory); absent from an older API. */
+  sr?: SrRef | null;
   /** The three below are absent without `customer.due.view`. Negative = advance. */
   openingBalance?: string;
   currentBalance?: string;
@@ -263,6 +298,8 @@ export interface ListParams {
   marketId?: string;
   /** Customer list only: `false` = customers with no area yet. */
   hasArea?: 'true' | 'false';
+  /** Customer list only: the customers of this salesman's areas. */
+  srId?: string;
   /** Customer list, or a supplier list with `?sort=balance`. */
   sort?: CustomerSort | SupplierSort;
   /** Supplier list only (newest 2026-12-26). */
