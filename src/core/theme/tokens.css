@@ -661,7 +661,7 @@
 /*
  * Business selection cards on the All Businesses page (owner's reference, 2026-12-29): per hue a
  * primary (border, initials disc), secondary (waves), light (card fill), badge fill and ink (badge
- * text). Light values are the owner's exact palette; glass is a light theme and reads the base
+ * text). --biz-start-mix tints the card's left edge (0% light, hue in dark). Light values are the owner's exact palette; glass is a light theme and reads the base
  * block. --biz-sky-* and --biz-wave-* paint the page's skyline and bottom waves. Text pairs are
  * checked in dash-contrast.test.ts.
  */
@@ -686,6 +686,7 @@
   --biz-orange-light: #ffe8d6;
   --biz-orange-badge: #fdd5b5;
   --biz-orange-ink: #8a3a05;
+  --biz-start-mix: 0%;
   --biz-arrow-bg: #ffffff;
   --biz-sky-opacity: 0.55;
   --biz-sky-blend: multiply;
@@ -699,24 +700,25 @@
 [data-theme='dark'] .dash-scope {
   --biz-blue-primary: #1769e8;
   --biz-blue-secondary: #5da9ff;
-  --biz-blue-light: #14243f;
-  --biz-blue-badge: #1f3d6b;
-  --biz-blue-ink: #a9cdff;
+  --biz-blue-light: #1a3566;
+  --biz-blue-badge: #24498a;
+  --biz-blue-ink: #b8d6ff;
   --biz-green-primary: #078e77;
   --biz-green-secondary: #35c9a5;
-  --biz-green-light: #0f2a27;
-  --biz-green-badge: #154a40;
-  --biz-green-ink: #8ee8cf;
+  --biz-green-light: #0f3f38;
+  --biz-green-badge: #16594e;
+  --biz-green-ink: #9af0d8;
   --biz-purple-primary: #6536c9;
   --biz-purple-secondary: #a17bfa;
-  --biz-purple-light: #221a3d;
-  --biz-purple-badge: #3a2b6e;
-  --biz-purple-ink: #cfbcff;
+  --biz-purple-light: #2f2363;
+  --biz-purple-badge: #42318a;
+  --biz-purple-ink: #d8c8ff;
   --biz-orange-primary: #c2560c;
   --biz-orange-secondary: #fb923c;
-  --biz-orange-light: #2d1f12;
-  --biz-orange-badge: #4d3119;
-  --biz-orange-ink: #fdc08f;
+  --biz-orange-light: #42290f;
+  --biz-orange-badge: #5e3a17;
+  --biz-orange-ink: #fdc690;
+  --biz-start-mix: 55%;
   --biz-arrow-bg: #1b2640;
   --biz-sky-opacity: 0.16;
   --biz-sky-blend: screen;
@@ -729,18 +731,19 @@
 
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] .dash-scope {
-    --biz-blue-light: #14243f;
-    --biz-blue-badge: #1f3d6b;
-    --biz-blue-ink: #a9cdff;
-    --biz-green-light: #0f2a27;
-    --biz-green-badge: #154a40;
-    --biz-green-ink: #8ee8cf;
-    --biz-purple-light: #221a3d;
-    --biz-purple-badge: #3a2b6e;
-    --biz-purple-ink: #cfbcff;
-    --biz-orange-light: #2d1f12;
-    --biz-orange-badge: #4d3119;
-    --biz-orange-ink: #fdc08f;
+    --biz-blue-light: #1a3566;
+    --biz-blue-badge: #24498a;
+    --biz-blue-ink: #b8d6ff;
+    --biz-green-light: #0f3f38;
+    --biz-green-badge: #16594e;
+    --biz-green-ink: #9af0d8;
+    --biz-purple-light: #2f2363;
+    --biz-purple-badge: #42318a;
+    --biz-purple-ink: #d8c8ff;
+    --biz-orange-light: #42290f;
+    --biz-orange-badge: #5e3a17;
+    --biz-orange-ink: #fdc690;
+    --biz-start-mix: 55%;
     --biz-arrow-bg: #1b2640;
     --biz-sky-opacity: 0.16;
     --biz-sky-blend: screen;
@@ -755,24 +758,25 @@
 [data-theme='night'] .dash-scope {
   --biz-blue-primary: #1769e8;
   --biz-blue-secondary: #5da9ff;
-  --biz-blue-light: #0a2a5c;
-  --biz-blue-badge: #123d7d;
-  --biz-blue-ink: #b3d4ff;
+  --biz-blue-light: #0f3878;
+  --biz-blue-badge: #1a4c9c;
+  --biz-blue-ink: #bcdaff;
   --biz-green-primary: #078e77;
   --biz-green-secondary: #35c9a5;
-  --biz-green-light: #06302b;
-  --biz-green-badge: #0d4c42;
-  --biz-green-ink: #92ecd3;
+  --biz-green-light: #08413a;
+  --biz-green-badge: #0f5a4f;
+  --biz-green-ink: #9ef2da;
   --biz-purple-primary: #6536c9;
   --biz-purple-secondary: #a17bfa;
-  --biz-purple-light: #241a4d;
-  --biz-purple-badge: #382a73;
-  --biz-purple-ink: #d4c2ff;
+  --biz-purple-light: #2e2170;
+  --biz-purple-badge: #41308f;
+  --biz-purple-ink: #dccbff;
   --biz-orange-primary: #c2560c;
   --biz-orange-secondary: #fb923c;
-  --biz-orange-light: #33210f;
-  --biz-orange-badge: #533417;
-  --biz-orange-ink: #fdc493;
+  --biz-orange-light: #45290d;
+  --biz-orange-badge: #61391a;
+  --biz-orange-ink: #fdc994;
+  --biz-start-mix: 55%;
   --biz-arrow-bg: #0b2148;
   --biz-sky-opacity: 0.18;
   --biz-sky-blend: screen;
