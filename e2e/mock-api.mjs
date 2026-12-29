@@ -15,6 +15,8 @@ const MANAGER = [
   'customer.due.view',
   'customer.manage',
   'customer.view',
+  'territory.manage',
+  'territory.view',
   'expense.category.manage',
   'expense.create',
   'expense.view',
@@ -40,6 +42,7 @@ const MANAGER = [
 const SALESMAN = [
   'customer.manage',
   'customer.view',
+  'territory.view',
   'product.view',
   'sale.create',
   'sale.view.own',
@@ -180,6 +183,49 @@ const customerAreas = [
     updatedAt: now,
   },
 ];
+/** Territory tree (docs/API.md §9): one zone that is its own territory, holding Bhairab. */
+const node = (id, nameEn, nameBn, extra = {}) => ({
+  id,
+  nameEn,
+  nameBn,
+  sortOrder: 0,
+  isActive: true,
+  version: 1,
+  createdAt: now,
+  updatedAt: now,
+  ...extra,
+});
+const territoryStore = {
+  zone: [node('zn1', 'Kishoreganj', 'কিশোরগঞ্জ')],
+  territory: [node('tr1', 'Kishoreganj', 'কিশোরগঞ্জ', { zoneId: 'zn1' })],
+  route: [node('rt1', 'Station Road', 'স্টেশন রোড', { areaId: 'ar1' })],
+  market: [node('mk1', 'Bazar', 'বাজার', { routeId: 'rt1' })],
+};
+customerAreas[0].territoryId = 'tr1';
+customerAreas[1].territoryId = null;
+const LEVEL_OF_PATH = {
+  zones: 'zone',
+  territories: 'territory',
+  routes: 'route',
+  markets: 'market',
+};
+const PARENT_FIELD = { territory: 'zoneId', route: 'areaId', market: 'routeId' };
+const placeRef = (p) => (p ? { id: p.id, nameEn: p.nameEn, nameBn: p.nameBn } : null);
+/** A customer's place fields from its area, route and market ids. */
+const placeOf = (areaId, routeId, marketId) => {
+  const area = customerAreas.find((a) => a.id === areaId) ?? null;
+  const route = territoryStore.route.find((r) => r.id === routeId) ?? null;
+  const market = territoryStore.market.find((m) => m.id === marketId) ?? null;
+  const territory = territoryStore.territory.find((t) => t.id === area?.territoryId) ?? null;
+  const zone = territoryStore.zone.find((z) => z.id === territory?.zoneId) ?? null;
+  return {
+    area: areaRef(area),
+    route: placeRef(route),
+    market: placeRef(market),
+    territory: placeRef(territory),
+    zone: placeRef(zone),
+  };
+};
 /** The slim area object a customer response carries (null when the customer has no area). */
 const areaRef = (a) =>
   a ? { id: a.id, nameEn: a.nameEn, nameBn: a.nameBn, sortOrder: a.sortOrder } : null;
@@ -239,6 +285,9 @@ const customers = [
     updatedAt: now,
   },
 ];
+// The first customer sits on a route and in a market; every one shows its full place.
+for (const [i, c] of customers.entries())
+  Object.assign(c, placeOf(c.area?.id, i === 0 ? 'rt1' : null, i === 0 ? 'mk1' : null));
 const suppliers = [
   {
     id: 's1',
@@ -4838,6 +4887,72 @@ http
         'deliveredAmount',
         'collectedAmount',
       ];
+      if (rest === 'territory' && req.method === 'GET') {
+        if (!need('territory.view')) return;
+        const active = url.searchParams.get('active') ?? 'true';
+        const keep = (x) => active === 'all' || String(x.isActive) === active;
+        const liveCustomers = customers.filter((c) => c.isActive);
+        const count = (key, id) => liveCustomers.filter((c) => c[key]?.id === id).length;
+        const counted = (list, key) =>
+          list.filter(keep).map((x) => ({ ...x, customerCount: count(key, x.id) }));
+        return send(res, 200, {
+          zones: counted(territoryStore.zone, 'zone'),
+          territories: counted(territoryStore.territory, 'territory'),
+          areas: counted(customerAreas, 'area').map((a) => ({
+            ...a,
+            territoryId: a.territoryId ?? null,
+          })),
+          routes: counted(territoryStore.route, 'route'),
+          markets: counted(territoryStore.market, 'market'),
+          customersWithoutArea: liveCustomers.filter((c) => !c.area).length,
+        });
+      }
+      r = rest.match(/^(zones|territories|routes|markets)(?:\/([^/]+))?$/);
+      if (r && (req.method === 'POST' || req.method === 'PATCH')) {
+        const level = LEVEL_OF_PATH[r[1]];
+        const list = territoryStore[level];
+        const field = PARENT_FIELD[level];
+        const subject = level === 'route' ? 'SALES_ROUTE' : level.toUpperCase();
+        const existing = r[2] ? list.find((x) => x.id === r[2]) : null;
+        if (r[2] && !existing) return err(res, 404, `${level} not found`, `${subject}_NOT_FOUND`);
+        if ('isActive' in body) {
+          if (!need('customer.deactivate')) return;
+          if (!body.reason || body.reason.trim().length < 3)
+            return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+        } else if (!need('territory.manage')) return;
+        const name = body.nameEn?.trim().toLowerCase();
+        const sameParent = (x) =>
+          !field || level === 'territory' || x[field] === (body[field] ?? existing?.[field]);
+        if (
+          name &&
+          list.some(
+            (x) => x.id !== existing?.id && sameParent(x) && x.nameEn.toLowerCase() === name,
+          )
+        )
+          return err(res, 409, 'Name already used', `${subject}_NAME_DUPLICATE`, 'nameEn');
+        if (existing) {
+          for (const k of ['nameEn', 'nameBn', 'sortOrder', 'isActive', field])
+            if (k && k in body) existing[k] = body[k];
+          existing.version += 1;
+          existing.updatedAt = new Date().toISOString();
+          return send(res, 200, existing);
+        }
+        const created = node(`${level.slice(0, 2)}${list.length + 1}`, body.nameEn, body.nameBn, {
+          sortOrder: body.sortOrder ?? 0,
+          ...(field ? { [field]: body[field] ?? null } : {}),
+        });
+        list.push(created);
+        if (level === 'zone') {
+          const territory = body.alsoTerritory
+            ? node(`tr${territoryStore.territory.length + 1}`, body.nameEn, body.nameBn, {
+                zoneId: created.id,
+              })
+            : null;
+          if (territory) territoryStore.territory.push(territory);
+          return send(res, 201, { ...created, territory });
+        }
+        return send(res, 201, created);
+      }
       if (rest === 'customer-areas' && req.method === 'GET')
         return (
           need('customer.view') &&
@@ -4847,11 +4962,18 @@ http
         if (!need('customer.view')) return;
         const q = search.replace(/^0/, '');
         const areaId = url.searchParams.get('areaId');
+        const placeFilters = ['zoneId', 'territoryId', 'routeId', 'marketId'].map((key) => [
+          key.replace('Id', ''),
+          url.searchParams.get(key),
+        ]);
+        const hasArea = url.searchParams.get('hasArea');
         const list = sorted(
           customers.filter(
             (c) =>
               activeOk(c) &&
               (!areaId || c.area?.id === areaId) &&
+              placeFilters.every(([key, id]) => !id || c[key]?.id === id) &&
+              (!hasArea || Boolean(c.area) === (hasArea === 'true')) &&
               (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
           ),
           sort,
@@ -4888,7 +5010,11 @@ http
           nameBn: body.nameBn ?? null,
           phone,
           address: body.address ?? null,
-          area: areaRef(customerAreas.find((a) => a.id === body.areaId)) ?? null,
+          ...placeOf(
+            body.areaId ?? territoryStore.route.find((x) => x.id === body.routeId)?.areaId ?? null,
+            body.routeId ?? territoryStore.market.find((x) => x.id === body.marketId)?.routeId,
+            body.marketId,
+          ),
           openingBalance: body.openingBalance
             ? `${body.openingBalance}`.includes('.')
               ? body.openingBalance

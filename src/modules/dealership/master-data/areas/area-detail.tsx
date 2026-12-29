@@ -41,7 +41,7 @@ export function AreaDetail({
   const t = useTranslations('dealership');
   const format = useFormat();
   const nameOf = useNameOf();
-  const canManage = useCan('customer.manage');
+  const canManage = useCan('territory.manage');
   const canDeactivate = useCan('customer.deactivate');
   const query = useAreas(slug, businessId, 'all', 'newest');
   const save = useSaveArea(slug, businessId);
@@ -131,7 +131,7 @@ export function AreaDetail({
           rows={rows}
           action={
             <Link
-              href={`${base}?areaId=${encodeURIComponent(area.id)}`}
+              href={`${base}?area=${encodeURIComponent(area.id)}`}
               prefetch={false}
               className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[var(--dash-primary)] hover:underline"
             >

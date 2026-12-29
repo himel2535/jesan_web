@@ -8,7 +8,10 @@ import type { ActiveFilter, CustomerSort, ListParams } from '../types';
 const ACTIVE: readonly ActiveFilter[] = ['true', 'false', 'all'];
 const CUSTOMER_SORTS: readonly CustomerSort[] = ['area', 'newest', 'name'];
 
-/** List state lives in the URL (?search=&active=&category=&area=&sort=&page=): reload/share keep it. */
+/**
+ * List state lives in the URL (?search=&active=&category=&area=&sort=&page=, and on customers the
+ * territory places ?zone=&territory=&route=&market=&hasArea=): reload/share keep it.
+ */
 export function useListParams(): Required<Pick<ListParams, 'page' | 'active'>> & ListParams {
   const params = useSearchParams();
   const active = params.get('active');
@@ -18,6 +21,11 @@ export function useListParams(): Required<Pick<ListParams, 'page' | 'active'>> &
     active: ACTIVE.includes(active as ActiveFilter) ? (active as ActiveFilter) : 'true',
     categoryId: params.get('category') || undefined,
     areaId: params.get('area') || undefined,
+    zoneId: params.get('zone') || undefined,
+    territoryId: params.get('territory') || undefined,
+    routeId: params.get('route') || undefined,
+    marketId: params.get('market') || undefined,
+    hasArea: params.get('hasArea') === 'false' ? 'false' : undefined,
     sort: CUSTOMER_SORTS.includes(sort as CustomerSort) ? (sort as CustomerSort) : undefined,
     page: parsePageParam(params.get('page')),
   };

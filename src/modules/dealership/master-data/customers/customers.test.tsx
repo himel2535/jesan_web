@@ -11,7 +11,7 @@ import {
 } from '../../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
 import { clickMoreItem, expectNoA11yViolations, openMore } from '../../../../../test/utils';
-import type { Customer } from '../types';
+import type { Customer, TerritoryTree } from '../types';
 import { CustomerDetail } from './customer-detail';
 import { CustomerForm } from './customer-form';
 import { CustomersList } from './customers-list';
@@ -90,6 +90,29 @@ const AREAS = [
     updatedAt: '2026-11-17T08:38:04.236Z',
   },
 ];
+const stamp = { createdAt: '2026-11-17T08:38:04.236Z', updatedAt: '2026-11-17T08:38:04.236Z' };
+const node = { sortOrder: 0, isActive: true, version: 1, customerCount: 0, ...stamp };
+const TREE: TerritoryTree = {
+  zones: [],
+  territories: [],
+  areas: [
+    { ...node, id: 'ar1', nameEn: 'Bhairab', nameBn: 'ভৈরব', territoryId: null },
+    { ...node, id: 'ar2', nameEn: 'Kuliarchar', nameBn: 'কুলিয়ারচর', territoryId: null },
+  ],
+  routes: [
+    { ...node, id: 'rt1', nameEn: 'Station Road', nameBn: 'স্টেশন রোড', areaId: 'ar1' },
+    {
+      ...node,
+      id: 'rt2',
+      nameEn: 'Old Road',
+      nameBn: 'পুরনো রোড',
+      areaId: 'ar1',
+      isActive: false,
+    },
+  ],
+  markets: [{ ...node, id: 'mk1', nameEn: 'Bazar', nameBn: 'বাজার', routeId: 'rt1' }],
+  customersWithoutArea: 0,
+};
 const areaRef = (a: (typeof AREAS)[number]) => ({
   id: a.id,
   nameEn: a.nameEn,
@@ -379,18 +402,97 @@ describe('customer area (select, inline create, filter)', () => {
   it('list: the area name shows; the area filter and sort write to the URL', async () => {
     mockApi({
       ...areasRoute,
+      [`GET ${B}/territory`]: () => json(200, TREE),
       [`GET ${B}/customers`]: () => json(200, page([customer({ area: areaRef(AREAS[0]!) })])),
     });
     renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, { me: managerMe });
     const row = (await screen.findByRole('rowheader', { name: /Sample Store Two/ })).closest('tr')!;
     expect(row).toHaveTextContent('Bhairab');
-    await userEvent.selectOptions(await screen.findByLabelText('Area'), 'ar2');
+    await screen.findByRole('option', { name: 'Kuliarchar' });
+    await userEvent.selectOptions(screen.getByLabelText('Area'), 'ar2');
     expect(nav.replace).toHaveBeenCalledWith('/b/example-cement/customers?area=ar2', {
       scroll: false,
     });
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'newest');
     expect(nav.replace).toHaveBeenCalledWith('/b/example-cement/customers?sort=newest', {
       scroll: false,
+    });
+  });
+
+  it('without territory.view the area filter reads the area list', async () => {
+    mockApi({
+      ...areasRoute,
+      [`GET ${B}/customers`]: () => json(200, page([customer()])),
+    });
+    renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, {
+      me: meWith(['customer.view']),
+    });
+    await screen.findByRole('option', { name: 'Kuliarchar' });
+    await userEvent.selectOptions(screen.getByLabelText('Area'), 'ar2');
+    expect(nav.replace).toHaveBeenCalledWith('/b/example-cement/customers?area=ar2', {
+      scroll: false,
+    });
+    expect(screen.queryByLabelText('Zone')).not.toBeInTheDocument();
+  });
+
+  it('create: a route and a market follow the area; a new area clears them', async () => {
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`GET ${B}/territory`]: () => json(200, TREE),
+      [`POST ${B}/customers`]: () => json(201, customer({ id: 'cu9' })),
+    });
+    renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: managerMe });
+    await userEvent.type(screen.getByLabelText('Name (English)'), 'Karim Store');
+    await userEvent.type(screen.getByLabelText('Phone'), '01700000000');
+    expect(screen.queryByLabelText('Route')).not.toBeInTheDocument();
+    await userEvent.selectOptions(await screen.findByLabelText('Area'), 'ar1');
+    // Only the active routes of Bhairab; markets appear once a route is chosen.
+    const route = await screen.findByLabelText('Route');
+    expect(
+      within(route)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['None', 'Station Road']);
+    expect(screen.queryByLabelText('Market')).not.toBeInTheDocument();
+    await userEvent.selectOptions(route, 'rt1');
+    await userEvent.selectOptions(screen.getByLabelText('Market'), 'mk1');
+    await userEvent.selectOptions(screen.getByLabelText('Area'), 'ar2');
+    expect(screen.queryByLabelText('Route')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Area'), 'ar1');
+    expect(screen.getByLabelText('Route')).toHaveValue('');
+    await userEvent.selectOptions(screen.getByLabelText('Route'), 'rt1');
+    await userEvent.selectOptions(screen.getByLabelText('Market'), 'mk1');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/customers'))!.body).toEqual({
+      nameEn: 'Karim Store',
+      phone: '01700000000',
+      areaId: 'ar1',
+      routeId: 'rt1',
+      marketId: 'mk1',
+    });
+  });
+
+  it('edit: clearing the route sends routeId null (the API clears the market too)', async () => {
+    const placed = customer({
+      area: areaRef(AREAS[0]!),
+      route: { id: 'rt1', nameEn: 'Station Road', nameBn: 'স্টেশন রোড' },
+      market: { id: 'mk1', nameEn: 'Bazar', nameBn: 'বাজার' },
+    });
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`GET ${B}/territory`]: () => json(200, TREE),
+      [`PATCH ${B}/customers/cu1`]: () => json(200, placed),
+    });
+    renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} customer={placed} />, {
+      me: managerMe,
+    });
+    const route = await screen.findByLabelText('Route');
+    await screen.findByRole('option', { name: 'Station Road', selected: true });
+    await userEvent.selectOptions(route, '');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      routeId: null,
+      marketId: null,
     });
   });
 });
@@ -420,7 +522,7 @@ describe('<CustomerDetail>', () => {
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
   });
 
-  it('owner deactivates with reason; customers, the collections that show them and the fund position refreshed', async () => {
+  it('owner deactivates with reason; customers, the collections that show them, the fund position and the territory counts refreshed', async () => {
     const { calls } = mockApi({
       [`GET ${B}/customers/cu1`]: () => json(200, customer()),
       [`PATCH ${B}/customers/cu1`]: () => json(200, customer({ isActive: false })),
@@ -442,6 +544,7 @@ describe('<CustomerDetail>', () => {
       ['dealership', BID, 'customers'],
       ['dealership', BID, 'collections'],
       ['dealership', BID, 'fundPosition'],
+      ['dealership', BID, 'territory'],
     ]);
   });
 

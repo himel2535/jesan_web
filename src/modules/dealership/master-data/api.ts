@@ -23,6 +23,8 @@ import type {
   Supplier,
   SupplierLedgerPage,
   SupplierSummary,
+  TerritoryLevel,
+  TerritoryTree,
 } from './types';
 
 export { dealershipKeys };
@@ -35,6 +37,11 @@ function cleanParams(params: ListParams) {
   if (params.search) out.search = params.search;
   if (params.categoryId) out.categoryId = params.categoryId;
   if (params.areaId) out.areaId = params.areaId;
+  if (params.zoneId) out.zoneId = params.zoneId;
+  if (params.territoryId) out.territoryId = params.territoryId;
+  if (params.routeId) out.routeId = params.routeId;
+  if (params.marketId) out.marketId = params.marketId;
+  if (params.hasArea) out.hasArea = params.hasArea;
   if (params.sort) out.sort = params.sort;
   if (params.active && params.active !== 'true') out.active = params.active;
   if (params.hasDue) out.hasDue = params.hasDue;
@@ -107,8 +114,10 @@ export function useAreas(
   businessId: string,
   active: ActiveFilter = 'true',
   sort: 'name' | 'newest' = 'name',
+  enabled = true,
 ) {
   return useQuery({
+    enabled,
     queryKey: dealershipKeys.list(businessId, 'areas', { active, sort }),
     queryFn: ({ signal }) =>
       apiFetch<{ items: Area[] }>(`${base(slug)}/customer-areas`, {
@@ -119,13 +128,21 @@ export function useAreas(
   });
 }
 
-export type AreaInput = { nameEn?: string; nameBn?: string; sortOrder?: number };
+export type AreaInput = {
+  nameEn?: string;
+  nameBn?: string;
+  sortOrder?: number;
+  territoryId?: string | null;
+};
 export type AreaPatch = AreaInput & { isActive?: boolean; reason?: string };
+
+/** What a save on the territory tree refreshes: the tree, the area lists and customers' places. */
+const TERRITORY_REFRESH = ['territory', 'areas', 'customers'] as const;
 
 export function useSaveArea(slug: string, businessId: string) {
   const invalidate = useInvalidate(businessId);
-  // The area list, plus customers (a row's area object and the default grouping may change).
-  const refresh = () => invalidate('areas', 'customers');
+  // The area list and the tree, plus customers (a row's area, territory and zone may change).
+  const refresh = () => invalidate(...TERRITORY_REFRESH);
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: AreaPatch }) =>
       id
@@ -134,6 +151,71 @@ export function useSaveArea(slug: string, businessId: string) {
             body,
           })
         : apiFetch<Area>(`${base(slug)}/customer-areas`, { method: 'POST', body }),
+    onSuccess: refresh,
+    onError: refreshOn404(refresh),
+  });
+}
+
+// ---- Territory tree (zone → territory → area → route → market) ----
+
+/**
+ * `GET territory`: the whole tree in one read (small lists, not paged). Needs `territory.view`;
+ * pass `enabled: false` without it. Under `territory`, refreshed by any save on the tree.
+ */
+export function useTerritoryTree(
+  slug: string,
+  businessId: string,
+  active: ActiveFilter = 'true',
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'territory', { active }),
+    queryFn: ({ signal }) =>
+      apiFetch<TerritoryTree>(`${base(slug)}/territory`, { query: { active }, signal }),
+    staleTime: 5 * 60_000, // business settings: rarely change, wanted by the form and the lists
+    enabled,
+  });
+}
+
+/** The levels saved through `zones`, `territories`, `routes`, `markets` (areas: useSaveArea). */
+export type TreeLevel = Exclude<TerritoryLevel, 'area'>;
+const LEVEL_PATH: Record<TreeLevel, string> = {
+  zone: 'zones',
+  territory: 'territories',
+  route: 'routes',
+  market: 'markets',
+};
+
+export type LevelPatch = {
+  nameEn?: string;
+  nameBn?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+  reason?: string;
+  zoneId?: string | null;
+  areaId?: string;
+  routeId?: string;
+  /** Zone create only: also make a territory of the same names inside it. */
+  alsoTerritory?: boolean;
+};
+
+export function useSaveLevel(slug: string, businessId: string, level: TreeLevel) {
+  const invalidate = useInvalidate(businessId);
+  const refresh = () => invalidate(...TERRITORY_REFRESH);
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: LevelPatch }) =>
+      id
+        ? apiFetch<{ id: string; nameEn: string; nameBn: string }>(
+            `${base(slug)}/${LEVEL_PATH[level]}/${encodeURIComponent(id)}`,
+            { method: 'PATCH', body },
+          )
+        : apiFetch<{ id: string; nameEn: string; nameBn: string }>(
+            `${base(slug)}/${LEVEL_PATH[level]}`,
+            {
+              method: 'POST',
+              body,
+            },
+          ),
     onSuccess: refresh,
     onError: refreshOn404(refresh),
   });
@@ -259,6 +341,8 @@ export type CustomerInput = {
   phone?: string;
   address?: string | null;
   areaId?: string | null;
+  routeId?: string | null;
+  marketId?: string | null;
   openingBalance?: string;
   creditLimit?: string | null;
   isActive?: boolean;
@@ -267,7 +351,8 @@ export type CustomerInput = {
 
 export function useSaveCustomer(slug: string, businessId: string) {
   const invalidate = useInvalidate(businessId);
-  const refresh = () => invalidate(...CUSTOMER_REFRESH);
+  // The tree too: its customer counts follow a customer's place.
+  const refresh = () => invalidate(...CUSTOMER_REFRESH, 'territory');
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: CustomerInput }) =>
       id

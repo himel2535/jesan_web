@@ -21,7 +21,7 @@ import { AreaDialog } from './area-dialog';
 
 /**
  * Area list (small, no pages). Each row has a visible Details link and an Actions menu:
- * Edit (`customer.manage`) and Deactivate/Activate (`customer.deactivate`, reason required).
+ * Edit (`territory.manage`) and Deactivate/Activate (`customer.deactivate`, reason required).
  * Areas have no change-request flow (no backend handler): without the permission, no action shows.
  */
 export function AreasPanel({ slug, businessId }: { slug: string; businessId: string }) {
@@ -29,7 +29,7 @@ export function AreasPanel({ slug, businessId }: { slug: string; businessId: str
   const format = useFormat();
   const nameOf = useNameOf();
   const isDesktop = useIsDesktop();
-  const canManage = useCan('customer.manage');
+  const canManage = useCan('territory.manage');
   const canDeactivate = useCan('customer.deactivate');
   const [active, setActive] = useState<ActiveFilter>('all');
   const query = useAreas(slug, businessId, active, 'newest');

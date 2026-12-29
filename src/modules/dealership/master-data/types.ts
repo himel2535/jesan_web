@@ -34,6 +34,8 @@ export interface Category {
 /** A customer area (business-scoped master data, like Category). `sortOrder` groups the list. */
 export interface Area {
   id: string;
+  /** The territory the area is in, or null (docs/API.md §9 "Territory"). */
+  territoryId?: string | null;
   nameEn: string;
   nameBn: string;
   sortOrder: number;
@@ -48,6 +50,54 @@ export interface AreaRef {
   nameEn: string;
   nameBn: string;
   sortOrder: number;
+}
+
+/** A place name embedded in a customer (route, market, territory, zone). */
+export interface PlaceRef {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+}
+
+/** The five levels of the territory tree, top down. An area is a `customer-areas` row. */
+export const TERRITORY_LEVELS = ['zone', 'territory', 'area', 'route', 'market'] as const;
+export type TerritoryLevel = (typeof TERRITORY_LEVELS)[number];
+
+/** One node of `GET territory`: every level has these; the parent id depends on the level. */
+export interface TreeNode {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  sortOrder: number;
+  isActive: boolean;
+  /** Active customers: on an area, route or market directly; on a territory or zone, its areas'. */
+  customerCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export type TreeZone = TreeNode;
+export interface TreeTerritory extends TreeNode {
+  zoneId: string | null;
+}
+export interface TreeArea extends TreeNode {
+  territoryId: string | null;
+}
+export interface TreeRoute extends TreeNode {
+  areaId: string;
+}
+export interface TreeMarket extends TreeNode {
+  routeId: string;
+}
+
+/** `GET territory`: each level a flat list in its order (sortOrder, then name). */
+export interface TerritoryTree {
+  zones: TreeZone[];
+  territories: TreeTerritory[];
+  areas: TreeArea[];
+  routes: TreeRoute[];
+  markets: TreeMarket[];
+  /** Active customers with no area at all. */
+  customersWithoutArea: number;
 }
 
 export interface Product {
@@ -77,6 +127,12 @@ export interface Customer {
   address: string | null;
   /** The customer's area, or null. Set by `areaId`; grouped by `area.sortOrder` in the list. */
   area: AreaRef | null;
+  /** Set on the customer (`routeId`, `marketId`); absent from an older API. */
+  route?: PlaceRef | null;
+  market?: PlaceRef | null;
+  /** Read through the area: moving an area or territory moves these too. */
+  territory?: PlaceRef | null;
+  zone?: PlaceRef | null;
   /** The three below are absent without `customer.due.view`. Negative = advance. */
   openingBalance?: string;
   currentBalance?: string;
@@ -200,6 +256,13 @@ export interface ListParams {
   categoryId?: string;
   /** Customer list only: show just this area's customers. */
   areaId?: string;
+  /** Customer list only: the other places on the territory tree (docs/API.md §9). */
+  zoneId?: string;
+  territoryId?: string;
+  routeId?: string;
+  marketId?: string;
+  /** Customer list only: `false` = customers with no area yet. */
+  hasArea?: 'true' | 'false';
   /** Customer list, or a supplier list with `?sort=balance`. */
   sort?: CustomerSort | SupplierSort;
   /** Supplier list only (newest 2026-12-26). */

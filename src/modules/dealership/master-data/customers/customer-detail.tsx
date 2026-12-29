@@ -110,7 +110,16 @@ function CustomerView({
       value: <span className="tabular-nums">{c.phone}</span>,
     },
     { icon: <MapPin />, label: t('common.address'), value: c.address ?? '—' },
-    { icon: <MapIcon />, label: t('common.area'), value: c.area ? nameOf(c.area) : '—' },
+    {
+      icon: <MapIcon />,
+      label: t('territory.place'),
+      // Zone › Territory › Area › Route › Market: only the levels the customer is placed in.
+      value:
+        [c.zone, c.territory, c.area, c.route, c.market]
+          .filter((place) => place != null)
+          .map((place) => nameOf(place))
+          .join(' › ') || '—',
+    },
   ];
 
   // Only what the API sent (customer.due.view); otherwise these rows do not exist.
