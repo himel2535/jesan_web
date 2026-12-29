@@ -314,7 +314,25 @@ export interface SupplierLedgerPage {
 }
 
 /** How the customer list is ordered. `area` (default) groups by area order, newest within each. */
-export type CustomerSort = 'area' | 'newest' | 'name';
+export type CustomerSort = 'area' | 'newest' | 'name' | 'balance';
+
+/** `GET customers/summary`: the list's filters added up (`customer.due.view`); money as strings. */
+export interface CustomerSummary {
+  customerCount: number;
+  due: string;
+  dueCount: number;
+  advance: string;
+  advanceCount: number;
+  creditLimit: string;
+  creditLimitCount: number;
+  overLimitCount: number;
+  overLimitAmount: string;
+}
+/** The filters the cards take: the list's, without search, sort and page. */
+export type CustomerSummaryFilters = Pick<
+  ListParams,
+  'active' | 'zoneId' | 'territoryId' | 'areaId' | 'routeId' | 'marketId' | 'hasArea' | 'srId'
+>;
 
 /** How the supplier list is ordered. `balance` (newest 2026-12-26) lines up biggest due first. */
 export type SupplierSort = 'newest' | 'name' | 'balance';

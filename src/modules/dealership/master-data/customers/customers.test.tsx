@@ -715,6 +715,36 @@ describe('salesman (SR) on customers', () => {
     expect(calls.some((c) => c.path.endsWith('/sr-assignments/salesmen'))).toBe(true);
   });
 
+  it('?sr= reaches the API as srId, for the list and its cards', async () => {
+    nav.search = 'sr=u9';
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`GET ${B}/territory`]: () => json(200, TREE),
+      [`GET ${B}/sr-assignments/salesmen`]: () => json(200, { items: [] }),
+      [`GET ${B}/customers/summary`]: () =>
+        json(200, {
+          customerCount: 1,
+          due: '0.00',
+          dueCount: 0,
+          advance: '0.00',
+          advanceCount: 0,
+          creditLimit: '0.00',
+          creditLimitCount: 0,
+          overLimitCount: 0,
+          overLimitAmount: '0.00',
+        }),
+      [`GET ${B}/customers`]: () => json(200, page([customer({ sr: null })])),
+    });
+    renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, {
+      me: meWith([...MANAGER_PERMISSIONS, 'sr.assign']),
+    });
+    await screen.findByRole('rowheader', { name: /Sample Store Two/ });
+    const list = calls.find((c) => c.path.endsWith('/customers'))!;
+    const cards = calls.find((c) => c.path.endsWith('/customers/summary'))!;
+    expect(list.url).toContain('srId=u9');
+    expect(cards.url).toBe('/api/v1/b/example-cement/customers/summary?srId=u9');
+  });
+
   it('list without sr.assign: no salesman filter and no call for the salesmen', async () => {
     const { calls } = mockApi({
       ...areasRoute,

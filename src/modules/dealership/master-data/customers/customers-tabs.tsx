@@ -12,7 +12,7 @@ export async function CustomersTabs({ slug }: { slug: string }) {
         { href: base, label: t('tabCustomers') },
         { href: `${base}/areas`, label: t('tabAreas') },
         { href: `${base}/territory`, label: t('tabTerritory') },
-        { href: `${base}/salesmen`, label: t('tabSalesmen') },
+        { href: `${base}/salesmen`, label: t('tabSalesmen'), exact: false },
         { href: `${base}/targets`, label: t('tabTargets') },
       ]}
       exact

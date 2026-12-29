@@ -18,7 +18,7 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { useMySrMonth, useSetSrTarget, useSrPerformance } from '../api';
+import { useSetSrTarget, useSrPerformance } from '../api';
 import { Money } from '../shared/display';
 import { MoneyInput, TextInput } from '../shared/fields';
 import { FormError, ListSkeleton, LoadError, Notice } from '../shared/states';
@@ -27,7 +27,7 @@ import type { SrMonth } from '../types';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** `?month=YYYY-MM` from the URL; anything else means "this month" (the API's). */
-function useMonthParam() {
+export function useMonthParam() {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
@@ -44,7 +44,7 @@ function useMonthParam() {
   return { month, page: parsePageParam(search.get('page')), setMonth };
 }
 
-function MonthField({
+export function MonthField({
   id,
   value,
   onChange,
@@ -71,7 +71,7 @@ function MonthField({
 }
 
 /** The percent of a target the API worked out, as a bar under the amount; nothing without a target. */
-function Progress({ value, label }: { value: number | null; label: string }) {
+export function Progress({ value, label }: { value: number | null; label: string }) {
   const format = useFormat();
   if (value === null) return null;
   return (
@@ -98,7 +98,7 @@ function Progress({ value, label }: { value: number | null; label: string }) {
 }
 
 /** "৳6,000 of ৳1,20,000", or only the amount when there is no target. */
-function Achieved({ amount, target }: { amount: string; target?: string }) {
+export function Achieved({ amount, target }: { amount: string; target?: string }) {
   const t = useTranslations('dealership.srTargets');
   return (
     <span className="block whitespace-nowrap">
@@ -206,7 +206,13 @@ export function SrTargetsPanel({ slug, businessId }: { slug: string; businessId:
                     {items.map((row) => (
                       <tr key={row.user.id} className={table.row}>
                         <th scope="row" className={cn(table.td, 'font-medium')}>
-                          {row.user.name}
+                          <Link
+                            href={`/b/${encodeURIComponent(slug)}/customers/salesmen/${encodeURIComponent(row.user.id)}`}
+                            prefetch={false}
+                            className="hover:underline"
+                          >
+                            {row.user.name}
+                          </Link>
                         </th>
                         <td className={table.td}>
                           <Achieved amount={row.salesAmount} target={row.target?.salesTarget} />
@@ -327,50 +333,10 @@ function MonthCard({ row, heading = false }: { row: SrMonth; heading?: boolean }
   );
 }
 
-/** A salesman's own month (`GET sr-performance/me`): their targets, progress and customers. */
-export function MySrMonthPanel({ slug, businessId }: { slug: string; businessId: string }) {
-  const t = useTranslations('dealership.srTargets');
-  const { month, setMonth } = useMonthParam();
-  const query = useMySrMonth(slug, businessId, month);
-  return (
-    <div className="space-y-2">
-      <FilterBar>
-        <MonthField id="sr-my-month" value={month ?? query.data?.month ?? ''} onChange={setMonth} />
-        <p className="min-w-0 flex-1 basis-64 self-center text-sm text-fg-muted">{t('myIntro')}</p>
-      </FilterBar>
-      {query.isPending ? (
-        <ListSkeleton />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : (
-        <section
-          aria-labelledby="sr-my-heading"
-          className={cn(
-            'rounded-card border border-border bg-surface p-3',
-            query.isPlaceholderData && 'opacity-60',
-          )}
-        >
-          <h2 id="sr-my-heading" className="mb-2 font-semibold">
-            {query.data.target ? t('myTitle') : t('myNoTarget')}
-          </h2>
-          <MonthCard row={query.data} heading />
-          <Link
-            href={`/b/${encodeURIComponent(slug)}/customers`}
-            prefetch={false}
-            className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline"
-          >
-            {t('myCustomers')}
-          </Link>
-        </section>
-      )}
-    </div>
-  );
-}
-
 const FIELDS = ['userId', 'month', 'salesTarget', 'collectionTarget', 'note'] as const;
 
 /** Set or change one salesman's targets for the month on screen (`sr.target.manage`). */
-function SetTargetDialog({
+export function SetTargetDialog({
   slug,
   businessId,
   row,

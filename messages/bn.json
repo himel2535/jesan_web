@@ -618,7 +618,23 @@
       "sortNewest": "নতুন আগে",
       "sortName": "নাম অনুযায়ী",
       "tabSalesmen": "বিক্রয়কর্মী",
-      "tabTargets": "লক্ষ্য"
+      "tabTargets": "লক্ষ্য",
+      "totals": {
+        "title": "সব গ্রাহক মিলিয়ে",
+        "due": "বাকি",
+        "dueNote": "{count, plural, =0 {কারো বাকি নেই} other {{total}জনের মধ্যে #জনের বাকি}}",
+        "creditLimit": "ক্রেডিট লিমিট",
+        "creditLimitNote": "{count, plural, =0 {কারো লিমিট দেওয়া নেই} other {#জনের লিমিট আছে}}",
+        "overLimit": "লিমিট পার",
+        "overLimitNote": "{count, plural, =0 {কেউ লিমিট পার হননি} other {#জন লিমিট পার হয়েছেন}}",
+        "advance": "অগ্রিম",
+        "advanceNote": "{count, plural, =0 {কারো অগ্রিম নেই} other {#জনের অগ্রিম জমা}}",
+        "customers": "গ্রাহক",
+        "customersNote": "তালিকার ফিল্টার অনুযায়ী"
+      },
+      "sortBalance": "বেশি বাকি আগে",
+      "backToSalesmen": "সব বিক্রয়কর্মী",
+      "chargeHistory": "দায়িত্বের ইতিহাস"
     },
     "suppliers": {
       "title": "সরবরাহকারী",
@@ -3105,6 +3121,45 @@
       "myTitle": "আমার মাস",
       "myNoTarget": "আমার মাস (এখনো লক্ষ্য দেওয়া হয়নি)",
       "myCustomers": "আমার গ্রাহক ও তাঁদের বাকি"
+    },
+    "salesman": {
+      "myTitle": "আমার কাজ",
+      "subtitle": "বিক্রয়কর্মী · {month}",
+      "setTarget": "লক্ষ্য দিন",
+      "changeTarget": "লক্ষ্য বদলান",
+      "monthTitle": "মাসের লক্ষ্য",
+      "sales": "বিক্রি (ডেলিভারি)",
+      "collection": "আদায়",
+      "customers": "আমার গ্রাহক",
+      "customersNote": "আজ দায়িত্বে থাকা এলাকার",
+      "salesProgress": "{name}: বিক্রির লক্ষ্যের কতটা হলো",
+      "collectionProgress": "{name}: আদায়ের লক্ষ্যের কতটা হলো",
+      "noTarget": "এই মাসে লক্ষ্য দেওয়া হয়নি",
+      "targetNote": "নোট",
+      "biggestDueTitle": "গ্রাহক, বেশি বাকি আগে",
+      "customersTitle": "গ্রাহক",
+      "allCustomers": "সব গ্রাহক",
+      "customer": "গ্রাহক",
+      "area": "এলাকা",
+      "phone": "ফোন",
+      "due": "বাকি",
+      "creditLimit": "ক্রেডিট লিমিট",
+      "noLimit": "লিমিট নেই",
+      "overLimit": "লিমিট পার",
+      "emptyTitle": "এখনো কোনো গ্রাহক নেই",
+      "emptyDescription": "বিক্রয়কর্মী কোনো এলাকার দায়িত্ব পেলে সেই এলাকার গ্রাহক এখানে আসবে।",
+      "theirCustomers": "গ্রাহক"
+    },
+    "salesmenCards": {
+      "title": "বিক্রয়কর্মী",
+      "open": "{name}-এর পাতা খুলুন",
+      "customers": "{count, plural, =0 {কোনো গ্রাহক নেই} other {#জন গ্রাহক}}",
+      "due": "এখনকার বাকি",
+      "owing": "{count, plural, =0 {কারো বাকি নেই} other {#জনের বাকি}}",
+      "sales": "এই মাসের বিক্রি",
+      "salesProgress": "{name}: বিক্রির লক্ষ্যের কতটা হলো",
+      "noTarget": "এই মাসে লক্ষ্য নেই",
+      "more": "লক্ষ্য ট্যাবে সব {count}জন বিক্রয়কর্মী"
     }
   },
   "settings": {
