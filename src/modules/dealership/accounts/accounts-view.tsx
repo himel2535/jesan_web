@@ -2,9 +2,9 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { FilterBar, FilterDate } from '@/core/ui/filter-bar';
 import { useId } from 'react';
 import { businessToday } from '@/core/i18n/format';
-import { inputClass } from '@/core/ui/text-field';
 import { LoadError } from '../master-data/shared/states';
 import { currentFiscalYearRange } from '../fiscal-period';
 import { useAccountsSummary } from './api';
@@ -27,52 +27,50 @@ export function AccountsView({ slug, businessId }: { slug: string; businessId: s
 
   const summary = useAccountsSummary(slug, businessId, { from, to });
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
-
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div>
-          {label(`${id}-from`, t('dateFrom'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={from}
-            max={to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, t('dateTo'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={to}
-            min={from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => setFilters(currentFiscalYearRange())}
-          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
-        >
-          {t('fiscalYear')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilters({ from: LIFETIME_FROM, to: businessToday() })}
-          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
-        >
-          {t('lifetime')}
-        </button>
-      </div>
+      <FilterBar
+        search={
+          <div className="flex gap-2">
+            <FilterDate
+              id={`${id}-from`}
+              label={t('dateFrom')}
+              value={from}
+              max={to}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(from) => setFilters({ from })}
+            />
+            <FilterDate
+              id={`${id}-to`}
+              label={t('dateTo')}
+              value={to}
+              min={from}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(to) => setFilters({ to })}
+            />
+          </div>
+        }
+        action={
+          <>
+            <button
+              type="button"
+              onClick={() => setFilters(currentFiscalYearRange())}
+              className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
+            >
+              {t('fiscalYear')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilters({ from: LIFETIME_FROM, to: businessToday() })}
+              className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
+            >
+              {t('lifetime')}
+            </button>
+          </>
+        }
+      />
 
       {summary.isPending ? (
         <SummaryCardsSkeleton />

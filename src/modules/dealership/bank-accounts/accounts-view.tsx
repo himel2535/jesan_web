@@ -9,6 +9,7 @@ import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
 import { BankAccountsSkeleton } from '@/core/ui/skeleton';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { KpiGrid, KpiStat, Panel, table, type CapitalHue } from '../capital/ui';
 import { Money } from '../master-data/shared/display';
@@ -95,10 +96,10 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
     const limit = held.get(account.id)?.overdraftLimit ?? account.overdraftLimit;
     return limit ? <Money value={limit} /> : null;
   };
-  const actions = (account: PaymentAccount) => (
+  const actions = (account: PaymentAccount, variant?: 'link') => (
     <div className="flex items-center justify-end gap-1.5">
       {canSeeBalances ? (
-        <DetailsLink href={`${base}/${account.id}`} name={accountText(account)} />
+        <DetailsLink href={`${base}/${account.id}`} name={accountText(account)} variant={variant} />
       ) : null}
       <RowActions
         name={accountText(account)}
@@ -263,29 +264,36 @@ export function BankAccountsView({ slug, businessId }: { slug: string; businessI
             </table>
           </div>
         ) : (
-          <ul className="space-y-2">
-            {list.data.items.map((account) => (
-              <li key={account.id} className="rounded-card border border-border bg-surface p-2">
-                <p className="font-medium">{title(account)}</p>
-                <p className="text-sm text-fg-muted">
-                  {account.accountName} · <span className="font-mono">{numberOf(account)}</span>
-                </p>
-                <p className="text-sm text-fg-muted">
-                  {account.branchName ? `${account.branchName} · ` : ''}
-                  {typeOf(account)}
-                </p>
-                {limitOf(account) ? (
-                  <p className="text-sm text-fg-muted">
-                    {t('col.limit')}: {limitOf(account)}
-                  </p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-                  <p className="text-lg font-semibold">{balanceOf(account)}</p>
-                  {actions(account)}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <CardList>
+            {list.data.items.map((account) => {
+              const balance = balanceOf(account);
+              const limit = limitOf(account);
+              return (
+                <MobileCard
+                  key={account.id}
+                  href={canSeeBalances ? `${base}/${account.id}` : undefined}
+                  title={title(account)}
+                  meta={
+                    <>
+                      {account.accountName} · <span className="font-mono">{numberOf(account)}</span>
+                    </>
+                  }
+                  facts={[
+                    balance ? { label: t('col.balance'), value: balance, emphasis: true } : null,
+                    limit ? { label: t('col.limit'), value: limit } : null,
+                    {
+                      label: t('col.type'),
+                      value: account.branchName
+                        ? `${typeOf(account)} · ${account.branchName}`
+                        : typeOf(account),
+                      wide: !balance || !limit,
+                    },
+                  ]}
+                  actions={actions(account, 'link')}
+                />
+              );
+            })}
+          </CardList>
         )}
       </Panel>
 

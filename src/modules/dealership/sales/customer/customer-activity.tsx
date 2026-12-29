@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { FilterBar, FilterDate } from '@/core/ui/filter-bar';
 import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { Money } from '../../master-data/shared/display';
 import { LoadError } from '../../master-data/shared/states';
 import { useDeliveries, useOrders } from '../api';
@@ -56,38 +56,32 @@ export function CustomerActivity({
   // One skeleton for the page, not one per section: two at once would change shape twice.
   const loading = (canSeeOrders && orders.isPending) || (canSeeDeliveries && deliveries.isPending);
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
-
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div>
-          {label(`${id}-from`, tf('from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={from ?? ''}
-            max={dateTo}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, tf('to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={dateTo ?? ''}
-            min={from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-      </div>
+      <FilterBar
+        search={
+          <div className="flex gap-2">
+            <FilterDate
+              id={`${id}-from`}
+              label={tf('from')}
+              value={from}
+              max={dateTo}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(from) => setFilters({ from })}
+            />
+            <FilterDate
+              id={`${id}-to`}
+              label={tf('to')}
+              value={dateTo}
+              min={from}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(to) => setFilters({ to })}
+            />
+          </div>
+        }
+      />
 
       {loading ? <ListSkeleton /> : null}
 

@@ -15,7 +15,10 @@ import { Dropdown } from '@/core/ui/dropdown';
 import { EmptyState } from '@/core/ui/empty-state';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
+import { Pill } from '@/core/ui/pill';
 import { ListSkeleton } from '@/core/ui/skeleton';
+import { useKnownIsDesktop } from '@/core/ui/use-media-query';
 import { useRemoveAccess, useSetUserStatus, useUsers } from './api';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { settingsErrorKind } from './errors';
@@ -44,6 +47,7 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
   const t = useTranslations('settings');
   const dt = useDynamicT();
   const format = useFormat();
+  const isDesktop = useKnownIsDesktop();
   const { user: me } = useSession();
   const canManage = useCan('users.manage');
   const page = parsePageParam(useSearchParams().get('page'));
@@ -64,9 +68,9 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <p className="text-sm text-fg-muted">{t('users.intro')}</p>
+        <p className="hidden text-sm text-fg-muted md:block">{t('users.intro')}</p>
         {canManage ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:flex-1">
             <Button variant="secondary" onClick={() => open({ type: 'lookup' })}>
               <UserSearch aria-hidden className="size-4" />
               {t('users.lookup.open')}
@@ -111,101 +115,157 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
         />
       ) : (
         <>
-          {/* Plain table (no blur on lists); scrolls sideways on small screens. */}
-          <div
-            className={cn(
-              'relative overflow-x-auto rounded-card border border-border bg-surface',
-              query.isPlaceholderData && 'opacity-60',
-            )}
-            aria-busy={query.isFetching}
-          >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-fg-muted">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t('users.name')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t('users.contact')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t('users.role')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t('users.status')}
-                  </th>
-                  {showLastLogin ? (
-                    <th scope="col" className="px-4 py-3 font-medium">
-                      {t('users.lastLogin')}
-                    </th>
-                  ) : null}
-                  {canManage ? (
-                    <th scope="col" className="px-4 py-3 text-right font-medium">
-                      {t('users.actions')}
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((user) => {
-                  const isSelf = user.id === me.id;
-                  // Platform owner accounts are managed only from the command line (§8).
-                  const locked = isSelf || user.isPlatformOwner === true;
-                  return (
-                    <tr key={user.id} className="border-b border-border last:border-0">
-                      <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
+          {isDesktop === false ? (
+            <CardList className={cn(query.isPlaceholderData && 'opacity-60')}>
+              {items.map((user) => {
+                const isSelf = user.id === me.id;
+                const locked = isSelf || user.isPlatformOwner === true;
+                return (
+                  <MobileCard
+                    key={user.id}
+                    title={
+                      <>
                         {user.name}
                         {isSelf ? (
                           <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-fg-muted">
                             {t('users.you')}
                           </span>
                         ) : null}
+                      </>
+                    }
+                    meta={[user.email, user.phone].filter(Boolean).join(' · ')}
+                    badge={
+                      <Pill tone={user.isActive ? 'success' : 'danger'}>
+                        {user.isActive ? t('users.active') : t('users.inactive')}
+                      </Pill>
+                    }
+                    facts={[
+                      { label: t('users.role'), value: roleLabel(user.role) },
+                      showLastLogin
+                        ? {
+                            label: t('users.lastLogin'),
+                            value: user.lastLoginAt
+                              ? format.date(user.lastLoginAt, { dateStyle: 'medium' })
+                              : t('users.never'),
+                          }
+                        : null,
+                    ]}
+                    actions={
+                      canManage ? (
+                        locked ? (
+                          user.isPlatformOwner && !isSelf ? (
+                            <span className="text-xs text-fg-muted">
+                              {t('users.platformOwner')}
+                            </span>
+                          ) : null
+                        ) : (
+                          <RowActions user={user} onOpen={open} />
+                        )
+                      ) : null
+                    }
+                  />
+                );
+              })}
+            </CardList>
+          ) : (
+            <>
+              {/* Plain table (no blur on lists); scrolls sideways on small screens. */}
+              <div
+                className={cn(
+                  'relative overflow-x-auto rounded-card border border-border bg-surface',
+                  query.isPlaceholderData && 'opacity-60',
+                )}
+                aria-busy={query.isFetching}
+              >
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-border text-fg-muted">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('users.name')}
                       </th>
-                      <td className="px-4 py-3">
-                        {user.email ? <div>{user.email}</div> : null}
-                        {user.phone ? <div className="text-fg-muted">{user.phone}</div> : null}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">{roleLabel(user.role)}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            'font-medium',
-                            user.isActive ? 'text-success' : 'text-danger',
-                          )}
-                        >
-                          {user.isActive ? t('users.active') : t('users.inactive')}
-                        </span>
-                      </td>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('users.contact')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('users.role')}
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        {t('users.status')}
+                      </th>
                       {showLastLogin ? (
-                        <td className="px-4 py-3 whitespace-nowrap text-fg-muted">
-                          {user.lastLoginAt
-                            ? format.date(user.lastLoginAt, {
-                                dateStyle: 'medium',
-                                timeStyle: 'short',
-                              })
-                            : t('users.never')}
-                        </td>
+                        <th scope="col" className="px-4 py-3 font-medium">
+                          {t('users.lastLogin')}
+                        </th>
                       ) : null}
                       {canManage ? (
-                        <td className="px-4 py-2 text-right">
-                          {/* Your own account is changed from "Change password", never here. */}
-                          {locked ? (
-                            user.isPlatformOwner && !isSelf ? (
-                              <span className="text-xs text-fg-muted">
-                                {t('users.platformOwner')}
-                              </span>
-                            ) : null
-                          ) : (
-                            <RowActions user={user} onOpen={open} />
-                          )}
-                        </td>
+                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                          {t('users.actions')}
+                        </th>
                       ) : null}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {items.map((user) => {
+                      const isSelf = user.id === me.id;
+                      // Platform owner accounts are managed only from the command line (§8).
+                      const locked = isSelf || user.isPlatformOwner === true;
+                      return (
+                        <tr key={user.id} className="border-b border-border last:border-0">
+                          <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
+                            {user.name}
+                            {isSelf ? (
+                              <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-fg-muted">
+                                {t('users.you')}
+                              </span>
+                            ) : null}
+                          </th>
+                          <td className="px-4 py-3">
+                            {user.email ? <div>{user.email}</div> : null}
+                            {user.phone ? <div className="text-fg-muted">{user.phone}</div> : null}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">{roleLabel(user.role)}</td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={cn(
+                                'font-medium',
+                                user.isActive ? 'text-success' : 'text-danger',
+                              )}
+                            >
+                              {user.isActive ? t('users.active') : t('users.inactive')}
+                            </span>
+                          </td>
+                          {showLastLogin ? (
+                            <td className="px-4 py-3 whitespace-nowrap text-fg-muted">
+                              {user.lastLoginAt
+                                ? format.date(user.lastLoginAt, {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                  })
+                                : t('users.never')}
+                            </td>
+                          ) : null}
+                          {canManage ? (
+                            <td className="px-4 py-2 text-right">
+                              {/* Your own account is changed from "Change password", never here. */}
+                              {locked ? (
+                                user.isPlatformOwner && !isSelf ? (
+                                  <span className="text-xs text-fg-muted">
+                                    {t('users.platformOwner')}
+                                  </span>
+                                ) : null
+                              ) : (
+                                <RowActions user={user} onOpen={open} />
+                              )}
+                            </td>
+                          ) : null}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
           <Pagination
             totalItems={query.data?.total ?? 0}
             pageSize={query.data?.pageSize ?? PAGE_SIZE}
