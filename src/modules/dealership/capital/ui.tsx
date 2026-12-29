@@ -49,7 +49,11 @@ export function KpiGrid({
   children: ReactNode;
   columns?: string;
 }) {
-  return <div className={cn('dash-scope grid gap-1.5', columns)}>{children}</div>;
+  // Phones: two by two (an odd last card takes the whole row), unless the caller names its own.
+  const phone = /(^|\s)grid-cols-/.test(columns)
+    ? undefined
+    : 'grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2';
+  return <div className={cn('dash-scope grid gap-1.5', phone, columns)}>{children}</div>;
 }
 
 /** One figure: round icon and label on top, the amount large, a short line under it. */
@@ -70,11 +74,11 @@ export function KpiStat({
     <article
       className={cn('dash-tile flex min-w-0 flex-col gap-1 rounded-card border p-2', KPI[hue].card)}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2 sm:gap-2.5">
         <span
           aria-hidden
           className={cn(
-            'dash-disc inline-flex size-9 shrink-0 items-center justify-center rounded-full',
+            'dash-disc inline-flex size-8 shrink-0 items-center justify-center rounded-full sm:size-9',
             KPI[hue].disc,
           )}
         >
@@ -84,7 +88,7 @@ export function KpiStat({
           {label}
         </p>
       </div>
-      <p className="text-2xl leading-tight font-bold [overflow-wrap:anywhere] text-[var(--dash-fg)] tabular-nums">
+      <p className="text-xl leading-tight font-bold [overflow-wrap:anywhere] text-[var(--dash-fg)] tabular-nums sm:text-2xl">
         {value}
       </p>
       {note ? <p className="text-xs text-[var(--dash-fg-muted)]">{note}</p> : null}

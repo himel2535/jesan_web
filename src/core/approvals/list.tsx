@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, Eye, X } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, Eye, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -11,10 +11,11 @@ import { useFormat } from '@/core/i18n/use-format';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { FilterBar, FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { ListSkeleton } from '@/core/ui/skeleton';
-import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useChangeRequests } from './api';
 import { useChangeEntities } from './context';
@@ -119,46 +120,37 @@ export function ApprovalsList({ slug, scope }: { slug: string; scope: 'mine' | '
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div>
-          <label htmlFor={`${id}-status`} className="mb-1.5 block text-sm font-medium text-fg">
-            {t('status.label')}
-          </label>
-          <select
-            id={`${id}-status`}
-            value={filters.status ?? ''}
-            onChange={(e) => setParams({ status: e.target.value || undefined })}
-            className={inputClass}
+      <FilterBar onClearAll={() => setParams({ status: undefined, entityType: undefined })}>
+        <FilterSelect
+          id={`${id}-status`}
+          label={t('status.label')}
+          value={filters.status ?? ''}
+          onChange={(value) => setParams({ status: value || undefined })}
+        >
+          <option value="">{t('status.all')}</option>
+          {CHANGE_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t(`status.${s}`)}
+            </option>
+          ))}
+        </FilterSelect>
+        {scope === 'all' ? (
+          <FilterSelect
+            id={`${id}-type`}
+            label={t('entityTypes.label')}
+            value={filters.entityType ?? ''}
+            onChange={(value) => setParams({ entityType: value || undefined })}
+            className="md:w-52"
           >
-            <option value="">{t('status.all')}</option>
-            {CHANGE_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`status.${s}`)}
+            <option value="">{t('entityTypes.all')}</option>
+            {Object.keys(entities).map((type) => (
+              <option key={type} value={type}>
+                {labels.entityType(type)}
               </option>
             ))}
-          </select>
-        </div>
-        {scope === 'all' ? (
-          <div>
-            <label htmlFor={`${id}-type`} className="mb-1.5 block text-sm font-medium text-fg">
-              {t('entityTypes.label')}
-            </label>
-            <select
-              id={`${id}-type`}
-              value={filters.entityType ?? ''}
-              onChange={(e) => setParams({ entityType: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('entityTypes.all')}</option>
-              {Object.keys(entities).map((type) => (
-                <option key={type} value={type}>
-                  {labels.entityType(type)}
-                </option>
-              ))}
-            </select>
-          </div>
+          </FilterSelect>
         ) : null}
-      </div>
+      </FilterBar>
 
       {filters.entityId ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -252,21 +244,35 @@ export function ApprovalsList({ slug, scope }: { slug: string; scope: 'mine' | '
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((r) => (
-                  <li key={r.id} className="rounded-card border border-border bg-surface p-2">
-                    <div className="flex items-start justify-between gap-1.5">
-                      <div className="min-w-0">{what(r)}</div>
-                      <StatusPill status={r.status} />
-                    </div>
-                    <p className="mt-2 text-xs text-fg-muted">
-                      {r.requestedBy.name} ·{' '}
-                      {format.date(r.requestedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                  <MobileCard
+                    key={r.id}
+                    href={`${base}/${encodeURIComponent(r.id)}`}
+                    title={`${labels.entityType(r.entityType)} · ${r.entityLabel}`}
+                    meta={`${r.requestedBy.name} · ${format.date(r.requestedAt, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}`}
+                    badge={<StatusPill status={r.status} />}
+                    actions={
+                      <Link
+                        href={`${base}/${encodeURIComponent(r.id)}`}
+                        prefetch={false}
+                        aria-label={t('detailsFor', { label: r.entityLabel })}
+                        className="inline-flex min-h-10 items-center gap-0.5 rounded-lg px-2 text-sm font-semibold text-fg hover:bg-surface-muted"
+                      >
+                        {t('details')}
+                        <ChevronRight aria-hidden className="size-4" />
+                      </Link>
+                    }
+                  >
+                    <p className="mt-2 text-sm text-fg">
+                      {r.kind === 'void' ? t('kind.void') : r.summary}
                     </p>
-                    <div className="mt-1.5 flex justify-end">{details(r)}</div>
-                  </li>
+                  </MobileCard>
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

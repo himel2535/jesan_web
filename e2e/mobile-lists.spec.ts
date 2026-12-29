@@ -19,6 +19,15 @@ const LISTS: { path: string; create?: RegExp; cards?: RegExp }[] = [
   { path: '/b/example-cement/products/categories', create: /New category/ },
   { path: '/b/example-cement/suppliers', create: /New supplier/, cards: /^Details of / },
   { path: '/b/example-cement/stock', cards: /^Stock history of / },
+  { path: '/b/example-cement/expenses', create: /Record an expense/ },
+  { path: '/b/example-cement/expenses/categories', create: /New type/ },
+  { path: '/b/example-cement/capital/entries', create: /Record capital/ },
+  { path: '/b/example-cement/capital/investors', create: /Add investor/ },
+  { path: '/b/example-cement/capital/transfers', create: /Send money/ },
+  { path: '/b/example-cement/capital/method-transfers', create: /Move money/ },
+  { path: '/b/example-cement/approvals' },
+  { path: '/b/example-cement/cashbook' },
+  { path: '/b/example-cement/accounts' },
 ];
 
 // Two lines: the 44px first line, 8px between and the 36px chip line (and a little slack).

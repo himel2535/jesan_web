@@ -12,6 +12,7 @@ import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { Pagination } from '@/core/ui/pagination';
 import { parsePageParam } from '@/core/ui/pagination-logic';
 import { DetailSkeleton, FormSkeleton, ListSkeleton } from '@/core/ui/skeleton';
@@ -21,6 +22,7 @@ import { useFundMethods } from '../capital/api';
 import { StatusText, buttonLink, useBusinessDay, useMethodLabel } from '../capital/shared';
 import { VoidDialog } from '../capital/void-dialog';
 import { Money } from '../master-data/shared/display';
+import { DetailsLink } from '../master-data/shared/row-actions';
 import { MoneyInput, TextInput } from '../master-data/shared/fields';
 import { FormError, ListEmpty, LoadError } from '../master-data/shared/states';
 import { useCreateLoan, useLoan, useLoans, useRepayLoan, useVoidLoan } from './api';
@@ -82,31 +84,34 @@ export function LoansList({ slug, businessId }: { slug: string; businessId: stri
           <p className="text-sm font-medium">
             {t('totalOutstanding')}: <Money value={query.data.totalOutstanding} />
           </p>
-          <ul className="space-y-2">
+          <CardList>
             {query.data.items.map((loan) => (
-              <li key={loan.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-1.5">
-                  <Link
+              <MobileCard
+                key={loan.id}
+                href={`${basePath(slug)}/${loan.id}`}
+                title={loan.lenderName}
+                meta={`${loan.code} · ${day(loan.entryDate)}`}
+                badge={<StatusText status={loan.status} />}
+                facts={[
+                  {
+                    label: t('outstanding'),
+                    value: <Money value={loan.outstanding} />,
+                    emphasis: true,
+                  },
+                  { label: t('amount'), value: <Money value={loan.amount} /> },
+                  { label: t('repaid'), value: <Money value={loan.repaid} /> },
+                  { label: t('interestPaid'), value: <Money value={loan.interestPaid} /> },
+                ]}
+                actions={
+                  <DetailsLink
                     href={`${basePath(slug)}/${loan.id}`}
-                    prefetch={false}
-                    className="min-w-0 hover:underline"
-                  >
-                    <span className="block font-medium">{loan.lenderName}</span>
-                    <span className="block text-xs text-fg-muted">
-                      {loan.code} · {day(loan.entryDate)}
-                    </span>
-                  </Link>
-                  <StatusText status={loan.status} />
-                </div>
-                <dl className="mt-1.5 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-4">
-                  <Figure label={t('amount')} value={loan.amount} />
-                  <Figure label={t('repaid')} value={loan.repaid} />
-                  <Figure label={t('outstanding')} value={loan.outstanding} />
-                  <Figure label={t('interestPaid')} value={loan.interestPaid} />
-                </dl>
-              </li>
+                    name={loan.lenderName}
+                    variant="link"
+                  />
+                }
+              />
             ))}
-          </ul>
+          </CardList>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize} />
         </>
       )}

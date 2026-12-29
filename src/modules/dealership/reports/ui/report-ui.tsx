@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
-import { inputClass } from '@/core/ui/text-field';
+import { fieldInput, fieldLabel } from '@/core/ui/filter-bar';
 import { Skeleton } from '@/core/ui/skeleton';
 import { LoadError } from '../../master-data/shared/states';
 import { DISC, INK, type ReportHue } from './hues';
@@ -104,6 +104,8 @@ export function KpiGrid({ children, busy }: { children: ReactNode; busy?: boolea
       className={cn(
         // Flex rather than a grid: a card left alone on the last row grows to fill it.
         'flex flex-wrap gap-1.5 [&>*]:min-w-0 [&>*]:flex-[1_1_13rem]',
+        // Phones: two side by side (an odd last one fills its row).
+        'max-sm:[&>*]:flex-[1_1_40%]',
         busy && 'opacity-60',
       )}
     >
@@ -451,15 +453,16 @@ export function GroupBySelect<G extends string>({
   const t = useTranslations('dealership.reports.common');
   const id = useId();
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-[var(--dash-fg)]">
+    // The name inside the box (as in the list toolbars), so it takes no line of its own on a phone.
+    <div className="relative w-full md:w-auto md:min-w-48">
+      <label htmlFor={id} className={fieldLabel}>
         {t('groupBy')}
       </label>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value as G)}
-        className={inputClass}
+        className={fieldInput}
       >
         {options.map((option) => (
           <option key={option} value={option}>

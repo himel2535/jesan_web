@@ -8,6 +8,7 @@ import { currentFiscalYearRange } from '../fiscal-period';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { Pill } from '@/core/ui/pill';
 import type { DocumentStatus } from './types';
 import { accountText } from '../bank-accounts/label';
 import type { AccountRef } from '../bank-accounts/types';
@@ -105,4 +106,10 @@ export function StatusText({ status }: { status: DocumentStatus }) {
       {t(status)}
     </span>
   );
+}
+
+/** The same status as a coloured pill, for phone cards. */
+export function StatusPillText({ status }: { status: DocumentStatus }) {
+  const t = useTranslations('dealership.expenses.status');
+  return <Pill tone={status === 'void' ? 'danger' : 'success'}>{t(status)}</Pill>;
 }

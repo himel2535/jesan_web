@@ -200,7 +200,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
   };
 
   const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg max-md:sr-only">
       {text}
     </label>
   );
@@ -239,14 +239,18 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
 
   return (
     <>
-      <div>
-        <span id={`${id}-range`} className="mb-1.5 block text-sm font-medium text-fg">
+      {/* Phones: the row of periods scrolls inside its own width, never the page. */}
+      <div className="min-w-0 max-md:w-full">
+        <span
+          id={`${id}-range`}
+          className="mb-1.5 block text-sm font-medium text-fg max-md:sr-only"
+        >
           {t('range.label')}
         </span>
         <div
           role="group"
           aria-labelledby={`${id}-range`}
-          className="flex flex-wrap items-center gap-1 rounded-full bg-[var(--rpt-chip-bg)] p-1"
+          className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-full bg-[var(--rpt-chip-bg)] p-1 md:flex-wrap"
         >
           {REPORT_RANGES.map((value) => (
             <button
@@ -255,7 +259,7 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
               aria-pressed={state.range === value}
               onClick={() => choose(value)}
               className={cn(
-                'inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors',
+                'inline-flex min-h-10 shrink-0 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors md:px-4',
                 state.range === value
                   ? 'bg-primary text-primary-fg shadow-sm'
                   : 'text-fg hover:bg-surface',
@@ -286,7 +290,10 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
 
       {state.range === 'month' ? (
         <div>
-          <span id={`${id}-month`} className="mb-1.5 block text-sm font-medium text-fg">
+          <span
+            id={`${id}-month`}
+            className="mb-1.5 block text-sm font-medium text-fg max-md:sr-only"
+          >
             {t('range.monthPicker')}
           </span>
           {stepper(
@@ -384,7 +391,11 @@ export function ReportRangeFilter({ state }: { state: ReportRangeState }) {
         </>
       ) : state.from && state.to ? (
         <p
-          className="inline-flex min-h-10 items-center gap-2 self-end rounded-full bg-[var(--rpt-chip-bg)] px-4 text-sm font-medium text-fg"
+          className={cn(
+            'inline-flex min-h-10 items-center gap-2 self-end rounded-full bg-[var(--rpt-chip-bg)] px-4 text-sm font-medium text-fg',
+            // Phones: the stepper already names the day, month or year; the dates stay on desktop.
+            state.range !== 'all' && 'max-md:hidden',
+          )}
           aria-live="polite"
         >
           <CalendarDays aria-hidden className="size-4 text-fg-muted" />

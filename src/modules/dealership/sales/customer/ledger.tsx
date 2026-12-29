@@ -4,6 +4,7 @@ import { BookOpen, Scale, Shield, Truck, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { FilterBar, FilterDate } from '@/core/ui/filter-bar';
 import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
@@ -13,7 +14,6 @@ import { EmptyState } from '@/core/ui/empty-state';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { Balance, Money } from '../../master-data/shared/display';
 import { LoadError } from '../../master-data/shared/states';
 import { SummaryTile, SummaryTileGrid } from '../../dashboard/summary-tile';
@@ -55,12 +55,6 @@ export function CustomerLedger({
   };
   const query = useCustomerLedger(slug, businessId, customerId, filters);
   const base = `/b/${encodeURIComponent(slug)}`;
-
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
 
   if (query.isPending) return <ListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
@@ -113,31 +107,35 @@ export function CustomerLedger({
         />
       </SummaryTileGrid>
 
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div>
-          {label(`${id}-from`, tf('from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, tf('to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <ListPrintLink />
-      </div>
+      <FilterBar
+        search={
+          <div className="flex gap-2">
+            <FilterDate
+              id={`${id}-from`}
+              label={tf('from')}
+              value={filters.from}
+              max={filters.to}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(from) => setFilters({ from })}
+            />
+            <FilterDate
+              id={`${id}-to`}
+              label={tf('to')}
+              value={filters.to}
+              min={filters.from}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(to) => setFilters({ to })}
+            />
+          </div>
+        }
+        action={
+          <>
+            <ListPrintLink />
+          </>
+        }
+      />
 
       {items.length === 0 ? (
         <EmptyState icon={BookOpen} title={t('emptyTitle')} description={t('emptyDescription')} />

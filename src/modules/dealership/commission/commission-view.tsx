@@ -12,6 +12,7 @@ import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
 import { table } from '@/core/ui/list';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { useIsDesktop } from '@/core/ui/use-media-query';
@@ -304,29 +305,48 @@ function EntriesList({
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {query.data.items.map((entry) => (
-                  <li key={entry.id} className="rounded-card border border-border bg-surface p-2">
-                    <div className="flex items-start justify-between gap-1.5">
-                      <p className="font-medium">{when(entry.receivedDate)}</p>
-                      <p className="font-semibold tabular-nums">
-                        <Money value={entry.amount} />
-                      </p>
-                    </div>
-                    <p className="mt-1 text-sm break-words text-fg-muted">{entry.note ?? '—'}</p>
-                    <Paid entry={entry} />
-                    <div className="mt-1.5 flex gap-2">
-                      <VoucherLink
-                        slug={slug}
-                        path={`commission/${entry.id}`}
-                        code={entry.code}
-                        compact
-                      />
-                      {editButton(entry)}
-                    </div>
-                  </li>
+                  <MobileCard
+                    key={entry.id}
+                    title={when(entry.receivedDate)}
+                    meta={
+                      <>
+                        {entry.code}
+                        {entry.method ? (
+                          <>
+                            {' · '}
+                            <PaidMethod entry={entry} />
+                          </>
+                        ) : null}
+                      </>
+                    }
+                    facts={[
+                      {
+                        label: t('amount'),
+                        value: <Money value={entry.amount} />,
+                        emphasis: true,
+                        wide: true,
+                      },
+                    ]}
+                    actions={
+                      <>
+                        <VoucherLink
+                          slug={slug}
+                          path={`commission/${entry.id}`}
+                          code={entry.code}
+                          compact
+                        />
+                        {editButton(entry)}
+                      </>
+                    }
+                  >
+                    {entry.note ? (
+                      <p className="mt-2 text-sm break-words text-fg-muted">{entry.note}</p>
+                    ) : null}
+                  </MobileCard>
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />
@@ -337,6 +357,11 @@ function EntriesList({
 }
 
 /** How the commission came in, when it was recorded. */
+function PaidMethod({ entry }: { entry: CommissionEntry }) {
+  const methodLabel = useMethodLabel();
+  return entry.method ? methodLabel(entry.method, entry.account) : null;
+}
+
 function Paid({ entry }: { entry: CommissionEntry }) {
   const methodLabel = useMethodLabel();
   return entry.method ? (
