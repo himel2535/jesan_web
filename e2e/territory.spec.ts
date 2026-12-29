@@ -107,12 +107,22 @@ test('manager sets a salesman’s monthly target; the salesman sees their own mo
   await expect(row).toBeVisible();
   await row.getByRole('button', { name: "Set Example Salesman's target" }).click();
   const dialog = page.getByRole('dialog', { name: /Example Salesman's targets for/ });
+  // Nothing at all is refused; a bag is whole.
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Set a target in a unit or in taka.')).toBeVisible();
+  const bags = dialog.getByLabel('Bag to deliver');
+  await bags.fill('2.5');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Enter a quantity above zero that fits the unit.')).toBeVisible();
+  // The main target in bags; taka alongside, optional.
+  await bags.fill('500');
   await dialog.getByLabel(/Sales target/).fill('100000');
   await expect(dialog.getByText('1 lakh taka')).toBeVisible();
   await dialog.getByLabel(/Collection target/).fill('50000');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText("Example Salesman's targets saved.")).toBeVisible();
   await expect(row).toContainText('of ৳1,00,000');
+  await expect(row).toContainText(/\d+ of 500 Bag/);
   await expect(row.getByRole('button', { name: "Set Example Salesman's target" })).toHaveText(
     'Change target',
   );
@@ -126,6 +136,8 @@ test('manager sets a salesman’s monthly target; the salesman sees their own mo
   await signIn(salesman, 'salesman', '/b/example-cement/customers/targets');
   await expect(salesman.getByRole('heading', { name: 'My work' })).toBeVisible();
   await expect(salesman.locator('main')).toContainText('of ৳1,00,000');
+  await expect(salesman.locator('main')).toContainText('Bag delivered');
+  await expect(salesman.locator('main')).toContainText('/ 500');
   await expect(salesman.getByRole('button', { name: /target/ })).toHaveCount(0);
 });
 

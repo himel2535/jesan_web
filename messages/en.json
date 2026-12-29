@@ -309,7 +309,9 @@
       "SR_ASSIGNMENT_NOT_FOUND": "This charge was not found. The page has been refreshed.",
       "SR_ASSIGNMENT_ALREADY_ENDED": "This charge has already ended. The page has been refreshed.",
       "AREA_ID_REQUIRED": "Choose one of your areas.",
-      "SR_ID_NOT_ALLOWED": "A salesman's own order or collection is always in their own name."
+      "SR_ID_NOT_ALLOWED": "A salesman's own order or collection is always in their own name.",
+      "SR_TARGET_REQUIRED": "Set a target in a unit or in taka.",
+      "UNIT_DUPLICATE": "This unit has a target already."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -3120,7 +3122,22 @@
       "myIntro": "Your targets for the month and how far you have come. Sales count when delivered.",
       "myTitle": "My month",
       "myNoTarget": "My month (no target set yet)",
-      "myCustomers": "My customers and their dues"
+      "myCustomers": "My customers and their dues",
+      "byUnit": "Delivered",
+      "unitOf": "{delivered} of {target} {unit}",
+      "unitDelivered": "{delivered} {unit}",
+      "unitProgress": "{name}: {unit} target reached",
+      "noDelivery": "Nothing delivered",
+      "unitTitle": "Target by unit",
+      "unitIntro": "The main target: how much to deliver this month.",
+      "unitTarget": "{unit} to deliver",
+      "unitHintWhole": "Whole {unit} only.",
+      "unitHintDecimals": "Up to {decimals} decimals.",
+      "takaTitle": "In taka (optional)",
+      "takaIntro": "Leave empty if the target is only in units.",
+      "atLeastOne": "Set a target in a unit or in taka.",
+      "quantityInvalid": "Enter a quantity above zero that fits the unit.",
+      "unitsLoading": "Loading the units…"
     },
     "salesman": {
       "myTitle": "My work",
@@ -3148,7 +3165,12 @@
       "overLimit": "Over the limit",
       "emptyTitle": "No customers yet",
       "emptyDescription": "Customers appear here once the salesman is in charge of their areas.",
-      "theirCustomers": "Customers"
+      "theirCustomers": "Customers",
+      "unitDelivered": "{unit} delivered",
+      "noUnitTarget": "No {unit} target this month",
+      "takaSales": "Sales in taka",
+      "noTakaTarget": "No taka target",
+      "unitProgress": "{name}: {unit} target reached"
     },
     "salesmenCards": {
       "title": "Salesmen",
@@ -3156,10 +3178,12 @@
       "customers": "{count, plural, =0 {No customers} one {# customer} other {# customers}}",
       "due": "Due now",
       "owing": "{count, plural, =0 {nobody owing} other {# owing}}",
-      "sales": "Sales this month",
+      "sales": "Sales in taka",
       "salesProgress": "{name}: sales target reached",
       "noTarget": "No target this month",
-      "more": "All {count} salesmen in Targets"
+      "more": "All {count} salesmen in Targets",
+      "unitProgress": "{name}: {unit} target reached",
+      "unitDelivered": "{unit} delivered"
     }
   },
   "settings": {

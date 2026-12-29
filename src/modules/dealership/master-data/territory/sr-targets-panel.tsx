@@ -9,6 +9,7 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cleanMoneyInput } from '@/core/lib/money';
+import { cleanQuantityInput, isPositiveQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
@@ -22,7 +23,8 @@ import { useSetSrTarget, useSrPerformance } from '../api';
 import { Money } from '../shared/display';
 import { MoneyInput, TextInput } from '../shared/fields';
 import { FormError, ListSkeleton, LoadError, Notice } from '../shared/states';
-import type { SrMonth } from '../types';
+import type { SrMonth, SrTargetQuantity } from '../types';
+import { Progress, UnitLines, useUnitNames } from './unit-targets';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -70,40 +72,15 @@ export function MonthField({
   );
 }
 
-/** The percent of a target the API worked out, as a bar under the amount; nothing without a target. */
-export function Progress({ value, label }: { value: number | null; label: string }) {
-  const format = useFormat();
-  if (value === null) return null;
-  return (
-    <span className="mt-1 flex min-w-24 items-center gap-1.5">
-      <span
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.min(value, 100)}
-        className="h-2 flex-1 overflow-hidden rounded-full bg-surface-muted"
-      >
-        <span
-          className={cn('block h-full rounded-full', value >= 100 ? 'bg-success' : 'bg-primary')}
-          style={{ width: `${String(Math.min(value, 100))}%` }}
-        />
-      </span>
-      <span className="text-xs text-fg-muted tabular-nums">
-        {format.number(value)}
-        {'%'}
-      </span>
-    </span>
-  );
-}
+export { Progress } from './unit-targets';
 
 /** "৳6,000 of ৳1,20,000", or only the amount when there is no target. */
-export function Achieved({ amount, target }: { amount: string; target?: string }) {
+export function Achieved({ amount, target }: { amount: string; target?: string | null }) {
   const t = useTranslations('dealership.srTargets');
   return (
     <span className="block whitespace-nowrap">
       <Money value={amount} className="font-semibold" />
-      {target !== undefined ? (
+      {target !== undefined && target !== null ? (
         <span className="text-fg-muted">
           {' '}
           {t('of')} <Money value={target} />
@@ -184,6 +161,9 @@ export function SrTargetsPanel({ slug, businessId }: { slug: string; businessId:
                         {t('salesman')}
                       </th>
                       <th scope="col" className={table.th}>
+                        {t('byUnit')}
+                      </th>
+                      <th scope="col" className={table.th}>
                         {t('sales')}
                       </th>
                       <th scope="col" className={table.th}>
@@ -214,6 +194,14 @@ export function SrTargetsPanel({ slug, businessId }: { slug: string; businessId:
                             {row.user.name}
                           </Link>
                         </th>
+                        <td className={table.td}>
+                          <UnitLines
+                            slug={slug}
+                            businessId={businessId}
+                            lines={row.units}
+                            name={row.user.name}
+                          />
+                        </td>
                         <td className={table.td}>
                           <Achieved amount={row.salesAmount} target={row.target?.salesTarget} />
                           <Progress
@@ -259,7 +247,7 @@ export function SrTargetsPanel({ slug, businessId }: { slug: string; businessId:
                     key={row.user.id}
                     className="rounded-card border border-border bg-surface p-2"
                   >
-                    <MonthCard row={row} />
+                    <MonthCard slug={slug} businessId={businessId} row={row} />
                     <div className="mt-2 flex justify-end">{actions(row)}</div>
                   </li>
                 ))}
@@ -284,14 +272,20 @@ export function SrTargetsPanel({ slug, businessId }: { slug: string; businessId:
   );
 }
 
-/** One salesman's month as a card: the team list on a phone, and a salesman's own page. */
-function MonthCard({ row, heading = false }: { row: SrMonth; heading?: boolean }) {
+/** One salesman's month as a card: the team list on a phone. */
+function MonthCard({ slug, businessId, row }: { slug: string; businessId: string; row: SrMonth }) {
   const t = useTranslations('dealership.srTargets');
   const format = useFormat();
   return (
     <div className="space-y-2">
-      {heading ? null : <span className="block font-medium">{row.user.name}</span>}
+      <span className="block font-medium">{row.user.name}</span>
       <dl className="grid gap-2 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <dt className="text-sm text-fg-muted">{t('byUnit')}</dt>
+          <dd>
+            <UnitLines slug={slug} businessId={businessId} lines={row.units} name={row.user.name} />
+          </dd>
+        </div>
         <div>
           <dt className="text-sm text-fg-muted">{t('sales')}</dt>
           <dd>
@@ -334,8 +328,13 @@ function MonthCard({ row, heading = false }: { row: SrMonth; heading?: boolean }
 }
 
 const FIELDS = ['userId', 'month', 'salesTarget', 'collectionTarget', 'note'] as const;
+type Field = (typeof FIELDS)[number];
 
-/** Set or change one salesman's targets for the month on screen (`sr.target.manage`). */
+/**
+ * Set or change one salesman's targets for the month on screen (`sr.target.manage`). The main
+ * target is per unit, one field for each unit the business sells in (`GET product-units`); taka
+ * is optional, below. At least one is needed. The whole target is sent each time.
+ */
 export function SetTargetDialog({
   slug,
   businessId,
@@ -356,38 +355,76 @@ export function SetTargetDialog({
   const id = useId();
   const errorMessage = useErrorMessage();
   const save = useSetSrTarget(slug, businessId);
-  const [sales, setSales] = useState(row.target ? strip(row.target.salesTarget) : '');
-  const [collection, setCollection] = useState(
-    row.target ? strip(row.target.collectionTarget) : '',
+  const unitInfo = useUnitNames(slug, businessId);
+  // Units of the settings, then any the target has that the settings no longer list.
+  const unitKeys = [
+    ...unitInfo.units.map((unit) => unit.key),
+    ...(row.target?.quantities ?? [])
+      .map((line) => line.unitKey)
+      .filter((key) => !unitInfo.units.some((unit) => unit.key === key)),
+  ];
+  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries((row.target?.quantities ?? []).map((line) => [line.unitKey, line.quantity])),
   );
+  const [sales, setSales] = useState(strip(row.target?.salesTarget));
+  const [collection, setCollection] = useState(strip(row.target?.collectionTarget));
   const [note, setNote] = useState(row.target?.note ?? '');
-  const [errors, setErrors] = useState<Partial<Record<(typeof FIELDS)[number], string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [unitErrors, setUnitErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (inFlight.current) return;
-    const found: typeof errors = {};
-    if (!sales.trim()) found.salesTarget = t('common.required');
-    if (!collection.trim()) found.collectionTarget = t('common.required');
-    setErrors(found);
+    const quantities: SrTargetQuantity[] = [];
+    const badUnits: Record<string, string> = {};
+    for (const key of unitKeys) {
+      const value = cleanQuantityInput(amounts[key] ?? '');
+      if (!value) continue;
+      if (isPositiveQuantity(value, unitInfo.decimalsOf(key))) {
+        quantities.push({ unitKey: key, quantity: value });
+      } else badUnits[key] = t('srTargets.quantityInvalid');
+    }
+    const salesValue = cleanMoneyInput(sales);
+    const collectionValue = cleanMoneyInput(collection);
+    setErrors({});
+    setUnitErrors(badUnits);
     setServerError(null);
-    if (Object.keys(found).length) return;
+    if (Object.keys(badUnits).length) return;
+    if (quantities.length === 0 && !salesValue && !collectionValue) {
+      setServerError(t('srTargets.atLeastOne'));
+      return;
+    }
     inFlight.current = true;
     try {
       await save.mutateAsync({
         userId: row.user.id,
         month,
-        salesTarget: cleanMoneyInput(sales),
-        collectionTarget: cleanMoneyInput(collection),
+        quantities,
+        ...(salesValue ? { salesTarget: salesValue } : {}),
+        ...(collectionValue ? { collectionTarget: collectionValue } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       });
       onSaved(t('srTargets.saved', { name: row.user.name }));
       onClose();
     } catch (caught) {
-      const split = errorMessage.split(caught, FIELDS);
-      setErrors(split.fields);
+      // `quantities.<n>.…` points at the n-th unit sent; it goes back under that unit's field.
+      const lineFields = quantities.flatMap((_, index) => [
+        `quantities.${String(index)}.quantity`,
+        `quantities.${String(index)}.unitKey`,
+      ]);
+      const split = errorMessage.split(caught, [...FIELDS, ...lineFields]);
+      const fromLines: Record<string, string> = {};
+      const fields: Partial<Record<Field, string>> = {};
+      for (const [field, message] of Object.entries(split.fields) as [string, string][]) {
+        const line = /^quantities\.(\d+)\./.exec(field);
+        const unitKey = line ? quantities[Number(line[1])]?.unitKey : undefined;
+        if (unitKey) fromLines[unitKey] = message;
+        else if ((FIELDS as readonly string[]).includes(field)) fields[field as Field] = message;
+      }
+      setErrors(fields);
+      setUnitErrors(fromLines);
       setServerError(split.form);
     } finally {
       inFlight.current = false;
@@ -405,24 +442,57 @@ export function SetTargetDialog({
     >
       <form noValidate onSubmit={onSubmit} className="space-y-2.5">
         <FormError message={serverError} />
-        <MoneyInput
-          id={`${id}-sales`}
-          label={t('srTargets.salesTarget')}
-          hint={t('srTargets.salesTargetHint')}
-          value={sales}
-          onChange={setSales}
-          error={errors.salesTarget}
-          required
-        />
-        <MoneyInput
-          id={`${id}-collection`}
-          label={t('srTargets.collectionTarget')}
-          hint={t('srTargets.collectionTargetHint')}
-          value={collection}
-          onChange={setCollection}
-          error={errors.collectionTarget}
-          required
-        />
+        <fieldset className="space-y-2 rounded-card border border-primary/30 bg-surface-muted p-2">
+          <legend className="px-1 text-sm font-semibold">{t('srTargets.unitTitle')}</legend>
+          <p className="text-sm text-fg-muted">{t('srTargets.unitIntro')}</p>
+          {unitInfo.isPending && unitKeys.length === 0 ? (
+            <p className="text-sm text-fg-muted" role="status">
+              {t('srTargets.unitsLoading')}
+            </p>
+          ) : (
+            unitKeys.map((key) => {
+              const unit = unitInfo.nameOf(key);
+              const decimals = unitInfo.decimalsOf(key);
+              return (
+                <TextInput
+                  key={key}
+                  id={`${id}-unit-${key}`}
+                  label={t('srTargets.unitTarget', { unit })}
+                  hint={
+                    decimals > 0
+                      ? t('srTargets.unitHintDecimals', { decimals })
+                      : t('srTargets.unitHintWhole', { unit })
+                  }
+                  inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+                  maxLength={16}
+                  value={amounts[key] ?? ''}
+                  onChange={(value) => setAmounts((now) => ({ ...now, [key]: value }))}
+                  error={unitErrors[key]}
+                />
+              );
+            })
+          )}
+        </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold">{t('srTargets.takaTitle')}</legend>
+          <p className="text-sm text-fg-muted">{t('srTargets.takaIntro')}</p>
+          <MoneyInput
+            id={`${id}-sales`}
+            label={t('srTargets.salesTarget')}
+            hint={t('srTargets.salesTargetHint')}
+            value={sales}
+            onChange={setSales}
+            error={errors.salesTarget}
+          />
+          <MoneyInput
+            id={`${id}-collection`}
+            label={t('srTargets.collectionTarget')}
+            hint={t('srTargets.collectionTargetHint')}
+            value={collection}
+            onChange={setCollection}
+            error={errors.collectionTarget}
+          />
+        </fieldset>
         <TextInput
           id={`${id}-note`}
           label={t('srTargets.note')}
@@ -444,7 +514,7 @@ export function SetTargetDialog({
   );
 }
 
-/** "120000.00" → "120000" for the input (whole taka only). */
-function strip(value: string) {
-  return value.replace(/\.00$/, '');
+/** "120000.00" → "120000" for the input (whole taka only); nothing for no target. */
+function strip(value: string | null | undefined) {
+  return value ? value.replace(/\.00$/, '') : '';
 }
