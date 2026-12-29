@@ -384,11 +384,8 @@
     "retry": "Try again"
   },
   "dashboard": {
-    "welcomeBackPrefix": "Welcome back,",
     "title": "Jesan Group",
-    "tagline": "One Group. Multiple Businesses.",
     "cardHeading": "Jesan Enterprise",
-    "description": "Choose a business to open and manage its operations.",
     "emptyTitle": "No business yet",
     "emptyDescription": "You do not have access to any business. Ask the owner to give you access.",
     "role": "Your role: {role}"

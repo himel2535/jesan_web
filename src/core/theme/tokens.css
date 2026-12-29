@@ -659,6 +659,131 @@
 }
 
 /*
+ * Business selection cards on the All Businesses page (owner's reference, 2026-12-29): per hue a
+ * primary (border, initials disc), secondary (waves), light (card fill), badge fill and ink (badge
+ * text). Light values are the owner's exact palette; glass is a light theme and reads the base
+ * block. --biz-sky-* and --biz-wave-* paint the page's skyline and bottom waves. Text pairs are
+ * checked in dash-contrast.test.ts.
+ */
+.dash-scope {
+  --biz-blue-primary: #1769e8;
+  --biz-blue-secondary: #5da9ff;
+  --biz-blue-light: #dcebff;
+  --biz-blue-badge: #c6dcfd;
+  --biz-blue-ink: #0b4bb0;
+  --biz-green-primary: #078e77;
+  --biz-green-secondary: #35c9a5;
+  --biz-green-light: #d5f5ec;
+  --biz-green-badge: #b6ecdd;
+  --biz-green-ink: #05614f;
+  --biz-purple-primary: #6536c9;
+  --biz-purple-secondary: #a17bfa;
+  --biz-purple-light: #e9dfff;
+  --biz-purple-badge: #dccbff;
+  --biz-purple-ink: #4b22a3;
+  --biz-orange-primary: #c2560c;
+  --biz-orange-secondary: #fb923c;
+  --biz-orange-light: #ffe8d6;
+  --biz-orange-badge: #fdd5b5;
+  --biz-orange-ink: #8a3a05;
+  --biz-arrow-bg: #ffffff;
+  --biz-sky-opacity: 0.55;
+  --biz-sky-blend: multiply;
+  --biz-sky-filter: saturate(0.85) hue-rotate(8deg);
+  --biz-wave-pale: #d6e5fd;
+  --biz-wave-mid: #9fc4f8;
+  --biz-wave-deep: #3d86ee;
+  --biz-wave-line: #ffffff;
+}
+
+[data-theme='dark'] .dash-scope {
+  --biz-blue-primary: #1769e8;
+  --biz-blue-secondary: #5da9ff;
+  --biz-blue-light: #14243f;
+  --biz-blue-badge: #1f3d6b;
+  --biz-blue-ink: #a9cdff;
+  --biz-green-primary: #078e77;
+  --biz-green-secondary: #35c9a5;
+  --biz-green-light: #0f2a27;
+  --biz-green-badge: #154a40;
+  --biz-green-ink: #8ee8cf;
+  --biz-purple-primary: #6536c9;
+  --biz-purple-secondary: #a17bfa;
+  --biz-purple-light: #221a3d;
+  --biz-purple-badge: #3a2b6e;
+  --biz-purple-ink: #cfbcff;
+  --biz-orange-primary: #c2560c;
+  --biz-orange-secondary: #fb923c;
+  --biz-orange-light: #2d1f12;
+  --biz-orange-badge: #4d3119;
+  --biz-orange-ink: #fdc08f;
+  --biz-arrow-bg: #1b2640;
+  --biz-sky-opacity: 0.16;
+  --biz-sky-blend: screen;
+  --biz-sky-filter: invert(1) hue-rotate(180deg);
+  --biz-wave-pale: #15223a;
+  --biz-wave-mid: #1c3459;
+  --biz-wave-deep: #2459a8;
+  --biz-wave-line: #3a5687;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] .dash-scope {
+    --biz-blue-light: #14243f;
+    --biz-blue-badge: #1f3d6b;
+    --biz-blue-ink: #a9cdff;
+    --biz-green-light: #0f2a27;
+    --biz-green-badge: #154a40;
+    --biz-green-ink: #8ee8cf;
+    --biz-purple-light: #221a3d;
+    --biz-purple-badge: #3a2b6e;
+    --biz-purple-ink: #cfbcff;
+    --biz-orange-light: #2d1f12;
+    --biz-orange-badge: #4d3119;
+    --biz-orange-ink: #fdc08f;
+    --biz-arrow-bg: #1b2640;
+    --biz-sky-opacity: 0.16;
+    --biz-sky-blend: screen;
+    --biz-sky-filter: invert(1) hue-rotate(180deg);
+    --biz-wave-pale: #15223a;
+    --biz-wave-mid: #1c3459;
+    --biz-wave-deep: #2459a8;
+    --biz-wave-line: #3a5687;
+  }
+}
+
+[data-theme='night'] .dash-scope {
+  --biz-blue-primary: #1769e8;
+  --biz-blue-secondary: #5da9ff;
+  --biz-blue-light: #0a2a5c;
+  --biz-blue-badge: #123d7d;
+  --biz-blue-ink: #b3d4ff;
+  --biz-green-primary: #078e77;
+  --biz-green-secondary: #35c9a5;
+  --biz-green-light: #06302b;
+  --biz-green-badge: #0d4c42;
+  --biz-green-ink: #92ecd3;
+  --biz-purple-primary: #6536c9;
+  --biz-purple-secondary: #a17bfa;
+  --biz-purple-light: #241a4d;
+  --biz-purple-badge: #382a73;
+  --biz-purple-ink: #d4c2ff;
+  --biz-orange-primary: #c2560c;
+  --biz-orange-secondary: #fb923c;
+  --biz-orange-light: #33210f;
+  --biz-orange-badge: #533417;
+  --biz-orange-ink: #fdc493;
+  --biz-arrow-bg: #0b2148;
+  --biz-sky-opacity: 0.18;
+  --biz-sky-blend: screen;
+  --biz-sky-filter: invert(1) hue-rotate(180deg);
+  --biz-wave-pale: #0f2d5c;
+  --biz-wave-mid: #16407e;
+  --biz-wave-deep: #2a6fd6;
+  --biz-wave-line: #3f6fb3;
+}
+
+/*
  * Sign-in page (owner's reference design): soft white and royal blue. The names are the app's own
  * tokens, re-valued inside `.login-scope`, so the shared fields, buttons and menus follow without
  * classes of their own. Royal blue is the accent the dashboard already uses (#2563eb family).

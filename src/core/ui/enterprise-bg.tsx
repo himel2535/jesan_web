@@ -1,139 +1,117 @@
+import Image from 'next/image';
+
+/**
+ * Decoration behind the All Businesses page (owner's reference, 2026-12-29), lowest first: a large
+ * soft curve on the left, dot patterns, the back bottom wave, the city skyline (the owner's
+ * illustration, multiplied into the page so its white ground disappears), then the foreground
+ * waves with a highlight swoosh. Colours are the `--biz-wave-*` / `--biz-sky-*` tokens, so each
+ * theme repaints it. Nothing here takes pointer events.
+ */
+function Dots({ cols, rows, className }: { cols: number; rows: number; className: string }) {
+  return (
+    <svg aria-hidden viewBox={`0 0 ${cols * 18} ${rows * 18}`} className={className}>
+      {Array.from({ length: cols * rows }, (_, i) => (
+        <circle
+          key={i}
+          cx={9 + (i % cols) * 18}
+          cy={9 + Math.floor(i / cols) * 18}
+          r="2.4"
+          className="fill-[var(--biz-wave-deep)]"
+        />
+      ))}
+    </svg>
+  );
+}
+
 export function EnterpriseBg() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* Bottom-right city skyline silhouette */}
+    <div
+      aria-hidden
+      className="pointer-events-none absolute -inset-2 z-0 overflow-hidden md:-inset-3"
+    >
       <svg
-        viewBox="0 0 1200 350"
-        fill="none"
-        className="absolute -right-5 -bottom-2 w-[75%] max-w-[950px] opacity-[0.15]"
-        preserveAspectRatio="xMaxYMax meet"
-      >
-        <g fill="var(--dash-blue-accent)">
-          {/* Tallest tower with antenna */}
-          <rect x="880" y="30" width="45" height="320" rx="3" />
-          <rect x="895" y="8" width="15" height="22" rx="7" />
-          <rect x="900" y="0" width="5" height="8" />
-          {/* Windows */}
-          <rect x="888" y="50" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="903" y="50" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="888" y="74" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="903" y="74" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="888" y="98" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="903" y="98" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="888" y="122" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="903" y="122" width="10" height="14" rx="1" opacity="0.4" />
-
-          {/* Wide office building */}
-          <rect x="790" y="110" width="80" height="240" rx="3" />
-          <rect x="798" y="122" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="816" y="122" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="834" y="122" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="852" y="122" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="798" y="148" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="816" y="148" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="834" y="148" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="852" y="148" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="798" y="174" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="816" y="174" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="834" y="174" width="12" height="16" rx="1" opacity="0.4" />
-          <rect x="852" y="174" width="12" height="16" rx="1" opacity="0.4" />
-
-          {/* Stepped building */}
-          <rect x="935" y="90" width="55" height="260" rx="3" />
-          <rect x="940" y="70" width="45" height="20" rx="2" />
-          <rect x="943" y="100" width="9" height="13" rx="1" opacity="0.4" />
-          <rect x="957" y="100" width="9" height="13" rx="1" opacity="0.4" />
-          <rect x="971" y="100" width="9" height="13" rx="1" opacity="0.4" />
-          <rect x="943" y="123" width="9" height="13" rx="1" opacity="0.4" />
-          <rect x="957" y="123" width="9" height="13" rx="1" opacity="0.4" />
-          <rect x="971" y="123" width="9" height="13" rx="1" opacity="0.4" />
-
-          {/* Far right tower */}
-          <rect x="1000" y="140" width="65" height="210" rx="3" />
-          <rect x="1008" y="155" width="10" height="15" rx="1" opacity="0.4" />
-          <rect x="1024" y="155" width="10" height="15" rx="1" opacity="0.4" />
-          <rect x="1040" y="155" width="10" height="15" rx="1" opacity="0.4" />
-
-          {/* Medium building */}
-          <rect x="720" y="170" width="60" height="180" rx="3" />
-          <rect x="728" y="182" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="743" y="182" width="10" height="14" rx="1" opacity="0.4" />
-          <rect x="758" y="182" width="10" height="14" rx="1" opacity="0.4" />
-
-          {/* Shorter buildings */}
-          <rect x="660" y="220" width="48" height="130" rx="3" />
-          <rect x="610" y="250" width="38" height="100" rx="2" />
-          <rect x="1075" y="200" width="50" height="150" rx="3" />
-
-          {/* Small far buildings */}
-          <rect x="560" y="270" width="35" height="80" rx="2" />
-          <rect x="1135" y="250" width="40" height="100" rx="2" />
-        </g>
-      </svg>
-
-      {/* Bottom layered waves */}
-      <svg
-        viewBox="0 0 1440 140"
-        fill="none"
-        className="absolute bottom-0 left-0 w-full"
+        viewBox="0 0 800 700"
         preserveAspectRatio="none"
+        className="absolute bottom-0 left-0 h-[78%] w-[62%]"
       >
         <path
-          d="M0 140 L0 100 Q180 45 360 78 Q540 110 720 70 Q900 30 1080 58 Q1260 86 1440 55 L1440 140 Z"
-          fill="var(--dash-blue-accent)"
-          opacity="0.08"
+          d="M0 140C120 260 300 360 520 420C640 452 740 470 800 520V700H0Z"
+          className="fill-[var(--biz-wave-pale)]"
+          opacity="0.55"
         />
         <path
-          d="M0 140 L0 115 Q200 70 400 92 Q600 114 800 80 Q1000 46 1200 75 Q1350 92 1440 70 L1440 140 Z"
-          fill="var(--dash-blue-accent)"
-          opacity="0.055"
+          d="M0 300C140 400 300 470 470 520C600 558 700 600 760 700H0Z"
+          className="fill-[var(--biz-wave-pale)]"
+          opacity="0.7"
         />
         <path
-          d="M0 140 L0 128 Q300 95 600 110 Q900 125 1200 100 Q1350 90 1440 95 L1440 140 Z"
-          fill="var(--dash-blue-accent)"
-          opacity="0.035"
+          d="M0 138C122 258 302 358 522 418C642 450 742 468 802 518"
+          fill="none"
+          className="stroke-[var(--biz-wave-line)]"
+          strokeOpacity="0.9"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
         />
       </svg>
 
-      {/* Top-left abstract curve */}
+      <Dots cols={5} rows={4} className="absolute top-[44%] left-6 w-[90px] opacity-30" />
+      <Dots cols={6} rows={3} className="absolute bottom-[14%] left-[30%] w-[108px] opacity-25" />
+      <Dots cols={4} rows={3} className="absolute top-[6%] right-[4%] w-[72px] opacity-20" />
+
       <svg
-        viewBox="0 0 300 500"
-        fill="none"
-        className="absolute -top-10 -left-10 h-[55%] w-auto opacity-[0.08]"
-        preserveAspectRatio="xMinYMin meet"
+        viewBox="0 0 1440 360"
+        preserveAspectRatio="none"
+        className="absolute bottom-0 left-0 h-[300px] w-full"
       >
-        <path d="M0 0 Q90 110 65 230 Q40 350 110 500 L0 500 Z" fill="var(--dash-blue-accent)" />
         <path
-          d="M0 50 Q50 130 35 220 Q20 310 60 420 L0 420 Z"
-          fill="var(--dash-blue-accent)"
-          opacity="0.5"
+          d="M0 360V300C260 262 520 300 800 262C1060 226 1240 150 1440 96V360Z"
+          className="fill-[var(--biz-wave-pale)]"
+          opacity="0.9"
         />
       </svg>
 
-      {/* Decorative dot grid — bottom-left */}
-      <svg viewBox="0 0 100 100" className="absolute bottom-[20%] left-6 size-20 opacity-[0.08]">
-        {Array.from({ length: 25 }, (_, i) => (
-          <circle
-            key={i}
-            cx={10 + (i % 5) * 20}
-            cy={10 + Math.floor(i / 5) * 20}
-            r="2.5"
-            fill="var(--dash-blue-accent)"
-          />
-        ))}
-      </svg>
+      <div className="absolute right-0 bottom-[34px] h-[46%] max-h-[420px] min-h-[220px] w-[46%] max-w-[700px] [mask-image:linear-gradient(to_top,black_55%,transparent_100%),linear-gradient(to_right,transparent_0%,black_22%)] [mask-composite:intersect]">
+        <Image
+          src="/images/enterprise/city-skyline.webp"
+          alt=""
+          fill
+          sizes="(min-width: 768px) 46vw, 90vw"
+          className="object-contain object-right-bottom opacity-[var(--biz-sky-opacity)] [mix-blend-mode:var(--biz-sky-blend)] [filter:var(--biz-sky-filter)]"
+        />
+      </div>
 
-      {/* Decorative dot grid — top-right (smaller) */}
-      <svg viewBox="0 0 60 60" className="absolute top-[15%] right-[8%] size-12 opacity-[0.05]">
-        {Array.from({ length: 9 }, (_, i) => (
-          <circle
-            key={i}
-            cx={10 + (i % 3) * 20}
-            cy={10 + Math.floor(i / 3) * 20}
-            r="2.5"
-            fill="var(--dash-blue-accent)"
-          />
-        ))}
+      <svg
+        viewBox="0 0 1440 360"
+        preserveAspectRatio="none"
+        className="absolute bottom-0 left-0 h-[300px] w-full"
+      >
+        <path
+          d="M380 360C700 342 1000 290 1220 220C1310 192 1380 176 1440 170V214C1360 226 1290 248 1210 276C990 340 720 360 520 360Z"
+          className="fill-[var(--biz-wave-line)]"
+          opacity="0.85"
+        />
+        <path
+          d="M0 360V338C300 320 560 344 860 318C1100 297 1280 246 1440 214V360Z"
+          className="fill-[var(--biz-wave-mid)]"
+          opacity="0.6"
+        />
+        <path
+          d="M560 360C860 352 1120 316 1300 270C1360 255 1410 246 1440 242V360Z"
+          className="fill-[var(--biz-wave-deep)]"
+          opacity="0.45"
+        />
+        <path
+          d="M980 360C1160 354 1300 332 1440 300V360Z"
+          className="fill-[var(--biz-wave-deep)]"
+          opacity="0.55"
+        />
+        <path
+          d="M360 360C690 340 990 290 1210 220C1300 192 1374 176 1440 168"
+          fill="none"
+          className="stroke-[var(--biz-wave-line)]"
+          strokeWidth="2.5"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
     </div>
   );

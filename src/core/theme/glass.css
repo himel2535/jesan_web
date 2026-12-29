@@ -235,6 +235,18 @@ html[data-theme='glass'] {
   }
 }
 
+/*
+ * All Businesses page only (owner's reference, 2026-12-29): the top bar carries layered waves
+ * across its width instead of the single swoosh. Scoped with :has(), so no other page changes.
+ */
+@media (min-width: 48rem) {
+  [data-theme='glass'] body:has(.biz-home) .app-topbar {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 72' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23e6effe'/%3E%3Cstop offset='1' stop-color='%23c9dcfb'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23d4e4fd'/%3E%3Cstop offset='1' stop-color='%23a9c9fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M300 72C420 58 500 30 560 0H1000C930 34 820 62 700 72Z'/%3E%3Cpath fill='url(%23b)' opacity='.75' d='M520 72C610 56 676 30 716 0H860C812 34 740 60 660 72Z'/%3E%3Cpath fill='%23dbe8fd' d='M1010 0H1200V30C1150 52 1080 66 1000 72H930C980 50 1010 24 1010 0Z'/%3E%3Cpath fill='%23c3d8fb' opacity='.7' d='M1090 0H1200V12C1170 30 1130 44 1080 50C1100 34 1100 16 1090 0Z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='1.5' d='M302 72C422 58 502 30 562 0'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='.8' d='M932 72C982 50 1012 24 1012 0'/%3E%3C/svg%3E");
+    background-position: 0 0;
+    background-size: 100% 100%;
+  }
+}
+
 /* Icon discs: filled with the deep shade of their hue, white glyph. */
 [data-theme='glass']
   .dash-scope

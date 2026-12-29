@@ -4,9 +4,9 @@ import { ArrowRight, Building2, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BottomWave, TopWave } from './business-card-waves';
+import { BusinessCardBottomWave, BusinessCardTopWave } from './business-card-waves';
 import { cn } from './cn';
-import { DASH_HUE_CLASSES, type DashHue } from './dash-hues';
+import { DASH_HUE_VARS, type DashHue } from './dash-hues';
 
 export interface BusinessCardProps {
   href: string;
@@ -19,10 +19,18 @@ export interface BusinessCardProps {
   bgSrc?: string;
 }
 
+/** Focal point per photo, so the factory, the rods and the bags stay in the visible right half. */
 const BG_FOCAL_POSITION: Record<string, string> = {
-  '/images/business-cards/jesan-enterprise-cement-bg.webp': 'right 78%',
+  '/images/business-cards/jesan-enterprise-cement-bg.webp': '28% 50%',
+  '/images/business-cards/zisan-traders-steel-bg.webp': '40% 50%',
+  '/images/business-cards/pr-trade-cement-bg.webp': '78% 50%',
 };
 
+/**
+ * Business selection card, in layers (lowest first): the card fill, the industrial photo on the
+ * right half (sharp, faded into the fill only at its left edge by a mask), the top-right and
+ * bottom-right waves, then the content. Every colour comes from the hue's `--biz-*` tokens.
+ */
 export function BusinessCard({
   href,
   heading,
@@ -42,7 +50,6 @@ export function BusinessCard({
     .map((word) => word[0])
     .join('')
     .toUpperCase();
-  const hueClasses = DASH_HUE_CLASSES[hue];
 
   return (
     <Link
@@ -51,46 +58,33 @@ export function BusinessCard({
       onMouseEnter={prefetch}
       onFocus={prefetch}
       className={cn(
-        'group relative flex min-h-[280px] flex-col overflow-hidden rounded-[22px] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]',
-        hueClasses.cardBg,
-        hueClasses.accentBorder,
+        DASH_HUE_VARS[hue],
+        'group relative isolate flex h-full min-h-[280px] flex-col overflow-hidden rounded-[22px] border-[1.5px] border-[var(--biz-primary)]/70 bg-[linear-gradient(150deg,var(--dash-surface)_0%,var(--biz-light)_58%)] shadow-[0_14px_30px_-16px_var(--biz-primary)] transition-[transform,box-shadow,border-color] duration-[250ms] ease-out hover:-translate-y-1 hover:border-[var(--biz-primary)] hover:shadow-[0_20px_38px_-16px_var(--biz-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] motion-reduce:transition-none motion-reduce:hover:translate-y-0',
       )}
     >
-      {/* Layer 2: Top-right decorative wave */}
-      <TopWave hue={hue} />
-
-      {/* Layer 3: Background industrial photo — right 48%, sharp */}
       {bgSrc ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 w-[48%] overflow-hidden rounded-r-[22px]"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[52%] overflow-hidden [mask-image:linear-gradient(to_right,transparent_0%,black_36%)]"
         >
           <Image
             src={bgSrc}
             alt=""
             fill
-            sizes="(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 45vw"
-            style={{ objectPosition: BG_FOCAL_POSITION[bgSrc] ?? 'right center' }}
-            className="object-cover opacity-[0.35] transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            sizes="(min-width: 1280px) 16vw, (min-width: 640px) 26vw, 50vw"
+            style={{ objectPosition: BG_FOCAL_POSITION[bgSrc] ?? 'center' }}
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
           />
-          {/* White gradient mask: sharp left, transparent right */}
-          <div className={cn('absolute inset-0', hueClasses.fadeGradient)} />
+          <div className="absolute inset-0 bg-[var(--biz-primary)]/[0.06]" />
         </div>
       ) : null}
 
-      {/* Layer 4: Bottom-right decorative wave */}
-      <BottomWave hue={hue} />
+      <BusinessCardTopWave />
+      <BusinessCardBottomWave />
 
-      {/* Layer 5: Card content — above all decorative layers */}
-      <div className="relative z-10 flex flex-1 flex-col p-5 pl-6">
-        {/* Top: icon + heading + badge */}
-        <div className="flex items-start gap-3.5">
-          <span
-            className={cn(
-              'inline-flex size-[60px] shrink-0 items-center justify-center overflow-hidden rounded-2xl',
-              logoSrc ? 'bg-white/85' : hueClasses.iconBg,
-            )}
-          >
+      <div className="relative z-10 flex flex-1 flex-col p-5">
+        <div className="flex max-w-[56%] flex-col items-start">
+          <span className="inline-flex size-[60px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[var(--biz-primary)] text-[var(--dash-icon-fg)] shadow-[0_8px_18px_-8px_var(--biz-primary)] ring-1 ring-[var(--dash-icon-fg)]/30 ring-inset">
             {logoSrc ? (
               <Image
                 src={logoSrc}
@@ -98,41 +92,36 @@ export function BusinessCard({
                 aria-hidden
                 width={60}
                 height={60}
-                className="size-full object-contain p-1.5"
+                className="size-full bg-[var(--dash-surface)] object-contain p-1.5"
               />
             ) : (
-              <span aria-hidden className="text-lg font-bold">
+              <span aria-hidden className="text-xl font-bold tracking-wide">
                 {initials}
               </span>
             )}
           </span>
-          <div className="min-w-0 pt-1">
-            <h2 className="line-clamp-2 text-[1.15rem] leading-snug font-bold text-[var(--dash-fg)]">
-              {heading}
-            </h2>
-            <span className="mt-1.5 inline-block rounded-full border border-[var(--dash-border)] bg-[var(--dash-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--dash-fg-muted)]">
-              {typeLabel}
-            </span>
+          <h2 className="mt-3.5 text-[1.35rem] leading-tight font-bold text-[var(--dash-fg)]">
+            {heading}
+          </h2>
+          <span className="mt-2 inline-block rounded-full bg-[var(--biz-badge)] px-2.5 py-0.5 text-xs font-semibold text-[var(--biz-ink)]">
+            {typeLabel}
+          </span>
+          <div className="mt-3.5 flex items-start gap-2 text-sm text-[var(--dash-fg)]">
+            <Building2 aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--dash-fg-muted)]" />
+            <span className="leading-snug font-semibold">{name}</span>
           </div>
         </div>
 
-        {/* Middle: company name */}
-        <div className="mt-4 flex items-start gap-2 text-sm text-[var(--dash-fg-muted)]">
-          <Building2 aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span className="line-clamp-2 leading-snug font-medium">{name}</span>
-        </div>
-
-        {/* Bottom: role + arrow — always pinned to bottom */}
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--dash-border)] pt-3.5">
-          <span className="flex min-w-0 items-center gap-2 text-sm text-[var(--dash-fg-muted)]">
-            <User aria-hidden className="size-4 shrink-0" />
+        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+          <span className="flex min-w-0 flex-1 items-center gap-2 border-t border-[var(--dash-fg-muted)]/25 pt-3 text-sm font-medium text-[var(--dash-fg)]">
+            <User aria-hidden className="size-4 shrink-0 text-[var(--dash-fg-muted)]" />
             <span className="truncate">{roleText}</span>
           </span>
           <span
             aria-hidden
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--dash-border)] bg-white/80 text-[var(--dash-fg)] transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--biz-arrow-bg)] text-[var(--biz-ink)] shadow-[0_6px_14px_-6px_var(--biz-primary)] transition-transform duration-[250ms] ease-out group-hover:translate-x-1 motion-reduce:transition-none"
           >
-            <ArrowRight className="size-4" />
+            <ArrowRight className="size-5" />
           </span>
         </div>
       </div>
