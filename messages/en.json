@@ -618,7 +618,23 @@
       "sortNewest": "Newest first",
       "sortName": "By name",
       "tabSalesmen": "Salesmen",
-      "tabTargets": "Targets"
+      "tabTargets": "Targets",
+      "totals": {
+        "title": "Customers in all",
+        "due": "Due",
+        "dueNote": "{count, plural, =0 {Nobody owes} one {# of {total} owes} other {# of {total} owe}}",
+        "creditLimit": "Credit limit",
+        "creditLimitNote": "{count, plural, =0 {No limits set} one {# customer has a limit} other {# customers have a limit}}",
+        "overLimit": "Over the limit",
+        "overLimitNote": "{count, plural, =0 {Nobody over their limit} one {# customer over their limit} other {# customers over their limit}}",
+        "advance": "Advance",
+        "advanceNote": "{count, plural, =0 {No advances} one {# customer paid ahead} other {# customers paid ahead}}",
+        "customers": "Customers",
+        "customersNote": "As filtered above the list"
+      },
+      "sortBalance": "Biggest due first",
+      "backToSalesmen": "All salesmen",
+      "chargeHistory": "Charge history"
     },
     "suppliers": {
       "title": "Supplier",
@@ -3105,6 +3121,45 @@
       "myTitle": "My month",
       "myNoTarget": "My month (no target set yet)",
       "myCustomers": "My customers and their dues"
+    },
+    "salesman": {
+      "myTitle": "My work",
+      "subtitle": "Salesman · {month}",
+      "setTarget": "Set target",
+      "changeTarget": "Change target",
+      "monthTitle": "The month's targets",
+      "sales": "Sales (delivered)",
+      "collection": "Collection",
+      "customers": "My customers",
+      "customersNote": "In the areas in charge today",
+      "salesProgress": "{name}: sales target reached",
+      "collectionProgress": "{name}: collection target reached",
+      "noTarget": "No target set for this month",
+      "targetNote": "Note",
+      "biggestDueTitle": "Customers, biggest due first",
+      "customersTitle": "Customers",
+      "allCustomers": "All customers",
+      "customer": "Customer",
+      "area": "Area",
+      "phone": "Phone",
+      "due": "Due",
+      "creditLimit": "Credit limit",
+      "noLimit": "No limit",
+      "overLimit": "Over the limit",
+      "emptyTitle": "No customers yet",
+      "emptyDescription": "Customers appear here once the salesman is in charge of their areas.",
+      "theirCustomers": "Customers"
+    },
+    "salesmenCards": {
+      "title": "Salesmen",
+      "open": "Open {name}'s page",
+      "customers": "{count, plural, =0 {No customers} one {# customer} other {# customers}}",
+      "due": "Due now",
+      "owing": "{count, plural, =0 {nobody owing} other {# owing}}",
+      "sales": "Sales this month",
+      "salesProgress": "{name}: sales target reached",
+      "noTarget": "No target this month",
+      "more": "All {count} salesmen in Targets"
     }
   },
   "settings": {

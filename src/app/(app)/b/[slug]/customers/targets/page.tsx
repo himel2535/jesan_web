@@ -4,10 +4,8 @@ import { Forbidden } from '@/core/ui/forbidden';
 import { PageHeader } from '@/core/ui/page-header';
 import { CustomersTabs } from '@/modules/dealership/master-data/customers/customers-tabs';
 import { dealershipPage } from '@/modules/dealership/master-data/guard';
-import {
-  MySrMonthPanel,
-  SrTargetsPanel,
-} from '@/modules/dealership/master-data/territory/sr-targets-panel';
+import { SalesmanView } from '@/modules/dealership/master-data/territory/salesman-view';
+import { SrTargetsPanel } from '@/modules/dealership/master-data/territory/sr-targets-panel';
 
 /** The role key of a salesman (SR): a platform-wide role, not a business's name. */
 const SALESMAN_ROLE = 'salesman';
@@ -30,7 +28,7 @@ export default async function SrTargetsPage({ params }: { params: Promise<{ slug
       {team ? (
         <SrTargetsPanel slug={slug} businessId={gate.business.id} />
       ) : mine ? (
-        <MySrMonthPanel slug={slug} businessId={gate.business.id} />
+        <SalesmanView slug={slug} businessId={gate.business.id} />
       ) : (
         <Forbidden />
       )}

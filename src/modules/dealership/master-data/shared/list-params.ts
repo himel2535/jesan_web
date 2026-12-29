@@ -6,7 +6,7 @@ import { parsePageParam } from '@/core/ui/pagination-logic';
 import type { ActiveFilter, CustomerSort, ListParams } from '../types';
 
 const ACTIVE: readonly ActiveFilter[] = ['true', 'false', 'all'];
-const CUSTOMER_SORTS: readonly CustomerSort[] = ['area', 'newest', 'name'];
+const CUSTOMER_SORTS: readonly CustomerSort[] = ['area', 'newest', 'name', 'balance'];
 
 /**
  * List state lives in the URL (?search=&active=&category=&area=&sort=&page=, and on customers the

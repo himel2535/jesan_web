@@ -16,6 +16,7 @@ import { useCustomers, useSalesmen, useSaveCustomer } from '../api';
 import { Balance, Money, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
+import { CustomerTotals } from './customer-totals';
 import { DetailsLink, RowActions } from '../shared/row-actions';
 import { PlaceFilters } from '../territory/place-filters';
 import { ListEmpty, ListSkeleton, LoadError, Notice } from '../shared/states';
@@ -82,6 +83,20 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
 
   return (
     <div className="space-y-2">
+      <CustomerTotals
+        slug={slug}
+        businessId={businessId}
+        filters={{
+          active: params.active,
+          zoneId: params.zoneId,
+          territoryId: params.territoryId,
+          areaId: params.areaId,
+          routeId: params.routeId,
+          marketId: params.marketId,
+          hasArea: params.hasArea,
+          srId: params.srId,
+        }}
+      />
       <div className="flex flex-wrap items-end justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <ListToolbar searchPlaceholder={t('customers.searchPlaceholder')}>
@@ -128,6 +143,7 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
                 <option value="area">{t('customers.sortArea')}</option>
                 <option value="newest">{t('customers.sortNewest')}</option>
                 <option value="name">{t('customers.sortName')}</option>
+                {canSeeDue ? <option value="balance">{t('customers.sortBalance')}</option> : null}
               </select>
             </div>
           </ListToolbar>

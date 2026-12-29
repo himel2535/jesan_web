@@ -6,7 +6,7 @@ import { business, managerMe } from '../../../../../test/fixtures/me';
 import { apiError, json, mockApi, renderInBusiness } from '../../../../../test/settings-utils';
 import { expectNoA11yViolations } from '../../../../../test/utils';
 import type { SrMonth, SrPerformancePage } from '../types';
-import { MySrMonthPanel, SrTargetsPanel } from './sr-targets-panel';
+import { SrTargetsPanel } from './sr-targets-panel';
 
 const nav = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -177,41 +177,5 @@ describe('<SrTargetsPanel>', () => {
     await screen.findByRole('rowheader', { name: 'Karim' });
     expect(screen.queryByRole('button', { name: /target/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Due now' })).not.toBeInTheDocument();
-  });
-});
-
-describe('<MySrMonthPanel>', () => {
-  it('a salesman sees their own month', async () => {
-    const { calls } = mockApi({
-      [`GET ${B}/sr-performance/me`]: () => json(200, { month: '2026-12', ...karim() }),
-    });
-    const { container } = renderInBusiness(
-      <MySrMonthPanel slug="example-cement" businessId={BID} />,
-      { me: meWith(['customer.view', 'customer.due.view']) },
-    );
-    expect(await screen.findByRole('heading', { name: 'My month' })).toBeInTheDocument();
-    expect(screen.getByText('Eid push')).toBeInTheDocument();
-    expect(
-      screen.getByRole('progressbar', { name: 'Karim: collection target reached' }),
-    ).toHaveAttribute('aria-valuenow', '1');
-    expect(screen.getByRole('link', { name: 'My customers and their dues' })).toHaveAttribute(
-      'href',
-      '/b/example-cement/customers',
-    );
-    expect(calls[0]!.url).toBe('/api/v1/b/example-cement/sr-performance/me');
-    await expectNoA11yViolations(container);
-  });
-
-  it('says so when no target is set', async () => {
-    mockApi({
-      [`GET ${B}/sr-performance/me`]: () =>
-        json(200, { month: '2026-12', ...karim({ target: null, salesProgress: null }) }),
-    });
-    renderInBusiness(<MySrMonthPanel slug="example-cement" businessId={BID} />, {
-      me: meWith(['customer.view']),
-    });
-    expect(
-      await screen.findByRole('heading', { name: 'My month (no target set yet)' }),
-    ).toBeInTheDocument();
   });
 });
