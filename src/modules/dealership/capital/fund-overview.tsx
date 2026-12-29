@@ -300,7 +300,7 @@ function ByMethod({ slug, position: p }: { slug: string; position: FundPosition 
     p?.fund.byMethod ?? Array.from({ length: USUAL_METHODS }, () => undefined);
   return (
     <Panel icon={CreditCard} title={t('title')} note={t('note')}>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
             <tr>
@@ -398,7 +398,7 @@ function InterBusinessSection({
         <p className="text-sm text-[var(--dash-fg-muted)]">{t('empty')}</p>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
                 <tr>

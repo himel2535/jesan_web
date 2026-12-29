@@ -165,7 +165,7 @@ export function PrintTable<R>({
   const align = (column: PrintColumn<R>) =>
     column.align === 'right' ? 'text-right tabular-nums whitespace-nowrap' : 'break-words';
   return (
-    <div className="overflow-x-auto print:overflow-visible">
+    <div className="relative overflow-x-auto print:overflow-visible">
       <table
         className={cn('w-full border-collapse', compact ? 'text-xs' : 'text-sm')}
         aria-label={label}

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
  * `text-right`).
  */
 export const table = {
-  wrap: 'overflow-x-auto rounded-card border border-border bg-surface shadow-sm',
+  wrap: 'relative overflow-x-auto rounded-card border border-border bg-surface shadow-sm',
   table: 'w-full text-left text-sm',
   head: 'border-b border-border bg-tint-sky text-fg',
   th: 'px-3 py-3 text-left font-semibold',
@@ -22,7 +22,9 @@ export function FilterBar({ children, action }: { children: ReactNode; action?: 
     <div className="flex flex-wrap items-end justify-between gap-1.5 rounded-card border border-border bg-surface p-1.5 shadow-sm sm:p-2">
       <div className="flex min-w-0 flex-wrap items-end gap-1.5">{children}</div>
       {action ? (
-        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">{action}</div>
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+          {action}
+        </div>
       ) : null}
     </div>
   );

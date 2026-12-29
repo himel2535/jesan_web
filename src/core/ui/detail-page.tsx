@@ -500,7 +500,7 @@ export function VoidNote({
  * tinted, full-contrast header row (contrast-checked in `dash-contrast.test.ts`) so it reads
  * apart from the lines below it. */
 export const detailTable = {
-  wrap: '-mx-2 -mb-1 overflow-x-auto sm:-mx-2.5',
+  wrap: '-mx-2 -mb-1 relative overflow-x-auto sm:-mx-2.5',
   table: 'w-full text-left text-sm',
   head: 'border-b border-[var(--dash-border)] bg-tint-sky text-fg',
   row: 'border-b border-[var(--dash-border)] last:border-0',

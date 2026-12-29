@@ -110,7 +110,7 @@ function EntryTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-[13px]">
         <thead className="bg-tint-sky text-xs text-fg">
           <tr className="border-b border-[var(--dash-border)]">
@@ -169,7 +169,7 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
   const time = useTime();
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-[13px]">
         <thead className="bg-tint-sky text-xs text-fg">
           <tr className="border-b border-[var(--dash-border)]">

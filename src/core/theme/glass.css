@@ -160,7 +160,8 @@ html[data-theme='glass'] {
   background-color: #f6f9fe;
   border-color: #dae5f7;
   min-height: 4.5rem;
-  padding-inline: 1.75rem;
+  /* Less on the left, so the business switcher sits close to the sidebar's logo. */
+  padding-inline: 1rem 1.75rem;
 }
 
 [data-theme='glass'] .app-topbar > .ml-auto {
