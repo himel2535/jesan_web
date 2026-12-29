@@ -85,6 +85,11 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, tokens) => {
     }
   });
 
+  it('the switcher tile glyph stands out from both ends of its gradient (4.5:1)', () => {
+    expect(contrast(tokens['tile-fg']!, tokens['tile-start']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokens['tile-fg']!, tokens['tile-end']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('focus ring is visible against the background (3:1, non-text)', () => {
     expect(contrast(tokens.focus!, tokens.bg!)).toBeGreaterThanOrEqual(3);
   });

@@ -56,7 +56,7 @@ export function DemoTable() {
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-card border border-border bg-surface">
+      <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border text-fg-muted">
             <tr>

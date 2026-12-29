@@ -78,7 +78,7 @@ function TransactionPanel({
       ) : (
         <>
           <div
-            className={cn('overflow-x-auto', query.isPlaceholderData && 'opacity-60')}
+            className={cn('relative overflow-x-auto', query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
             <table className="w-full text-[13px]">

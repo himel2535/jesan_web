@@ -114,7 +114,7 @@ export function UsersSection({ slug, businessId }: { slug: string; businessId: s
           {/* Plain table (no blur on lists); scrolls sideways on small screens. */}
           <div
             className={cn(
-              'overflow-x-auto rounded-card border border-border bg-surface',
+              'relative overflow-x-auto rounded-card border border-border bg-surface',
               query.isPlaceholderData && 'opacity-60',
             )}
             aria-busy={query.isFetching}

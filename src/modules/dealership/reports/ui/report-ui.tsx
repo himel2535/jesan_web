@@ -27,7 +27,7 @@ const CARD =
 
 /** Classes for a report table: the frame, the head row, a body row and the pastel totals row. */
 export const REPORT_TABLE = {
-  frame: cn('overflow-x-auto', CARD),
+  frame: cn('relative overflow-x-auto', CARD),
   table: 'w-full text-left text-sm',
   head: 'border-b border-[var(--rpt-card-border)] bg-tint-sky text-fg',
   row: 'border-b border-[var(--rpt-card-border)] last:border-0',
