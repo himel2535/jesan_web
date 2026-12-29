@@ -122,6 +122,44 @@ export interface TreeMarket extends TreeNode {
   routeId: string;
 }
 
+/** A salesman's targets for one month (territory phase 4); money as strings. */
+export interface SrTargetValues {
+  salesTarget: string;
+  collectionTarget: string;
+  note: string | null;
+  version: number;
+  updatedBy: SrRef | null;
+  updatedAt: string;
+}
+/** One salesman's month: targets, what was achieved (by the API), customers and dues now. */
+export interface SrMonth {
+  user: SrRef;
+  target: SrTargetValues | null;
+  salesAmount: string;
+  /** Whole percent of the target, from the API; null without a target. */
+  salesProgress: number | null;
+  collectionAmount: string;
+  collectionProgress: number | null;
+  customerCount: number;
+  /** Only with `customer.due.view`. */
+  dueAmount?: string;
+  dueCustomerCount?: number;
+}
+export interface SrPerformancePage {
+  month: string;
+  items: SrMonth[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+export interface SrTargetInput {
+  userId: string;
+  month: string;
+  salesTarget: string;
+  collectionTarget: string;
+  note?: string;
+}
+
 /** `GET territory`: each level a flat list in its order (sortOrder, then name). */
 export interface TerritoryTree {
   zones: TreeZone[];

@@ -21,6 +21,9 @@ import type {
   Page,
   Product,
   SrAssignment,
+  SrMonth,
+  SrPerformancePage,
+  SrTargetInput,
   SrRef,
   SrStatus,
   Supplier,
@@ -574,5 +577,49 @@ export function useSupplierLedger(
         { query, signal },
       ),
     placeholderData: keepPreviousData,
+  });
+}
+
+// ---- Salesmen's monthly targets (territory phase 4) ----
+
+/** Every salesman's month, 10 a page (`sr.performance.view`); no month means this month. */
+export function useSrPerformance(
+  slug: string,
+  businessId: string,
+  params: { month?: string; page: number },
+) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'srPerformance', params),
+    queryFn: ({ signal }) =>
+      apiFetch<SrPerformancePage>(`${base(slug)}/sr-performance`, {
+        query: { ...(params.month ? { month: params.month } : {}), page: params.page },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** A salesman's own month. */
+export function useMySrMonth(slug: string, businessId: string, month?: string) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'srPerformance', { mine: true, month }),
+    queryFn: ({ signal }) =>
+      apiFetch<SrMonth & { month: string }>(`${base(slug)}/sr-performance/me`, {
+        query: month ? { month } : {},
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSetSrTarget(slug: string, businessId: string) {
+  const invalidate = useInvalidate(businessId);
+  return useMutation({
+    mutationFn: (input: SrTargetInput) =>
+      apiFetch<SrMonth & { month: string }>(`${base(slug)}/sr-targets`, {
+        method: 'PUT',
+        body: input,
+      }),
+    onSuccess: () => invalidate('srPerformance'),
   });
 }

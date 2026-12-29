@@ -97,3 +97,34 @@ test('manager hands a territory to a salesman, then ends the charge; history kee
   await expect(page.getByRole('rowheader', { name: 'Example Salesman' })).toHaveCount(2);
   await expect(page.getByRole('cell', { name: 'moved to another area' })).toBeVisible();
 });
+
+test('manager sets a salesman’s monthly target; the salesman sees their own month', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, 'manager', '/b/example-cement/customers/targets');
+  const row = page.getByRole('row', { name: /Example Salesman/ });
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: "Set Example Salesman's target" }).click();
+  const dialog = page.getByRole('dialog', { name: /Example Salesman's targets for/ });
+  await dialog.getByLabel(/Sales target/).fill('100000');
+  await expect(dialog.getByText('1 lakh taka')).toBeVisible();
+  await dialog.getByLabel(/Collection target/).fill('50000');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText("Example Salesman's targets saved.")).toBeVisible();
+  await expect(row).toContainText('of ৳1,00,000');
+  await expect(row.getByRole('button', { name: "Set Example Salesman's target" })).toHaveText(
+    'Change target',
+  );
+  await row.getByRole('link', { name: "Example Salesman's customers and dues" }).click();
+  await page.waitForURL(/\/customers\?sr=u3/);
+
+  const salesman = await (await browser.newContext()).newPage();
+  await salesman
+    .context()
+    .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  await signIn(salesman, 'salesman', '/b/example-cement/customers/targets');
+  await expect(salesman.getByRole('heading', { name: 'My month' })).toBeVisible();
+  await expect(salesman.locator('main')).toContainText('of ৳1,00,000');
+  await expect(salesman.getByRole('button', { name: /target/ })).toHaveCount(0);
+});

@@ -617,7 +617,8 @@
       "sortArea": "By area",
       "sortNewest": "Newest first",
       "sortName": "By name",
-      "tabSalesmen": "Salesmen"
+      "tabSalesmen": "Salesmen",
+      "tabTargets": "Targets"
     },
     "suppliers": {
       "title": "Supplier",
@@ -3073,6 +3074,37 @@
       "now": "Now",
       "emptyTitle": "No salesman in charge",
       "emptyDescription": "Assign salesmen to territories or areas from the Territory tab."
+    },
+    "srTargets": {
+      "month": "Month",
+      "intro": "Each salesman's month: sales are the deliveries credited to them, collections the money credited to them. Customers and dues are of the areas in their charge today.",
+      "salesman": "Salesman",
+      "sales": "Sales",
+      "collection": "Collection",
+      "customers": "Customers",
+      "due": "Due now",
+      "actions": "Actions",
+      "of": "of",
+      "owing": "{count, plural, =0 {nobody owing} one {# owing} other {# owing}}",
+      "set": "Set target",
+      "change": "Change target",
+      "setFor": "Set {name}'s target",
+      "customersOf": "{name}'s customers and dues",
+      "salesProgress": "{name}: sales target reached",
+      "collectionProgress": "{name}: collection target reached",
+      "emptyTitle": "No salesmen",
+      "emptyDescription": "Give users the Salesman role in Settings, then put them in charge of areas on the Territory tab.",
+      "dialogTitle": "{name}'s targets for {month}",
+      "salesTarget": "Sales target",
+      "salesTargetHint": "Deliveries credited to them in the month.",
+      "collectionTarget": "Collection target",
+      "collectionTargetHint": "Money collected and credited to them in the month.",
+      "note": "Note",
+      "saved": "{name}'s targets saved.",
+      "myIntro": "Your targets for the month and how far you have come. Sales count when delivered.",
+      "myTitle": "My month",
+      "myNoTarget": "My month (no target set yet)",
+      "myCustomers": "My customers and their dues"
     }
   },
   "settings": {

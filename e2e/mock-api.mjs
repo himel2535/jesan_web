@@ -19,6 +19,8 @@ const MANAGER = [
   'territory.view',
   'territory.all',
   'sr.assign',
+  'sr.target.manage',
+  'sr.performance.view',
   'expense.category.manage',
   'expense.create',
   'expense.view',
@@ -261,6 +263,43 @@ const salePlaceMatch = (rec, f) =>
   (!f.srId || rec.srId === f.srId) &&
   (!f.areaId || rec.areaId === f.areaId) &&
   (!f.territoryId || rec.territoryId === f.territoryId);
+/** Salesmen's monthly targets (phase 4), by `${userId}:${YYYY-MM}`. */
+const srTargets = new Map();
+/** One salesman's month as jesan-api answers it (achievement summed here, as the API does). */
+const srMonth = (user, month, mayDue) => {
+  const target = srTargets.get(`${user.id}:${month}`) ?? null;
+  const sales = deliveries
+    .filter((d) => d.srId === user.id && d.status === 'active' && d.deliveryDate.startsWith(month))
+    .reduce(
+      (sum, d) => sum + d.items.reduce((a, i) => a + Number(i.quantity) * Number(i.unitPrice), 0),
+      0,
+    );
+  const collected = collections
+    .filter(
+      (c) => c.srId === user.id && c.status === 'active' && c.collectionDate.startsWith(month),
+    )
+    .reduce((sum, c) => sum + Number(c.amount), 0);
+  const areaIds = areasOfSr(user.id);
+  const theirs = customers.filter((c) => c.isActive && areaIds.includes(c.area?.id));
+  const owing = theirs.filter((c) => Number(c.currentBalance) > 0);
+  const progress = (got, goal) =>
+    goal && Number(goal) > 0 ? Math.floor((got * 100) / Number(goal)) : null;
+  return {
+    user: { id: user.id, name: user.name },
+    target,
+    salesAmount: (Math.round(sales * 100) / 100).toFixed(2),
+    salesProgress: progress(sales, target?.salesTarget),
+    collectionAmount: collected.toFixed(2),
+    collectionProgress: progress(collected, target?.collectionTarget),
+    customerCount: theirs.length,
+    ...(mayDue
+      ? {
+          dueAmount: owing.reduce((a, c) => a + Number(c.currentBalance), 0).toFixed(2),
+          dueCustomerCount: owing.length,
+        }
+      : {}),
+  };
+};
 const srAssignmentOut = (a) => ({
   id: a.id,
   user: salesmenOfBusiness.find((u) => u.id === a.userId),
@@ -5018,6 +5057,64 @@ http
           routes: counted(territoryStore.route, 'route'),
           markets: counted(territoryStore.market, 'market'),
           customersWithoutArea: liveCustomers.filter((c) => !c.area).length,
+        });
+      }
+      if (rest === 'sr-performance' && req.method === 'GET') {
+        if (!need('sr.performance.view')) return;
+        const month = url.searchParams.get('month') ?? today().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+          return err(res, 400, 'Validation failed', 'VALIDATION_FAILED');
+        const mayDue = perms.includes('customer.due.view');
+        const pg = pageOf(salesmenOfBusiness, page);
+        return send(res, 200, {
+          month,
+          ...pg,
+          items: pg.items.map((u) => srMonth(u, month, mayDue)),
+        });
+      }
+      if (rest === 'sr-performance/me' && req.method === 'GET') {
+        const month = url.searchParams.get('month') ?? today().slice(0, 7);
+        const self = salesmenOfBusiness.find((u) => u.id === me.user.id);
+        if (me.businesses[0].role.key !== 'salesman' || !self)
+          return err(res, 404, 'Only a salesman has targets', 'SR_NOT_FOUND_OR_INACTIVE');
+        return send(res, 200, {
+          month,
+          ...srMonth(self, month, perms.includes('customer.due.view')),
+        });
+      }
+      if (rest === 'sr-targets' && req.method === 'PUT') {
+        if (!need('sr.target.manage')) return;
+        const user = salesmenOfBusiness.find((u) => u.id === body.userId);
+        if (!user) return err(res, 400, 'Not a salesman', 'SR_NOT_FOUND_OR_INACTIVE', 'userId');
+        const wholeTaka = (v) => /^\d{1,12}(\.0{1,2})?$/.test(String(v ?? ''));
+        const invalid = [
+          ...(wholeTaka(body.salesTarget)
+            ? []
+            : [{ field: 'salesTarget', code: 'SALES_TARGET_INVALID', message: 'x' }]),
+          ...(wholeTaka(body.collectionTarget)
+            ? []
+            : [{ field: 'collectionTarget', code: 'COLLECTION_TARGET_INVALID', message: 'x' }]),
+        ];
+        if (invalid.length)
+          return send(res, 400, {
+            statusCode: 400,
+            message: 'Validation failed',
+            code: 'VALIDATION_FAILED',
+            errors: invalid,
+          });
+        const key = `${user.id}:${body.month}`;
+        const before = srTargets.get(key);
+        srTargets.set(key, {
+          salesTarget: money(body.salesTarget),
+          collectionTarget: money(body.collectionTarget),
+          note: body.note ?? null,
+          version: (before?.version ?? 0) + 1,
+          updatedBy: { id: me.user.id, name: me.user.name },
+          updatedAt: new Date().toISOString(),
+        });
+        return send(res, 200, {
+          month: body.month,
+          ...srMonth(user, body.month, perms.includes('customer.due.view')),
         });
       }
       if (rest === 'territory-scope' && req.method === 'GET') {
