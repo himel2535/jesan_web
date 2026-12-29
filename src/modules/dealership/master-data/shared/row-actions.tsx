@@ -55,6 +55,7 @@ export function RowActions({
   onToggleActive,
   requestTarget,
   onRequestSent,
+  extraItems = [],
 }: {
   name: string;
   isActive: boolean;
@@ -67,6 +68,8 @@ export function RowActions({
   /** "Request a correction" for someone with `change.request` but no direct permission. */
   requestTarget?: RequestTarget | null;
   onRequestSent?: (message: string) => void;
+  /** More actions on top of the menu (e.g. "Add a route here" on an area), each a button. */
+  extraItems?: { label: string; onClick: () => void }[];
 }) {
   const t = useTranslations('dealership.common');
   const tr = useTranslations('approvals.request');
@@ -74,7 +77,7 @@ export function RowActions({
   const [confirming, setConfirming] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const canEdit = Boolean(editHref || onEdit);
-  if (!canEdit && !canDeactivate && !requestTarget) return null;
+  if (!canEdit && !canDeactivate && !requestTarget && extraItems.length === 0) return null;
 
   return (
     <>
@@ -86,6 +89,19 @@ export function RowActions({
       >
         {(close) => (
           <div className="flex flex-col gap-1">
+            {extraItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className={menuItem}
+                onClick={() => {
+                  close();
+                  item.onClick();
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
             {editHref ? (
               <Link href={editHref} prefetch={false} onClick={close} className={menuItem}>
                 {t('edit')}

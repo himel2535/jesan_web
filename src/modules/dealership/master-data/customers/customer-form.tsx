@@ -17,7 +17,7 @@ import { normalizePhone } from '@/core/lib/phone';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { Field, inputClass } from '@/core/ui/text-field';
-import { useAreas, useSaveCustomer, type CustomerInput } from '../api';
+import { useAreas, useSaveCustomer, useTerritoryTree, type CustomerInput } from '../api';
 import { AreaDialog } from '../areas/area-dialog';
 import { Balance } from '../shared/display';
 import {
@@ -38,6 +38,8 @@ const FIELDS = [
   'phone',
   'address',
   'areaId',
+  'routeId',
+  'marketId',
   'openingBalance',
   'creditLimit',
   'reason',
@@ -47,7 +49,9 @@ type FieldName = (typeof FIELDS)[number];
 /**
  * Create (no `customer`) or edit a customer. Rules from jesan-api DTOs: English name required
  * (Bangla optional), phone required and unique in the business, address ≤ 255. The area is chosen
- * from the business's areas (and a new one can be added inline with `customer.manage`). Opening
+ * from the business's areas (a new one can be added inline with `territory.manage`); with
+ * `territory.view` a route in that area and a market on that route follow (both optional; a new
+ * area clears them, as the API does). Opening
  * due and credit limit need `customer.due.view` to see or set at creation, and
  * `customer.balance.edit` + a reason to change afterwards (owner level).
  */
@@ -67,8 +71,10 @@ export function CustomerForm({
   const id = useId();
   const canSeeDue = useCan('customer.due.view');
   const canEditBalance = useCan('customer.balance.edit');
-  const canManage = useCan('customer.manage');
+  const canManageAreas = useCan('territory.manage');
+  const canSeeTree = useCan('territory.view');
   const areas = useAreas(slug, businessId, 'true');
+  const tree = useTerritoryTree(slug, businessId, 'all', canSeeTree);
   const save = useSaveCustomer(slug, businessId);
   const isEdit = Boolean(customer);
   // The due fields exist only with the permission, and on edit only if the API sent them.
@@ -83,6 +89,8 @@ export function CustomerForm({
     phone: customer?.phone ?? '',
     address: customer?.address ?? '',
     areaId: customer?.area?.id ?? '',
+    routeId: customer?.route?.id ?? '',
+    marketId: customer?.market?.id ?? '',
     openingBalance: customer?.openingBalance ?? '',
     creditLimit: customer?.creditLimit ?? '',
     reason: '',
@@ -104,6 +112,18 @@ export function CustomerForm({
     }
     return list;
   }, [areas.data, madeHere, customer]);
+
+  // Active routes of the chosen area and markets of the chosen route, plus the customer's own
+  // even if switched off since (the API keeps a level it already had).
+  const routeOptions = (tree.data?.routes ?? []).filter(
+    (r) => r.areaId === values.areaId && (r.isActive || r.id === customer?.route?.id),
+  );
+  const marketOptions = (tree.data?.markets ?? []).filter(
+    (m) =>
+      values.routeId !== '' &&
+      m.routeId === values.routeId &&
+      (m.isActive || m.id === customer?.market?.id),
+  );
 
   const opening = cleanMoneyInput(values.openingBalance);
   const limit = cleanMoneyInput(values.creditLimit);
@@ -137,6 +157,8 @@ export function CustomerForm({
       if (text(values.nameBn)) body.nameBn = text(values.nameBn);
       if (text(values.address)) body.address = text(values.address);
       if (values.areaId) body.areaId = values.areaId;
+      if (values.routeId) body.routeId = values.routeId;
+      if (values.marketId) body.marketId = values.marketId;
       if (showDue && opening) body.openingBalance = opening;
       if (showDue && limit) body.creditLimit = limit;
       return body;
@@ -148,6 +170,8 @@ export function CustomerForm({
     if (normalizePhone(values.phone) !== customer.phone) body.phone = text(values.phone);
     if (optional(values.address) !== customer.address) body.address = optional(values.address);
     if (values.areaId !== (customer.area?.id ?? '')) body.areaId = values.areaId || null;
+    if (values.routeId !== (customer.route?.id ?? '')) body.routeId = values.routeId || null;
+    if (values.marketId !== (customer.market?.id ?? '')) body.marketId = values.marketId || null;
     if (showDue && canEditBalance) {
       if (!sameMoney(opening || '0', customer.openingBalance)) body.openingBalance = opening || '0';
       if (!sameMoney(limit, customer.creditLimit ?? null)) body.creditLimit = limit || null;
@@ -258,7 +282,11 @@ export function CustomerForm({
                     <select
                       id={`${id}-area`}
                       value={values.areaId}
-                      onChange={(e) => set('areaId')(e.target.value)}
+                      onChange={(e) => {
+                        const areaId = e.target.value;
+                        // A new area clears the route and market below it (the API does the same).
+                        setValues((v) => ({ ...v, areaId, routeId: '', marketId: '' }));
+                      }}
                       aria-invalid={Boolean(errors.areaId) || undefined}
                       aria-describedby={errors.areaId ? `${id}-area-error` : undefined}
                       className={inputClass}
@@ -272,7 +300,7 @@ export function CustomerForm({
                     </select>
                   </Field>
                 </div>
-                {canManage ? (
+                {canManageAreas ? (
                   <Button
                     variant="secondary"
                     onClick={() => setCreatingArea(true)}
@@ -282,6 +310,55 @@ export function CustomerForm({
                   </Button>
                 ) : null}
               </div>
+              {canSeeTree && (routeOptions.length > 0 || values.routeId) ? (
+                <Field
+                  id={`${id}-route`}
+                  label={t('territory.level', { level: 'route' })}
+                  error={errors.routeId}
+                >
+                  <select
+                    id={`${id}-route`}
+                    value={values.routeId}
+                    onChange={(e) => {
+                      const routeId = e.target.value;
+                      setValues((v) => ({ ...v, routeId, marketId: '' }));
+                    }}
+                    aria-invalid={Boolean(errors.routeId) || undefined}
+                    aria-describedby={errors.routeId ? `${id}-route-error` : undefined}
+                    className={inputClass}
+                  >
+                    <option value="">{t('territory.noParent')}</option>
+                    {routeOptions.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {localizedName(r, locale)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+              {canSeeTree && (marketOptions.length > 0 || values.marketId) ? (
+                <Field
+                  id={`${id}-market`}
+                  label={t('territory.level', { level: 'market' })}
+                  error={errors.marketId}
+                >
+                  <select
+                    id={`${id}-market`}
+                    value={values.marketId}
+                    onChange={(e) => set('marketId')(e.target.value)}
+                    aria-invalid={Boolean(errors.marketId) || undefined}
+                    aria-describedby={errors.marketId ? `${id}-market-error` : undefined}
+                    className={inputClass}
+                  >
+                    <option value="">{t('territory.noParent')}</option>
+                    {marketOptions.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {localizedName(m, locale)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
             </div>
             <TextInput
               id={`${id}-address`}
@@ -352,7 +429,7 @@ export function CustomerForm({
           onClose={() => setCreatingArea(false)}
           onSaved={(_message, created) => {
             setMadeHere((list) => [...list, created]);
-            setValues((v) => ({ ...v, areaId: created.id }));
+            setValues((v) => ({ ...v, areaId: created.id, routeId: '', marketId: '' }));
             setErrors((e) => ({ ...e, areaId: undefined }));
           }}
           slug={slug}

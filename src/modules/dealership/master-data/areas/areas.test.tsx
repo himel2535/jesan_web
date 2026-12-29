@@ -89,15 +89,18 @@ describe('<AreasPanel>', () => {
     await userEvent.type(within(dialog).getByLabelText('Name (Bangla)'), 'শিবপুর');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     expect(await screen.findByText('Created.')).toBeInTheDocument();
-    // An area change refreshes areas and customers (rows show the area), nothing else.
+    // An area change refreshes areas, the territory tree and customers (rows show the area).
     const keys = invalidate.mock.calls.map(([f]) => JSON.stringify(f?.queryKey));
     expect(keys).toEqual(
       expect.arrayContaining([
         JSON.stringify(['dealership', BID, 'areas']),
+        JSON.stringify(['dealership', BID, 'territory']),
         JSON.stringify(['dealership', BID, 'customers']),
       ]),
     );
-    expect(keys.every((k) => k.includes('areas') || k.includes('customers'))).toBe(true);
+    expect(
+      keys.every((k) => k.includes('areas') || k.includes('territory') || k.includes('customers')),
+    ).toBe(true);
   });
 
   it('view-only user sees the list read-only (no New area, no Deactivate)', async () => {
@@ -144,7 +147,7 @@ describe('<AreaDetail>', () => {
     expect(await screen.findByRole('heading', { name: 'Bhairab' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Customers in this area' })).toHaveAttribute(
       'href',
-      `${B}/customers?areaId=ar1`,
+      `${B}/customers?area=ar1`,
     );
     unmount();
 

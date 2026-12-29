@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
-import { localizedName } from '@/core/auth/types';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
@@ -13,11 +12,12 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { useAreas, useCustomers, useSaveCustomer } from '../api';
+import { useCustomers, useSaveCustomer } from '../api';
 import { Balance, Money, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
 import { DetailsLink, RowActions } from '../shared/row-actions';
+import { PlaceFilters } from '../territory/place-filters';
 import { ListEmpty, ListSkeleton, LoadError, Notice } from '../shared/states';
 import type { Customer, CustomerSort } from '../types';
 
@@ -47,7 +47,6 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
   const params = useListParams();
   const setParams = useSetListParams();
   const query = useCustomers(slug, businessId, params);
-  const areas = useAreas(slug, businessId, 'all');
   const base = `/b/${encodeURIComponent(slug)}/customers`;
   const items = query.data?.items ?? [];
   const showDue = canSeeDue && items.some(hasDueFields);
@@ -55,8 +54,12 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
   const showCollected = canSeeDue && items.some((c) => c.collectedAmount !== undefined);
   // Everyone with customer.view gets this one; still only a column when the API sent it (§11).
   const showPending = items.some((c) => c.pendingDeliveryQuantity !== undefined);
-  const filtered = Boolean(params.search || params.active !== 'true' || params.areaId);
-  const areaItems = areas.data ?? [];
+  const placeFiltered = Boolean(
+    params.zoneId || params.territoryId || params.areaId || params.routeId || params.marketId,
+  );
+  const filtered = Boolean(
+    params.search || params.active !== 'true' || placeFiltered || params.hasArea,
+  );
   const actions = (c: Customer) => (
     <>
       <DetailsLink href={`${base}/${c.id}`} name={nameOf(c)} />
@@ -78,24 +81,12 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
       <div className="flex flex-wrap items-end justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <ListToolbar searchPlaceholder={t('customers.searchPlaceholder')}>
-            <div>
-              <label htmlFor="customer-area-filter" className="mb-1.5 block text-sm font-medium">
-                {t('common.area')}
-              </label>
-              <select
-                id="customer-area-filter"
-                value={params.areaId ?? ''}
-                onChange={(e) => setParams({ area: e.target.value || undefined })}
-                className={inputClass}
-              >
-                <option value="">{t('areas.allAreas')}</option>
-                {areaItems.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {localizedName(a, locale)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <PlaceFilters
+              slug={slug}
+              businessId={businessId}
+              params={params}
+              setParams={setParams}
+            />
             <div>
               <label htmlFor="customer-sort" className="mb-1.5 block text-sm font-medium">
                 {t('customers.sortLabel')}
@@ -136,7 +127,18 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
           icon={Users}
           title={t('customers.emptyTitle')}
           description={t('customers.emptyDescription')}
-          onClear={() => setParams({ search: undefined, active: undefined, area: undefined })}
+          onClear={() =>
+            setParams({
+              search: undefined,
+              active: undefined,
+              zone: undefined,
+              territory: undefined,
+              area: undefined,
+              route: undefined,
+              market: undefined,
+              hasArea: undefined,
+            })
+          }
         />
       ) : (
         <>
