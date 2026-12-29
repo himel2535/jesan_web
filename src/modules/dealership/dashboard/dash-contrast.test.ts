@@ -70,6 +70,16 @@ describe.each(Object.entries(THEMES))('dashboard contrast (%s)', (_name, selecto
     expect(contrast(get('dash-fg-muted'), card)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(HUES)('%s: business card text, badge and initials read (≥ 4.5:1 / 3:1)', (hue) => {
+    const card = get(`biz-${hue}-light`);
+    expect(contrast(get('dash-fg'), card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get('dash-fg-muted'), card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(get(`biz-${hue}-ink`), get(`biz-${hue}-badge`))).toBeGreaterThanOrEqual(4.5);
+    // Initials are 20px bold (large text): 3:1.
+    expect(contrast(get('dash-icon-fg'), get(`biz-${hue}-primary`))).toBeGreaterThanOrEqual(3);
+    expect(contrast(get(`biz-${hue}-ink`), get('biz-arrow-bg'))).toBeGreaterThanOrEqual(3);
+  });
+
   it.each(HUES)('%s: the accent glyph reads on its icon disc (≥ 3:1, non-text)', (hue) => {
     expect(contrast(get(`dash-${hue}-accent`), get(`dash-${hue}-icon-bg`))).toBeGreaterThanOrEqual(
       3,
