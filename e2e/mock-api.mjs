@@ -5087,10 +5087,21 @@ http
         const user = salesmenOfBusiness.find((u) => u.id === body.userId);
         if (!user) return err(res, 400, 'Not a salesman', 'SR_NOT_FOUND_OR_INACTIVE', 'userId');
         const wholeTaka = (v) => /^\d{1,12}(\.0{1,2})?$/.test(String(v ?? ''));
-        if (!wholeTaka(body.salesTarget))
-          return err(res, 400, 'Invalid', 'SALES_TARGET_INVALID', 'salesTarget');
-        if (!wholeTaka(body.collectionTarget))
-          return err(res, 400, 'Invalid', 'COLLECTION_TARGET_INVALID', 'collectionTarget');
+        const invalid = [
+          ...(wholeTaka(body.salesTarget)
+            ? []
+            : [{ field: 'salesTarget', code: 'SALES_TARGET_INVALID', message: 'x' }]),
+          ...(wholeTaka(body.collectionTarget)
+            ? []
+            : [{ field: 'collectionTarget', code: 'COLLECTION_TARGET_INVALID', message: 'x' }]),
+        ];
+        if (invalid.length)
+          return send(res, 400, {
+            statusCode: 400,
+            message: 'Validation failed',
+            code: 'VALIDATION_FAILED',
+            errors: invalid,
+          });
         const key = `${user.id}:${body.month}`;
         const before = srTargets.get(key);
         srTargets.set(key, {

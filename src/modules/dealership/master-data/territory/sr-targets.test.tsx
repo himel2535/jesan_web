@@ -148,7 +148,10 @@ describe('<SrTargetsPanel>', () => {
   it('a change starts from the saved targets; a refused one shows under its field', async () => {
     mockApi({
       [`GET ${B}/sr-performance`]: () => json(200, pageOf([karim()])),
-      [`PUT ${B}/sr-targets`]: () => apiError(400, 'SALES_TARGET_INVALID', 'salesTarget'),
+      [`PUT ${B}/sr-targets`]: () =>
+        apiError(400, 'VALIDATION_FAILED', undefined, [
+          { field: 'salesTarget', code: 'SALES_TARGET_INVALID' },
+        ]),
     });
     renderInBusiness(<SrTargetsPanel slug="example-cement" businessId={BID} />, {
       me: meWith(MANAGER),
@@ -162,6 +165,7 @@ describe('<SrTargetsPanel>', () => {
       'aria-invalid',
       'true',
     );
+    expect(within(dialog).getByLabelText(/Collection target/)).not.toHaveAttribute('aria-invalid');
   });
 
   it('read only without sr.target.manage; no due column without the field', async () => {
