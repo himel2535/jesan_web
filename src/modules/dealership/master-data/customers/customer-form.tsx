@@ -17,7 +17,13 @@ import { normalizePhone } from '@/core/lib/phone';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
 import { Field, inputClass } from '@/core/ui/text-field';
-import { useAreas, useSaveCustomer, useTerritoryTree, type CustomerInput } from '../api';
+import {
+  useAreas,
+  useSaveCustomer,
+  useTerritoryScope,
+  useTerritoryTree,
+  type CustomerInput,
+} from '../api';
 import { AreaDialog } from '../areas/area-dialog';
 import { Balance } from '../shared/display';
 import {
@@ -51,7 +57,8 @@ type FieldName = (typeof FIELDS)[number];
  * (Bangla optional), phone required and unique in the business, address ≤ 255. The area is chosen
  * from the business's areas (a new one can be added inline with `territory.manage`); with
  * `territory.view` a route in that area and a market on that route follow (both optional; a new
- * area clears them, as the API does). Opening
+ * area clears them, as the API does). A salesman (no `territory.all`, `GET territory-scope`)
+ * chooses among their own areas only, and must choose one. Opening
  * due and credit limit need `customer.due.view` to see or set at creation, and
  * `customer.balance.edit` + a reason to change afterwards (owner level).
  */
@@ -74,6 +81,9 @@ export function CustomerForm({
   const canManageAreas = useCan('territory.manage');
   const canSeeTree = useCan('territory.view');
   const areas = useAreas(slug, businessId, 'true');
+  // A salesman works in their own areas only: the API refuses others and a customer without one.
+  const scope = useTerritoryScope(slug, businessId);
+  const ownAreasOnly = scope.data?.all === false;
   const tree = useTerritoryTree(slug, businessId, 'all', canSeeTree);
   const save = useSaveCustomer(slug, businessId);
   const isEdit = Boolean(customer);
@@ -106,12 +116,14 @@ export function CustomerForm({
   // On edit the customer's current area stays selectable even if it has been deactivated since.
   const areaOptions = useMemo(() => {
     const fetched = areas.data ?? [];
-    const list = [...fetched, ...madeHere.filter((m) => !fetched.some((a) => a.id === m.id))];
+    const all = [...fetched, ...madeHere.filter((m) => !fetched.some((a) => a.id === m.id))];
+    const own = scope.data && !scope.data.all ? new Set(scope.data.areaIds) : null;
+    const list = own ? all.filter((a) => own.has(a.id)) : all;
     if (customer?.area && !list.some((a) => a.id === customer.area!.id)) {
       return [{ ...customer.area }, ...list];
     }
     return list;
-  }, [areas.data, madeHere, customer]);
+  }, [areas.data, madeHere, customer, scope.data]);
 
   // Active routes of the chosen area and markets of the chosen route, plus the customer's own
   // even if switched off since (the API keeps a level it already had).
@@ -138,6 +150,7 @@ export function CustomerForm({
     if (!values.nameEn.trim()) found.nameEn = t('common.required');
     if (!values.phone.trim()) found.phone = t('common.required');
     else if (!normalizePhone(values.phone)) found.phone = t('customers.phoneInvalid');
+    if (ownAreasOnly && !values.areaId) found.areaId = t('common.required');
     const balancesEditable = !isEdit || canEditBalance;
     if (showDue && balancesEditable) {
       if (opening && !SIGNED_MONEY_PATTERN.test(opening))
@@ -289,9 +302,12 @@ export function CustomerForm({
                       }}
                       aria-invalid={Boolean(errors.areaId) || undefined}
                       aria-describedby={errors.areaId ? `${id}-area-error` : undefined}
+                      required={ownAreasOnly}
                       className={inputClass}
                     >
-                      <option value="">{t('areas.none')}</option>
+                      <option value="">
+                        {ownAreasOnly ? t('territory.choose') : t('areas.none')}
+                      </option>
                       {areaOptions.map((a) => (
                         <option key={a.id} value={a.id}>
                           {localizedName(a, locale)}

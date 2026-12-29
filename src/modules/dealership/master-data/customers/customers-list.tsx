@@ -12,7 +12,7 @@ import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
 import { inputClass } from '@/core/ui/text-field';
 import { useIsDesktop } from '@/core/ui/use-media-query';
-import { useCustomers, useSaveCustomer } from '../api';
+import { useCustomers, useSalesmen, useSaveCustomer } from '../api';
 import { Balance, Money, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
@@ -42,6 +42,9 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
   const canManage = useCan('customer.manage');
   const canSeeDue = useCan('customer.due.view');
   const canDeactivate = useCan('customer.deactivate');
+  // The salesmen list is for those who put salesmen in charge; others filter by place only.
+  const canFilterSr = useCan('sr.assign');
+  const salesmen = useSalesmen(slug, businessId, canFilterSr);
   const save = useSaveCustomer(slug, businessId);
   const [notice, setNotice] = useState<string | null>(null);
   const params = useListParams();
@@ -54,11 +57,12 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
   const showCollected = canSeeDue && items.some((c) => c.collectedAmount !== undefined);
   // Everyone with customer.view gets this one; still only a column when the API sent it (§11).
   const showPending = items.some((c) => c.pendingDeliveryQuantity !== undefined);
+  const showSr = items.some((c) => c.sr !== undefined);
   const placeFiltered = Boolean(
     params.zoneId || params.territoryId || params.areaId || params.routeId || params.marketId,
   );
   const filtered = Boolean(
-    params.search || params.active !== 'true' || placeFiltered || params.hasArea,
+    params.search || params.active !== 'true' || placeFiltered || params.hasArea || params.srId,
   );
   const actions = (c: Customer) => (
     <>
@@ -87,6 +91,26 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
               params={params}
               setParams={setParams}
             />
+            {canFilterSr ? (
+              <div>
+                <label htmlFor="customer-sr" className="mb-1.5 block text-sm font-medium">
+                  {t('sr.salesman')}
+                </label>
+                <select
+                  id="customer-sr"
+                  value={params.srId ?? ''}
+                  onChange={(e) => setParams({ sr: e.target.value || undefined })}
+                  className={inputClass}
+                >
+                  <option value="">{t('sr.allSalesmen')}</option>
+                  {(salesmen.data ?? []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <div>
               <label htmlFor="customer-sort" className="mb-1.5 block text-sm font-medium">
                 {t('customers.sortLabel')}
@@ -137,6 +161,7 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
               route: undefined,
               market: undefined,
               hasArea: undefined,
+              sr: undefined,
             })
           }
         />
@@ -160,6 +185,11 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
                       <th scope="col" className={table.th}>
                         {t('common.area')}
                       </th>
+                      {showSr ? (
+                        <th scope="col" className={table.th}>
+                          {t('sr.short')}
+                        </th>
+                      ) : null}
                       {showPending ? (
                         <th scope="col" className={table.th}>
                           {t('sales.ledger.pendingDeliveryQuantity')}
@@ -217,6 +247,7 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
                           {c.phone}
                         </td>
                         <td className={table.td}>{c.area ? nameOf(c.area) : '—'}</td>
+                        {showSr ? <td className={table.td}>{c.sr?.name ?? '—'}</td> : null}
                         {showPending ? (
                           <td className={cn(table.td, 'tabular-nums')}>
                             {c.pendingDeliveryQuantity !== undefined
@@ -277,6 +308,7 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
                       <span className="mt-1 block text-xs text-fg-muted">
                         {c.code} · {c.phone}
                         {c.area ? ` · ${nameOf(c.area)}` : ''}
+                        {c.sr ? ` · ${t('sr.inCharge', { name: c.sr.name })}` : ''}
                       </span>
                       {showDue && hasDueFields(c) ? (
                         <span className="mt-2 block text-sm">

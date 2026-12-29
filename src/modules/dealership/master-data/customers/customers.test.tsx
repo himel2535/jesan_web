@@ -690,3 +690,85 @@ describe('customer "Request a correction"', () => {
     expect(screen.queryByRole('button', { name: 'Request a correction' })).not.toBeInTheDocument();
   });
 });
+
+describe('salesman (SR) on customers', () => {
+  it('list: the SR column; with sr.assign a salesman filter that writes ?sr=', async () => {
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`GET ${B}/territory`]: () => json(200, TREE),
+      [`GET ${B}/sr-assignments/salesmen`]: () =>
+        json(200, { items: [{ id: 'u9', name: 'Karim' }] }),
+      [`GET ${B}/customers`]: () =>
+        json(200, page([customer({ area: areaRef(AREAS[0]!), sr: { id: 'u9', name: 'Karim' } })])),
+    });
+    renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, {
+      me: meWith([...MANAGER_PERMISSIONS, 'sr.assign']),
+    });
+    const row = (await screen.findByRole('rowheader', { name: /Sample Store Two/ })).closest('tr')!;
+    expect(screen.getByRole('columnheader', { name: 'SR' })).toBeInTheDocument();
+    expect(row).toHaveTextContent('Karim');
+    await screen.findByRole('option', { name: 'Karim' });
+    await userEvent.selectOptions(screen.getByLabelText('Salesman (SR)'), 'u9');
+    expect(nav.replace).toHaveBeenCalledWith('/b/example-cement/customers?sr=u9', {
+      scroll: false,
+    });
+    expect(calls.some((c) => c.path.endsWith('/sr-assignments/salesmen'))).toBe(true);
+  });
+
+  it('list without sr.assign: no salesman filter and no call for the salesmen', async () => {
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`GET ${B}/territory`]: () => json(200, TREE),
+      [`GET ${B}/customers`]: () => json(200, page([customer({ sr: null })])),
+    });
+    renderInBusiness(<CustomersList slug="example-cement" businessId={BID} />, { me: managerMe });
+    const row = (await screen.findByRole('rowheader', { name: /Sample Store Two/ })).closest('tr')!;
+    expect(row).toHaveTextContent('—');
+    expect(screen.queryByLabelText('Salesman (SR)')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.path.endsWith('/sr-assignments/salesmen'))).toBe(false);
+  });
+
+  it('form: a salesman chooses among their own areas only, and must choose one', async () => {
+    const { calls } = mockApi({
+      ...areasRoute,
+      [`GET ${B}/territory-scope`]: () => json(200, { all: false, areaIds: ['ar2'] }),
+      [`POST ${B}/customers`]: () => json(201, customer({}, false)),
+    });
+    renderInBusiness(<CustomerForm slug="example-cement" businessId={BID} />, { me: salesmanMe });
+    await userEvent.type(screen.getByLabelText('Name (English)'), 'Karim Store');
+    await userEvent.type(screen.getByLabelText('Phone'), '01700000000');
+    const area = screen.getByLabelText('Area');
+    await within(area).findByRole('option', { name: 'Kuliarchar' });
+    expect(
+      within(area)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Choose…', 'Kuliarchar']);
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.getByText('This field is required.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await userEvent.selectOptions(area, 'ar2');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+        nameEn: 'Karim Store',
+        phone: '01700000000',
+        areaId: 'ar2',
+      }),
+    );
+  });
+
+  it('detail: the salesman in charge, or "No SR"', async () => {
+    mockApi({
+      [`GET ${B}/customers/cu1`]: () =>
+        json(200, customer({ sr: { id: 'u9', name: 'Karim' } }, false)),
+    });
+    const { container } = renderInBusiness(
+      <CustomerDetail slug="example-cement" businessId={BID} id="cu1" />,
+      { me: salesmanMe },
+    );
+    await screen.findByRole('heading', { name: 'Sample Store Two' });
+    expect(container).toHaveTextContent('Salesman (SR)');
+    expect(container).toHaveTextContent('Karim');
+  });
+});

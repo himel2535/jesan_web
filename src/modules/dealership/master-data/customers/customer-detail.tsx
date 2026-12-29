@@ -15,6 +15,7 @@ import {
   User,
   Wallet,
   Map as MapIcon,
+  UserRound,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -120,6 +121,9 @@ function CustomerView({
           .map((place) => nameOf(place))
           .join(' › ') || '—',
     },
+    ...(c.sr !== undefined
+      ? [{ icon: <UserRound />, label: t('sr.salesman'), value: c.sr?.name ?? t('sr.none') }]
+      : []),
   ];
 
   // Only what the API sent (customer.due.view); otherwise these rows do not exist.

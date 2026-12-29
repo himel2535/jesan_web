@@ -64,3 +64,36 @@ test('customer list filters by zone; the detail shows the whole place', async ({
     'Kishoreganj › Kishoreganj › Bhairab › Station Road › Bazar',
   );
 });
+
+test('manager hands a territory to a salesman, then ends the charge; history keeps both', async ({
+  page,
+}) => {
+  await signIn(page, 'manager', '/b/example-cement/customers/territory');
+  const main = page.locator('main');
+  await expect(main.getByText('SR: Example Salesman', { exact: true })).toBeVisible();
+  // Bhairab has no salesman of its own: it shows the territory's.
+  await expect(main.getByText('SR: Example Salesman (territory)', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Actions for Bhairab' }).click();
+  await page.getByRole('button', { name: 'Assign a salesman' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Salesman for Bhairab' });
+  await dialog.getByLabel('Salesman (SR)').selectOption({ label: 'Example Salesman' });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Salesman assigned.')).toBeVisible();
+  await expect(main.getByText('SR: Example Salesman (territory)', { exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Actions for Bhairab' }).click();
+  await page.getByRole('button', { name: 'End the charge' }).click();
+  const confirm = page.getByRole('dialog', { name: "End Example Salesman's charge?" });
+  await confirm.getByLabel('Reason').fill('moved to another area');
+  await confirm.getByRole('button', { name: 'End the charge' }).click();
+  await expect(page.getByText('Charge ended.')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Salesmen' }).click();
+  await page.waitForURL(/\/customers\/salesmen/);
+  await expect(page.getByRole('rowheader', { name: 'Example Salesman' })).toHaveCount(1);
+  await page.getByLabel('Status').selectOption({ label: 'All' });
+  await page.waitForURL(/status=all/);
+  await expect(page.getByRole('rowheader', { name: 'Example Salesman' })).toHaveCount(2);
+  await expect(page.getByRole('cell', { name: 'moved to another area' })).toBeVisible();
+});

@@ -83,6 +83,9 @@ test('customers: due hidden from salesman; duplicate phone message on create', a
   await expect(salesman.getByLabel('Opening due')).toHaveCount(0);
   await salesman.getByLabel('Name (English)').fill('Copy Store');
   await salesman.getByLabel('Phone').fill('01000000001');
+  // A salesman chooses among their own areas only (Bhairab, through the Kishoreganj territory).
+  await expect(salesman.getByLabel('Area').locator('option')).toHaveText(['Choose…', 'Bhairab']);
+  await salesman.getByLabel('Area').selectOption({ label: 'Bhairab' });
   await salesman.getByRole('button', { name: 'Create' }).click();
   await expect(
     salesman.getByText('A customer with this phone number already exists.'),
