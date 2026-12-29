@@ -124,7 +124,41 @@ test('manager sets a salesman’s monthly target; the salesman sees their own mo
     .context()
     .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
   await signIn(salesman, 'salesman', '/b/example-cement/customers/targets');
-  await expect(salesman.getByRole('heading', { name: 'My month' })).toBeVisible();
+  await expect(salesman.getByRole('heading', { name: 'My work' })).toBeVisible();
   await expect(salesman.locator('main')).toContainText('of ৳1,00,000');
   await expect(salesman.getByRole('button', { name: /target/ })).toHaveCount(0);
+});
+
+test('customer cards; a salesman’s page from the Salesmen tab, biggest due first', async ({
+  page,
+}) => {
+  await signIn(page, 'manager', '/b/example-cement/customers');
+  const cards = page.getByRole('region', { name: 'Customers in all' });
+  await expect(cards).toContainText('Due');
+  await expect(cards).toContainText('Credit limit');
+  await expect(cards).toContainText('Over the limit');
+  await expect(cards).toContainText(/\d+ of \d+ owe/);
+
+  await page.getByRole('link', { name: 'Salesmen' }).click();
+  await page.waitForURL(/\/customers\/salesmen$/);
+  await page.getByRole('link', { name: "Open Example Salesman's page" }).click();
+  await page.waitForURL(/\/customers\/salesmen\/u3/);
+  await expect(page.getByRole('heading', { name: 'Example Salesman' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customers, biggest due first' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Customers in all' })).toContainText('Due');
+  // The Salesmen tab stays lit on a salesman's page.
+  await expect(page.getByRole('link', { name: 'Salesmen', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.getByRole('link', { name: 'All customers' }).click();
+  await page.waitForURL(/\/customers\?sr=u3/);
+  await expect(page.getByLabel('Salesman (SR)')).toHaveValue('u3');
+});
+
+test('a salesman lands on their own work', async ({ page }) => {
+  await signIn(page, 'salesman', '/b/example-cement');
+  await expect(page.getByRole('heading', { name: 'My work' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /target/ })).toHaveCount(0);
 });

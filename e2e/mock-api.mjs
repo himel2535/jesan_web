@@ -5072,6 +5072,20 @@ http
           items: pg.items.map((u) => srMonth(u, month, mayDue)),
         });
       }
+      if (
+        rest.startsWith('sr-performance/') &&
+        rest !== 'sr-performance/me' &&
+        req.method === 'GET'
+      ) {
+        if (!need('sr.performance.view')) return;
+        const month = url.searchParams.get('month') ?? today().slice(0, 7);
+        const user = salesmenOfBusiness.find((u) => u.id === rest.split('/')[1]);
+        if (!user) return err(res, 404, 'Not a salesman here', 'SR_NOT_FOUND_OR_INACTIVE');
+        return send(res, 200, {
+          month,
+          ...srMonth(user, month, perms.includes('customer.due.view')),
+        });
+      }
       if (rest === 'sr-performance/me' && req.method === 'GET') {
         const month = url.searchParams.get('month') ?? today().slice(0, 7);
         const self = salesmenOfBusiness.find((u) => u.id === me.user.id);
@@ -5229,28 +5243,56 @@ http
           need('customer.view') &&
           send(res, 200, { items: sorted(customerAreas.filter(activeOk), sort) })
         );
+      // The list's filters, shared with the cards above it (`customers/summary`).
+      const customerFilter = (c) => {
+        const areaId = url.searchParams.get('areaId');
+        const hasArea = url.searchParams.get('hasArea');
+        const srId = url.searchParams.get('srId');
+        return (
+          activeOk(c) &&
+          (!areaId || c.area?.id === areaId) &&
+          ['zoneId', 'territoryId', 'routeId', 'marketId'].every((key) => {
+            const id = url.searchParams.get(key);
+            return !id || c[key.replace('Id', '')]?.id === id;
+          }) &&
+          (!hasArea || Boolean(c.area) === (hasArea === 'true')) &&
+          (!srId || withSr(c).sr?.id === srId)
+        );
+      };
+      if (rest === 'customers/summary' && req.method === 'GET') {
+        if (!need('customer.view') || !need('customer.due.view')) return;
+        const list = customers.filter(customerFilter);
+        const cents = (v) => Math.round(Number(v) * 100);
+        const sum = (rows, pick) => (rows.reduce((a, c) => a + pick(c), 0) / 100).toFixed(2);
+        const owing = list.filter((c) => cents(c.currentBalance) > 0);
+        const ahead = list.filter((c) => cents(c.currentBalance) < 0);
+        const limited = list.filter((c) => c.creditLimit !== null && c.creditLimit !== undefined);
+        const over = limited.filter((c) => cents(c.currentBalance) > cents(c.creditLimit));
+        return send(res, 200, {
+          customerCount: list.length,
+          due: sum(owing, (c) => cents(c.currentBalance)),
+          dueCount: owing.length,
+          advance: sum(ahead, (c) => -cents(c.currentBalance)),
+          advanceCount: ahead.length,
+          creditLimit: sum(limited, (c) => cents(c.creditLimit)),
+          creditLimitCount: limited.length,
+          overLimitCount: over.length,
+          overLimitAmount: sum(over, (c) => cents(c.currentBalance) - cents(c.creditLimit)),
+        });
+      }
       if (rest === 'customers' && req.method === 'GET') {
         if (!need('customer.view')) return;
+        if (sort === 'balance' && !need('customer.due.view')) return;
         const q = search.replace(/^0/, '');
-        const areaId = url.searchParams.get('areaId');
-        const placeFilters = ['zoneId', 'territoryId', 'routeId', 'marketId'].map((key) => [
-          key.replace('Id', ''),
-          url.searchParams.get(key),
-        ]);
-        const hasArea = url.searchParams.get('hasArea');
-        const list = sorted(
-          customers.filter(
-            (c) =>
-              activeOk(c) &&
-              (!areaId || c.area?.id === areaId) &&
-              placeFilters.every(([key, id]) => !id || c[key]?.id === id) &&
-              (!hasArea || Boolean(c.area) === (hasArea === 'true')) &&
-              (!url.searchParams.get('srId') ||
-                withSr(c).sr?.id === url.searchParams.get('srId')) &&
-              (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
-          ),
-          sort,
+        const found = customers.filter(
+          (c) =>
+            customerFilter(c) &&
+            (match(search, c.nameEn, c.nameBn, c.code) || Boolean(q && c.phone.includes(q))),
         );
+        const list =
+          sort === 'balance'
+            ? [...found].sort((a, b) => Number(b.currentBalance) - Number(a.currentBalance))
+            : sorted(found, sort);
         return send(res, 200, {
           ...pageOf(list, page),
           items: pageOf(list, page).items.map((c) =>

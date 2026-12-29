@@ -21,6 +21,8 @@ import type {
   Page,
   Product,
   SrAssignment,
+  CustomerSummary,
+  CustomerSummaryFilters,
   SrMonth,
   SrPerformancePage,
   SrTargetInput,
@@ -38,8 +40,11 @@ export { dealershipKeys };
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
 
-/** Only set filters go into the key and the URL (`page` defaults to 1, `active` to true). */
-function cleanParams(params: ListParams) {
+/**
+ * Only set filters go into the key and the URL (`page` defaults to 1, `active` to true). The cards
+ * above a list take the same filters without a page (`withPage` false).
+ */
+export function cleanParams(params: ListParams, withPage = true) {
   const out: Record<string, string | number> = {};
   if (params.search) out.search = params.search;
   if (params.categoryId) out.categoryId = params.categoryId;
@@ -49,10 +54,11 @@ function cleanParams(params: ListParams) {
   if (params.routeId) out.routeId = params.routeId;
   if (params.marketId) out.marketId = params.marketId;
   if (params.hasArea) out.hasArea = params.hasArea;
+  if (params.srId) out.srId = params.srId;
   if (params.sort) out.sort = params.sort;
   if (params.active && params.active !== 'true') out.active = params.active;
   if (params.hasDue) out.hasDue = params.hasDue;
-  out.page = params.page ?? 1;
+  if (withPage) out.page = params.page ?? 1;
   return out;
 }
 
@@ -412,6 +418,26 @@ export function useCustomers(slug: string, businessId: string, params: ListParam
   });
 }
 
+/**
+ * The cards above the customer list. Keyed under `customers`, so every save that refreshes the
+ * customers (orders, deliveries, collections, balance edits) refreshes the cards too.
+ */
+export function useCustomerSummary(
+  slug: string,
+  businessId: string,
+  filters: CustomerSummaryFilters,
+  enabled = true,
+) {
+  const clean = cleanParams(filters, false);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'customers', { summary: true, ...clean }),
+    queryFn: ({ signal }) =>
+      apiFetch<CustomerSummary>(`${base(slug)}/customers/summary`, { query: clean, signal }),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useCustomer(slug: string, businessId: string, id: string, enabled = true) {
   return useQuery({
     queryKey: dealershipKeys.detail(businessId, 'customers', id),
@@ -599,8 +625,28 @@ export function useSrPerformance(
   });
 }
 
+/** One salesman's month, for their page (`sr.performance.view`). */
+export function useSrMonth(
+  slug: string,
+  businessId: string,
+  userId: string,
+  month?: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'srPerformance', { userId, month }),
+    queryFn: ({ signal }) =>
+      apiFetch<SrMonth & { month: string }>(
+        `${base(slug)}/sr-performance/${encodeURIComponent(userId)}`,
+        { query: month ? { month } : {}, signal },
+      ),
+    enabled: enabled && Boolean(userId),
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** A salesman's own month. */
-export function useMySrMonth(slug: string, businessId: string, month?: string) {
+export function useMySrMonth(slug: string, businessId: string, month?: string, enabled = true) {
   return useQuery({
     queryKey: dealershipKeys.list(businessId, 'srPerformance', { mine: true, month }),
     queryFn: ({ signal }) =>
@@ -608,6 +654,7 @@ export function useMySrMonth(slug: string, businessId: string, month?: string) {
         query: month ? { month } : {},
         signal,
       }),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
