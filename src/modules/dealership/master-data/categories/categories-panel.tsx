@@ -6,14 +6,14 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
-import { Button } from '@/core/ui/button';
 import { EmptyState } from '@/core/ui/empty-state';
 import { cn } from '@/core/ui/cn';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { FilterBar, table } from '@/core/ui/list';
 import { useCategories, useSaveCategory } from '../api';
-import { StatusBadge, useNameOf } from '../shared/display';
+import { ActiveBadge, StatusBadge, useNameOf } from '../shared/display';
 import { useCategoryRequestTarget } from '../shared/correction';
 import { DetailsLink, RowActions } from '../shared/row-actions';
 import { ListSkeleton, LoadError, Notice } from '../shared/states';
@@ -39,9 +39,9 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
   const requestTargetOf = useCategoryRequestTarget();
   const base = `/b/${encodeURIComponent(slug)}/products/categories`;
 
-  const actions = (category: Category) => (
+  const actions = (category: Category, variant?: 'link') => (
     <>
-      <DetailsLink href={`${base}/${category.id}`} name={nameOf(category)} />
+      <DetailsLink href={`${base}/${category.id}`} name={nameOf(category)} variant={variant} />
       <RowActions
         name={nameOf(category)}
         isActive={category.isActive}
@@ -63,27 +63,28 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
   return (
     <div className="space-y-2">
       <FilterBar
-        action={
-          canManage ? (
-            <Button onClick={() => (setNotice(null), setEditing('new'))}>
-              {t('categories.new')}
-            </Button>
-          ) : null
+        search={
+          <p className="hidden min-w-0 self-center text-sm text-fg-muted md:block">
+            {t('categories.intro')}
+          </p>
         }
+        create={
+          canManage
+            ? { label: t('categories.new'), onClick: () => (setNotice(null), setEditing('new')) }
+            : null
+        }
+        onClearAll={() => setActive('all')}
       >
-        <p className="min-w-0 self-center text-sm text-fg-muted">{t('categories.intro')}</p>
-        <label className="text-sm font-medium">
-          <span className="mb-1.5 block">{t('common.statusFilter')}</span>
-          <select
-            value={active}
-            onChange={(e) => setActive(e.target.value as ActiveFilter)}
-            className={inputClass}
-          >
-            <option value="all">{t('common.all')}</option>
-            <option value="true">{t('common.active')}</option>
-            <option value="false">{t('common.inactive')}</option>
-          </select>
-        </label>
+        <FilterSelect
+          label={t('common.statusFilter')}
+          value={active}
+          defaultValue="all"
+          onChange={(value) => setActive(value as ActiveFilter)}
+        >
+          <option value="all">{t('common.all')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
+        </FilterSelect>
       </FilterBar>
       <Notice>{notice}</Notice>
 
@@ -147,26 +148,18 @@ export function CategoriesPanel({ slug, businessId }: { slug: string; businessId
           </table>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <CardList>
           {query.data.map((category) => (
-            <li key={category.id} className="rounded-card border border-border bg-surface p-2">
-              <Link
-                href={`${base}/${category.id}`}
-                prefetch={false}
-                className="block hover:underline"
-              >
-                <span className="flex items-start justify-between gap-1.5">
-                  <span className="font-medium">{nameOf(category)}</span>
-                  <StatusBadge active={category.isActive} />
-                </span>
-                <span className="mt-1 block text-xs text-fg-muted">
-                  {t('categories.sortOrder')}: {format.number(category.sortOrder)}
-                </span>
-              </Link>
-              <div className="mt-1.5 flex items-center justify-end gap-1">{actions(category)}</div>
-            </li>
+            <MobileCard
+              key={category.id}
+              href={`${base}/${category.id}`}
+              title={nameOf(category)}
+              meta={`${t('categories.sortOrder')}: ${format.number(category.sortOrder)}`}
+              badge={<ActiveBadge active={category.isActive} />}
+              actions={actions(category, 'link')}
+            />
           ))}
-        </ul>
+        </CardList>
       )}
 
       {editing ? (

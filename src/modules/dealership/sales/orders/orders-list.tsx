@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Receipt } from 'lucide-react';
+import { Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -11,7 +11,8 @@ import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterBar, FilterDate, FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
@@ -21,7 +22,9 @@ import { ListSkeleton } from '../skeletons';
 import {
   CustomerFilterPanel,
   CustomerFilterTrigger,
+  DeliveryBadge,
   DeliveryProgress,
+  DocumentBadge,
   StatusText,
   dateParam,
   useBusinessDay,
@@ -31,9 +34,6 @@ import {
 import { SalesSummaryCards } from '../summary-cards';
 import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import { ORDER_STATUS_FILTERS, type OrderFilters, type OrderSummary } from '../types';
-
-const buttonLink =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
 /** Filters live in the URL (?status=&customerId=&srId=&territoryId=&areaId=&from=&to=&page=). */
 function useOrderFilters(): OrderFilters {
@@ -66,7 +66,6 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const nameOf = useNameOf();
   const day = useBusinessDay();
   const isDesktop = useIsDesktop();
-  const router = useRouter();
   const setFilters = useSetFilters();
   const canCreate = useCan('sale.create');
   const filters = useOrderFilters();
@@ -87,80 +86,64 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
     filters.areaId,
   );
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
+  const clearFilters = () =>
+    setFilters({
+      status: undefined,
+      customerId: undefined,
+      from: undefined,
+      to: undefined,
+      ...NO_SALE_PLACE,
+    });
 
   return (
     <div className="space-y-2">
       <SalesSummaryCards slug={slug} businessId={businessId} />
-      <div className="flex flex-wrap items-end justify-between gap-1.5">
-        <div className="flex flex-wrap items-end gap-1.5">
-          <div className="pb-0.5">
-            <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
-          </div>
-          <div>
-            {label(`${id}-from`, tf('from'))}
-            <input
-              id={`${id}-from`}
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to}
-              onChange={(e) => setFilters({ from: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-to`, tf('to'))}
-            <input
-              id={`${id}-to`}
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from}
-              onChange={(e) => setFilters({ to: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-status`, ts('deliveryStatus.label'))}
-            <select
-              id={`${id}-status`}
-              value={filters.status ?? ''}
-              onChange={(e) => setFilters({ status: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{ts('deliveryStatus.all')}</option>
-              {ORDER_STATUS_FILTERS.map((s) => (
-                <option key={s} value={s}>
-                  {s === 'void' ? ts('status.void') : ts(`deliveryStatus.${s}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <SalePlaceFilterFields
-            slug={slug}
-            businessId={businessId}
-            idPrefix={id}
-            value={filters}
-            onChange={setFilters}
-          />
-        </div>
-        {canCreate ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('new')}
-          </Link>
-        ) : null}
-      </div>
-
-      <CustomerFilterPanel
-        slug={slug}
-        businessId={businessId}
-        customerId={filters.customerId}
-        controller={customerFilter}
-      />
+      <FilterBar
+        create={canCreate ? { label: t('new'), href: `${base}/new` } : null}
+        onClearAll={() => (customerFilter.setPickedName(null), clearFilters())}
+      >
+        <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
+        <CustomerFilterPanel
+          slug={slug}
+          businessId={businessId}
+          customerId={filters.customerId}
+          controller={customerFilter}
+        />
+        <FilterDate
+          id={`${id}-from`}
+          label={tf('from')}
+          value={filters.from}
+          max={filters.to}
+          onChange={(from) => setFilters({ from })}
+        />
+        <FilterDate
+          id={`${id}-to`}
+          label={tf('to')}
+          value={filters.to}
+          min={filters.from}
+          onChange={(to) => setFilters({ to })}
+        />
+        <FilterSelect
+          id={`${id}-status`}
+          label={ts('deliveryStatus.label')}
+          value={filters.status ?? ''}
+          onChange={(status) => setFilters({ status: status || undefined })}
+        >
+          <option value="">{ts('deliveryStatus.all')}</option>
+          {ORDER_STATUS_FILTERS.map((s) => (
+            <option key={s} value={s}>
+              {s === 'void' ? ts('status.void') : ts(`deliveryStatus.${s}`)}
+            </option>
+          ))}
+        </FilterSelect>
+        <SalePlaceFilterFields
+          slug={slug}
+          businessId={businessId}
+          idPrefix={id}
+          value={filters}
+          onChange={setFilters}
+        />
+      </FilterBar>
 
       {query.isPending ? (
         <ListSkeleton />
@@ -172,15 +155,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
           icon={Receipt}
           title={t('emptyTitle')}
           description={t('emptyDescription')}
-          onClear={() =>
-            setFilters({
-              status: undefined,
-              customerId: undefined,
-              from: undefined,
-              to: undefined,
-              ...NO_SALE_PLACE,
-            })
-          }
+          onClear={clearFilters}
         />
       ) : (
         <>
@@ -241,47 +216,38 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((o) => (
-                  <li key={o.id} className="rounded-card border border-border bg-surface p-2">
-                    <Link
-                      href={`${base}/${o.id}`}
-                      prefetch={false}
-                      onMouseEnter={() => router.prefetch(`${base}/${o.id}`)}
-                      className="block hover:underline"
-                    >
-                      <span className="flex items-start justify-between gap-1.5">
-                        <span className="font-mono font-medium">{o.code}</span>
-                        <StatusText status={o.status} />
-                      </span>
-                      <span className="mt-1 block text-xs text-fg-muted">
-                        {day(o.orderDate)} · {nameOf(o.customer)}
-                        {o.sr ? ` · ${tsr('short')}: ${o.sr.name}` : null}
-                      </span>
-                    </Link>
-                    <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
-                      <span>
-                        <span className="text-fg-muted">{tc('totalQuantity')}: </span>
-                        <span className="tabular-nums">{format.quantity(o.totalQuantity)}</span>
-                      </span>
-                      <span>
-                        <span className="text-fg-muted">{t('remainingQuantity')}: </span>
-                        <span className="tabular-nums">{format.quantity(o.remainingQuantity)}</span>
-                      </span>
-                      {o.totalAmount !== undefined ? (
-                        <span>
-                          <span className="text-fg-muted">{tc('totalAmount')}: </span>
-                          <Money value={o.totalAmount} />
-                        </span>
-                      ) : null}
-                    </p>
-                    <div className="mt-1.5 flex items-center justify-between gap-1.5">
-                      <DeliveryProgress status={o.deliveryStatus} />
-                      <DetailsLink href={`${base}/${o.id}`} name={o.code} />
-                    </div>
-                  </li>
+                  <MobileCard
+                    key={o.id}
+                    href={`${base}/${o.id}`}
+                    title={nameOf(o.customer)}
+                    meta={[o.code, day(o.orderDate), o.sr ? `${tsr('short')}: ${o.sr.name}` : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    badge={
+                      o.status === 'void' ? (
+                        <DocumentBadge status={o.status} />
+                      ) : (
+                        <DeliveryBadge status={o.deliveryStatus} />
+                      )
+                    }
+                    facts={[
+                      o.totalAmount !== undefined && {
+                        label: tc('totalAmount'),
+                        value: <Money value={o.totalAmount} />,
+                        emphasis: true,
+                      },
+                      { label: tc('totalQuantity'), value: format.quantity(o.totalQuantity) },
+                      {
+                        label: t('remainingQuantity'),
+                        value: format.quantity(o.remainingQuantity),
+                      },
+                    ]}
+                    actions={<DetailsLink href={`${base}/${o.id}`} name={o.code} variant="link" />}
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

@@ -15,7 +15,17 @@
     "close": "Close",
     "retry": "Try again",
     "goHome": "Go to home",
-    "serverWaking": "The server is waking up — please wait a few seconds."
+    "serverWaking": "The server is waking up — please wait a few seconds.",
+    "filters": {
+      "button": "Filters",
+      "buttonWithCount": "Filters, {count} on",
+      "title": "Filters",
+      "close": "Close filters",
+      "clearAll": "Clear all",
+      "show": "Show results",
+      "more": "More actions",
+      "remove": "Remove filter {label}: {value}"
+    }
   },
   "nav": {
     "label": "Main navigation",
@@ -705,7 +715,8 @@
         "product": "Product",
         "productChip": "Product: {name}",
         "productChipUnknown": "one product",
-        "clearProduct": "Remove product filter"
+        "clearProduct": "Remove product filter",
+        "productAll": "All products"
       },
       "summary": {
         "totalAmount": "Total purchase amount",

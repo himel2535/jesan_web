@@ -132,6 +132,7 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 **UI উপাদান**
 
 - পুনর্ব্যবহারযোগ্য উপাদান `src/core/ui`-তে, কোনো ব্যবসার নাম ছাড়া। ডেভ-অনলি পেজ `page.dev.tsx` নামে (production-এ বাদ যায়)।
+- তালিকার টুলবার `FilterBar` (`src/core/ui/filter-bar.tsx`) দিয়ে: খোঁজ `search`-এ, ফিল্টার `FilterSelect`/`FilterDate`/`FilterPicker` children-এ, প্রিন্টের মতো বাটন `action`-এ, "নতুন …" `create`-এ, আর `onClearAll`। ফোনে টুলবার সর্বোচ্চ ২ লাইন (`e2e/mobile-lists.spec.ts`)। ফোনের কার্ড `MobileCard`/`CardList` (`src/core/ui/mobile-card.tsx`), অবস্থা `Pill` দিয়ে।
 
 ## পারফরম্যান্স চেকলিস্ট (সেকশন ৯.৬) — প্রতিটা feature শেষে
 

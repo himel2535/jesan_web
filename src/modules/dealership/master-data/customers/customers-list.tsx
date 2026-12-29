@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -10,10 +10,11 @@ import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useCustomers, useSalesmen, useSaveCustomer } from '../api';
-import { Balance, Money, StatusBadge, useNameOf } from '../shared/display';
+import { ActiveBadge, Balance, Money, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
 import { CustomerTotals } from './customer-totals';
@@ -21,9 +22,6 @@ import { DetailsLink, RowActions } from '../shared/row-actions';
 import { PlaceFilters } from '../territory/place-filters';
 import { ListEmpty, ListSkeleton, LoadError, Notice } from '../shared/states';
 import type { Customer, CustomerSort } from '../types';
-
-const buttonLink =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
 /** Due and credit limit appear only with `customer.due.view` AND when the API sends them. */
 export function hasDueFields(c: Customer): c is Customer & { currentBalance: string } {
@@ -65,9 +63,9 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
   const filtered = Boolean(
     params.search || params.active !== 'true' || placeFiltered || params.hasArea || params.srId,
   );
-  const actions = (c: Customer) => (
+  const actions = (c: Customer, variant?: 'link') => (
     <>
-      <DetailsLink href={`${base}/${c.id}`} name={nameOf(c)} />
+      <DetailsLink href={`${base}/${c.id}`} name={nameOf(c)} variant={variant} />
       <RowActions
         name={nameOf(c)}
         isActive={c.isActive}
@@ -97,64 +95,42 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
           srId: params.srId,
         }}
       />
-      <div className="flex flex-wrap items-end justify-between gap-1.5">
-        <div className="min-w-0 flex-1">
-          <ListToolbar searchPlaceholder={t('customers.searchPlaceholder')}>
-            <PlaceFilters
-              slug={slug}
-              businessId={businessId}
-              params={params}
-              setParams={setParams}
-            />
-            {canFilterSr ? (
-              <div>
-                <label htmlFor="customer-sr" className="mb-1.5 block text-sm font-medium">
-                  {t('sr.salesman')}
-                </label>
-                <select
-                  id="customer-sr"
-                  value={params.srId ?? ''}
-                  onChange={(e) => setParams({ sr: e.target.value || undefined })}
-                  className={inputClass}
-                >
-                  <option value="">{t('sr.allSalesmen')}</option>
-                  {(salesmen.data ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-            <div>
-              <label htmlFor="customer-sort" className="mb-1.5 block text-sm font-medium">
-                {t('customers.sortLabel')}
-              </label>
-              <select
-                id="customer-sort"
-                value={params.sort ?? 'area'}
-                onChange={(e) =>
-                  setParams({
-                    sort: e.target.value === 'area' ? undefined : (e.target.value as CustomerSort),
-                  })
-                }
-                className={inputClass}
-              >
-                <option value="area">{t('customers.sortArea')}</option>
-                <option value="newest">{t('customers.sortNewest')}</option>
-                <option value="name">{t('customers.sortName')}</option>
-                {canSeeDue ? <option value="balance">{t('customers.sortBalance')}</option> : null}
-              </select>
-            </div>
-          </ListToolbar>
-        </div>
-        {canManage ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('customers.new')}
-          </Link>
+      <ListToolbar
+        searchPlaceholder={t('customers.searchPlaceholder')}
+        create={canManage ? { label: t('customers.new'), href: `${base}/new` } : null}
+        clearKeys={['zone', 'territory', 'area', 'route', 'market', 'hasArea', 'sr', 'sort']}
+      >
+        <PlaceFilters slug={slug} businessId={businessId} params={params} setParams={setParams} />
+        {canFilterSr ? (
+          <FilterSelect
+            id="customer-sr"
+            label={t('sr.salesman')}
+            value={params.srId ?? ''}
+            onChange={(value) => setParams({ sr: value || undefined })}
+          >
+            <option value="">{t('sr.allSalesmen')}</option>
+            {(salesmen.data ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </FilterSelect>
         ) : null}
-      </div>
+        <FilterSelect
+          id="customer-sort"
+          label={t('customers.sortLabel')}
+          value={params.sort ?? 'area'}
+          defaultValue="area"
+          onChange={(value) =>
+            setParams({ sort: value === 'area' ? undefined : (value as CustomerSort) })
+          }
+        >
+          <option value="area">{t('customers.sortArea')}</option>
+          <option value="newest">{t('customers.sortNewest')}</option>
+          <option value="name">{t('customers.sortName')}</option>
+          {canSeeDue ? <option value="balance">{t('customers.sortBalance')}</option> : null}
+        </FilterSelect>
+      </ListToolbar>
 
       <Notice>{notice}</Notice>
       {query.isPending ? (
@@ -309,50 +285,49 @@ export function CustomersList({ slug, businessId }: { slug: string; businessId: 
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((c) => (
-                  <li key={c.id} className="rounded-card border border-border bg-surface p-2">
-                    <Link
-                      href={`${base}/${c.id}`}
-                      prefetch={false}
-                      className="block hover:underline"
-                    >
-                      <span className="flex items-start justify-between gap-1.5">
-                        <span className="font-medium">{nameOf(c)}</span>
-                        <StatusBadge active={c.isActive} />
-                      </span>
-                      <span className="mt-1 block text-xs text-fg-muted">
-                        {c.code} · {c.phone}
-                        {c.area ? ` · ${nameOf(c.area)}` : ''}
-                        {c.sr ? ` · ${t('sr.inCharge', { name: c.sr.name })}` : ''}
-                      </span>
-                      {showDue && hasDueFields(c) ? (
-                        <span className="mt-2 block text-sm">
-                          <span className="text-fg-muted">{t('customers.currentBalance')}: </span>
-                          <Balance value={c.currentBalance} className="font-semibold" />
-                        </span>
-                      ) : null}
-                      {showDelivered && c.deliveredAmount !== undefined ? (
-                        <span className="mt-1 block text-sm">
-                          <span className="text-fg-muted">
-                            {t('sales.ledger.deliveredAmount')}:{' '}
-                          </span>
-                          <Money value={c.deliveredAmount} />
-                        </span>
-                      ) : null}
-                      {showCollected && c.collectedAmount !== undefined ? (
-                        <span className="mt-1 block text-sm">
-                          <span className="text-fg-muted">
-                            {t('sales.ledger.collectedAmount')}:{' '}
-                          </span>
-                          <Money value={c.collectedAmount} className="font-semibold" />
-                        </span>
-                      ) : null}
-                    </Link>
-                    <div className="mt-1.5 flex items-center justify-end gap-1">{actions(c)}</div>
-                  </li>
+                  <MobileCard
+                    key={c.id}
+                    href={`${base}/${c.id}`}
+                    title={nameOf(c)}
+                    meta={[
+                      c.code,
+                      c.phone,
+                      c.area ? nameOf(c.area) : null,
+                      c.sr ? t('sr.inCharge', { name: c.sr.name }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    badge={<ActiveBadge active={c.isActive} />}
+                    facts={[
+                      showDue &&
+                        hasDueFields(c) && {
+                          label: t('customers.currentBalance'),
+                          value: <Balance value={c.currentBalance} />,
+                          emphasis: true,
+                          wide: true,
+                        },
+                      showDelivered &&
+                        c.deliveredAmount !== undefined && {
+                          label: t('sales.ledger.deliveredAmount'),
+                          value: <Money value={c.deliveredAmount} />,
+                        },
+                      showCollected &&
+                        c.collectedAmount !== undefined && {
+                          label: t('sales.ledger.collectedAmount'),
+                          value: <Money value={c.collectedAmount} />,
+                        },
+                      showPending &&
+                        c.pendingDeliveryQuantity !== undefined && {
+                          label: t('sales.ledger.pendingDeliveryQuantity'),
+                          value: format.quantity(c.pendingDeliveryQuantity),
+                        },
+                    ]}
+                    actions={actions(c, 'link')}
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

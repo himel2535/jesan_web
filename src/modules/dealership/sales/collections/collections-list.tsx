@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Wallet } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -10,7 +10,8 @@ import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterBar, FilterDate, FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Balance, Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
@@ -22,6 +23,7 @@ import { ListSkeleton } from '../skeletons';
 import {
   CustomerFilterPanel,
   CustomerFilterTrigger,
+  DocumentBadge,
   StatusText,
   dateParam,
   useBusinessDay,
@@ -32,9 +34,6 @@ import {
 import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import type { CollectionFilters, CollectionRow } from '../types';
 import { CollectionsSummaryCards } from './collection-summary-cards';
-
-const buttonLink =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
 /** What the customer owes now, which the API sends with the row; empty for whoever may not see it. */
 function CustomerDue({ customer }: { customer: CollectionRow['customer'] }) {
@@ -95,99 +94,79 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
     filters.areaId,
   );
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
+  const clearFilters = () =>
+    setFilters({
+      status: undefined,
+      customerId: undefined,
+      method: undefined,
+      from: undefined,
+      to: undefined,
+      ...NO_SALE_PLACE,
+    });
 
   return (
     <div className="space-y-2">
       <CollectionsSummaryCards slug={slug} businessId={businessId} />
 
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div className="flex flex-wrap items-end gap-1.5">
-          <div className="pb-0.5">
-            <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
-          </div>
-          <div>
-            {label(`${id}-from`, tf('from'))}
-            <input
-              id={`${id}-from`}
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to}
-              onChange={(e) => setFilters({ from: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            {label(`${id}-to`, tf('to'))}
-            <input
-              id={`${id}-to`}
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from}
-              onChange={(e) => setFilters({ to: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          {methods.data && methods.data.length > 0 ? (
-            <div>
-              {label(`${id}-method`, t('method'))}
-              <select
-                id={`${id}-method`}
-                value={filters.method ?? ''}
-                onChange={(e) => setFilters({ method: e.target.value || undefined })}
-                className={inputClass}
-              >
-                <option value="">{t('methodAll')}</option>
-                {methods.data.map((m) => (
-                  <option key={m} value={m}>
-                    {methodLabel(m)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-          <div>
-            {label(`${id}-status`, ts('status.label'))}
-            <select
-              id={`${id}-status`}
-              value={filters.status ?? ''}
-              onChange={(e) => setFilters({ status: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{ts('status.all')}</option>
-              <option value="active">{ts('status.active')}</option>
-              <option value="void">{ts('status.void')}</option>
-            </select>
-          </div>
-          <SalePlaceFilterFields
-            slug={slug}
-            businessId={businessId}
-            idPrefix={id}
-            value={filters}
-            onChange={setFilters}
-          />
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <ListPrintLink />
-          {canCreate ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {t('new')}
-            </Link>
-          ) : null}
-        </div>
-      </div>
-
-      <CustomerFilterPanel
-        slug={slug}
-        businessId={businessId}
-        customerId={filters.customerId}
-        controller={customerFilter}
-      />
+      <FilterBar
+        action={<ListPrintLink />}
+        create={canCreate ? { label: t('new'), href: `${base}/new` } : null}
+        onClearAll={() => (customerFilter.setPickedName(null), clearFilters())}
+      >
+        <CustomerFilterTrigger customerId={filters.customerId} controller={customerFilter} />
+        <CustomerFilterPanel
+          slug={slug}
+          businessId={businessId}
+          customerId={filters.customerId}
+          controller={customerFilter}
+        />
+        <FilterDate
+          id={`${id}-from`}
+          label={tf('from')}
+          value={filters.from}
+          max={filters.to}
+          onChange={(from) => setFilters({ from })}
+        />
+        <FilterDate
+          id={`${id}-to`}
+          label={tf('to')}
+          value={filters.to}
+          min={filters.from}
+          onChange={(to) => setFilters({ to })}
+        />
+        {methods.data && methods.data.length > 0 ? (
+          <FilterSelect
+            id={`${id}-method`}
+            label={t('method')}
+            value={filters.method ?? ''}
+            onChange={(method) => setFilters({ method: method || undefined })}
+          >
+            <option value="">{t('methodAll')}</option>
+            {methods.data.map((m) => (
+              <option key={m} value={m}>
+                {methodLabel(m)}
+              </option>
+            ))}
+          </FilterSelect>
+        ) : null}
+        <FilterSelect
+          id={`${id}-status`}
+          label={ts('status.label')}
+          value={filters.status ?? ''}
+          onChange={(status) => setFilters({ status: status || undefined })}
+        >
+          <option value="">{ts('status.all')}</option>
+          <option value="active">{ts('status.active')}</option>
+          <option value="void">{ts('status.void')}</option>
+        </FilterSelect>
+        <SalePlaceFilterFields
+          slug={slug}
+          businessId={businessId}
+          idPrefix={id}
+          value={filters}
+          onChange={setFilters}
+        />
+      </FilterBar>
 
       {query.isPending ? (
         <ListSkeleton />
@@ -199,16 +178,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
           icon={Wallet}
           title={t('emptyTitle')}
           description={t('emptyDescription')}
-          onClear={() =>
-            setFilters({
-              status: undefined,
-              customerId: undefined,
-              method: undefined,
-              from: undefined,
-              to: undefined,
-              ...NO_SALE_PLACE,
-            })
-          }
+          onClear={clearFilters}
         />
       ) : (
         <>
@@ -319,50 +289,44 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((c) => (
-                  <li key={c.id} className="rounded-card border border-border bg-surface p-2">
-                    <Link
-                      href={`${base}/${c.id}`}
-                      prefetch={false}
-                      className="block hover:underline"
-                    >
-                      <span className="flex items-start justify-between gap-1.5">
-                        <span className="font-mono font-medium">{c.code}</span>
-                        <StatusText status={c.status} />
-                      </span>
-                      <span className="mt-1 block text-xs text-fg-muted">
-                        {day(c.collectionDate)} · {nameOf(c.customer)} ·{' '}
-                        {methodLabel(c.method, c.account)}
-                        {c.sr ? ` · ${tsr('short')}: ${c.sr.name}` : null}
-                      </span>
-                    </Link>
-                    <p className="mt-2 text-sm">
-                      <span className="text-fg-muted">{tc('amount')}: </span>
-                      <Money value={c.amount} className="font-semibold" />
-                    </p>
-                    <p className="mt-1 text-sm">
-                      <span className="text-fg-muted">{t('freightAmount')}: </span>
-                      <Money value={c.freightAmount} />
-                    </p>
-                    {canSeeDue ? (
-                      <p className="mt-1 text-sm">
-                        <span className="text-fg-muted">{tcust('currentBalance')}: </span>
-                        <CustomerDue customer={c.customer} />
-                      </p>
-                    ) : null}
-                    <div className="mt-1.5 flex justify-end gap-2">
-                      <PrintLink
-                        href={`${base}/${c.id}/receipt`}
-                        label={tp('printReceipt')}
-                        ariaLabel={tp('printReceiptFor', { code: c.code })}
-                        compact
-                      />
-                      <DetailsLink href={`${base}/${c.id}`} name={c.code} />
-                    </div>
-                  </li>
+                  <MobileCard
+                    key={c.id}
+                    href={`${base}/${c.id}`}
+                    title={nameOf(c.customer)}
+                    meta={[
+                      c.code,
+                      day(c.collectionDate),
+                      methodLabel(c.method, c.account),
+                      c.sr ? `${tsr('short')}: ${c.sr.name}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    badge={<DocumentBadge status={c.status} />}
+                    facts={[
+                      { label: tc('amount'), value: <Money value={c.amount} />, emphasis: true },
+                      { label: t('freightAmount'), value: <Money value={c.freightAmount} /> },
+                      canSeeDue &&
+                        c.customer.currentBalance !== undefined && {
+                          label: tcust('currentBalance'),
+                          value: <CustomerDue customer={c.customer} />,
+                        },
+                    ]}
+                    actions={
+                      <>
+                        <PrintLink
+                          href={`${base}/${c.id}/receipt`}
+                          label={tp('printReceipt')}
+                          ariaLabel={tp('printReceiptFor', { code: c.code })}
+                          compact
+                        />
+                        <DetailsLink href={`${base}/${c.id}`} name={c.code} variant="link" />
+                      </>
+                    }
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

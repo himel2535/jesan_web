@@ -273,9 +273,23 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
   return (
     <div className="space-y-2">
       <FilterBar
+        search={
+          <div className="flex items-center gap-3">
+            <p className="hidden min-w-0 text-sm text-fg-muted md:block">{t('territory.intro')}</p>
+            <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(e) => setShowInactive(e.target.checked)}
+                className="size-5 accent-primary"
+              />
+              {t('territory.showInactive')}
+            </label>
+          </div>
+        }
         action={
           canManage ? (
-            <div className="flex flex-wrap gap-1.5">
+            <>
               <Button onClick={() => open({ level: 'zone', node: null, parentId: null })}>
                 {t('territory.newTitle', { level: 'zone' })}
               </Button>
@@ -291,21 +305,10 @@ export function TerritoryPanel({ slug, businessId }: { slug: string; businessId:
               >
                 {t('territory.newTitle', { level: 'area' })}
               </Button>
-            </div>
+            </>
           ) : null
         }
-      >
-        <p className="min-w-0 self-center text-sm text-fg-muted">{t('territory.intro')}</p>
-        <label className="flex min-h-10 items-center gap-2 self-end text-sm font-medium">
-          <input
-            type="checkbox"
-            checked={showInactive}
-            onChange={(e) => setShowInactive(e.target.checked)}
-            className="size-5 accent-primary"
-          />
-          {t('territory.showInactive')}
-        </label>
-      </FilterBar>
+      />
       <Notice>{notice}</Notice>
 
       {query.isPending ? (

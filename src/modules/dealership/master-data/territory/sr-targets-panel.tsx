@@ -16,7 +16,7 @@ import { FilterBar, table } from '@/core/ui/list';
 import { Modal } from '@/core/ui/modal';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { fieldInput, fieldLabel } from '@/core/ui/filter-bar';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useSetSrTarget, useSrPerformance } from '../api';
 import { Money } from '../shared/display';
@@ -55,8 +55,8 @@ export function MonthField({
 }) {
   const t = useTranslations('dealership.srTargets');
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+    <div className="relative w-full md:w-48">
+      <label htmlFor={id} className={fieldLabel}>
         {t('month')}
       </label>
       <input
@@ -64,7 +64,7 @@ export function MonthField({
         type="month"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={inputClass}
+        className={fieldInput}
       />
     </div>
   );
@@ -160,10 +160,14 @@ export function SrTargetsPanel({ slug, businessId }: { slug: string; businessId:
 
   return (
     <div className="space-y-2">
-      <FilterBar>
-        <MonthField id="sr-month" value={shownMonth} onChange={setMonth} />
-        <p className="min-w-0 flex-1 basis-64 self-center text-sm text-fg-muted">{t('intro')}</p>
-      </FilterBar>
+      <FilterBar
+        search={
+          <div className="flex items-center gap-3">
+            <MonthField id="sr-month" value={shownMonth} onChange={setMonth} />
+            <p className="hidden min-w-64 text-sm text-fg-muted md:block">{t('intro')}</p>
+          </div>
+        }
+      />
       <Notice>{notice}</Notice>
 
       {query.isPending ? (

@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  Building2,
-  Plus,
-  Scale,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Building2, Scale, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -18,13 +10,14 @@ import { cn } from '@/core/ui/cn';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { ListSkeleton } from '@/core/ui/skeleton';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect, SearchField } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money, useNameOf } from '../master-data/shared/display';
 import { DetailsLink } from '../master-data/shared/row-actions';
 import { ListEmpty, LoadError } from '../master-data/shared/states';
 import { useInvestors } from './api';
-import { CapitalTabs, buttonLink, useBusinessDay, useSetFilters } from './shared';
+import { CapitalTabs, useBusinessDay, useSetFilters } from './shared';
 import { SuppliersWithCredit } from './suppliers-with-credit';
 import { FilterBar, KpiGrid, KpiStat, flowClass, table } from './ui';
 import type { Investor, InvestorActive, InvestorFilters, InvestorSummary } from './types';
@@ -118,54 +111,36 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
   const items = query.data?.items ?? [];
   const filtered = Boolean(filters.search) || filters.active !== 'true';
 
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
-
   return (
     <div className="space-y-2">
       <CapitalTabs slug={slug} />
       {query.data ? <SummaryCards summary={query.data.summary} /> : null}
       <FilterBar
-        action={
-          canManage ? (
-            <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-              <Plus aria-hidden className="size-4" />
-              {ti('new')}
-            </Link>
-          ) : null
-        }
-      >
-        <div>
-          {label(`${id}-search`, ti('filters.search'))}
-          <input
+        create={canManage ? { label: ti('new'), href: `${base}/new` } : null}
+        onClearAll={() => setFilters({ active: undefined })}
+        search={
+          <SearchField
             id={`${id}-search`}
-            type="search"
+            label={ti('filters.search')}
             defaultValue={filters.search ?? ''}
             placeholder={ti('filters.searchPlaceholder')}
             onChange={(e) => setFilters({ search: e.target.value.trim() || undefined })}
-            className={inputClass}
           />
-        </div>
-        <div>
-          {label(`${id}-active`, ti('filters.active'))}
-          <select
-            id={`${id}-active`}
-            value={filters.active}
-            onChange={(e) =>
-              setFilters({
-                active: e.target.value === 'true' ? undefined : (e.target.value as InvestorActive),
-              })
-            }
-            className={inputClass}
-          >
-            <option value="true">{ti('filters.activeOnly')}</option>
-            <option value="false">{ti('filters.inactiveOnly')}</option>
-            <option value="all">{ti('filters.all')}</option>
-          </select>
-        </div>
+        }
+      >
+        <FilterSelect
+          id={`${id}-active`}
+          label={ti('filters.active')}
+          value={filters.active}
+          defaultValue="true"
+          onChange={(value) =>
+            setFilters({ active: value === 'true' ? undefined : (value as InvestorActive) })
+          }
+        >
+          <option value="true">{ti('filters.activeOnly')}</option>
+          <option value="false">{ti('filters.inactiveOnly')}</option>
+          <option value="all">{ti('filters.all')}</option>
+        </FilterSelect>
       </FilterBar>
 
       {query.isPending ? (
@@ -265,42 +240,46 @@ export function InvestorsList({ slug, businessId }: { slug: string; businessId: 
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((row) => {
                   const href = investorHref(slug, row);
                   const name = investorName(row);
                   return (
-                    <li key={href} className="rounded-card border border-border bg-surface p-2">
-                      <Link href={href} prefetch={false} className="block hover:underline">
-                        <span className="flex items-start justify-between gap-1.5">
-                          <span className="font-medium">{name}</span>
-                          <TypeText investor={row} />
-                        </span>
-                        {row.code ? (
-                          <span className="block font-mono text-xs text-fg-muted">{row.code}</span>
-                        ) : null}
-                      </Link>
-                      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                        <dt className="text-fg-muted">{ti('columns.invested')}</dt>
-                        <dd className="text-right">
-                          <Money value={row.totalInvested} /> · {row.timesInvested}
-                        </dd>
-                        <dt className="text-fg-muted">{ti('columns.withdrawn')}</dt>
-                        <dd className="text-right">
-                          <Money value={row.totalWithdrawn} /> · {row.timesWithdrawn}
-                        </dd>
-                        <dt className="font-medium">{ti('columns.net')}</dt>
-                        <dd className="text-right font-medium">
-                          <Money value={row.net} />
-                        </dd>
-                      </dl>
-                      <div className="mt-1.5 flex justify-end">
-                        <DetailsLink href={href} name={name} />
-                      </div>
-                    </li>
+                    <MobileCard
+                      key={href}
+                      href={href}
+                      title={name}
+                      meta={row.code ?? undefined}
+                      badge={<TypeText investor={row} />}
+                      facts={[
+                        {
+                          label: ti('columns.net'),
+                          value: <Money value={row.net} />,
+                          emphasis: true,
+                          wide: true,
+                        },
+                        {
+                          label: ti('columns.invested'),
+                          value: (
+                            <>
+                              <Money value={row.totalInvested} /> · {row.timesInvested}
+                            </>
+                          ),
+                        },
+                        {
+                          label: ti('columns.withdrawn'),
+                          value: (
+                            <>
+                              <Money value={row.totalWithdrawn} /> · {row.timesWithdrawn}
+                            </>
+                          ),
+                        },
+                      ]}
+                      actions={<DetailsLink href={href} name={name} variant="link" />}
+                    />
                   );
                 })}
-              </ul>
+              </CardList>
             )}
           </div>
           <p className="text-xs text-fg-muted">{t('investors.listNote')}</p>

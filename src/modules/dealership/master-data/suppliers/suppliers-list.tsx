@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Truck } from 'lucide-react';
+import { Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -9,18 +9,16 @@ import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE } from '@/core/ui/pagination-logic';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useSaveSupplier, useSuppliers } from '../api';
-import { Balance, Money, StatusBadge, useNameOf } from '../shared/display';
+import { ActiveBadge, Balance, Money, StatusBadge, useNameOf } from '../shared/display';
 import { useListParams, useSetListParams } from '../shared/list-params';
 import { ListToolbar } from '../shared/list-toolbar';
 import { DetailsLink, RowActions } from '../shared/row-actions';
 import { ListEmpty, ListSkeleton, LoadError, Notice } from '../shared/states';
 import type { Supplier } from '../types';
 import { SupplierTotals } from './supplier-totals';
-
-const buttonLink =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90';
 
 /** Due, limit and totals appear only with `supplier.due.view` AND when the API sends them. */
 export function hasSupplierDueFields(s: Supplier): s is Supplier & { currentBalance: string } {
@@ -69,9 +67,9 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
   const items = query.data?.items ?? [];
   const showDue = canSeeDue && items.some(hasSupplierDueFields);
   const filtered = Boolean(params.search || params.active !== 'true');
-  const actions = (s: Supplier) => (
+  const actions = (s: Supplier, variant?: 'link') => (
     <>
-      <DetailsLink href={`${base}/${s.id}`} name={nameOf(s)} />
+      <DetailsLink href={`${base}/${s.id}`} name={nameOf(s)} variant={variant} />
       <RowActions
         name={nameOf(s)}
         isActive={s.isActive}
@@ -88,17 +86,10 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
   return (
     <div className="space-y-2">
       {canSeeDue ? <SupplierTotals slug={slug} businessId={businessId} /> : null}
-      <div className="flex flex-wrap items-end justify-between gap-1.5">
-        <div className="min-w-0 flex-1">
-          <ListToolbar searchPlaceholder={t('suppliers.searchPlaceholder')} />
-        </div>
-        {canManage ? (
-          <Link href={`${base}/new`} prefetch={false} className={buttonLink}>
-            <Plus aria-hidden className="size-4" />
-            {t('suppliers.new')}
-          </Link>
-        ) : null}
-      </div>
+      <ListToolbar
+        searchPlaceholder={t('suppliers.searchPlaceholder')}
+        create={canManage ? { label: t('suppliers.new'), href: `${base}/new` } : null}
+      />
 
       <Notice>{notice}</Notice>
       {query.isPending ? (
@@ -200,36 +191,38 @@ export function SuppliersList({ slug, businessId }: { slug: string; businessId: 
                 </table>
               </div>
             ) : (
-              <ul className="space-y-2">
+              <CardList>
                 {items.map((s) => (
-                  <li key={s.id} className="rounded-card border border-border bg-surface p-2">
-                    <Link
-                      href={`${base}/${s.id}`}
-                      prefetch={false}
-                      className="block hover:underline"
-                    >
-                      <span className="flex items-start justify-between gap-1.5">
-                        <span className="flex flex-wrap items-center gap-2 font-medium">
-                          {nameOf(s)}
-                          {s.isPrincipal ? <PrincipalBadge /> : null}
-                        </span>
-                        <StatusBadge active={s.isActive} />
+                  <MobileCard
+                    key={s.id}
+                    href={`${base}/${s.id}`}
+                    title={
+                      <span className="flex flex-wrap items-center gap-2">
+                        {nameOf(s)}
+                        {s.isPrincipal ? <PrincipalBadge /> : null}
                       </span>
-                      <span className="mt-1 block text-xs text-fg-muted">
-                        {s.code}
-                        {s.phone ? ` · ${s.phone}` : ''}
-                      </span>
-                      {showDue && hasSupplierDueFields(s) ? (
-                        <span className="mt-2 block text-sm">
-                          <span className="text-fg-muted">{t('suppliers.currentBalance')}: </span>
-                          <Balance value={s.currentBalance} className="font-semibold" />
-                        </span>
-                      ) : null}
-                    </Link>
-                    <div className="mt-1.5 flex items-center justify-end gap-1">{actions(s)}</div>
-                  </li>
+                    }
+                    meta={[s.code, s.phone].filter(Boolean).join(' · ')}
+                    badge={<ActiveBadge active={s.isActive} />}
+                    facts={
+                      showDue && hasSupplierDueFields(s)
+                        ? [
+                            {
+                              label: t('suppliers.currentBalance'),
+                              value: <Balance value={s.currentBalance} />,
+                              emphasis: true,
+                            },
+                            {
+                              label: t('suppliers.creditLimit'),
+                              value: <SupplierCreditLimit value={s.creditLimit} />,
+                            },
+                          ]
+                        : []
+                    }
+                    actions={actions(s, 'link')}
+                  />
                 ))}
-              </ul>
+              </CardList>
             )}
           </div>
           <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

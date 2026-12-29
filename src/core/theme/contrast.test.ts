@@ -55,6 +55,12 @@ const pairs: [string, string][] = [
   ['fg-muted', 'tint-mint'],
   ['fg-muted', 'tint-peach'],
   ['fg-muted', 'tint-lilac'],
+  ['fg', 'tint-rose'],
+  ['fg-muted', 'surface-muted'],
+  // List-card status pills (src/core/ui/pill.tsx).
+  ['success', 'tint-mint'],
+  ['warning', 'tint-peach'],
+  ['danger', 'tint-rose'],
 ];
 
 const themes = {

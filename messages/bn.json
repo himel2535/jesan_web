@@ -15,7 +15,17 @@
     "close": "বন্ধ করুন",
     "retry": "আবার চেষ্টা করুন",
     "goHome": "হোমে যান",
-    "serverWaking": "সার্ভার জাগছে, কয়েক সেকেন্ড অপেক্ষা করুন।"
+    "serverWaking": "সার্ভার জাগছে, কয়েক সেকেন্ড অপেক্ষা করুন।",
+    "filters": {
+      "button": "ফিল্টার",
+      "buttonWithCount": "ফিল্টার, {count}টি চালু",
+      "title": "ফিল্টার",
+      "close": "ফিল্টার বন্ধ করুন",
+      "clearAll": "সব মুছুন",
+      "show": "ফলাফল দেখুন",
+      "more": "আরও কাজ",
+      "remove": "ফিল্টার সরান {label}: {value}"
+    }
   },
   "nav": {
     "label": "প্রধান মেনু",
@@ -705,7 +715,8 @@
         "product": "পণ্য",
         "productChip": "পণ্য: {name}",
         "productChipUnknown": "একটা পণ্য",
-        "clearProduct": "পণ্যের ফিল্টার মুছুন"
+        "clearProduct": "পণ্যের ফিল্টার মুছুন",
+        "productAll": "সব পণ্য"
       },
       "summary": {
         "totalAmount": "মোট কেনার পরিমাণ",
