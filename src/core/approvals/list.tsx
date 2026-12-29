@@ -208,7 +208,7 @@ export function ApprovalsList({ slug, scope }: { slug: string; scope: 'mine' | '
         <>
           <div className={cn(query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
             {isDesktop ? (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface">
+              <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-border text-fg-muted">
                     <tr>

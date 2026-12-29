@@ -281,7 +281,7 @@ function MatrixEditor({
 
       {isDesktop ? (
         <div
-          className="overflow-x-auto rounded-card border border-border bg-surface"
+          className="relative overflow-x-auto rounded-card border border-border bg-surface"
           onKeyDown={onGridKeyDown}
         >
           <table className="w-full border-collapse text-sm">

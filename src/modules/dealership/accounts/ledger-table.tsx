@@ -175,7 +175,7 @@ function RowVoucher({
 
 function TableSkeleton() {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface">
+    <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
       <div className="space-y-1.5 p-2">
         {Array.from({ length: 5 }, (_, i) => (
           <div key={i} className="h-8 animate-pulse rounded bg-surface-muted" />

@@ -13,6 +13,8 @@ export interface DropdownProps {
   align?: 'start' | 'end';
   triggerClassName?: string;
   panelClassName?: string;
+  /** Classes of the wrapper, e.g. `min-w-0` so the toggle may shrink in a crowded bar. */
+  className?: string;
 }
 
 /**
@@ -27,6 +29,7 @@ export function Dropdown({
   align = 'end',
   triggerClassName,
   panelClassName,
+  className,
 }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -53,7 +56,7 @@ export function Dropdown({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={cn('relative', className)}>
       <button
         ref={buttonRef}
         type="button"

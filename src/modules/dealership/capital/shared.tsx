@@ -59,7 +59,7 @@ export function CapitalTabs({ slug }: { slug: string }) {
       aria-label={t('label')}
       className="mb-2 rounded-card border border-border bg-surface p-0.75 shadow-sm"
     >
-      <ul className="flex gap-1 overflow-x-auto md:flex-wrap">
+      <ul className="relative flex gap-1 overflow-x-auto md:flex-wrap">
         {items.map(({ href, label, icon: Icon }) => {
           // The overview lives at the area's own path, so it must not stay lit on its children.
           const active = pathname === href || (href !== base && pathname.startsWith(`${href}/`));

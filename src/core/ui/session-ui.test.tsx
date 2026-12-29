@@ -148,6 +148,30 @@ describe('<BusinessSwitcher>', () => {
     expect(screen.getByRole('link', { name: 'সব ব্যবসা' })).toHaveAttribute('href', '/');
   });
 
+  it('outside any business, shows and marks "All businesses"', async () => {
+    renderWithIntl(
+      <SessionProvider me={managerMe}>
+        <BusinessSwitcher />
+      </SessionProvider>,
+    );
+    const toggle = screen.getByRole('button', { name: 'Switch business' });
+    expect(toggle).toHaveTextContent('All businesses');
+    await userEvent.click(toggle);
+    expect(screen.getByRole('link', { name: 'All businesses' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Example Cement' })).not.toHaveAttribute(
+      'aria-current',
+    );
+  });
+
+  it('has no basic accessibility violations when open', async () => {
+    const { container } = inBusiness(managerMe, <BusinessSwitcher />);
+    await userEvent.click(screen.getByRole('button', { name: 'Switch business' }));
+    await expectNoA11yViolations(container);
+  });
+
   it('closes on a click outside', async () => {
     inBusiness(managerMe, <BusinessSwitcher />);
     const toggle = screen.getByRole('button', { name: 'Switch business' });

@@ -96,7 +96,7 @@ export function StatementTable({
         <Icon aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
         {title}
       </h2>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-tint-sky text-xs text-fg">
             <tr className="border-b border-[var(--dash-border)]">

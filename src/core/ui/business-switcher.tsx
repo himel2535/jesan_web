@@ -1,6 +1,6 @@
 'use client';
 
-import { Building2, Check, ChevronDown, LayoutGrid } from 'lucide-react';
+import { Check, ChevronsUpDown, LayoutGrid, Store, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCurrentBusiness, useSession } from '@/core/auth/session-context';
@@ -9,9 +9,25 @@ import { businessBasePath } from '@/core/module-system/business-nav';
 import { cn } from './cn';
 import { Dropdown } from './dropdown';
 
+/** The colored square behind each icon: the `--tile-*` gradient, a white glyph. */
+function IconTile({ icon: Icon, small = false }: { icon: LucideIcon; small?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-tile-start to-tile-end text-tile-fg shadow-sm',
+        small ? 'size-7 rounded-lg' : 'size-8 rounded-[0.625rem]',
+      )}
+    >
+      <Icon className={small ? 'size-3.5' : 'size-4'} strokeWidth={2.25} />
+    </span>
+  );
+}
+
 /**
  * Topbar menu to jump between the businesses the user can open (from GET /auth/me). Each one goes
- * by its own name, never by the supplier it distributes for.
+ * by its own name, never by the supplier it distributes for. The toggle is a bordered pill that
+ * may shrink (its name truncates), so the bar never runs past a narrow phone's edge.
  */
 export function BusinessSwitcher() {
   const t = useTranslations('business');
@@ -24,12 +40,13 @@ export function BusinessSwitcher() {
     <Dropdown
       label={t('switcherLabel')}
       align="start"
-      triggerClassName="max-w-[min(18rem,50vw)] px-3"
+      className="min-w-0 flex-1 sm:flex-initial"
+      triggerClassName="app-switcher max-w-[min(18rem,100%)] rounded-xl border border-border bg-surface py-1 pr-2.5 pl-1 shadow-card"
       trigger={
         <>
-          <Building2 aria-hidden className="size-5 shrink-0" />
+          <IconTile icon={current ? Store : LayoutGrid} />
           <span className="truncate text-sm font-semibold">{currentName}</span>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-fg-muted" />
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-fg-muted" />
         </>
       }
     >
@@ -40,10 +57,15 @@ export function BusinessSwitcher() {
               href="/"
               prefetch={false}
               onClick={close}
-              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm hover:bg-surface-muted"
+              aria-current={current ? undefined : 'page'}
+              className={cn(
+                'flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm hover:bg-surface-muted',
+                !current && 'font-semibold',
+              )}
             >
-              <LayoutGrid aria-hidden className="size-4 text-fg-muted" />
-              {t('allBusinesses')}
+              <IconTile icon={LayoutGrid} small />
+              <span className="flex-1 truncate">{t('allBusinesses')}</span>
+              {current ? null : <Check aria-hidden className="size-4" />}
             </Link>
           </li>
           {businesses.map((business) => {
@@ -56,11 +78,11 @@ export function BusinessSwitcher() {
                   onClick={close}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm hover:bg-surface-muted',
+                    'flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm hover:bg-surface-muted',
                     isCurrent && 'font-semibold',
                   )}
                 >
-                  <Building2 aria-hidden className="size-4 text-fg-muted" />
+                  <IconTile icon={Store} small />
                   <span className="flex-1 truncate">{localizedName(business, locale)}</span>
                   {isCurrent ? <Check aria-hidden className="size-4" /> : null}
                 </Link>
