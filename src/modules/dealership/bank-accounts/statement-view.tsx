@@ -22,7 +22,7 @@ import { EmptyState } from '@/core/ui/empty-state';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { ListSkeleton } from '@/core/ui/skeleton';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterDate } from '@/core/ui/filter-bar';
 import { FilterBar, KpiGrid, KpiStat, flowClass, table } from '../capital/ui';
 import { dateParam, useBusinessDay, useSetFilters } from '../expenses/shared';
 import { Money } from '../master-data/shared/display';
@@ -83,18 +83,14 @@ export function StatementView({
   const hasLimit = account.overdraftLimit !== null && account.available !== null;
 
   const dateInput = (key: 'from' | 'to', value: string) => (
-    <div>
-      <label htmlFor={`${id}-${key}`} className="mb-1.5 block text-sm font-medium text-fg">
-        {t(key)}
-      </label>
-      <input
-        id={`${id}-${key}`}
-        type="date"
-        value={value}
-        onChange={(e) => setFilters({ [key]: e.target.value || undefined })}
-        className={inputClass}
-      />
-    </div>
+    <FilterDate
+      id={`${id}-${key}`}
+      label={t(key)}
+      value={value}
+      chip={false}
+      className="flex-1 md:flex-none"
+      onChange={(next) => setFilters({ [key]: next })}
+    />
   );
 
   return (
@@ -162,10 +158,15 @@ export function StatementView({
           </>
         ) : null}
       </KpiGrid>
-      <FilterBar>
-        {dateInput('from', data.from)}
-        {dateInput('to', data.to)}
-      </FilterBar>
+      <FilterBar
+        search={
+          // Two dates only: side by side on the first line, no sheet.
+          <div className="flex gap-2">
+            {dateInput('from', data.from)}
+            {dateInput('to', data.to)}
+          </div>
+        }
+      />
       <KpiGrid>
         <KpiStat
           hue="blue"

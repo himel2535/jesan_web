@@ -1,6 +1,6 @@
 'use client';
 
-import { EllipsisVertical, Eye } from 'lucide-react';
+import { ChevronRight, EllipsisVertical, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -14,17 +14,38 @@ import { DeactivateDialog } from './deactivate-dialog';
 const menuItem =
   'flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-surface-muted';
 
-/** Visible "Details" link for a row or card; its accessible name includes the record's name. */
+/**
+ * Visible "Details" link for a row or card; its accessible name includes the record's name. On a
+ * card (`variant="link"`) it is a quieter "Details ›" in the footer strip, still 40px high.
+ */
 export function DetailsLink({
   href,
   name,
   className,
+  variant = 'button',
 }: {
   href: string;
   name: string;
   className?: string;
+  variant?: 'button' | 'link';
 }) {
   const t = useTranslations('dealership.common');
+  if (variant === 'link') {
+    return (
+      <Link
+        href={href}
+        prefetch={false}
+        aria-label={t('detailsFor', { name })}
+        className={cn(
+          'inline-flex min-h-10 items-center gap-0.5 rounded-lg px-2 text-sm font-semibold text-fg hover:bg-surface-muted',
+          className,
+        )}
+      >
+        {t('details')}
+        <ChevronRight aria-hidden className="size-4" />
+      </Link>
+    );
+  }
   return (
     <Link
       href={href}

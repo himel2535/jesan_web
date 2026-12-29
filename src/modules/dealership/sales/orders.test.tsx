@@ -242,7 +242,7 @@ describe('<OrdersList>', () => {
       locale: 'bn',
     });
     expect(await screen.findByText('এখনো কোনো অর্ডার নেই')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'গ্রাহক' }));
+    await userEvent.click(screen.getByRole('button', { name: /^গ্রাহক/ }));
     await choose(/গ্রাহক/, /C-00001/);
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/sales?customerId=cu1', {
       scroll: false,

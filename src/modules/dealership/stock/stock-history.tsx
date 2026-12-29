@@ -18,7 +18,8 @@ import { table } from '@/core/ui/list';
 import { StatusPage } from '@/core/ui/status-page';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterBar, FilterDate, FilterSelect } from '@/core/ui/filter-bar';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { useUnits } from '../master-data/api';
 import { Money, useNameOf } from '../master-data/shared/display';
@@ -170,52 +171,37 @@ export function StockHistory({
       />
       <div className="space-y-2">
         <Notice>{notice}</Notice>
-        <div className="flex flex-wrap items-end gap-1.5">
-          <div>
-            <label htmlFor={`${id}-from`} className="mb-1.5 block text-sm font-medium text-fg">
-              {t('movements.from')}
-            </label>
-            <input
-              id={`${id}-from`}
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to}
-              onChange={(e) => setParams({ from: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${id}-to`} className="mb-1.5 block text-sm font-medium text-fg">
-              {t('movements.to')}
-            </label>
-            <input
-              id={`${id}-to`}
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from}
-              onChange={(e) => setParams({ to: e.target.value || undefined })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${id}-kind`} className="mb-1.5 block text-sm font-medium text-fg">
-              {t('movements.kind')}
-            </label>
-            <select
-              id={`${id}-kind`}
-              value={filters.kind ?? ''}
-              onChange={(e) => setParams({ kind: e.target.value || undefined })}
-              className={inputClass}
-            >
-              <option value="">{t('movements.kindAll')}</option>
-              {MOVEMENT_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {kindLabel(k)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <FilterBar
+          onClearAll={() => setParams({ from: undefined, to: undefined, kind: undefined })}
+        >
+          <FilterDate
+            id={`${id}-from`}
+            label={t('movements.from')}
+            value={filters.from}
+            max={filters.to}
+            onChange={(from) => setParams({ from })}
+          />
+          <FilterDate
+            id={`${id}-to`}
+            label={t('movements.to')}
+            value={filters.to}
+            min={filters.from}
+            onChange={(to) => setParams({ to })}
+          />
+          <FilterSelect
+            id={`${id}-kind`}
+            label={t('movements.kind')}
+            value={filters.kind ?? ''}
+            onChange={(kind) => setParams({ kind: kind || undefined })}
+          >
+            <option value="">{t('movements.kindAll')}</option>
+            {MOVEMENT_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {kindLabel(k)}
+              </option>
+            ))}
+          </FilterSelect>
+        </FilterBar>
 
         {items.length === 0 ? (
           filtered ? (
@@ -303,32 +289,32 @@ export function StockHistory({
                   </table>
                 </div>
               ) : (
-                <ul className="space-y-2">
+                <CardList>
                   {items.map((m) => (
-                    <li key={m.id} className="rounded-card border border-border bg-surface p-2">
-                      <p className="flex items-start justify-between gap-1.5">
-                        <span className="font-medium">{kindLabel(m.kind)}</span>
-                        {change(m)}
-                      </p>
-                      <p className="mt-1 text-xs text-fg-muted">
-                        {day(m.movementDate)} · {t('movements.balanceAfter')}:{' '}
-                        {format.quantity(m.balanceAfter)} · {m.createdBy.name}
-                      </p>
-                      <p className="mt-1 text-sm">
+                    <MobileCard
+                      key={m.id}
+                      title={kindLabel(m.kind)}
+                      meta={`${day(m.movementDate)} · ${m.createdBy.name}`}
+                      badge={<span className="text-base font-bold">{change(m)}</span>}
+                      facts={[
+                        {
+                          label: t('movements.balanceAfter'),
+                          value: format.quantity(m.balanceAfter),
+                        },
+                        showCost &&
+                          m.purchaseUnitPrice && {
+                            label: t('movements.purchasePrice', { unit: unitName }),
+                            value: <Money value={m.purchaseUnitPrice} />,
+                          },
+                      ]}
+                    >
+                      <span className="mt-2 block text-sm">
                         {source(m)}
                         {m.reason ? <span className="text-fg-muted"> · {m.reason}</span> : null}
-                      </p>
-                      {showCost && m.purchaseUnitPrice ? (
-                        <p className="mt-1 text-sm">
-                          <span className="text-fg-muted">
-                            {t('movements.purchasePrice', { unit: unitName })}:
-                          </span>{' '}
-                          <Money value={m.purchaseUnitPrice} className="font-semibold" />
-                        </p>
-                      ) : null}
-                    </li>
+                      </span>
+                    </MobileCard>
                   ))}
-                </ul>
+                </CardList>
               )}
             </div>
             <Pagination totalItems={query.data.total} pageSize={query.data.pageSize || PAGE_SIZE} />

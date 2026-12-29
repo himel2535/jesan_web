@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { localizedName } from '@/core/auth/types';
 import { useCan } from '@/core/auth/can';
-import { inputClass } from '@/core/ui/text-field';
+import { FilterSelect } from '@/core/ui/filter-bar';
 import { useAreas, useTerritoryTree } from '../api';
 import type { ListParams, TerritoryLevel, TreeNode } from '../types';
 import { areasUnder, marketsOf, routesOf, territoriesOf, zonesOf } from './tree';
@@ -43,25 +43,20 @@ export function PlaceFilters({
     onChange: (value: string) => void,
     extra?: ReactNode,
   ) => (
-    <div>
-      <label htmlFor={`customer-${level}-filter`} className="mb-1.5 block text-sm font-medium">
-        {t('territory.level', { level })}
-      </label>
-      <select
-        id={`customer-${level}-filter`}
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value)}
-        className={inputClass}
-      >
-        <option value="">{t('territory.all', { level })}</option>
-        {extra}
-        {options.map((node) => (
-          <option key={node.id} value={node.id}>
-            {localizedName(node, locale)}
-          </option>
-        ))}
-      </select>
-    </div>
+    <FilterSelect
+      id={`customer-${level}-filter`}
+      label={t('territory.level', { level })}
+      value={value ?? ''}
+      onChange={onChange}
+    >
+      <option value="">{t('territory.all', { level })}</option>
+      {extra}
+      {options.map((node) => (
+        <option key={node.id} value={node.id}>
+          {localizedName(node, locale)}
+        </option>
+      ))}
+    </FilterSelect>
   );
 
   const areaValue = params.hasArea === 'false' ? NO_AREA : params.areaId;

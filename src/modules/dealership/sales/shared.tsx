@@ -1,6 +1,5 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -9,6 +8,8 @@ import { localizedName } from '@/core/auth/types';
 import { useDynamicT } from '@/core/i18n/use-dynamic-t';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { FilterPicker } from '@/core/ui/filter-bar';
+import { Pill } from '@/core/ui/pill';
 import { SearchSelect } from '@/core/ui/search-select';
 import { StatusPill } from '@/core/ui/detail-page';
 import { useInfiniteCustomers, useUnits } from '../master-data/api';
@@ -97,6 +98,19 @@ export function DeliveryProgress({ status }: { status: OrderDeliveryStatus }) {
         ? 'text-warning'
         : 'text-fg-muted';
   return <span className={cn('text-sm font-medium', tone)}>{t(status)}</span>;
+}
+
+/** Active / void as a list card's pill. */
+export function DocumentBadge({ status }: { status: DocumentStatus }) {
+  const t = useTranslations('dealership.sales.status');
+  return <Pill tone={status === 'void' ? 'danger' : 'success'}>{t(status)}</Pill>;
+}
+
+/** An order's delivery progress as a list card's pill. */
+export function DeliveryBadge({ status }: { status: OrderDeliveryStatus }) {
+  const t = useTranslations('dealership.sales.deliveryStatus');
+  const tone = status === 'delivered' ? 'success' : status === 'partial' ? 'warning' : 'neutral';
+  return <Pill tone={tone}>{t(status)}</Pill>;
 }
 
 /** Product name with its code, as every line shows it. */
@@ -222,9 +236,10 @@ export function useCustomerFilterController() {
 type CustomerFilterController = ReturnType<typeof useCustomerFilterController>;
 
 /**
- * The chip with the chosen customer, or the button that opens the search panel below it. Kept
- * separate from `CustomerFilterPanel` so a page can place this on the same line as its other
- * filters while the search panel stays its own row below.
+ * The customer filter as a box like the other filters (label inside): the chosen customer with a
+ * ✕ to clear it, or "All customers" that opens the search panel (`CustomerFilterPanel`). Kept
+ * separate from the panel so a page puts this in the filter row and the panel on a row of its own.
+ * When a customer is chosen it is a chip of the surrounding `FilterBar`.
  */
 export function CustomerFilterTrigger({
   customerId,
@@ -236,37 +251,19 @@ export function CustomerFilterTrigger({
   const t = useTranslations('dealership.sales.filters');
   const setFilters = useSetFilters();
   const { pickedName, setPickedName, picking, setPicking } = controller;
-
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      {customerId ? (
-        <>
-          <span className="rounded-full border border-border px-3 py-1">
-            {t('chip', { name: pickedName ?? t('unknown') })}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setPickedName(null);
-              setFilters({ customerId: undefined });
-            }}
-            className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-medium underline"
-          >
-            <X aria-hidden className="size-4" />
-            {t('clearCustomer')}
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          aria-expanded={picking}
-          onClick={() => setPicking((v) => !v)}
-          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 font-medium hover:bg-surface-muted"
-        >
-          {t('customer')}
-        </button>
-      )}
-    </div>
+    <FilterPicker
+      label={t('customer')}
+      emptyText={t('customerAll')}
+      chosen={customerId ? (pickedName ?? t('unknown')) : undefined}
+      open={picking}
+      onToggle={() => setPicking((v) => !v)}
+      onClear={() => {
+        setPickedName(null);
+        setFilters({ customerId: undefined });
+      }}
+      clearLabel={t('clearCustomer')}
+    />
   );
 }
 
@@ -289,7 +286,7 @@ export function CustomerFilterPanel({
 
   if (!picking || customerId) return null;
   return (
-    <div className="max-w-xl">
+    <div className="w-full max-w-xl md:basis-full">
       <CustomerPicker
         slug={slug}
         businessId={businessId}

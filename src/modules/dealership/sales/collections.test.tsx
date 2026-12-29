@@ -320,10 +320,11 @@ describe('<CollectionsList>', () => {
       me: managerP,
     });
     await screen.findByRole('rowheader', { name: 'COL-0001' });
-    const customerButton = screen.getByRole('button', { name: 'Customer' });
+    const customerButton = screen.getByRole('button', { name: /^Customer/ });
     const fromInput = screen.getByLabelText('From');
-    expect(customerButton.closest('div.flex.items-end')).toBe(
-      fromInput.closest('div.flex.items-end'),
+    expect(customerButton.closest('[data-filter-fields]')).not.toBeNull();
+    expect(customerButton.closest('[data-filter-fields]')).toBe(
+      fromInput.closest('[data-filter-fields]'),
     );
   });
 });

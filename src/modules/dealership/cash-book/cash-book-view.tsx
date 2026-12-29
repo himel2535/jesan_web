@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, BookOpen, Eye, Scale, Wallet } from 'lucid
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { FilterBar, FilterDate } from '@/core/ui/filter-bar';
 import { useId } from 'react';
 import { businessToday } from '@/core/i18n/format';
 import { cn } from '@/core/ui/cn';
@@ -11,7 +12,6 @@ import { EmptyState } from '@/core/ui/empty-state';
 import { table } from '@/core/ui/list';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
-import { inputClass } from '@/core/ui/text-field';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
@@ -57,12 +57,6 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   // not recorded (a commission receipt carries none), so it gets its own wording.
   const methodName = (method: string) =>
     method === 'unassigned' ? t('unassigned') : methodLabel(method);
-
-  const label = (htmlFor: string, text: string) => (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-fg">
-      {text}
-    </label>
-  );
 
   if (query.isPending) return <CashBookListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
@@ -130,47 +124,51 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-end gap-1.5">
-        <div>
-          {label(`${id}-from`, t('filters.from'))}
-          <input
-            id={`${id}-from`}
-            type="date"
-            value={filters.from ?? ''}
-            max={filters.to}
-            onChange={(e) => setFilters({ from: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          {label(`${id}-to`, t('filters.to'))}
-          <input
-            id={`${id}-to`}
-            type="date"
-            value={filters.to ?? ''}
-            min={filters.from}
-            onChange={(e) => setFilters({ to: e.target.value || undefined })}
-            className={inputClass}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => setFilters(currentFiscalYearRange())}
-          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
-        >
-          {t('filters.fiscalYear')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilters({ from: LIFETIME_FROM, to: businessToday() })}
-          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
-        >
-          {t('filters.lifetime')}
-        </button>
-        <div className="ml-auto">
-          <ListPrintLink />
-        </div>
-      </div>
+      <FilterBar
+        search={
+          <div className="flex gap-2">
+            <FilterDate
+              id={`${id}-from`}
+              label={t('filters.from')}
+              value={filters.from}
+              max={filters.to}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(from) => setFilters({ from })}
+            />
+            <FilterDate
+              id={`${id}-to`}
+              label={t('filters.to')}
+              value={filters.to}
+              min={filters.from}
+              className="flex-1 md:flex-none"
+              chip={false}
+              onChange={(to) => setFilters({ to })}
+            />
+          </div>
+        }
+        action={
+          <>
+            <button
+              type="button"
+              onClick={() => setFilters(currentFiscalYearRange())}
+              className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
+            >
+              {t('filters.fiscalYear')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilters({ from: LIFETIME_FROM, to: businessToday() })}
+              className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted"
+            >
+              {t('filters.lifetime')}
+            </button>
+            <div className="ml-auto">
+              <ListPrintLink />
+            </div>
+          </>
+        }
+      />
 
       {data.byMethod.length > 0 ? (
         <div className={table.wrap}>

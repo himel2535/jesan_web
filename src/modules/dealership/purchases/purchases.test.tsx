@@ -234,7 +234,7 @@ describe('<PurchasesList>', () => {
   it('product filter: pick from search → productId in the URL, chip with its name', async () => {
     mockApi({ ...baseRoutes, [`GET ${B}/purchases`]: () => json(200, page([summary()])) });
     renderInBusiness(<PurchasesList slug="example-cement" businessId={BID} />, { me: managerP });
-    await userEvent.click(await screen.findByRole('button', { name: 'Product' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Product/ }));
     await choose(/Product/, /P-0003 Sample PCC/);
     expect(nav.replace).toHaveBeenLastCalledWith('/b/example-cement/purchases?productId=p3', {
       scroll: false,

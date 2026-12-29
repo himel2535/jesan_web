@@ -19,7 +19,7 @@
   --fg-muted: #52525b;
   --primary: #dbe3f4;
   --primary-fg: #101b46;
-  --success: #15803d;
+  --success: #147a3a;
   --warning: #854d0e;
   --danger: #b91c1c;
   --danger-fg: #ffffff;
@@ -28,6 +28,7 @@
   --tint-mint: #e7f5ec;
   --tint-peach: #fcf0e3;
   --tint-lilac: #f0ebfa;
+  --tint-rose: #fdeeee;
   /* Behind the brand logo (green and navy ink): it needs white paper only on dark surfaces. */
   --logo-plate: transparent;
   /* The business switcher's icon tile: a blue-to-violet gradient under a white glyph. */
@@ -60,6 +61,7 @@
   --tint-mint: #18302a;
   --tint-peach: #3a2b1d;
   --tint-lilac: #2a2441;
+  --tint-rose: #3d1f22;
   --logo-plate: #ffffff;
   /* The business switcher's icon tile: a blue-to-violet gradient under a white glyph. */
   --tile-start: #1d4ed8;
@@ -94,6 +96,7 @@
     --tint-mint: #18302a;
     --tint-peach: #3a2b1d;
     --tint-lilac: #2a2441;
+    --tint-rose: #3d1f22;
     --logo-plate: #ffffff;
     /* The business switcher's icon tile: a blue-to-violet gradient under a white glyph. */
     --tile-start: #1d4ed8;
@@ -133,6 +136,7 @@
   --tint-mint: #dff4ef;
   --tint-peach: #feeee0;
   --tint-lilac: #ece8fd;
+  --tint-rose: #fde9ec;
   --logo-plate: transparent;
   /* The business switcher's icon tile: a blue-to-violet gradient under a white glyph. */
   --tile-start: #1d4ed8;
@@ -182,6 +186,7 @@
   --tint-mint: #0b3a40;
   --tint-peach: #38322f;
   --tint-lilac: #232a6b;
+  --tint-rose: #3e1d34;
   --shadow-card-value: 0 8px 24px rgb(0 6 20 / 0.4), inset 0 1px 0 rgb(120 170 240 / 0.16);
   --shadow-glass-value: 0 16px 44px rgb(0 6 20 / 0.55), inset 0 1px 0 rgb(120 170 240 / 0.18);
   --panel: #04152f;
