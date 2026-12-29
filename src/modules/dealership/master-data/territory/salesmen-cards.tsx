@@ -9,7 +9,7 @@ import { cn } from '@/core/ui/cn';
 import { useSrPerformance } from '../api';
 import { Money } from '../shared/display';
 import { LoadError } from '../shared/states';
-import { Progress } from './sr-targets-panel';
+import { Progress, useUnitNames } from './unit-targets';
 
 /**
  * Every salesman as a card (`sr.performance.view`): customers, what they owe now and this
@@ -20,6 +20,7 @@ export function SalesmenCards({ slug, businessId }: { slug: string; businessId: 
   const t = useTranslations('dealership.salesmenCards');
   const format = useFormat();
   const query = useSrPerformance(slug, businessId, { page: 1 });
+  const { nameOf } = useUnitNames(slug, businessId);
   const base = `/b/${encodeURIComponent(slug)}/customers`;
 
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
@@ -75,17 +76,41 @@ export function SalesmenCards({ slug, businessId }: { slug: string; businessId: 
                       </span>
                     </span>
                   ) : null}
+                  {/* The main target first: each unit delivered against its target. */}
+                  {row.units.map((line) => {
+                    const unit = nameOf(line.unitKey);
+                    return (
+                      <span key={line.unitKey} className="block">
+                        <span className="flex items-baseline justify-between gap-2 text-sm">
+                          <span className="text-fg-muted">{t('unitDelivered', { unit })}</span>
+                          <span className="font-semibold tabular-nums">
+                            {format.quantity(line.delivered)}
+                            {line.target !== null ? (
+                              <span className="font-normal text-fg-muted">
+                                {' / '}
+                                {format.quantity(line.target)}
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                        <Progress
+                          value={line.progress}
+                          label={t('unitProgress', { name: row.user.name, unit })}
+                        />
+                      </span>
+                    );
+                  })}
                   <span className="mt-auto">
                     <span className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="text-fg-muted">{t('sales')}</span>
                       <Money value={row.salesAmount} className="font-semibold" />
                     </span>
-                    {row.target ? (
+                    {row.salesProgress !== null ? (
                       <Progress
                         value={row.salesProgress}
                         label={t('salesProgress', { name: row.user.name })}
                       />
-                    ) : (
+                    ) : row.target ? null : (
                       <span className={cn('block text-xs text-fg-muted')}>{t('noTarget')}</span>
                     )}
                   </span>

@@ -58,6 +58,7 @@ const month: SrMonth & { month: string } = {
   month: '2026-12',
   user: { id: 'u3', name: 'Karim' },
   target: {
+    quantities: [{ unitKey: 'bag', quantity: '400' }],
     salesTarget: '100000.00',
     collectionTarget: '50000.00',
     note: 'Eid push',
@@ -65,6 +66,7 @@ const month: SrMonth & { month: string } = {
     updatedBy: null,
     updatedAt: '2026-12-29T08:00:00.000Z',
   },
+  units: [{ unitKey: 'bag', target: '400', delivered: '50', progress: 12 }],
   salesAmount: '25000.00',
   salesProgress: 25,
   collectionAmount: '10000.00',
@@ -125,6 +127,11 @@ describe('<CustomerTotals>', () => {
 describe('<SalesmanView>', () => {
   it('a manager sees a salesman: the month, the cards, and the biggest due first', async () => {
     const { calls } = mockApi({
+      [`GET ${B}/product-units`]: () =>
+        json(200, {
+          defaultUnitKey: 'bag',
+          items: [{ key: 'bag', nameEn: 'Bag', nameBn: 'বস্তা', decimals: 0 }],
+        }),
       [`GET ${B}/sr-performance/u3`]: () => json(200, month),
       [`GET ${B}/customers/summary`]: () => json(200, summary),
       [`GET ${B}/customers`]: () =>
@@ -146,6 +153,13 @@ describe('<SalesmanView>', () => {
       screen.getByRole('progressbar', { name: 'Karim: sales target reached' }),
     ).toHaveAttribute('aria-valuenow', '25');
     expect(screen.getByText(/Eid push/)).toBeInTheDocument();
+    // The main target, in bags: 50 of 400 delivered.
+    const bags = await screen.findByText('Bag delivered');
+    expect(bags.closest('div')!.parentElement).toHaveTextContent('50 / 400');
+    expect(screen.getByRole('progressbar', { name: 'Karim: Bag target reached' })).toHaveAttribute(
+      'aria-valuenow',
+      '12',
+    );
 
     const row = (await screen.findByRole('rowheader', { name: /Over Store/ })).closest('tr')!;
     expect(row).toHaveTextContent('Over the limit');
@@ -185,7 +199,14 @@ describe('<SalesmanView>', () => {
 
   it('a salesman sees their own work, with no target button', async () => {
     const { calls } = mockApi({
-      [`GET ${B}/sr-performance/me`]: () => json(200, { ...month, target: null }),
+      [`GET ${B}/sr-performance/me`]: () =>
+        json(200, {
+          ...month,
+          target: null,
+          salesProgress: null,
+          collectionProgress: null,
+          units: [{ unitKey: 'bag', target: null, delivered: '50', progress: null }],
+        }),
       [`GET ${B}/customers/summary`]: () => json(200, summary),
       [`GET ${B}/customers`]: () =>
         json(200, page([customer('c1', 'Over Store', '1000.00', '500.00')])),
@@ -195,6 +216,8 @@ describe('<SalesmanView>', () => {
     });
     expect(await screen.findByRole('heading', { name: 'My work' })).toBeInTheDocument();
     expect(screen.getAllByText('No target set for this month')).toHaveLength(2);
+    // Without `product.view` the unit shows by its key: nothing breaks.
+    expect(screen.getByText('No bag target this month')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /target/ })).not.toBeInTheDocument();
     await screen.findByRole('rowheader', { name: /Over Store/ });
     const urls = calls.map((c) => c.url);

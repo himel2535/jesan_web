@@ -284,9 +284,25 @@ const srMonth = (user, month, mayDue) => {
   const owing = theirs.filter((c) => Number(c.currentBalance) > 0);
   const progress = (got, goal) =>
     goal && Number(goal) > 0 ? Math.floor((got * 100) / Number(goal)) : null;
+  // Delivered per unit, by each product's unit (bags are whole, so plain sums are exact here).
+  const deliveredOf = new Map();
+  for (const d of deliveries) {
+    if (d.srId !== user.id || d.status !== 'active' || !d.deliveryDate.startsWith(month)) continue;
+    for (const item of d.items) {
+      const unitKey = products.find((p) => p.id === item.productId)?.unitKey ?? 'bag';
+      deliveredOf.set(unitKey, (deliveredOf.get(unitKey) ?? 0) + Number(item.quantity));
+    }
+  }
+  const goalOf = new Map((target?.quantities ?? []).map((q) => [q.unitKey, q.quantity]));
+  const unitKeys = [...new Set([...goalOf.keys(), ...deliveredOf.keys()])];
   return {
     user: { id: user.id, name: user.name },
     target,
+    units: unitKeys.map((unitKey) => {
+      const done = deliveredOf.get(unitKey) ?? 0;
+      const goal = goalOf.get(unitKey) ?? null;
+      return { unitKey, target: goal, delivered: String(done), progress: progress(done, goal) };
+    }),
     salesAmount: (Math.round(sales * 100) / 100).toFixed(2),
     salesProgress: progress(sales, target?.salesTarget),
     collectionAmount: collected.toFixed(2),
@@ -5100,7 +5116,7 @@ http
         if (!need('sr.target.manage')) return;
         const user = salesmenOfBusiness.find((u) => u.id === body.userId);
         if (!user) return err(res, 400, 'Not a salesman', 'SR_NOT_FOUND_OR_INACTIVE', 'userId');
-        const wholeTaka = (v) => /^\d{1,12}(\.0{1,2})?$/.test(String(v ?? ''));
+        const wholeTaka = (v) => v == null || /^\d{1,12}(\.0{1,2})?$/.test(String(v));
         const invalid = [
           ...(wholeTaka(body.salesTarget)
             ? []
@@ -5109,6 +5125,16 @@ http
             ? []
             : [{ field: 'collectionTarget', code: 'COLLECTION_TARGET_INVALID', message: 'x' }]),
         ];
+        // The mock business sells in bags only (whole numbers), as GET product-units says.
+        const quantities = body.quantities ?? [];
+        for (const [n, q] of quantities.entries()) {
+          if (q.unitKey !== 'bag')
+            return err(res, 400, 'Unknown unit', 'UNIT_UNKNOWN', `quantities.${n}.unitKey`);
+          if (!/^\d{1,12}$/.test(String(q.quantity)) || Number(q.quantity) <= 0)
+            return err(res, 400, 'Bad quantity', 'QUANTITY_INVALID', `quantities.${n}.quantity`);
+        }
+        if (quantities.length === 0 && body.salesTarget == null && body.collectionTarget == null)
+          return err(res, 400, 'No target', 'SR_TARGET_REQUIRED');
         if (invalid.length)
           return send(res, 400, {
             statusCode: 400,
@@ -5119,8 +5145,9 @@ http
         const key = `${user.id}:${body.month}`;
         const before = srTargets.get(key);
         srTargets.set(key, {
-          salesTarget: money(body.salesTarget),
-          collectionTarget: money(body.collectionTarget),
+          quantities: quantities.map((q) => ({ unitKey: q.unitKey, quantity: String(q.quantity) })),
+          salesTarget: body.salesTarget == null ? null : money(body.salesTarget),
+          collectionTarget: body.collectionTarget == null ? null : money(body.collectionTarget),
           note: body.note ?? null,
           version: (before?.version ?? 0) + 1,
           updatedBy: { id: me.user.id, name: me.user.name },
