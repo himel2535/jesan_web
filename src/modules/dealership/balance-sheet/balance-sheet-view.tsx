@@ -161,7 +161,7 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
                 })
               }
               className={cn(
-                'min-h-10 rounded-full px-5 text-sm font-medium',
+                'min-h-10 rounded-full px-3 text-sm font-medium sm:px-5',
                 view === v ? 'bg-primary text-primary-fg' : 'text-fg-muted hover:text-fg',
               )}
             >
