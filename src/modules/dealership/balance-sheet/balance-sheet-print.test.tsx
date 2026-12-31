@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 beforeEach(() => {
-  nav.search = 'date=2026-10-15';
+  nav.search = 'view=monthly&date=2026-10-15';
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -92,13 +92,13 @@ describe('<BalanceSheetPrint>', () => {
     expect(screen.getByText('Approved by')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the report' })).toHaveAttribute(
       'href',
-      '/b/example-cement/balance-sheet?date=2026-10-15',
+      '/b/example-cement/balance-sheet?view=monthly&date=2026-10-15',
     );
     await expectNoA11yViolations(container);
   });
 
   it('leaves the comparison out when the page did, and says when the sides disagree', async () => {
-    nav.search = 'date=2026-10-15&compare=0';
+    nav.search = 'view=monthly&date=2026-10-15&compare=0';
     api({ difference: '500.00', balanced: false });
     renderInBusiness(<BalanceSheetPrint slug="example-cement" businessId={BID} />, { me: owner });
     expect(await screen.findByText('Difference ৳500')).toBeInTheDocument();

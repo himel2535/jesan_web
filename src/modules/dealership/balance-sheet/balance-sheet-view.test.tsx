@@ -10,7 +10,7 @@ import { lines, snapshot } from './fixtures';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/b/example-cement/balance-sheet',
-  useSearchParams: () => new URLSearchParams('date=2026-10-15'),
+  useSearchParams: () => new URLSearchParams('view=monthly&date=2026-10-15'),
   useRouter: () => ({ replace: vi.fn() }),
 }));
 afterEach(() => vi.unstubAllGlobals());
