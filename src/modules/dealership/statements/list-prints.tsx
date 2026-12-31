@@ -7,6 +7,7 @@ import type { CapitalEntry, FundTransfer, MethodTransfer } from '../capital/type
 import type { CashBookDay, CashBookResponse, Expense } from '../expenses/types';
 import { currentFiscalYearRange } from '../fiscal-period';
 import { useNameOf } from '../master-data/shared/display';
+import type { SalaryPayment } from '../payroll/types';
 import type { PurchaseSummary } from '../purchases/types';
 import { PrintTable, ReportSheet, SheetState, type PrintColumn } from '../reports/print/sheet';
 import { useBusinessDay, useMethodLabel } from '../sales/shared';
@@ -250,6 +251,46 @@ export function ExpensesPrint({ slug, businessId }: Sheet) {
         { key: 'code', header: t('number'), cell: (r) => <Code {...r} /> },
         { key: 'date', header: t('date'), cell: (r) => day(r.expenseDate) },
         { key: 'category', header: t('category'), cell: (r) => nameOf(r.category) },
+        { key: 'method', header: t('method'), cell: (r) => methodLabel(r.method, r.account) },
+        { key: 'note', header: t('note'), cell: (r) => r.note ?? '' },
+        { key: 'by', header: t('by'), cell: (r) => r.createdBy.name },
+        {
+          key: 'amount',
+          header: t('amount'),
+          align: 'right',
+          cell: (r) => format.money(r.amount),
+        },
+      ]}
+    />
+  );
+}
+
+/** The month's salary sheet: who was paid, for which month, how, and how much. */
+export function SalaryPaymentsPrint({ slug, businessId }: Sheet) {
+  const t = useTranslations('dealership.statements');
+  const day = useBusinessDay();
+  const format = useFormat();
+  const methodLabel = useMethodLabel();
+  const totals = useTotals();
+  const filters = useUrlFilters(['employeeId', 'periodMonth', 'method', 'status', 'from', 'to']);
+  const query = useAllRows<All<SalaryPayment, { totalAmount?: string }>>(
+    slug,
+    businessId,
+    'salaryPayments',
+    'salary-payments',
+    filters,
+  );
+  return (
+    <ListSheet
+      title={t('titles.salaryPayments')}
+      query={query}
+      filters={filters}
+      footer={(data) => totals([['amount', data.totalAmount]])}
+      columns={[
+        { key: 'code', header: t('number'), cell: (r) => <Code {...r} /> },
+        { key: 'date', header: t('date'), cell: (r) => day(r.paymentDate) },
+        { key: 'employee', header: t('employee'), cell: (r) => r.employee.name },
+        { key: 'periodMonth', header: t('periodMonth'), cell: (r) => r.periodMonth },
         { key: 'method', header: t('method'), cell: (r) => methodLabel(r.method, r.account) },
         { key: 'note', header: t('note'), cell: (r) => r.note ?? '' },
         { key: 'by', header: t('by'), cell: (r) => r.createdBy.name },

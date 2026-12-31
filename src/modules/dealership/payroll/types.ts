@@ -2,6 +2,7 @@
  * Shapes of `/b/:slug/{employee-designations,employees}` (docs/API.md §১৪-ছ). Money is always a
  * string and nothing here is worked out in the browser: every figure comes from the API.
  */
+import type { AccountRef } from '../bank-accounts/types';
 import type { NamedRef } from '../purchases/types';
 
 export type { NamedRef };
@@ -119,3 +120,108 @@ export const LIMITS = {
   note: 500,
   reason: 500,
 } as const;
+
+/** `b/:slug/salary-payments` (docs/API.md §১৪-ছ). Every amount is a string from the API. */
+export interface EmployeeRef {
+  id: string;
+  code: string;
+  name: string;
+  designation: DesignationRef;
+}
+
+export interface SalaryPayment {
+  id: string;
+  code: string;
+  employee: EmployeeRef;
+  /** Which month's pay this is (`YYYY-MM`), not the month it was handed over. */
+  periodMonth: string;
+  paymentDate: string;
+  method: string;
+  account: AccountRef | null;
+  amount: string;
+  /** What was agreed when it was paid, kept on the row so an old month never shifts. */
+  agreedSalary: string;
+  note: string | null;
+  status: 'active' | 'void';
+  version: number;
+  expenseId: string;
+  createdBy: NamedRef;
+  createdAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: NamedRef | null;
+  updatedAt: string;
+}
+
+export interface SalarySummary {
+  periodMonth?: string;
+  totalPaid: string;
+  paymentCount: number;
+  employeeCount: number;
+  totalAgreed: string;
+  /** Never negative: paying above the agreed figure is not a debt. */
+  totalRemaining: string;
+}
+
+/** One person's line on the monthly run screen. */
+export interface SalaryMonthRow {
+  employee: EmployeeRef;
+  agreedSalary: string;
+  paidThisMonth: string;
+  remaining: string;
+  paymentCount: number;
+}
+
+export interface SalaryMonth {
+  periodMonth: string;
+  items: SalaryMonthRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface SalaryMonthly {
+  year?: number;
+  fiscalYear?: number;
+  months: { month: string; totalAmount: string; paymentCount: number }[];
+  totalAmount: string;
+}
+
+export interface SalaryPaymentInput {
+  employeeId: string;
+  periodMonth: string;
+  amount: string;
+  method: string;
+  accountId?: string;
+  paymentDate?: string;
+  note?: string;
+}
+
+export interface SalaryBatchItem {
+  employeeId: string;
+  amount: string;
+  method?: string;
+  accountId?: string;
+  note?: string;
+}
+
+export interface SalaryBatchInput {
+  periodMonth: string;
+  method: string;
+  accountId?: string;
+  paymentDate?: string;
+  items: SalaryBatchItem[];
+}
+
+export interface SalaryPaymentFilters {
+  employeeId?: string;
+  periodMonth?: string;
+  method?: string;
+  status?: 'active' | 'void' | 'all';
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+/** At most this many people in one monthly run (the API refuses more). */
+export const SALARY_BATCH_LIMIT = 100;

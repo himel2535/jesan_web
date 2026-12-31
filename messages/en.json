@@ -496,7 +496,8 @@
       "capital": "Capital & fund",
       "bankAccounts": "Bank accounts",
       "balanceSheet": "Balance Sheet",
-      "employees": "Employees"
+      "employees": "Employees",
+      "salary": "Salary"
     },
     "common": {
       "searchLabel": "Search",
@@ -3029,7 +3030,8 @@
         "supplier": "Supplier statement",
         "account": "Account statement",
         "investor": "Investor statement",
-        "loan": "Loan statement"
+        "loan": "Loan statement",
+        "salaryPayments": "Salary payments"
       },
       "allTime": "Account over all time",
       "customerOpening": "Due at the start",
@@ -3045,7 +3047,9 @@
       "supplierPaid": "Total money paid",
       "creditLimit": "Credit limit",
       "noLimit": "No limit set",
-      "pending": "Still to deliver"
+      "pending": "Still to deliver",
+      "employee": "Employee",
+      "periodMonth": "Salary for"
     },
     "areas": {
       "title": "Areas",
@@ -3284,7 +3288,84 @@
         "intro": "What people are called here. A designation carries no money: each person's pay is their own."
       },
       "phoneInvalid": "Enter a valid phone number, for example 01712345678.",
-      "note": "Note"
+      "note": "Note",
+      "salary": {
+        "title": "Salary payments",
+        "description": "What {business} has paid its people, and what is still left for the month.",
+        "new": "Pay a salary",
+        "newTitle": "Pay a salary",
+        "run": "Run this month's salary",
+        "runTitle": "Monthly salary run",
+        "employee": "Employee",
+        "employeeChoose": "Choose an employee",
+        "employeeAll": "Everyone",
+        "periodMonth": "Which month's salary",
+        "periodMonthHint": "The month the pay is for, not the day it is handed over.",
+        "periodMonthAll": "Every month",
+        "paymentDate": "Paid on",
+        "amount": "Amount",
+        "amountHint": "Free: the full salary, a part of it, or an advance.",
+        "agreedSalary": "Agreed then",
+        "paidThisMonth": "Paid",
+        "remaining": "Left",
+        "paymentCount": "Payments",
+        "method": "Method",
+        "methodAll": "Every method",
+        "note": "Note",
+        "emptyTitle": "No salary has been paid yet",
+        "emptyDescription": "Pay one person, or run the whole month at once.",
+        "runEmptyTitle": "Nobody is on the books",
+        "runEmptyDescription": "Add employees first; the monthly run lists everyone who is still here.",
+        "status": {
+          "label": "Status",
+          "all": "All",
+          "active": "Paid",
+          "void": "Cancelled"
+        },
+        "summary": {
+          "totalPaid": "Paid this month",
+          "totalAgreed": "Agreed for the month",
+          "totalRemaining": "Still to pay",
+          "paymentCount": "{count} payments",
+          "employeeCount": "{count} people"
+        },
+        "form": {
+          "saved": "The salary payment was saved.",
+          "amountRequired": "Write how much is being paid.",
+          "periodMonthRequired": "Choose which month's salary this is."
+        },
+        "runScreen": {
+          "payAllBody": "{count} people, {total} in all, for {month}. It is saved as one go: if one line is wrong, nobody is paid.",
+          "payChosen": "Pay the {count} chosen",
+          "chooseEverybody": "Choose everyone",
+          "chooseNobody": "Choose nobody",
+          "chosen": "{count} chosen",
+          "total": "Total to pay",
+          "payThisPerson": "Pay",
+          "done": "The salaries were paid.",
+          "nobodyChosen": "Choose at least one person.",
+          "amountForPerson": "Amount for {name}",
+          "choosePerson": "Pay {name}",
+          "amountsRequired": "Every chosen line needs an amount above zero."
+        },
+        "detail": {
+          "forMonth": "Salary for {month}",
+          "void": "Cancel this payment",
+          "voidBody": "The payment, its expense line and the money in the cash book are all reversed. Nothing is deleted: the cancelled payment stays on the list.",
+          "voided": "The payment was cancelled.",
+          "voidedOn": "Cancelled on",
+          "voidReason": "Why it was cancelled",
+          "expenseNote": "This payment is also an expense, so it is already in the cash book and the reports.",
+          "voidedTitle": "This payment is cancelled"
+        },
+        "chart": {
+          "title": "Salary by month",
+          "total": "Paid this fiscal year: {total}"
+        },
+        "filters": {
+          "to": "To"
+        }
+      }
     }
   },
   "settings": {

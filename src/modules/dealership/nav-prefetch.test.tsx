@@ -7,7 +7,7 @@ import type { ListPrefetch } from '@/core/module-system/types';
 import { useExpenses } from './expenses/api';
 import { dealershipManifest } from './manifest';
 import { useCustomers, useProducts, useSuppliers } from './master-data/api';
-import { useEmployees } from './payroll/api';
+import { useEmployees, useSalaryPayments } from './payroll/api';
 import { usePurchases } from './purchases/api';
 import { useCollections, useDeliveries, useOrders } from './sales/api';
 import { useStock } from './stock/api';
@@ -51,6 +51,9 @@ const pageHooks: Record<string, () => unknown> = {
   employees: function useFirstPage() {
     return useEmployees(SLUG, BID, { page: 1, active: 'true' });
   },
+  salaryPayments: function useFirstPage() {
+    return useSalaryPayments(SLUG, BID, { page: 1 });
+  },
 };
 
 /** The key the hook actually registered in the cache. */
@@ -89,6 +92,7 @@ describe('manifest listPrefetch keys', () => {
       'stock',
       'expenses',
       'employees',
+      'salary',
     ]);
     // Warming a query is only worth a request when the click usually follows.
     for (const entry of listEntries) expect(entry.prefetch).toBe('hover');
