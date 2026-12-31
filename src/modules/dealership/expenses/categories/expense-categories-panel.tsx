@@ -47,7 +47,7 @@ export function ExpenseCategoriesPanel({ slug, businessId }: { slug: string; bus
         name={nameOf(category)}
         isActive={category.isActive}
         onEdit={canManage ? () => (setNotice(null), setEditing(category)) : undefined}
-        canDeactivate={canManage}
+        canDeactivate={canManage && !category.isSystem}
         onToggleActive={async (reason) => {
           await save.mutateAsync({
             id: category.id,

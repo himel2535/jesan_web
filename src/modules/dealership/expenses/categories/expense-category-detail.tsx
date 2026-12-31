@@ -87,13 +87,15 @@ export function ExpenseCategoryDetail({
 
   const more = presentItems([
     request.item,
-    canManage && {
-      key: 'status',
-      label: category.isActive ? tc('deactivate') : tc('activate'),
-      icon: <Power aria-hidden className="size-4" />,
-      tone: category.isActive ? ('danger' as const) : undefined,
-      onSelect: () => (setNotice(null), setConfirming(true)),
-    },
+    // A reserved kind (salary) cannot be turned off: no dead button for it.
+    canManage &&
+      !category.isSystem && {
+        key: 'status',
+        label: category.isActive ? tc('deactivate') : tc('activate'),
+        icon: <Power aria-hidden className="size-4" />,
+        tone: category.isActive ? ('danger' as const) : undefined,
+        onSelect: () => (setNotice(null), setConfirming(true)),
+      },
   ]);
 
   return (

@@ -42,6 +42,10 @@ const MANAGER = [
   'users.view',
   'change.request',
   'change.view.own',
+  'employee.view',
+  'employee.manage',
+  'employee.salary.view',
+  'employee.designation.manage',
 ];
 const SALESMAN = [
   'customer.manage',
@@ -93,6 +97,8 @@ const OWNER = [
   'opening.balance.view',
   'opening.balance.manage',
   'dashboard.settings.manage',
+  'employee.salary.edit',
+  'employee.deactivate',
 ];
 
 const role = (key, nameEn, nameBn) => ({ id: `r-${key}`, key, nameEn, nameBn });
@@ -828,11 +834,88 @@ const salesIdempotency = new Map();
 const COLLECTION_METHODS = ['cash', 'bkash', 'nagad', 'bank', 'cheque'];
 const CREDIT_LIMIT_MODE = 'warn';
 
+// ---- Employees, designations and pay (docs/API.md §১৪-ছ) ----
+// Pay belongs to the person, never to the designation: two managers may be on different amounts.
+let designations = [
+  { id: 'd1', nameEn: 'Manager', nameBn: 'ম্যানেজার', sortOrder: 1, isActive: true, version: 1 },
+  { id: 'd2', nameEn: 'Driver', nameBn: 'ড্রাইভার', sortOrder: 2, isActive: true, version: 1 },
+];
+let employees = [
+  {
+    id: 'em1',
+    code: 'EMP-0001',
+    name: 'Rahim Uddin',
+    phone: '+8801711000001',
+    designationId: 'd1',
+    monthlySalary: '50000.00',
+    joiningDate: '2026-01-15',
+    isActive: true,
+    inactiveReason: null,
+    inactiveAt: null,
+    address: null,
+    nid: null,
+    note: null,
+    version: 1,
+  },
+  {
+    id: 'em2',
+    code: 'EMP-0002',
+    name: 'Shahana Begum',
+    phone: '+8801711000002',
+    designationId: 'd1',
+    // The same designation on a different amount: the point of the whole module.
+    monthlySalary: '38000.00',
+    joiningDate: '2026-03-01',
+    isActive: true,
+    inactiveReason: null,
+    inactiveAt: null,
+    address: null,
+    nid: null,
+    note: null,
+    version: 1,
+  },
+];
+let salaryChanges = [
+  {
+    id: 'sc1',
+    employeeId: 'em1',
+    effectiveFrom: '2026-01-15',
+    previousAmount: null,
+    amount: '45000.00',
+    reason: null,
+  },
+  {
+    id: 'sc2',
+    employeeId: 'em1',
+    effectiveFrom: '2026-07-01',
+    previousAmount: '45000.00',
+    amount: '50000.00',
+    reason: 'Yearly raise',
+  },
+  {
+    id: 'sc3',
+    employeeId: 'em2',
+    effectiveFrom: '2026-03-01',
+    previousAmount: null,
+    amount: '38000.00',
+    reason: null,
+  },
+];
+
 // ---- Expenses and the cash book (docs/API.md §13) ----
 const expenses = [];
 const expenseIdempotency = new Map();
 let expenseCategories = [
-  { id: 'ec1', nameEn: 'Salaries', nameBn: 'বেতন', sortOrder: 1, isActive: true, version: 1 },
+  // The salary kind is recorded by the payroll module, so the expense form may not use it.
+  {
+    id: 'ec1',
+    nameEn: 'Salary',
+    nameBn: 'বেতন',
+    sortOrder: 1,
+    isActive: true,
+    isSystem: true,
+    version: 1,
+  },
   { id: 'ec2', nameEn: 'Rent', nameBn: 'ভাড়া', sortOrder: 2, isActive: true, version: 1 },
   { id: 'ec3', nameEn: 'Utilities', nameBn: 'বিদ্যুৎ', sortOrder: 3, isActive: true, version: 1 },
 ];
@@ -979,8 +1062,41 @@ function financingNetOf(from, to) {
     .reduce((a, c) => a + (c.kind === 'investment' ? 1 : -1) * Number(c.amount), 0);
 }
 
+/** A person's row. The pay is left OUT, not nulled, for a reader without employee.salary.view. */
+const employeeView = (e, perms) => {
+  const d = designations.find((x) => x.id === e.designationId);
+  const row = {
+    id: e.id,
+    code: e.code,
+    name: e.name,
+    phone: e.phone,
+    designation: { id: d.id, nameEn: d.nameEn, nameBn: d.nameBn },
+    user: null,
+    joiningDate: e.joiningDate,
+    isActive: e.isActive,
+    inactiveReason: e.inactiveReason,
+    inactiveAt: e.inactiveAt,
+    address: e.address,
+    nid: e.nid,
+    note: e.note,
+    version: e.version,
+    createdBy: { id: 'u1', name: 'Example Owner' },
+    createdAt: now,
+    updatedAt: now,
+  };
+  if (perms.includes('employee.salary.view')) row.monthlySalary = e.monthlySalary;
+  return row;
+};
+const designationView = (d) => ({
+  ...d,
+  employeeCount: employees.filter((e) => e.designationId === d.id && e.isActive).length,
+  createdAt: now,
+  updatedAt: now,
+});
+
 const expenseCategoryView = (c) => ({
   ...c,
+  isSystem: c.isSystem === true,
   createdAt: c.createdAt ?? now,
   updatedAt: c.updatedAt ?? now,
 });
@@ -3143,6 +3259,205 @@ http
           return send(res, 200, collectionView(c));
         }
       }
+      // ---- Employees, designations and pay (docs/API.md §১৪-ছ) ----
+      if (rest === 'employee-designations' && req.method === 'GET') {
+        if (!need('employee.view')) return;
+        const activeQ = url.searchParams.get('active') ?? 'true';
+        const ok = (d) => activeQ === 'all' || d.isActive === (activeQ === 'true');
+        return send(res, 200, {
+          items: sorted(designations.filter(ok), sort).map(designationView),
+        });
+      }
+      if (rest === 'employee-designations' && req.method === 'POST') {
+        if (!need('employee.designation.manage')) return;
+        const nameEn = String(body.nameEn ?? '').trim();
+        const nameBn = String(body.nameBn ?? '').trim();
+        if (designations.some((d) => d.nameEn.toLowerCase() === nameEn.toLowerCase()))
+          return err(res, 409, 'Name already used', 'EMPLOYEE_DESIGNATION_DUPLICATE', 'nameEn');
+        const d = {
+          id: `d${designations.length + 1}`,
+          nameEn,
+          nameBn,
+          sortOrder: body.sortOrder ?? designations.length + 1,
+          isActive: true,
+          version: 1,
+        };
+        designations = [...designations, d];
+        return send(res, 201, designationView(d));
+      }
+      const edm = rest.match(/^employee-designations\/([^/]+)$/);
+      if (edm && req.method === 'PATCH') {
+        const d = designations.find((x) => x.id === edm[1]);
+        if ('isActive' in body) {
+          if (!need('employee.deactivate')) return;
+          if (!body.reason || body.reason.trim().length < 3)
+            return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+        } else if (!need('employee.designation.manage')) return;
+        if (!d) return err(res, 404, 'Not found', 'EMPLOYEE_DESIGNATION_NOT_FOUND');
+        for (const k of ['nameEn', 'nameBn', 'sortOrder', 'isActive'])
+          if (k in body) d[k] = body[k];
+        d.version += 1;
+        return send(res, 200, designationView(d));
+      }
+      if (rest === 'employees/summary' && req.method === 'GET') {
+        if (!need('employee.view')) return;
+        const active = employees.filter((e) => e.isActive);
+        const summary = {
+          activeCount: active.length,
+          inactiveCount: employees.length - active.length,
+        };
+        // The month's wage bill is a money figure: only with the permission, and only from here.
+        if (perms.includes('employee.salary.view'))
+          summary.monthlySalaryTotal = fixed(
+            active.reduce((acc, e) => acc + Number(e.monthlySalary), 0),
+          );
+        return send(res, 200, summary);
+      }
+      if (rest === 'employees' && req.method === 'GET') {
+        if (!need('employee.view')) return;
+        const activeQ = url.searchParams.get('active') ?? 'true';
+        const designationId = url.searchParams.get('designationId');
+        const q = url.searchParams.get('search');
+        const rows = employees.filter(
+          (e) =>
+            (activeQ === 'all' || e.isActive === (activeQ === 'true')) &&
+            (!designationId || e.designationId === designationId) &&
+            match(q, e.name, e.phone, e.code),
+        );
+        const sortQ = url.searchParams.get('sort');
+        const ordered =
+          sortQ === 'name'
+            ? [...rows].sort((a, b) => a.name.localeCompare(b.name))
+            : [...rows].reverse();
+        const page = Number(url.searchParams.get('page') ?? '1');
+        const result = pageOf(ordered, page);
+        return send(res, 200, {
+          ...result,
+          items: result.items.map((e) => employeeView(e, perms)),
+        });
+      }
+      if (rest === 'employees' && req.method === 'POST') {
+        if (!need('employee.manage')) return;
+        const name = String(body.name ?? '').trim();
+        const d = designations.find((x) => x.id === body.designationId && x.isActive);
+        if (!d)
+          return err(
+            res,
+            400,
+            'Designation not found',
+            'EMPLOYEE_DESIGNATION_NOT_FOUND_OR_INACTIVE',
+            'designationId',
+          );
+        const phone = body.phone ? String(body.phone).trim() : null;
+        if (phone && employees.some((e) => e.phone === phone))
+          return err(res, 409, 'Phone already used', 'EMPLOYEE_PHONE_DUPLICATE', 'phone');
+        if (body.monthlySalary !== undefined && !perms.includes('employee.salary.view'))
+          return err(res, 403, 'Access denied');
+        const e = {
+          id: `em${employees.length + 1}`,
+          code: `EMP-${String(employees.length + 1).padStart(4, '0')}`,
+          name,
+          phone,
+          designationId: d.id,
+          monthlySalary: fixed(Number(body.monthlySalary ?? 0)),
+          joiningDate: body.joiningDate ?? today(),
+          isActive: true,
+          inactiveReason: null,
+          inactiveAt: null,
+          address: body.address ?? null,
+          nid: body.nid ?? null,
+          note: body.note ?? null,
+          version: 1,
+        };
+        employees = [...employees, e];
+        salaryChanges = [
+          ...salaryChanges,
+          {
+            id: `sc${salaryChanges.length + 1}`,
+            employeeId: e.id,
+            effectiveFrom: e.joiningDate,
+            previousAmount: null,
+            amount: e.monthlySalary,
+            reason: null,
+          },
+        ];
+        return send(res, 201, employeeView(e, perms));
+      }
+      const emSalary = rest.match(/^employees\/([^/]+)\/salary$/);
+      if (emSalary && req.method === 'POST') {
+        if (!need('employee.salary.view') || !need('employee.salary.edit')) return;
+        const e = employees.find((x) => x.id === emSalary[1]);
+        if (!e) return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND');
+        if (!body.reason || body.reason.trim().length < 3)
+          return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+        const amount = fixed(Number(body.monthlySalary));
+        // What it was is kept, so the owner can always see who was on what, and when.
+        salaryChanges = [
+          ...salaryChanges,
+          {
+            id: `sc${salaryChanges.length + 1}`,
+            employeeId: e.id,
+            effectiveFrom: body.effectiveFrom ?? today(),
+            previousAmount: e.monthlySalary,
+            amount,
+            reason: body.reason.trim(),
+          },
+        ];
+        e.monthlySalary = amount;
+        e.version += 1;
+        return send(res, 201, employeeView(e, perms));
+      }
+      const emHistory = rest.match(/^employees\/([^/]+)\/salary-history$/);
+      if (emHistory && req.method === 'GET') {
+        if (!need('employee.salary.view')) return;
+        const e = employees.find((x) => x.id === emHistory[1]);
+        if (!e) return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND');
+        const rows = salaryChanges
+          .filter((c) => c.employeeId === e.id)
+          .map((c) => ({
+            id: c.id,
+            effectiveFrom: c.effectiveFrom,
+            previousAmount: c.previousAmount,
+            amount: c.amount,
+            reason: c.reason,
+            createdBy: { id: 'u1', name: 'Example Owner' },
+            createdAt: now,
+          }))
+          .reverse();
+        return send(res, 200, pageOf(rows, Number(url.searchParams.get('page') ?? '1')));
+      }
+      const emActive = rest.match(/^employees\/([^/]+)\/(activate|deactivate)$/);
+      if (emActive && req.method === 'POST') {
+        if (!need('employee.deactivate')) return;
+        const e = employees.find((x) => x.id === emActive[1]);
+        if (!e) return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND');
+        if (!body.reason || body.reason.trim().length < 3)
+          return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+        e.isActive = emActive[2] === 'activate';
+        e.inactiveReason = e.isActive ? null : body.reason.trim();
+        e.inactiveAt = e.isActive ? null : now;
+        e.version += 1;
+        return send(res, 200, employeeView(e, perms));
+      }
+      const emOne = rest.match(/^employees\/([^/]+)$/);
+      if (emOne && req.method === 'GET') {
+        if (!need('employee.view')) return;
+        const e = employees.find((x) => x.id === emOne[1]);
+        if (!e) return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND');
+        return send(res, 200, employeeView(e, perms));
+      }
+      if (emOne && req.method === 'PATCH') {
+        if (!need('employee.manage')) return;
+        const e = employees.find((x) => x.id === emOne[1]);
+        if (!e) return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND');
+        if (body.phone && employees.some((x) => x.id !== e.id && x.phone === body.phone))
+          return err(res, 409, 'Phone already used', 'EMPLOYEE_PHONE_DUPLICATE', 'phone');
+        for (const k of ['name', 'phone', 'designationId', 'address', 'nid', 'note'])
+          if (k in body) e[k] = body[k];
+        e.version += 1;
+        return send(res, 200, employeeView(e, perms));
+      }
+
       // ---- Expenses and the cash book (docs/API.md §13) ----
       if (rest === 'expense-categories' && req.method === 'GET') {
         if (!need('expense.view')) return;
@@ -3178,6 +3493,14 @@ http
         if (!need('expense.category.manage')) return;
         const cat = expenseCategories.find((c) => c.id === ecm[1]);
         if (!cat) return err(res, 404, 'Not found', 'EXPENSE_CATEGORY_NOT_FOUND');
+        if (cat.isSystem && body.isActive === false)
+          return err(
+            res,
+            400,
+            'Recorded by its own module',
+            'EXPENSE_CATEGORY_RESERVED',
+            'isActive',
+          );
         if ('isActive' in body && (!body.reason || body.reason.trim().length < 3))
           return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
         for (const k of ['nameEn', 'nameBn', 'sortOrder', 'isActive'])
@@ -3190,6 +3513,14 @@ http
         return need('expense.create') && send(res, 200, { items: EXPENSE_METHODS });
       if (rest === 'expenses' && req.method === 'POST') {
         if (!need('expense.create')) return;
+        if (expenseCategories.find((c) => c.id === body.categoryId)?.isSystem)
+          return err(
+            res,
+            400,
+            'Recorded by its own module',
+            'EXPENSE_CATEGORY_RESERVED',
+            'categoryId',
+          );
         const key = req.headers['idempotency-key'];
         const seen = key && expenseIdempotency.get(`${email}:${key}`);
         if (seen) return send(res, 200, expenseView(seen));

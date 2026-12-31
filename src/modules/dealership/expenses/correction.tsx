@@ -62,7 +62,8 @@ export function useExpenseCategoryRequestTarget(): (c: ExpenseCategory) => Reque
   const canRequest = useCan('change.request');
   const canManage = useCan('expense.category.manage');
   return (c) => {
-    if (!canRequest || canManage) return null;
+    // A reserved kind (salary) cannot be turned off at all, so there is nothing to ask for.
+    if (!canRequest || canManage || c.isSystem) return null;
     return {
       entityType: 'expense_category',
       entityId: c.id,
