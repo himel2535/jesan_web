@@ -1,6 +1,6 @@
 'use client';
 
-import { HandCoins, Target, Truck, Users } from 'lucide-react';
+import { HandCoins, Package, Target, Truck, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -22,8 +22,9 @@ import { useCustomers, useMySrMonth, useSrMonth } from '../api';
 import { CustomerTotals } from '../customers/customer-totals';
 import { Balance, Money, PendingFigure, useNameOf } from '../shared/display';
 import { ListSkeleton, LoadError, Notice } from '../shared/states';
-import type { Customer, SrMonth } from '../types';
-import { Achieved, MonthField, Progress, SetTargetDialog, useMonthParam } from './sr-targets-panel';
+import type { Customer, SrMonth, SrUnitProgress } from '../types';
+import { Achieved, MonthField, SetTargetDialog, useMonthParam } from './sr-targets-panel';
+import { Progress, useUnitNames } from './unit-targets';
 
 type MonthData = SrMonth & { month: string };
 
@@ -52,6 +53,21 @@ export function SalesmanView({
   const [setting, setSetting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const data = theirs.data;
+  const unitInfo = useUnitNames(slug, businessId);
+  // Every unit with a target or a delivery; with neither, the business's main unit at zero.
+  const unitLines: SrUnitProgress[] = data
+    ? data.units.length > 0
+      ? data.units
+      : [
+          {
+            unitKey: unitInfo.defaultUnitKey ?? unitInfo.units[0]?.key ?? '',
+            target: null,
+            delivered: '0',
+            progress: null,
+          },
+        ].filter((line) => line.unitKey)
+    : [];
+  const statCount = unitLines.length + 3;
   const shownMonth = month ?? data?.month ?? '';
   const monthName = data
     ? format.date(`${data.month}-01T00:00:00+06:00`, { month: 'long', year: 'numeric' })
@@ -95,11 +111,51 @@ export function SalesmanView({
       <Notice>{notice}</Notice>
 
       <section aria-label={t('monthTitle')}>
-        <KpiGrid columns="grid-cols-1 sm:grid-cols-3">
+        <KpiGrid
+          columns={cn(
+            'grid-cols-1 sm:grid-cols-2',
+            statCount >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3',
+          )}
+        >
+          {/* The main target: how much was delivered in each unit (bags, tons). */}
+          {data
+            ? unitLines.map((line) => {
+                const unit = unitInfo.nameOf(line.unitKey);
+                return (
+                  <KpiStat
+                    key={line.unitKey}
+                    hue="orange"
+                    icon={Package}
+                    label={t('unitDelivered', { unit })}
+                    value={
+                      <span className="tabular-nums">
+                        {format.quantity(line.delivered)}
+                        {line.target !== null ? (
+                          <span className="text-base font-medium text-fg-muted">
+                            {' / '}
+                            {format.quantity(line.target)}
+                          </span>
+                        ) : null}
+                      </span>
+                    }
+                    note={
+                      line.target !== null ? (
+                        <Progress
+                          value={line.progress}
+                          label={t('unitProgress', { name: data.user.name, unit })}
+                        />
+                      ) : (
+                        t('noUnitTarget', { unit })
+                      )
+                    }
+                  />
+                );
+              })
+            : null}
           <KpiStat
             hue="green"
             icon={Truck}
-            label={t('sales')}
+            label={t('takaSales')}
             value={
               data ? (
                 <Achieved amount={data.salesAmount} target={data.target?.salesTarget} />
@@ -109,13 +165,13 @@ export function SalesmanView({
             }
             note={
               data ? (
-                data.target ? (
+                data.salesProgress !== null ? (
                   <Progress
                     value={data.salesProgress}
                     label={t('salesProgress', { name: data.user.name })}
                   />
                 ) : (
-                  t('noTarget')
+                  t(data.target ? 'noTakaTarget' : 'noTarget')
                 )
               ) : undefined
             }
@@ -133,13 +189,13 @@ export function SalesmanView({
             }
             note={
               data ? (
-                data.target ? (
+                data.collectionProgress !== null ? (
                   <Progress
                     value={data.collectionProgress}
                     label={t('collectionProgress', { name: data.user.name })}
                   />
                 ) : (
-                  t('noTarget')
+                  t(data.target ? 'noTakaTarget' : 'noTarget')
                 )
               ) : undefined
             }

@@ -123,18 +123,34 @@ export interface TreeMarket extends TreeNode {
 }
 
 /** A salesman's targets for one month (territory phase 4); money as strings. */
+/** One unit's target: how many bags (tons, …) to deliver in the month. */
+export interface SrTargetQuantity {
+  unitKey: string;
+  quantity: string;
+}
 export interface SrTargetValues {
-  salesTarget: string;
-  collectionTarget: string;
+  /** The main target: per unit, in the business's order (since 2026-12-29). */
+  quantities: SrTargetQuantity[];
+  /** Taka targets are optional. */
+  salesTarget: string | null;
+  collectionTarget: string | null;
   note: string | null;
   version: number;
   updatedBy: SrRef | null;
   updatedAt: string;
 }
 /** One salesman's month: targets, what was achieved (by the API), customers and dues now. */
+/** A unit with a target or a delivery this month; the percent is the API's. */
+export interface SrUnitProgress {
+  unitKey: string;
+  target: string | null;
+  delivered: string;
+  progress: number | null;
+}
 export interface SrMonth {
   user: SrRef;
   target: SrTargetValues | null;
+  units: SrUnitProgress[];
   salesAmount: string;
   /** Whole percent of the target, from the API; null without a target. */
   salesProgress: number | null;
@@ -155,8 +171,9 @@ export interface SrPerformancePage {
 export interface SrTargetInput {
   userId: string;
   month: string;
-  salesTarget: string;
-  collectionTarget: string;
+  quantities: SrTargetQuantity[];
+  salesTarget?: string;
+  collectionTarget?: string;
   note?: string;
 }
 
