@@ -145,7 +145,7 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
         <div
           role="group"
           aria-label={t('views.label')}
-          className="inline-flex rounded-full border border-border bg-surface p-1 print:hidden"
+          className="inline-flex shrink-0 rounded-full border border-border bg-surface p-1 print:hidden"
         >
           {PERIOD_VIEWS.map((v) => (
             <button
