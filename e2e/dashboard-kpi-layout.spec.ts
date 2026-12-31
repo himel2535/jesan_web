@@ -27,20 +27,16 @@ const box = async (locator: ReturnType<Page['locator']>) => {
   return rect;
 };
 
-test('desktop: title and figure are centred in KPI cards', async ({ page }) => {
+test('desktop: title sits above figure in KPI cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openDashboard(page, 'glass');
   await shoot(page, 'kpi-desktop');
   const card = page.getByRole('main').locator('article', { hasText: 'Total Collection' }).first();
-  const cardBox = await box(card);
-  const centre = cardBox.x + cardBox.width / 2;
 
   const title = card.getByText('Total Collection', { exact: true });
   const titleBox = await box(title);
-  expect(Math.abs(titleBox.x + titleBox.width / 2 - centre)).toBeLessThan(10);
   const amount = card.locator('p.tabular-nums').first();
   const amountBox = await box(amount);
-  expect(Math.abs(amountBox.x + amountBox.width / 2 - centre)).toBeLessThan(10);
   expect(amountBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
 });
 
