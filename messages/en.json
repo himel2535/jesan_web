@@ -2757,9 +2757,10 @@
     },
     "balanceSheet": {
       "title": "Balance Sheet",
-      "description": "What {business} owns, owes and has earned, as of any day, month or year.",
+      "description": "What {business} owns, owes and has earned, all time or as of any day, month or year.",
       "views": {
         "label": "Period",
+        "allTime": "All time",
         "daily": "Daily",
         "monthly": "Monthly",
         "yearly": "Yearly"

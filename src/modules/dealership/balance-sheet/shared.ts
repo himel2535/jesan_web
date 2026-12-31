@@ -12,7 +12,7 @@ import type { BalanceSheet, BalanceSnapshot } from './types';
 export function useBalancePeriod() {
   const params = useSearchParams();
   const today = useMemo(() => businessToday(), []);
-  const view = PERIOD_VIEWS.find((v) => v === params.get('view')) ?? 'monthly';
+  const view = PERIOD_VIEWS.find((v) => v === params.get('view')) ?? 'allTime';
   const date = anchorDate(params.get('date'), today);
   const compare = params.get('compare') !== '0';
   return { today, view, date, compare, period: periodOf(view, date, today) };

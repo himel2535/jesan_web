@@ -1,16 +1,16 @@
 import { addDays } from '@/core/lib/date-math';
 import { fiscalYearOf } from '../fiscal-period';
 
-export const PERIOD_VIEWS = ['daily', 'monthly', 'yearly'] as const;
+export const PERIOD_VIEWS = ['allTime', 'daily', 'monthly', 'yearly'] as const;
 export type PeriodView = (typeof PERIOD_VIEWS)[number];
 
 export interface Period {
-  /** First day of the day, month or fiscal year. */
-  from: string;
+  /** First day of the day, month or fiscal year; `undefined` for all time. */
+  from: string | undefined;
   /** Its last day, never later than today: the day the balance sheet stands at. */
   to: string;
   /** The last day before it starts: what the sheet is compared with. */
-  compareDate: string;
+  compareDate: string | undefined;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -23,6 +23,7 @@ const dayBefore = (iso: string) => addDays(iso, -1) ?? iso;
  * fiscal year, July to June. Calendar arithmetic only; no money.
  */
 export function periodOf(view: PeriodView, date: string, today: string): Period {
+  if (view === 'allTime') return { from: undefined, to: today, compareDate: undefined };
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
   let from = date;

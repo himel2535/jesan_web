@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Theme } from '@/core/theme/config';
 import { BusinessSwitcher } from './business-switcher';
+import { cn } from './cn';
 import { NotificationBell } from './notification-bell';
 import { usePageTitle } from './page-title';
 import { TopbarDate } from './topbar-date';
@@ -32,14 +33,21 @@ export function Topbar({ theme, onOpenMenu }: { theme: Theme; onOpenMenu: () => 
         <Menu aria-hidden className="size-5" />
       </button>
       <BusinessSwitcher />
-      {pageTitle ? (
-        // Phones: a line of its own under the controls; from `sm` beside the switcher.
-        <h1 className="order-last min-w-0 basis-full sm:order-none sm:basis-auto" title={pageTitle}>
-          <span className="inline-block max-w-full truncate rounded-full bg-surface-muted px-3 py-1 align-middle text-sm font-semibold text-fg">
-            {pageTitle}
-          </span>
-        </h1>
-      ) : null}
+      {/* Always render to reserve the second line on phones, avoiding CLS when the title registers after hydration. */}
+      <h1
+        className="order-last min-w-0 basis-full sm:order-none sm:basis-auto"
+        title={pageTitle ?? undefined}
+        aria-hidden={!pageTitle || undefined}
+      >
+        <span
+          className={cn(
+            'inline-block max-w-full truncate rounded-full px-3 py-1 align-middle text-sm font-semibold',
+            pageTitle ? 'bg-surface-muted text-fg' : 'invisible',
+          )}
+        >
+          {pageTitle || '\u00A0'}
+        </span>
+      </h1>
       <div className="ml-auto flex shrink-0 items-center gap-2 pl-1">
         <TopbarDate />
         <NotificationBell />

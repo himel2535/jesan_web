@@ -50,7 +50,7 @@ export function useBalanceTransactions(
   filters: {
     list: TransactionList;
     group: TransactionKind;
-    from: string;
+    from: string | undefined;
     to: string;
     page: number;
     /** Every row at once, for a printed sheet (`page` is ignored). */
@@ -60,7 +60,7 @@ export function useBalanceTransactions(
 ) {
   const query: Record<string, string | number> = {
     list: filters.list,
-    from: filters.from,
+    ...(filters.from ? { from: filters.from } : {}),
     to: filters.to,
     page: filters.page,
   };
@@ -77,8 +77,13 @@ export function useBalanceTransactions(
 }
 
 /** The sales and purchases of a period in one request, without their lists. */
-export function useBalanceTotals(slug: string, businessId: string, from: string, to: string) {
-  const query = { from, to };
+export function useBalanceTotals(
+  slug: string,
+  businessId: string,
+  from: string | undefined,
+  to: string,
+) {
+  const query: Record<string, string> = from ? { from, to } : { to };
   return useQuery({
     queryKey: dealershipKeys.list(businessId, 'balanceSheet', { view: 'totals', ...query }),
     queryFn: ({ signal }) =>
@@ -96,7 +101,7 @@ export function useBalanceTotals(slug: string, businessId: string, from: string,
 export function usePrintedTransactions(
   slug: string,
   businessId: string,
-  filters: { list: TransactionList; from: string; to: string },
+  filters: { list: TransactionList; from: string | undefined; to: string },
 ) {
   const query = { ...filters, group: 'all', page: 1 } as const;
   const every = useBalanceTransactions(slug, businessId, { ...query, all: true });

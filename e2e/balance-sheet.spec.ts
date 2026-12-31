@@ -24,7 +24,17 @@ test('owner reads the balance sheet by day, month and year with its records', as
 }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/balance-sheet');
   await expect(owner.getByRole('heading', { name: 'Balance Sheet' })).toBeVisible();
+  // Default view is "All time": no compare toggle, no date picker.
   await expect(owner.getByText('Balanced')).toBeVisible();
+  await expect(owner.getByRole('button', { name: 'All time' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(owner.getByRole('switch', { name: 'Compare with previous' })).toHaveCount(0);
+
+  // Switch to Monthly: compare and date picker appear.
+  await owner.getByRole('button', { name: 'Monthly' }).click();
+  await expect(owner).toHaveURL(/view=monthly/);
   await expect(owner.getByText('৳19,50,000').first()).toBeVisible();
   await expect(owner.getByRole('columnheader', { name: 'Previous' }).first()).toBeVisible();
 
@@ -49,10 +59,12 @@ test('the balance sheet prints on the letterhead sheet, for the period on screen
   browser,
 }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/balance-sheet');
+  // Switch to monthly first, then turn off compare so the print has no Previous column.
+  await owner.getByRole('button', { name: 'Monthly' }).click();
   await owner.getByRole('switch', { name: 'Compare with previous' }).click();
   await expect(owner).toHaveURL(/compare=0/);
   await owner.getByRole('link', { name: 'Print', exact: true }).click();
-  await expect(owner).toHaveURL(/\/balance-sheet\/print\?compare=0$/);
+  await expect(owner).toHaveURL(/\/balance-sheet\/print\?view=monthly.*compare=0/);
   const sheet = owner.locator('#main article');
   await expect(sheet.getByRole('heading', { level: 1, name: 'Balance Sheet' })).toBeVisible();
   await expect(sheet.getByRole('table', { name: 'Assets' })).toContainText('৳19,50,000');
@@ -64,7 +76,7 @@ test('the balance sheet prints on the letterhead sheet, for the period on screen
   await expect(sheet.getByRole('table', { name: 'Purchases' })).toContainText('PUR-0002');
   await expect(sheet.getByText('Approved by')).toBeVisible();
   await owner.getByRole('link', { name: 'Back to the report' }).click();
-  await expect(owner).toHaveURL(/\/balance-sheet\?compare=0$/);
+  await expect(owner).toHaveURL(/\/balance-sheet\?view=monthly.*compare=0/);
 });
 
 test('owner records a loan and repays part of it', async ({ browser }) => {
