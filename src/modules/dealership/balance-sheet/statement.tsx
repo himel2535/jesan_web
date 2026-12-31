@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useFormat } from '@/core/i18n/use-format';
 import { absoluteMoney, isNegativeMoney, sameMoney } from '@/core/lib/money';
 import { cn } from '@/core/ui/cn';
+import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Figure, PendingFigure } from '../master-data/shared/display';
 
 export const panelClass =
@@ -61,6 +62,7 @@ export function StatementTable({
   note?: string;
 }) {
   const t = useTranslations('dealership.balanceSheet.table');
+  const isDesktop = useIsDesktop();
   const cell = 'px-3 py-1.5 text-right';
   // The amounts' columns keep their place when the figures come; a longer amount may still widen one.
   const amount = compare && 'sm:w-[21%]';
@@ -96,34 +98,70 @@ export function StatementTable({
         <Icon aria-hidden className="size-4 text-[var(--dash-blue-accent)]" />
         {title}
       </h2>
-      <div className="relative overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-tint-sky text-xs text-fg">
-            <tr className="border-b border-[var(--dash-border)]">
-              <th scope="col" className="px-3 py-1.5 text-left font-medium">
-                {t('account')}
-              </th>
-              <th scope="col" className={cn(cell, 'font-medium', amount)}>
-                {compare ? t('current') : t('amount')}
-              </th>
-              {compare ? (
-                <>
-                  <th scope="col" className={cn(cell, 'hidden font-medium sm:table-cell', amount)}>
-                    {t('previous')}
-                  </th>
-                  <th scope="col" className={cn(cell, 'font-medium', amount)}>
-                    {t('change')}
-                  </th>
-                </>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => line(row, false))}
-            {line(total, true)}
-          </tbody>
-        </table>
-      </div>
+      {isDesktop ? (
+        <div className="relative overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-tint-sky text-xs text-fg">
+              <tr className="border-b border-[var(--dash-border)]">
+                <th scope="col" className="px-3 py-1.5 text-left font-medium">
+                  {t('account')}
+                </th>
+                <th scope="col" className={cn(cell, 'font-medium', amount)}>
+                  {compare ? t('current') : t('amount')}
+                </th>
+                {compare ? (
+                  <>
+                    <th
+                      scope="col"
+                      className={cn(cell, 'hidden font-medium sm:table-cell', amount)}
+                    >
+                      {t('previous')}
+                    </th>
+                    <th scope="col" className={cn(cell, 'font-medium', amount)}>
+                      {t('change')}
+                    </th>
+                  </>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => line(row, false))}
+              {line(total, true)}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <ul>
+          {[...rows.map((row) => [row, false] as const), [total, true] as const].map(
+            ([row, strong]) => (
+              <li
+                key={row.key}
+                className={cn(
+                  'border-b border-[var(--dash-border)] px-3 py-2 last:border-0',
+                  strong && 'bg-[var(--dash-blue-card-bg)] font-bold',
+                )}
+              >
+                <p className="flex items-baseline justify-between gap-3">
+                  <span className={cn('min-w-0 text-sm', !strong && 'font-medium')}>
+                    {row.label}
+                  </span>
+                  <span className="shrink-0 text-[15px] font-semibold tabular-nums">
+                    <Figure value={row.current} />
+                  </span>
+                </p>
+                {compare ? (
+                  <p className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs font-normal text-[var(--dash-fg-muted)]">
+                    <span>
+                      {t('previous')}: <Figure value={row.previous} />
+                    </span>
+                    {row.change !== undefined ? <Change value={row.change} /> : <PendingFigure />}
+                  </p>
+                ) : null}
+              </li>
+            ),
+          )}
+        </ul>
+      )}
       {note ? <p className="px-3 py-2 text-xs text-[var(--dash-fg-muted)]">{note}</p> : null}
     </section>
   );

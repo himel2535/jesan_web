@@ -9,10 +9,14 @@ import { useId } from 'react';
 import { businessToday } from '@/core/i18n/format';
 import { cn } from '@/core/ui/cn';
 import { EmptyState } from '@/core/ui/empty-state';
+import { Pill } from '@/core/ui/pill';
 import { table } from '@/core/ui/list';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
+import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
+import { DetailsLink } from '../master-data/shared/row-actions';
 import { LoadError } from '../master-data/shared/states';
 import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
 import { useCashBook } from '../expenses/api';
@@ -39,6 +43,7 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   const tc = useTranslations('dealership.expenses');
   const id = useId();
   const day = useBusinessDay();
+  const isDesktop = useIsDesktop();
   const methodLabel = useMethodLabel();
   const setFilters = useSetFilters();
   const params = useSearchParams();
@@ -57,6 +62,13 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
   // not recorded (a commission receipt carries none), so it gets its own wording.
   const methodName = (method: string) =>
     method === 'unassigned' ? t('unassigned') : methodLabel(method);
+
+  // In, out and net of one line of a breakdown: the three figures of a phone card.
+  const flowFacts = (row: { in: string; out: string; net: string }) => [
+    { label: t('in'), value: <Money value={row.in} /> },
+    { label: t('out'), value: <Money value={row.out} /> },
+    { label: t('net'), value: <Money value={row.net} />, emphasis: true },
+  ];
 
   if (query.isPending) return <CashBookListSkeleton />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
@@ -170,7 +182,20 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         }
       />
 
-      {data.byMethod.length > 0 ? (
+      {data.byMethod.length > 0 && !isDesktop ? (
+        <CardList>
+          {data.byMethod.map((row) => (
+            <MobileCard
+              key={row.method}
+              title={methodName(row.method)}
+              badge={row.isCash ? <Pill tone="info">{t('cash')}</Pill> : undefined}
+              facts={flowFacts(row)}
+            />
+          ))}
+        </CardList>
+      ) : null}
+
+      {data.byMethod.length > 0 && isDesktop ? (
         <div className={table.wrap}>
           <table className={table.table}>
             <thead className={table.head}>
@@ -214,7 +239,19 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
         </div>
       ) : null}
 
-      {data.byAccount?.length ? (
+      {data.byAccount?.length && !isDesktop ? (
+        <CardList>
+          {data.byAccount.map((row) => (
+            <MobileCard
+              key={row.account.id}
+              title={`${methodName(row.account.channel)} · ${accountText(row.account)}`}
+              facts={flowFacts(row)}
+            />
+          ))}
+        </CardList>
+      ) : null}
+
+      {data.byAccount?.length && isDesktop ? (
         <div className={table.wrap}>
           <table className={table.table}>
             <thead className={table.head}>
@@ -260,110 +297,148 @@ export function CashBookView({ slug, businessId }: { slug: string; businessId: s
       ) : (
         <>
           <div
-            className={cn(table.wrap, query.isPlaceholderData && 'opacity-60')}
+            className={cn(isDesktop && table.wrap, query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
-            <table className={table.table}>
-              <thead className={table.head}>
-                <tr>
-                  <th scope="col" className={table.th}>
-                    {t('date')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('opening')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('collections')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('commission')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('otherIn')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('expenses')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('purchases')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('otherOut')}
-                  </th>
-                  <th scope="col" className={cn(table.th, 'text-right')}>
-                    {t('closing')}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    <span className="sr-only">{t('dayDetail.details')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+            {isDesktop ? (
+              <table className={table.table}>
+                <thead className={table.head}>
+                  <tr>
+                    <th scope="col" className={table.th}>
+                      {t('date')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('opening')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('collections')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('commission')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('otherIn')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('expenses')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('purchases')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('otherOut')}
+                    </th>
+                    <th scope="col" className={cn(table.th, 'text-right')}>
+                      {t('closing')}
+                    </th>
+                    <th scope="col" className={table.th}>
+                      <span className="sr-only">{t('dayDetail.details')}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {openingFlows ? (
+                    <tr
+                      className="border-b border-border font-medium text-fg-muted italic"
+                      data-testid="cash-book-opening-row"
+                    >
+                      <th scope="row" className={cn(table.td, 'whitespace-nowrap')}>
+                        {t('openingMonths')}
+                      </th>
+                      <td colSpan={8} className={cn(table.td, 'text-right tabular-nums')}>
+                        <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-1">
+                          <span>
+                            {t('in')} <Money value={openingFlows.in} />
+                          </span>
+                          <span>
+                            {t('out')} <Money value={openingFlows.out} />
+                          </span>
+                          <span>
+                            {t('net')} <Money value={openingFlows.net} />
+                          </span>
+                        </span>
+                      </td>
+                    </tr>
+                  ) : null}
+                  {data.days.map((row) => (
+                    <tr key={row.date} className={table.row}>
+                      <th scope="row" className={cn(table.td, 'font-medium whitespace-nowrap')}>
+                        {day(row.date)}
+                      </th>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.opening} />
+                      </td>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.collections} />
+                      </td>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.commission} />
+                      </td>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.otherIn} />
+                      </td>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.expenses} />
+                      </td>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.purchases} />
+                      </td>
+                      <td className={cn(table.td, 'text-right tabular-nums')}>
+                        <Money value={row.otherOut} />
+                      </td>
+                      <td className={cn(table.td, 'text-right font-medium tabular-nums')}>
+                        <Money value={row.closing} />
+                      </td>
+                      <td className={table.td}>
+                        <Link
+                          href={`/b/${encodeURIComponent(slug)}/cashbook/${row.date}`}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs font-medium text-fg-muted hover:bg-surface-muted hover:text-fg"
+                        >
+                          <Eye aria-hidden className="size-3.5" />
+                          {t('dayDetail.details')}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <CardList>
                 {openingFlows ? (
-                  <tr
-                    className="border-b border-border font-medium text-fg-muted italic"
-                    data-testid="cash-book-opening-row"
-                  >
-                    <th scope="row" className={cn(table.td, 'whitespace-nowrap')}>
-                      {t('openingMonths')}
-                    </th>
-                    <td colSpan={8} className={cn(table.td, 'text-right tabular-nums')}>
-                      <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-1">
-                        <span>
-                          {t('in')} <Money value={openingFlows.in} />
-                        </span>
-                        <span>
-                          {t('out')} <Money value={openingFlows.out} />
-                        </span>
-                        <span>
-                          {t('net')} <Money value={openingFlows.net} />
-                        </span>
-                      </span>
-                    </td>
-                  </tr>
+                  <MobileCard
+                    key="opening-months"
+                    className="italic"
+                    title={t('openingMonths')}
+                    facts={flowFacts(openingFlows)}
+                  />
                 ) : null}
-                {data.days.map((row) => (
-                  <tr key={row.date} className={table.row}>
-                    <th scope="row" className={cn(table.td, 'font-medium whitespace-nowrap')}>
-                      {day(row.date)}
-                    </th>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.opening} />
-                    </td>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.collections} />
-                    </td>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.commission} />
-                    </td>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.otherIn} />
-                    </td>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.expenses} />
-                    </td>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.purchases} />
-                    </td>
-                    <td className={cn(table.td, 'text-right tabular-nums')}>
-                      <Money value={row.otherOut} />
-                    </td>
-                    <td className={cn(table.td, 'text-right font-medium tabular-nums')}>
-                      <Money value={row.closing} />
-                    </td>
-                    <td className={table.td}>
-                      <Link
-                        href={`/b/${encodeURIComponent(slug)}/cashbook/${row.date}`}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs font-medium text-fg-muted hover:bg-surface-muted hover:text-fg"
-                      >
-                        <Eye aria-hidden className="size-3.5" />
-                        {t('dayDetail.details')}
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                {data.days.map((row) => {
+                  const href = `/b/${encodeURIComponent(slug)}/cashbook/${row.date}`;
+                  return (
+                    <MobileCard
+                      key={row.date}
+                      href={href}
+                      title={day(row.date)}
+                      facts={[
+                        { label: t('opening'), value: <Money value={row.opening} /> },
+                        {
+                          label: t('closing'),
+                          value: <Money value={row.closing} />,
+                          emphasis: true,
+                        },
+                        { label: t('collections'), value: <Money value={row.collections} /> },
+                        { label: t('commission'), value: <Money value={row.commission} /> },
+                        { label: t('otherIn'), value: <Money value={row.otherIn} />, wide: true },
+                        { label: t('expenses'), value: <Money value={row.expenses} /> },
+                        { label: t('purchases'), value: <Money value={row.purchases} /> },
+                        { label: t('otherOut'), value: <Money value={row.otherOut} />, wide: true },
+                      ]}
+                      actions={<DetailsLink href={href} name={day(row.date)} variant="link" />}
+                    />
+                  );
+                })}
+              </CardList>
+            )}
           </div>
           <Pagination totalItems={data.total} pageSize={data.pageSize || PAGE_SIZE} />
         </>

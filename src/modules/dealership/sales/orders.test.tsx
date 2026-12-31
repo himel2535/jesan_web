@@ -446,6 +446,29 @@ describe('<OrderDetail>', () => {
     [`GET ${B}/orders/o1`]: () => json(200, o),
   });
 
+  it('"Take a collection" sits beside Deliver, outside the menu, and goes to the collection form', async () => {
+    mockApi(detailRoutes());
+    renderInBusiness(<OrderDetail slug="example-cement" businessId={BID} id="o1" />, {
+      me: managerP,
+    });
+    await screen.findByRole('heading', { name: 'Order ORD-0001' });
+    const link = screen.getAllByRole('link', { name: 'Take a collection' })[0]!;
+    const href = new URL(link.getAttribute('href')!, 'http://localhost');
+    expect(href.pathname).toBe(`${B}/collections/new`);
+    expect(href.searchParams.get('orderId')).toBe('o1');
+    expect(href.searchParams.get('customerId')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Deliver' })).toBeInTheDocument();
+  });
+
+  it('no "Take a collection" button without collection.create', async () => {
+    mockApi(detailRoutes());
+    renderInBusiness(<OrderDetail slug="example-cement" businessId={BID} id="o1" />, {
+      me: meWith(MANAGER_PERMISSIONS.filter((p) => p !== 'collection.create')),
+    });
+    await screen.findByRole('heading', { name: 'Order ORD-0001' });
+    expect(screen.queryByRole('link', { name: 'Take a collection' })).not.toBeInTheDocument();
+  });
+
   it('lines with delivered and left, the deliveries of the order, and the Deliver button', async () => {
     mockApi(detailRoutes());
     const { container } = renderInBusiness(

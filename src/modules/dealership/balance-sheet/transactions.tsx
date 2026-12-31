@@ -7,6 +7,7 @@ import { cn } from '@/core/ui/cn';
 import { Pagination } from '@/core/ui/pagination';
 import { PAGE_SIZE, parsePageParam } from '@/core/ui/pagination-logic';
 import { Skeleton } from '@/core/ui/skeleton';
+import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useBusinessDay, useSetFilters } from '../capital/shared';
@@ -57,6 +58,7 @@ function TransactionPanel({
 }) {
   const t = useTranslations('dealership.balanceSheet.records');
   const day = useBusinessDay();
+  const isDesktop = useIsDesktop();
   const tone = TONE[list];
   const Icon = tone.icon;
   const title = t(`lists.${list}`);
@@ -81,47 +83,69 @@ function TransactionPanel({
             className={cn('relative overflow-x-auto', query.isPlaceholderData && 'opacity-60')}
             aria-busy={query.isFetching}
           >
-            <table className="w-full text-[13px]">
-              <thead className="bg-tint-sky text-xs text-fg">
-                <tr className="border-b border-[var(--dash-border)]">
-                  <th scope="col" className={cn(cell, 'font-medium')}>
-                    {t('date')}
-                  </th>
-                  <th scope="col" className={cn(cell, 'font-medium')}>
-                    {t('type')}
-                  </th>
-                  <th scope="col" className={cn(cell, 'font-medium')}>
-                    {t('party')}
-                  </th>
-                  <th scope="col" className={cn(cell, 'hidden font-medium sm:table-cell')}>
-                    {t('reference')}
-                  </th>
-                  <th scope="col" className="px-3 py-1.5 text-right font-medium">
-                    {t('amount')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((item) => (
-                  <tr key={item.id} className="border-b border-[var(--dash-border)]">
-                    <td className={cn(cell, 'whitespace-nowrap')}>{day(item.date)}</td>
-                    <td className={cell}>{t(`types.${item.type}`)}</td>
-                    <td className={cell}>
-                      {item.party ?? '—'}
-                      <span className="block font-mono text-xs text-[var(--dash-fg-muted)] sm:hidden">
-                        {item.reference}
-                      </span>
-                    </td>
-                    <td className={cn(cell, 'hidden font-mono whitespace-nowrap sm:table-cell')}>
-                      {item.reference ?? '—'}
-                    </td>
-                    <td className="px-3 py-1.5 text-right whitespace-nowrap">
-                      <Money value={item.amount} />
-                    </td>
+            {isDesktop ? (
+              <table className="w-full text-[13px]">
+                <thead className="bg-tint-sky text-xs text-fg">
+                  <tr className="border-b border-[var(--dash-border)]">
+                    <th scope="col" className={cn(cell, 'font-medium')}>
+                      {t('date')}
+                    </th>
+                    <th scope="col" className={cn(cell, 'font-medium')}>
+                      {t('type')}
+                    </th>
+                    <th scope="col" className={cn(cell, 'font-medium')}>
+                      {t('party')}
+                    </th>
+                    <th scope="col" className={cn(cell, 'hidden font-medium sm:table-cell')}>
+                      {t('reference')}
+                    </th>
+                    <th scope="col" className="px-3 py-1.5 text-right font-medium">
+                      {t('amount')}
+                    </th>
                   </tr>
+                </thead>
+                <tbody>
+                  {query.data.items.map((item) => (
+                    <tr key={item.id} className="border-b border-[var(--dash-border)]">
+                      <td className={cn(cell, 'whitespace-nowrap')}>{day(item.date)}</td>
+                      <td className={cell}>{t(`types.${item.type}`)}</td>
+                      <td className={cell}>
+                        {item.party ?? '—'}
+                        <span className="block font-mono text-xs text-[var(--dash-fg-muted)] sm:hidden">
+                          {item.reference}
+                        </span>
+                      </td>
+                      <td className={cn(cell, 'hidden font-mono whitespace-nowrap sm:table-cell')}>
+                        {item.reference ?? '—'}
+                      </td>
+                      <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                        <Money value={item.amount} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <ul>
+                {query.data.items.map((item) => (
+                  <li key={item.id} className="border-b border-[var(--dash-border)] px-3 py-2">
+                    <p className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 text-sm font-medium break-words">
+                        {item.party ?? t(`types.${item.type}`)}
+                      </span>
+                      <span className="shrink-0 text-[15px] font-semibold tabular-nums">
+                        <Money value={item.amount} />
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs break-words text-[var(--dash-fg-muted)]">
+                      {[day(item.date), item.party ? t(`types.${item.type}`) : null, item.reference]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </li>
                 ))}
-              </tbody>
-            </table>
+              </ul>
+            )}
           </div>
         </>
       )}

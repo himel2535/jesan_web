@@ -42,20 +42,22 @@ export function SummaryTile({
           {label}
         </p>
       </div>
-      <div className="min-w-0 sm:pl-9">
+      <div className="min-w-0 pl-9">
         {loading ? (
           <div className="h-6 w-24 animate-pulse rounded bg-[var(--dash-border)]" />
         ) : (
           <p
             className={cn(
-              'font-semibold break-words text-[var(--dash-fg)] tabular-nums sm:truncate',
+              'leading-snug font-semibold break-words text-[var(--dash-fg)] tabular-nums sm:truncate',
               highlighted && 'text-lg font-bold',
             )}
           >
             {value}
           </p>
         )}
-        {note ? <p className="mt-0.5 text-xs text-[var(--dash-fg-muted)]">{note}</p> : null}
+        {note ? (
+          <p className="mt-0.5 text-xs leading-snug text-[var(--dash-fg-muted)]">{note}</p>
+        ) : null}
       </div>
     </div>
   );

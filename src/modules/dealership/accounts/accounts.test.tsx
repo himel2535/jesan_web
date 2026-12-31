@@ -109,6 +109,29 @@ describe('Ledger table', () => {
   });
 });
 
+describe('Ledger on a phone', () => {
+  it('shows a card for each entry with its amount, a void one dimmed, and no table', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: false,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    setupRoutes();
+    const { container } = renderInBusiness(
+      <AccountsView slug="example-cement" businessId={BID} />,
+      { me: meWith(OWNER_PERMISSIONS) },
+    );
+    const note = await screen.findByText('Monthly collection');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(note.closest('li')).toHaveTextContent('৳50,000');
+    const voided = screen.getByText('Misc income').closest('li')!;
+    expect(voided.className).toMatch(/opacity-60/);
+    expect(voided).toHaveTextContent('Void');
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('Fiscal-year window', () => {
   it('opens on the fiscal year, summary and ledger alike', async () => {
     const { calls } = setupRoutes();

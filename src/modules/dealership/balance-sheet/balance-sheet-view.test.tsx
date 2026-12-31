@@ -117,6 +117,33 @@ describe('<BalanceSheetView>', () => {
     expect(screen.getByText('৳61,000')).toBeInTheDocument();
   });
 
+  it('phones get lists, not tables: each line with its amount, the earlier amount and the change', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: false,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    mockApi({ ...records, [`GET ${B}/balance-sheet`]: () => json(200, sheet) });
+    show();
+    const tile = (await screen.findByText('Total assets', { selector: '.dash-tile *' })).closest(
+      '.dash-tile',
+    ) as HTMLElement;
+    expect(await within(tile).findByText('৳70,000')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const total = screen
+      .getAllByRole('listitem')
+      .find((li) => li.textContent?.includes('৳90,000') && li.textContent.includes('৳70,000'))!;
+    expect(total).toBeDefined();
+    expect(total).toHaveTextContent('৳70,000');
+    expect(total).toHaveTextContent('Previous');
+    expect(total).toHaveTextContent('৳90,000');
+    expect(total).toHaveTextContent('−৳20,000');
+    const record = screen.getByText('Sample Store One').closest('li')!;
+    expect(record).toHaveTextContent('৳45,000');
+    expect(record).toHaveTextContent('COL-0007');
+  });
+
   it('a sheet that failed can be asked for again; the records stay', async () => {
     let failed = false;
     mockApi({
