@@ -50,7 +50,7 @@ test('user menu: the hand shows on the trigger and on every button inside it', a
 
   // Language and theme are buttons, not links: the reported bug was that these stayed arrows.
   await expectPointer(page.getByRole('group', { name: 'Language' }).getByRole('button').first());
-  await expectPointer(page.getByRole('button', { name: 'Light' }));
+  await expectPointer(page.getByRole('button', { name: 'Midnight Royal Blue' }));
   await expectPointer(page.getByRole('button', { name: 'Sign out' }));
   // The link beside them was always right; it must stay right.
   await expectPointer(page.getByRole('link', { name: 'Change password' }));
