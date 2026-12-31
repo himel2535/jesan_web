@@ -24,11 +24,13 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
       ref={ref}
       aria-labelledby={titleId}
       className={cn(
-        'm-auto w-[min(32rem,calc(100%-2rem))] rounded-card glass p-0 text-fg',
+        // Phones: a sheet from the bottom, header fixed and the content scrolling.
+        'mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none glass p-0 text-fg',
+        'md:m-auto md:max-h-[calc(100dvh-2rem)] md:w-[min(32rem,calc(100%-2rem))] md:rounded-card',
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-t-2xl border-b border-border bg-surface px-2.5 py-1.5 md:static md:rounded-t-card md:bg-transparent md:py-2">
         <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>

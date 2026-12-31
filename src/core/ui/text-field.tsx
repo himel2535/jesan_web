@@ -21,18 +21,18 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-fg">
+    <div className="space-y-1 md:space-y-1.5">
+      <label htmlFor={id} className="block text-[13px] leading-5 font-medium text-fg md:text-sm">
         {label}
       </label>
       {children}
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-fg-muted">
+        <p id={`${id}-hint`} className="text-xs text-fg-muted md:text-sm">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
+        <p id={`${id}-error`} className="text-[13px] font-medium text-danger md:text-sm">
           {error}
         </p>
       ) : null}

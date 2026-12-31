@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations, renderWithIntl } from '../../../test/utils';
-import { FormActions, FormCard, FormPanel, FormSection } from './form-layout';
+import { FormActions, FormCard, FormPanel, FormRow, FormSection, formGrid3 } from './form-layout';
 
 function Sample() {
   return (
@@ -46,5 +46,45 @@ describe('form layout', () => {
   it('has no accessibility violations', async () => {
     const { container } = renderWithIntl(<Sample />);
     await expectNoA11yViolations(container);
+  });
+
+  it('FormRow puts short fields side by side, an odd last one on a full row on a phone', () => {
+    const { container } = renderWithIntl(
+      <FormRow>
+        <label>
+          English name
+          <input />
+        </label>
+        <label>
+          Bangla name
+          <input />
+        </label>
+        <label>
+          Phone
+          <input />
+        </label>
+      </FormRow>,
+    );
+    const row = container.firstElementChild!;
+    expect(row).toHaveClass('grid', 'grid-cols-2');
+    expect(row.className).toContain('max-sm:[&>:last-child:nth-child(odd)]:col-span-2');
+    expect(row.children).toHaveLength(3);
+    expect(formGrid3).toContain('lg:grid-cols-3');
+  });
+
+  it('Save / Cancel stick to the bottom of a phone screen, side by side, Save wider', () => {
+    const { container } = renderWithIntl(
+      <FormActions>
+        <button type="submit">Save</button>
+        <button type="button">Cancel</button>
+      </FormActions>,
+    );
+    const bar = container.querySelector('[data-form-actions]')!;
+    expect(bar.className).toContain('max-md:sticky');
+    expect(bar.className).toContain('max-md:bottom-0');
+    expect(bar.className).toContain('max-md:flex-nowrap');
+    expect(bar.className).toContain('safe-area-inset-bottom');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 });

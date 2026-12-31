@@ -371,7 +371,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
             {tf('noLinesYet')}
           </p>
         )}
-        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-2 sm:grid-cols-[1fr_auto] sm:items-baseline">
+        <dl className="grid gap-x-6 gap-y-0.5 rounded-lg border border-border bg-tint-lilac p-2 max-sm:grid-flow-col max-sm:grid-cols-2 max-sm:grid-rows-2 sm:grid-cols-[1fr_auto] sm:items-baseline">
           <dt className="text-sm text-fg-muted">{tc('totalQuantity')}</dt>
           <dd className="text-lg font-semibold tabular-nums sm:text-right">
             {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}

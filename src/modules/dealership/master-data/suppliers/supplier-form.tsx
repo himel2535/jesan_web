@@ -14,7 +14,7 @@ import {
 } from '@/core/lib/money';
 import { normalizePhone } from '@/core/lib/phone';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormPanel, FormSection, formGrid } from '@/core/ui/form-layout';
 import { useSaveSupplier, type SupplierInput } from '../api';
 import { Balance } from '../shared/display';
 import {
@@ -162,7 +162,7 @@ export function SupplierForm({
   };
 
   const dueFields = (readOnly: boolean) => (
-    <div className="grid gap-2.5 sm:grid-cols-2">
+    <div className={formGrid}>
       <div className="space-y-1.5">
         <MoneyInput
           signed
@@ -196,7 +196,7 @@ export function SupplierForm({
       <Notice>{sent}</Notice>
       <FormPanel>
         <FormSection>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className={formGrid}>
             <TextInput
               id={`${id}-en`}
               label={t('common.nameEn')}
@@ -215,7 +215,7 @@ export function SupplierForm({
               maxLength={LIMITS.name}
             />
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className={formGrid}>
             <TextInput
               id={`${id}-phone`}
               label={t('common.phone')}

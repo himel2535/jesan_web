@@ -18,7 +18,7 @@ import {
 } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormStep } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormStep, formGrid } from '@/core/ui/form-layout';
 import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useSupplierOptions, useUnits } from '../master-data/api';
@@ -200,7 +200,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
         title={t('form.stepSupplier')}
         help={t('form.stepSupplierHelp')}
       >
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className={formGrid}>
           <Field
             id={fid('date')}
             label={`${t('date')} *`}
@@ -346,7 +346,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
           </p>
         )}
 
-        <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-tint-lilac p-2 sm:grid-cols-[1fr_auto] sm:items-baseline">
+        <dl className="grid gap-x-6 gap-y-0.5 rounded-lg border border-border bg-tint-lilac p-2 max-sm:grid-flow-col max-sm:grid-cols-2 max-sm:grid-rows-2 sm:grid-cols-[1fr_auto] sm:items-baseline">
           <dt className="text-sm text-fg-muted">{t('form.totalQuantity')}</dt>
           <dd className="text-lg font-semibold tabular-nums sm:text-right">
             {totalQuantity !== null && lines.length > 0 ? format.quantity(totalQuantity) : '—'}
@@ -379,7 +379,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
           ))}
         </div>
         {payment !== 'credit' ? (
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className={formGrid}>
             {payment === 'partial' ? (
               <Field id={fid('paidAmount')} label={t('form.paidAmount')} error={errors.paidAmount}>
                 <input
@@ -425,7 +425,7 @@ export function PurchaseForm({ slug, businessId }: { slug: string; businessId: s
         title={t('form.stepExtra')}
         help={t('form.stepExtraHelp')}
       >
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className={formGrid}>
           <TextInput
             id={fid('reference')}
             label={t('supplierReference')}

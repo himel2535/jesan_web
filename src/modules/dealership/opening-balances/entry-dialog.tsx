@@ -7,6 +7,7 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import type { Locale } from '@/core/i18n/config';
 import { acceptsMoney, cleanMoneyInput, sameMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
+import { formGrid } from '@/core/ui/form-layout';
 import { Modal } from '@/core/ui/modal';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { Money } from '../master-data/shared/display';
@@ -214,7 +215,7 @@ export function EntryDialog({
           </div>
         )}
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className={formGrid}>
           {visibleFields.map((field) =>
             field.kind === 'money' ? (
               <MoneyInput
