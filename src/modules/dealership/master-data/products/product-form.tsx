@@ -7,7 +7,7 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { localizedName } from '@/core/auth/types';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormPanel, FormSection, formGrid } from '@/core/ui/form-layout';
 import { Field, inputClass } from '@/core/ui/text-field';
 import { useCategories, useSaveProduct, useUnits, type ProductInput } from '../api';
 import { SensitiveSection, TextInput } from '../shared/fields';
@@ -146,7 +146,7 @@ export function ProductForm({
 
         <FormPanel>
           <FormSection>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className={formGrid}>
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <Field
@@ -203,7 +203,7 @@ export function ProductForm({
               </Field>
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className={formGrid}>
               <TextInput
                 id={`${id}-en`}
                 label={t('common.nameEn')}

@@ -9,7 +9,7 @@ import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormPanel, FormSection, formGrid3 } from '@/core/ui/form-layout';
 import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useSupplier } from '../master-data/api';
@@ -136,7 +136,7 @@ export function SupplierPaymentForm({
         </FormSection>
 
         <FormSection>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <Field
               id={fid('amount')}
               label={tc('amount')}

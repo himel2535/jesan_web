@@ -6,7 +6,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { newIdempotencyKey } from '@/core/approvals/api';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormPanel, FormSection, formGrid } from '@/core/ui/form-layout';
 import { TextInput } from '../master-data/shared/fields';
 import { FormError } from '../master-data/shared/states';
 import { useCreateInvestor, useUpdateInvestor } from './api';
@@ -102,7 +102,7 @@ export function InvestorForm({
       <FormError message={formError} />
       <FormPanel>
         <FormSection>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className={formGrid}>
             <TextInput
               id={fid('name')}
               label={t('fields.name')}

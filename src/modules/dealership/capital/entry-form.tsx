@@ -8,7 +8,7 @@ import { useErrorMessage } from '@/core/api/field-errors';
 import { businessToday } from '@/core/i18n/format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormPanel, FormSection, formGrid3 } from '@/core/ui/form-layout';
 import { FormSkeleton } from '@/core/ui/skeleton';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { MoneyInput, TextInput } from '../master-data/shared/fields';
@@ -111,7 +111,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
 
       <FormPanel>
         <FormSection title={t('sections.who')} headingId={fid('who')}>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <InvestorPicker
               slug={slug}
               businessId={businessId}
@@ -158,7 +158,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
           </div>
         </FormSection>
         <FormSection title={t('sections.money')} headingId={fid('money')}>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <Field id={fid('method')} label={t('common.method')} error={errors.method}>
               <select
                 id={fid('method')}
@@ -188,7 +188,7 @@ export function CapitalEntryForm({ slug, businessId }: { slug: string; businessI
           </div>
         </FormSection>
         <FormSection title={t('sections.extra')} headingId={fid('extra')}>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <TextInput
               id={fid('reference')}
               label={t('entries.reference')}

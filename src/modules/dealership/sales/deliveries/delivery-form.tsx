@@ -11,7 +11,14 @@ import { useFormat } from '@/core/i18n/use-format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { cleanQuantityInput, isPositiveQuantity, sumQuantity } from '@/core/lib/quantity';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import {
+  FormActions,
+  FormCard,
+  FormPanel,
+  FormSection,
+  formGrid,
+  formGrid3,
+} from '@/core/ui/form-layout';
 import { EmptyState } from '@/core/ui/empty-state';
 import { MoneyInWords } from '@/core/ui/money-in-words';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
@@ -170,7 +177,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
             <dd className="font-medium">{nameOf(o.customer)}</dd>
           </dl>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <Field id={fid('date')} label={t('deliveryDate')} error={errors.deliveryDate}>
               <input
                 id={fid('date')}
@@ -266,7 +273,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
         </FormSection>
 
         <FormSection>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className={formGrid}>
             <TextInput
               id={fid('transport')}
               label={t('transportReference')}
@@ -289,7 +296,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
 
         {canTakeFare ? (
           <FormSection>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className={formGrid}>
               <Field
                 id={fid('freight')}
                 label={tf('freightAmount')}

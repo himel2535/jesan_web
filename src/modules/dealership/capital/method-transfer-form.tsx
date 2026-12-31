@@ -9,7 +9,7 @@ import { businessToday } from '@/core/i18n/format';
 import { useFormat } from '@/core/i18n/use-format';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
-import { FormActions, FormCard, FormPanel, FormSection } from '@/core/ui/form-layout';
+import { FormActions, FormCard, FormPanel, FormSection, formGrid3 } from '@/core/ui/form-layout';
 import { FormSkeleton } from '@/core/ui/skeleton';
 import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { MoneyInput, TextInput } from '../master-data/shared/fields';
@@ -159,7 +159,7 @@ export function MethodTransferForm({ slug, businessId }: { slug: string; busines
       <FormPanel>
         <FormSection title={t('sections.route')} headingId={fid('route')}>
           <p className="text-sm text-fg-muted">{tm('intro')}</p>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <Field
               id={fid('fromMethod')}
               label={tm('from')}
@@ -197,7 +197,7 @@ export function MethodTransferForm({ slug, businessId }: { slug: string; busines
           </div>
         </FormSection>
         <FormSection title={t('sections.money')} headingId={fid('money')}>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <MoneyInput
               id={fid('amount')}
               label={t('common.amount')}
@@ -222,7 +222,7 @@ export function MethodTransferForm({ slug, businessId }: { slug: string; busines
           </div>
         </FormSection>
         <FormSection title={t('sections.extra')} headingId={fid('extra')}>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={formGrid3}>
             <TextInput
               id={fid('reference')}
               label={tm('reference')}
