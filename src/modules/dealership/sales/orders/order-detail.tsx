@@ -7,6 +7,7 @@ import {
   CircleDollarSign,
   ClipboardList,
   Clock,
+  HandCoins,
   PackageCheck,
   StickyNote,
   Truck,
@@ -116,6 +117,7 @@ function OrderView({
   const failedAdvance = params.get('reason');
   const canSeeDeliveries = useCan('delivery.view');
   const canDeliver = useCan('delivery.create');
+  const canCollect = useCan('collection.create');
   const canSeeCollections = useCan('collection.view');
   const [notice, setNotice] = useState<string | null>(
     saved === 'created' ? t('form.created') : null,
@@ -197,6 +199,20 @@ function OrderView({
               {ts(`deliveryStatus.${o.deliveryStatus}`)}
             </StatusPill>
           </>
+        }
+        extra={
+          canCollect && o.status === 'active' ? (
+            <Link
+              href={`${base}/collections/new?customerId=${encodeURIComponent(
+                o.customer.id,
+              )}&orderId=${encodeURIComponent(o.id)}`}
+              prefetch={false}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--dash-border)] bg-[var(--dash-surface)] px-4 text-sm font-medium hover:opacity-80"
+            >
+              <HandCoins aria-hidden className="size-4" />
+              {t('form.takeCollection')}
+            </Link>
+          ) : null
         }
         primaryAction={primary ? <ItemButton item={primary} /> : null}
         moreItems={more}

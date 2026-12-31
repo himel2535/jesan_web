@@ -264,8 +264,8 @@ function Sheet({
   const tile = (now: string | undefined, then: string | undefined, moved: string | undefined) => ({
     value: <Figure value={now} />,
     note: compare ? (
-      // Two to a row (tablet): always on two lines, as long amounts would wrap only once they are here.
-      <span className="flex flex-wrap gap-x-2 sm:max-xl:flex-col">
+      // Always on two lines: "Prev" over the change, so a long amount never wraps in the middle.
+      <span className="flex flex-col gap-y-0.5">
         <span>
           {t('prev')}: <Figure value={then} />
         </span>

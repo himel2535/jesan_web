@@ -16,6 +16,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
+import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { SummaryTile, SummaryTileGrid } from '../dashboard/summary-tile';
@@ -102,10 +104,38 @@ function EntryTable({
   const methodLabel = useMethodLabel();
   const time = useTime();
   const isBn = useLocale() === 'bn';
+  const isDesktop = useIsDesktop();
 
   if (entries.length === 0) {
     return (
       <p className="px-3 py-3 text-center text-sm text-[var(--dash-fg-muted)]">{emptyMessage}</p>
+    );
+  }
+
+  if (!isDesktop) {
+    return (
+      <CardList className="p-2">
+        {entries.map((entry) => {
+          const d = entry.details;
+          const code = d?.sourceCode ?? entry.code;
+          const type = `${t(entry.type as 'collection')}${d?.isFreight ? ` (${t('freight')})` : ''}`;
+          const party = nameSource(entry, isBn);
+          return (
+            <MobileCard
+              key={entry.id}
+              title={party ?? type}
+              meta={[time(entry.createdAt), party ? type : null, code].filter(Boolean).join(' · ')}
+              facts={[
+                {
+                  label: t('method'),
+                  value: entry.method ? methodLabel(entry.method, entry.account) : '—',
+                },
+                { label: t('amount'), value: <Money value={entry.amount} />, emphasis: true },
+              ]}
+            />
+          );
+        })}
+      </CardList>
     );
   }
 
@@ -167,6 +197,45 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
   const t = useTranslations('dealership.cashBook.dayDetail');
   const methodLabel = useMethodLabel();
   const time = useTime();
+  const isDesktop = useIsDesktop();
+
+  const ends = (entry: CashBookDayEntry) => {
+    const d = entry.details;
+    const own = entry.method ? methodLabel(entry.method, entry.account) : '—';
+    const from = d?.fromMethod
+      ? methodLabel(d.fromMethod, d.fromAccount ?? null)
+      : entry.direction === 'out'
+        ? own
+        : '—';
+    const to = d?.toMethod
+      ? methodLabel(d.toMethod, d.toAccount ?? null)
+      : entry.direction === 'in'
+        ? own
+        : '—';
+    return { from, to };
+  };
+
+  if (!isDesktop) {
+    return (
+      <CardList className="p-2">
+        {entries.map((entry) => {
+          const { from, to } = ends(entry);
+          return (
+            <MobileCard
+              key={entry.id}
+              title={t(entry.type as 'collection')}
+              meta={[time(entry.createdAt), entry.details?.sourceCode].filter(Boolean).join(' · ')}
+              facts={[
+                { label: t('transferFrom'), value: from },
+                { label: t('transferTo'), value: to },
+                { label: t('amount'), value: <Money value={entry.amount} />, emphasis: true },
+              ]}
+            />
+          );
+        })}
+      </CardList>
+    );
+  }
 
   return (
     <div className="relative overflow-x-auto">
@@ -193,17 +262,7 @@ function TransferTable({ entries }: { entries: CashBookDayEntry[] }) {
         <tbody>
           {entries.map((entry) => {
             const d = entry.details;
-            const own = entry.method ? methodLabel(entry.method, entry.account) : '—';
-            const fromLabel = d?.fromMethod
-              ? methodLabel(d.fromMethod, d.fromAccount ?? null)
-              : entry.direction === 'out'
-                ? own
-                : '—';
-            const toLabel = d?.toMethod
-              ? methodLabel(d.toMethod, d.toAccount ?? null)
-              : entry.direction === 'in'
-                ? own
-                : '—';
+            const { from: fromLabel, to: toLabel } = ends(entry);
             return (
               <tr key={entry.id} className="border-b border-[var(--dash-border)]">
                 <td className={cn(CELL, 'whitespace-nowrap')}>{time(entry.createdAt)}</td>

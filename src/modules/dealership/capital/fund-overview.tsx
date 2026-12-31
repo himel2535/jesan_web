@@ -23,7 +23,9 @@ import { useFormat } from '@/core/i18n/use-format';
 import { isNegativeMoney } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { cn } from '@/core/ui/cn';
+import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { Skeleton } from '@/core/ui/skeleton';
+import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Figure, Money, PendingFigure, useNameOf } from '../master-data/shared/display';
 import { LoadError } from '../master-data/shared/states';
 import { useFundPosition, useInterBusiness } from './api';
@@ -296,63 +298,94 @@ function ByMethod({ slug, position: p }: { slug: string; position: FundPosition 
   const t = useTranslations('dealership.capital.overview.byMethod');
   const methodLabel = useMethodLabel();
   const canManage = useCan('capital.manage');
+  const isDesktop = useIsDesktop();
   const rows: (FundMethodNet | undefined)[] =
     p?.fund.byMethod ?? Array.from({ length: USUAL_METHODS }, () => undefined);
   return (
     <Panel icon={CreditCard} title={t('title')} note={t('note')}>
-      <div className="relative overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
-            <tr>
-              <th scope="col" className="py-2 font-medium">
-                {t('method')}
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                {t('in')}
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                {t('out')}
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                {t('net')}
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                {t('available')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr
-                key={row?.method ?? index}
-                className="border-b border-[var(--dash-border)] last:border-0"
-              >
-                <th scope="row" className="py-2 font-medium">
-                  {!row ? (
-                    <PendingFigure />
-                  ) : row.method === 'unassigned' ? (
-                    t('unassigned')
-                  ) : (
-                    methodLabel(row.method)
-                  )}
+      {isDesktop ? (
+        <div className="relative overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
+              <tr>
+                <th scope="col" className="py-2 font-medium">
+                  {t('method')}
                 </th>
-                <td className="py-2 pl-3 text-right tabular-nums">
-                  <Figure value={row?.in} className={flowClass.in} />
-                </td>
-                <td className="py-2 pl-3 text-right tabular-nums">
-                  <Figure value={row?.out} className={flowClass.out} />
-                </td>
-                <td className="py-2 pl-3 text-right font-medium tabular-nums">
-                  <Figure value={row?.net} />
-                </td>
-                <td className="py-2 pl-3 text-right font-medium tabular-nums">
-                  {row?.method === 'unassigned' ? '—' : <Figure value={row?.available} />}
-                </td>
+                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                  {t('in')}
+                </th>
+                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                  {t('out')}
+                </th>
+                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                  {t('net')}
+                </th>
+                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                  {t('available')}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr
+                  key={row?.method ?? index}
+                  className="border-b border-[var(--dash-border)] last:border-0"
+                >
+                  <th scope="row" className="py-2 font-medium">
+                    {!row ? (
+                      <PendingFigure />
+                    ) : row.method === 'unassigned' ? (
+                      t('unassigned')
+                    ) : (
+                      methodLabel(row.method)
+                    )}
+                  </th>
+                  <td className="py-2 pl-3 text-right tabular-nums">
+                    <Figure value={row?.in} className={flowClass.in} />
+                  </td>
+                  <td className="py-2 pl-3 text-right tabular-nums">
+                    <Figure value={row?.out} className={flowClass.out} />
+                  </td>
+                  <td className="py-2 pl-3 text-right font-medium tabular-nums">
+                    <Figure value={row?.net} />
+                  </td>
+                  <td className="py-2 pl-3 text-right font-medium tabular-nums">
+                    {row?.method === 'unassigned' ? '—' : <Figure value={row?.available} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <CardList>
+          {rows.map((row, index) => (
+            <MobileCard
+              key={row?.method ?? index}
+              className="shadow-none"
+              title={
+                !row ? (
+                  <PendingFigure />
+                ) : row.method === 'unassigned' ? (
+                  t('unassigned')
+                ) : (
+                  methodLabel(row.method)
+                )
+              }
+              facts={[
+                { label: t('in'), value: <Figure value={row?.in} className={flowClass.in} /> },
+                { label: t('out'), value: <Figure value={row?.out} className={flowClass.out} /> },
+                { label: t('net'), value: <Figure value={row?.net} /> },
+                {
+                  label: t('available'),
+                  value: row?.method === 'unassigned' ? '—' : <Figure value={row?.available} />,
+                  emphasis: true,
+                },
+              ]}
+            />
+          ))}
+        </CardList>
+      )}
       <p className="flex items-start gap-2 rounded-lg bg-[var(--dash-blue-card-bg)] px-3 py-2 text-xs font-medium">
         <Info aria-hidden className="size-4 shrink-0 text-[var(--dash-blue-accent)]" />
         {t('sameAsCashBook')}
@@ -384,6 +417,7 @@ function InterBusinessSection({
   const t = useTranslations('dealership.capital.overview.inter');
   const nameOf = useNameOf();
   const query = useInterBusiness(slug, businessId, early);
+  const isDesktop = useIsDesktop();
 
   return (
     <Panel icon={Building2} hue="green" tinted title={t('title')} note={t('note')}>
@@ -398,62 +432,91 @@ function InterBusinessSection({
         <p className="text-sm text-[var(--dash-fg-muted)]">{t('empty')}</p>
       ) : (
         <>
-          <div className="relative overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
-                <tr>
-                  <th scope="col" className="py-2 font-medium">
-                    {t('business')}
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    {t('lent')}
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    {t('repaidToUs')}
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    {t('borrowed')}
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    {t('repaidByUs')}
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    {t('net')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((line) => (
-                  <tr
-                    key={line.counterpart.slug}
-                    className="border-b border-[var(--dash-border)] last:border-0"
-                  >
-                    <th scope="row" className="py-2 font-medium">
-                      {nameOf(line.counterpart)}
+          {isDesktop ? (
+            <div className="relative overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--dash-border)] bg-tint-sky text-fg">
+                  <tr>
+                    <th scope="col" className="py-2 font-medium">
+                      {t('business')}
                     </th>
-                    <td className="py-2 pl-3 text-right tabular-nums">
-                      <Money value={line.lent} />
-                    </td>
-                    <td className="py-2 pl-3 text-right tabular-nums">
-                      <Money value={line.repaidToUs} />
-                    </td>
-                    <td className="py-2 pl-3 text-right tabular-nums">
-                      <Money value={line.borrowed} />
-                    </td>
-                    <td className="py-2 pl-3 text-right tabular-nums">
-                      <Money value={line.repaidByUs} />
-                    </td>
-                    <td className="py-2 pl-3 text-right font-medium tabular-nums">
-                      <Money value={line.net} />
-                      <span className="block text-xs font-normal text-[var(--dash-fg-muted)]">
-                        {t(isNegativeMoney(line.net) ? 'weOwe' : 'theyOwe')}
-                      </span>
-                    </td>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('lent')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('repaidToUs')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('borrowed')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('repaidByUs')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('net')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {query.data.items.map((line) => (
+                    <tr
+                      key={line.counterpart.slug}
+                      className="border-b border-[var(--dash-border)] last:border-0"
+                    >
+                      <th scope="row" className="py-2 font-medium">
+                        {nameOf(line.counterpart)}
+                      </th>
+                      <td className="py-2 pl-3 text-right tabular-nums">
+                        <Money value={line.lent} />
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums">
+                        <Money value={line.repaidToUs} />
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums">
+                        <Money value={line.borrowed} />
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums">
+                        <Money value={line.repaidByUs} />
+                      </td>
+                      <td className="py-2 pl-3 text-right font-medium tabular-nums">
+                        <Money value={line.net} />
+                        <span className="block text-xs font-normal text-[var(--dash-fg-muted)]">
+                          {t(isNegativeMoney(line.net) ? 'weOwe' : 'theyOwe')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <CardList>
+              {query.data.items.map((line) => (
+                <MobileCard
+                  key={line.counterpart.slug}
+                  className="shadow-none"
+                  title={nameOf(line.counterpart)}
+                  badge={
+                    <span className="text-xs text-[var(--dash-fg-muted)]">
+                      {t(isNegativeMoney(line.net) ? 'weOwe' : 'theyOwe')}
+                    </span>
+                  }
+                  facts={[
+                    { label: t('lent'), value: <Money value={line.lent} /> },
+                    { label: t('repaidToUs'), value: <Money value={line.repaidToUs} /> },
+                    { label: t('borrowed'), value: <Money value={line.borrowed} /> },
+                    { label: t('repaidByUs'), value: <Money value={line.repaidByUs} /> },
+                    {
+                      label: t('net'),
+                      value: <Money value={line.net} />,
+                      emphasis: true,
+                      wide: true,
+                    },
+                  ]}
+                />
+              ))}
+            </CardList>
+          )}
           <FigureList
             rows={[
               { label: t('receivable'), value: <Money value={query.data.receivable} /> },
