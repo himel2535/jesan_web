@@ -96,8 +96,11 @@ export function BalanceSheetPrint({ slug, businessId }: { slug: string; business
       cell: (row) => format.money(row.amount),
     },
   ];
-  const range =
-    period.from === period.to ? day(period.to) : `${day(period.from)} – ${day(period.to)}`;
+  const range = !period.from
+    ? day(period.to)
+    : period.from === period.to
+      ? day(period.to)
+      : `${day(period.from)} – ${day(period.to)}`;
 
   return (
     <ReportSheet

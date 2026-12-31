@@ -55,7 +55,15 @@ function useLightPrinting() {
   }, []);
 }
 
-function PeriodPicker({ view, date, today }: { view: PeriodView; date: string; today: string }) {
+function PeriodPicker({
+  view,
+  date,
+  today,
+}: {
+  view: Exclude<PeriodView, 'allTime'>;
+  date: string;
+  today: string;
+}) {
   const t = useTranslations('dealership.balanceSheet');
   const locale = useLocale() as Locale;
   const setFilters = useSetFilters();
@@ -137,7 +145,7 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
         <div
           role="group"
           aria-label={t('views.label')}
-          className="inline-flex rounded-full border border-border bg-surface p-1 print:hidden"
+          className="inline-flex shrink-0 rounded-full border border-border bg-surface p-1 print:hidden"
         >
           {PERIOD_VIEWS.map((v) => (
             <button
@@ -146,13 +154,14 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
               aria-pressed={view === v}
               onClick={() =>
                 setFilters({
-                  view: v === 'monthly' ? undefined : v,
+                  view: v === 'allTime' ? undefined : v,
+                  date: undefined,
                   inPage: undefined,
                   outPage: undefined,
                 })
               }
               className={cn(
-                'min-h-10 rounded-full px-5 text-sm font-medium',
+                'min-h-10 rounded-full px-3 text-sm font-medium sm:px-5',
                 view === v ? 'bg-primary text-primary-fg' : 'text-fg-muted hover:text-fg',
               )}
             >
@@ -163,17 +172,19 @@ export function BalanceSheetView({ slug, businessId }: { slug: string; businessI
         <div className="flex flex-wrap items-center gap-1.5">
           {query.isError ? null : <BalanceBadge check={query.data?.current.check} />}
           <div className="contents print:hidden">
-            <PeriodPicker view={view} date={date} today={today} />
-            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={compare}
-                onChange={(e) => setFilters({ compare: e.target.checked ? undefined : '0' })}
-                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface-muted transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3.5 after:rounded-full after:bg-fg-muted after:transition-transform checked:border-primary checked:bg-primary checked:after:translate-x-4 checked:after:bg-primary-fg"
-              />
-              {t('compare')}
-            </label>
+            {view !== 'allTime' && <PeriodPicker view={view} date={date} today={today} />}
+            {view !== 'allTime' && (
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={compare}
+                  onChange={(e) => setFilters({ compare: e.target.checked ? undefined : '0' })}
+                  className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface-muted transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3.5 after:rounded-full after:bg-fg-muted after:transition-transform checked:border-primary checked:bg-primary checked:after:translate-x-4 checked:after:bg-primary-fg"
+                />
+                {t('compare')}
+              </label>
+            )}
             <Link
               href={`/b/${encodeURIComponent(slug)}/balance-sheet/loans`}
               prefetch={false}

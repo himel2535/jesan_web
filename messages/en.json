@@ -319,7 +319,20 @@
       "AREA_ID_REQUIRED": "Choose one of your areas.",
       "SR_ID_NOT_ALLOWED": "A salesman's own order or collection is always in their own name.",
       "SR_TARGET_REQUIRED": "Set a target in a unit or in taka.",
-      "UNIT_DUPLICATE": "This unit has a target already."
+      "UNIT_DUPLICATE": "This unit has a target already.",
+      "EMPLOYEE_NOT_FOUND": "This employee was not found.",
+      "EMPLOYEE_NOT_FOUND_OR_INACTIVE": "This employee was not found, or is no longer here.",
+      "EMPLOYEE_DESIGNATION_NOT_FOUND": "This designation was not found.",
+      "EMPLOYEE_DESIGNATION_NOT_FOUND_OR_INACTIVE": "This designation was not found, or is switched off.",
+      "EMPLOYEE_DESIGNATION_DUPLICATE": "A designation with this name already exists.",
+      "EMPLOYEE_PHONE_DUPLICATE": "An employee with this phone number already exists.",
+      "EMPLOYEE_USER_DUPLICATE": "This login is already linked to another employee.",
+      "EMPLOYEE_USER_NOT_FOUND": "This login is not a member of this business.",
+      "MONTHLY_SALARY_INVALID": "Enter the salary as an amount, for example 50000.",
+      "EFFECTIVE_FROM_IN_FUTURE": "The day it starts from cannot be in the future.",
+      "JOINING_DATE_IN_FUTURE": "The joining date cannot be in the future.",
+      "EXPENSE_CATEGORY_RESERVED": "This expense kind is recorded by its own part of the app, not here.",
+      "EXPENSE_FROM_SALARY": "This expense is a salary payment. Correct or cancel the payment instead."
     },
     "problems": {
       "REQUIRED": "This field is required.",
@@ -482,7 +495,8 @@
       "collections": "Collections",
       "capital": "Capital & fund",
       "bankAccounts": "Bank accounts",
-      "balanceSheet": "Balance Sheet"
+      "balanceSheet": "Balance Sheet",
+      "employees": "Employees"
     },
     "common": {
       "searchLabel": "Search",
@@ -2743,9 +2757,10 @@
     },
     "balanceSheet": {
       "title": "Balance Sheet",
-      "description": "What {business} owns, owes and has earned, as of any day, month or year.",
+      "description": "What {business} owns, owes and has earned, all time or as of any day, month or year.",
       "views": {
         "label": "Period",
+        "allTime": "All time",
         "daily": "Daily",
         "monthly": "Monthly",
         "yearly": "Yearly"
@@ -3193,6 +3208,83 @@
       "more": "All {count} salesmen in Targets",
       "unitProgress": "{name}: {unit} target reached",
       "unitDelivered": "{unit} delivered"
+    },
+    "payroll": {
+      "title": "Employees",
+      "description": "The people {business} employs, and what each is paid.",
+      "new": "Add an employee",
+      "newTitle": "Add an employee",
+      "editTitle": "Edit {name}",
+      "searchPlaceholder": "Search by name, phone or code",
+      "designation": "Designation",
+      "designationAll": "All designations",
+      "designationRequired": "Choose a designation.",
+      "designationChoose": "Choose a designation",
+      "monthlySalary": "Monthly salary",
+      "monthlySalaryHint": "What this person is agreed a month. Each person has their own amount, whatever their designation.",
+      "joiningDate": "Joined on",
+      "nid": "NID number",
+      "sortLabel": "Order",
+      "sortNewest": "Newest first",
+      "sortName": "By name",
+      "manageDesignations": "Manage designations",
+      "emptyTitle": "No employees yet",
+      "emptyDescription": "People added for this business appear here.",
+      "user": "App login",
+      "userNone": "No login",
+      "userHint": "Only for the few who also use the app. Most employees never log in.",
+      "summary": {
+        "activeCount": "On the books",
+        "inactiveCount": "No longer here",
+        "monthlySalaryTotal": "A month of salary",
+        "monthlySalaryNote": "Everyone on the books, added up."
+      },
+      "form": {
+        "created": "The employee was saved.",
+        "updated": "The details were saved.",
+        "salaryNeedsPermission": "Only someone who may see pay can set it here. Add the person first; the pay can be set afterwards."
+      },
+      "detail": {
+        "title": "{name}",
+        "back": "Back to employees",
+        "details": "Details",
+        "salaryHistory": "Salary history",
+        "noHistory": "No change yet — only the amount this person started on.",
+        "setSalary": "Set the salary",
+        "salaryHidden": "You cannot see pay, so this part is hidden."
+      },
+      "history": {
+        "effectiveFrom": "From",
+        "previousAmount": "Was",
+        "amount": "Became",
+        "reason": "Why",
+        "setBy": "Set by",
+        "first": "The amount started on"
+      },
+      "setSalary": {
+        "title": "Set {name}'s salary",
+        "intro": "The amount is free: this person's own, whatever their designation. What it was before is kept in the history.",
+        "effectiveFrom": "From which day",
+        "effectiveFromHint": "Leave it as today unless the change started earlier.",
+        "save": "Save the salary",
+        "done": "The salary was saved.",
+        "same": "That is the amount already set."
+      },
+      "designations": {
+        "title": "Designations",
+        "description": "What people are called in {business}. A designation carries no money: each person's pay is their own.",
+        "new": "Add a designation",
+        "newTitle": "Add a designation",
+        "editTitle": "Edit {name}",
+        "employeeCount": "People",
+        "emptyTitle": "No designations yet",
+        "emptyDescription": "Add Manager, Driver, Guard and whatever else this business needs.",
+        "saved": "The designation was saved.",
+        "back": "Back to employees",
+        "intro": "What people are called here. A designation carries no money: each person's pay is their own."
+      },
+      "phoneInvalid": "Enter a valid phone number, for example 01712345678.",
+      "note": "Note"
     }
   },
   "settings": {

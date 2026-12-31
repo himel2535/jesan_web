@@ -15,6 +15,8 @@ export interface ExpenseCategory {
   nameBn: string;
   sortOrder: number;
   isActive: boolean;
+  /** A kind its own module records (salary): it cannot be chosen here or turned off. */
+  isSystem: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;

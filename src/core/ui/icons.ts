@@ -3,6 +3,7 @@ import {
   ChartColumn,
   ClipboardCheck,
   House,
+  IdCard,
   KeyRound,
   Landmark,
   Package,
@@ -41,6 +42,7 @@ export const navIcons = {
   chart: ChartColumn,
   settings: Settings,
   approvals: ClipboardCheck,
+  badge: IdCard,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof navIcons;

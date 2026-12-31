@@ -319,7 +319,20 @@
       "AREA_ID_REQUIRED": "আপনার একটা এলাকা বাছুন।",
       "SR_ID_NOT_ALLOWED": "বিক্রয়কর্মীর নিজের অর্ডার বা আদায় সবসময় তাঁর নিজের নামে।",
       "SR_TARGET_REQUIRED": "এককে বা টাকায় অন্তত একটা লক্ষ্য দিন।",
-      "UNIT_DUPLICATE": "এই এককের লক্ষ্য আগেই দেওয়া আছে।"
+      "UNIT_DUPLICATE": "এই এককের লক্ষ্য আগেই দেওয়া আছে।",
+      "EMPLOYEE_NOT_FOUND": "এই কর্মচারীকে পাওয়া যায়নি।",
+      "EMPLOYEE_NOT_FOUND_OR_INACTIVE": "এই কর্মচারীকে পাওয়া যায়নি, বা তিনি আর নেই।",
+      "EMPLOYEE_DESIGNATION_NOT_FOUND": "এই পদবি পাওয়া যায়নি।",
+      "EMPLOYEE_DESIGNATION_NOT_FOUND_OR_INACTIVE": "এই পদবি পাওয়া যায়নি, বা নিষ্ক্রিয়।",
+      "EMPLOYEE_DESIGNATION_DUPLICATE": "এই নামের পদবি আগে থেকেই আছে।",
+      "EMPLOYEE_PHONE_DUPLICATE": "এই ফোন নম্বরের কর্মচারী আগে থেকেই আছেন।",
+      "EMPLOYEE_USER_DUPLICATE": "এই লগইন আগে থেকেই অন্য একজন কর্মচারীর সাথে যুক্ত।",
+      "EMPLOYEE_USER_NOT_FOUND": "এই লগইন এই ব্যবসার সদস্য নন।",
+      "MONTHLY_SALARY_INVALID": "বেতন টাকার অঙ্কে লিখুন, যেমন ৫০০০০।",
+      "EFFECTIVE_FROM_IN_FUTURE": "যে তারিখ থেকে শুরু, তা ভবিষ্যতের হতে পারে না।",
+      "JOINING_DATE_IN_FUTURE": "যোগ দেওয়ার তারিখ ভবিষ্যতের হতে পারে না।",
+      "EXPENSE_CATEGORY_RESERVED": "এই খরচের ধরন অ্যাপের নিজস্ব অংশে লেখা হয়, এখানে নয়।",
+      "EXPENSE_FROM_SALARY": "এই খরচটা একটা বেতন পরিশোধ। বদলাতে বা বাতিল করতে পরিশোধটাই ঠিক করুন।"
     },
     "problems": {
       "REQUIRED": "এই ঘরটা পূরণ করুন।",
@@ -482,7 +495,8 @@
       "collections": "আদায়",
       "capital": "পুঁজি ও ফান্ড",
       "bankAccounts": "ব্যাংক অ্যাকাউন্ট",
-      "balanceSheet": "ব্যালেন্সশিট"
+      "balanceSheet": "ব্যালেন্সশিট",
+      "employees": "কর্মচারী"
     },
     "common": {
       "searchLabel": "খুঁজুন",
@@ -2743,9 +2757,10 @@
     },
     "balanceSheet": {
       "title": "ব্যালেন্সশিট",
-      "description": "যেকোনো দিন, মাস বা বছরে {business}-এর কী আছে, কী দেনা আর কত আয় জমা।",
+      "description": "সর্বকালীন বা যেকোনো দিন, মাস বা বছরে {business}-এর কী আছে, কী দেনা আর কত আয় জমা।",
       "views": {
         "label": "সময়",
+        "allTime": "সর্বকালীন",
         "daily": "দৈনিক",
         "monthly": "মাসিক",
         "yearly": "বার্ষিক"
@@ -3193,6 +3208,83 @@
       "more": "লক্ষ্য ট্যাবে সব {count}জন বিক্রয়কর্মী",
       "unitProgress": "{name}: লক্ষ্যের কতটা হলো ({unit})",
       "unitDelivered": "{unit} ডেলিভারি"
+    },
+    "payroll": {
+      "title": "কর্মচারী",
+      "description": "{business}-এ যাঁরা কাজ করেন, আর কে কত বেতন পান।",
+      "new": "কর্মচারী যোগ করুন",
+      "newTitle": "কর্মচারী যোগ করুন",
+      "editTitle": "{name}-এর তথ্য বদল",
+      "searchPlaceholder": "নাম, ফোন বা কোড দিয়ে খুঁজুন",
+      "designation": "পদবি",
+      "designationAll": "সব পদবি",
+      "designationRequired": "পদবি বাছুন।",
+      "designationChoose": "পদবি বাছুন",
+      "monthlySalary": "মাসিক বেতন",
+      "monthlySalaryHint": "এই মানুষটির জন্য ধার্য মাসিক বেতন। পদবি যাই হোক, প্রত্যেকের বেতন তাঁর নিজের।",
+      "joiningDate": "যোগ দিয়েছেন",
+      "nid": "এনআইডি নম্বর",
+      "sortLabel": "ক্রম",
+      "sortNewest": "নতুন আগে",
+      "sortName": "নাম অনুসারে",
+      "manageDesignations": "পদবি সাজান",
+      "emptyTitle": "এখনো কোনো কর্মচারী নেই",
+      "emptyDescription": "এই ব্যবসার জন্য যোগ করা মানুষ এখানে দেখা যাবে।",
+      "user": "অ্যাপের লগইন",
+      "userNone": "লগইন নেই",
+      "userHint": "শুধু যাঁরা অ্যাপও ব্যবহার করেন তাঁদের জন্য। বেশির ভাগ কর্মচারী কখনো লগইন করেন না।",
+      "summary": {
+        "activeCount": "খাতায় আছেন",
+        "inactiveCount": "আর নেই",
+        "monthlySalaryTotal": "এক মাসের বেতন",
+        "monthlySalaryNote": "খাতায় থাকা সবার যোগফল।"
+      },
+      "form": {
+        "created": "কর্মচারী সংরক্ষিত হয়েছে।",
+        "updated": "তথ্য সংরক্ষিত হয়েছে।",
+        "salaryNeedsPermission": "বেতন দেখার অনুমতি থাকলে তবেই এখানে বেতন বসানো যায়। আগে মানুষটিকে যোগ করুন, বেতন পরে বসানো যাবে।"
+      },
+      "detail": {
+        "title": "{name}",
+        "back": "কর্মচারীর তালিকায় ফিরুন",
+        "details": "বিস্তারিত",
+        "salaryHistory": "বেতনের ইতিহাস",
+        "noHistory": "এখনো কোনো বদল হয়নি — শুরুর অঙ্কটাই আছে।",
+        "setSalary": "বেতন বসান",
+        "salaryHidden": "আপনি বেতন দেখতে পারেন না, তাই এই অংশ লুকানো।"
+      },
+      "history": {
+        "effectiveFrom": "যে তারিখ থেকে",
+        "previousAmount": "আগে ছিল",
+        "amount": "হলো",
+        "reason": "কারণ",
+        "setBy": "বসিয়েছেন",
+        "first": "শুরুর অঙ্ক"
+      },
+      "setSalary": {
+        "title": "{name}-এর বেতন বসান",
+        "intro": "অঙ্ক মন মতো — পদবি যাই হোক, বেতন এই মানুষটির নিজের। আগে কত ছিল তা ইতিহাসে থেকে যায়।",
+        "effectiveFrom": "কোন দিন থেকে",
+        "effectiveFromHint": "বদল আগে থেকে শুরু না হলে আজকের তারিখই থাক।",
+        "save": "বেতন সংরক্ষণ করুন",
+        "done": "বেতন সংরক্ষিত হয়েছে।",
+        "same": "এই অঙ্কই আগে থেকে বসানো আছে।"
+      },
+      "designations": {
+        "title": "পদবি",
+        "description": "{business}-এ মানুষকে কী নামে ডাকা হয়। পদবিতে কোনো টাকা নেই: প্রত্যেকের বেতন তাঁর নিজের।",
+        "new": "পদবি যোগ করুন",
+        "newTitle": "পদবি যোগ করুন",
+        "editTitle": "{name} বদল",
+        "employeeCount": "কতজন",
+        "emptyTitle": "এখনো কোনো পদবি নেই",
+        "emptyDescription": "ম্যানেজার, ড্রাইভার, গার্ড — এই ব্যবসার যা যা দরকার, যোগ করুন।",
+        "saved": "পদবি সংরক্ষিত হয়েছে।",
+        "back": "কর্মচারীর তালিকায় ফিরুন",
+        "intro": "এখানে মানুষকে কী নামে ডাকা হয়। পদবিতে কোনো টাকা নেই: প্রত্যেকের বেতন তাঁর নিজের।"
+      },
+      "phoneInvalid": "সঠিক ফোন নম্বর লিখুন, যেমন ০১৭১২৩৪৫৬৭৮।",
+      "note": "নোট"
     }
   },
   "settings": {
