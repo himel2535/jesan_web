@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, Globe, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Check, ChevronDown, Globe, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { locales } from '@/core/i18n/config';
 import { themes, type Theme } from '@/core/theme/config';
@@ -44,7 +44,7 @@ export function LoginPreferences({ initialTheme }: { initialTheme: Theme }) {
   const tt = useTranslations('theme');
   const locale = useLocaleChoice();
   const { theme, choose } = useThemeChoice(initialTheme);
-  const ThemeIcon = theme === 'dark' || theme === 'night' ? Sun : Moon;
+  const ThemeIcon = themeIcons[theme];
 
   return (
     <div className="flex items-center gap-3">

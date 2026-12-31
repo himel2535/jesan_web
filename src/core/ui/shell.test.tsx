@@ -31,24 +31,32 @@ beforeEach(() => {
 });
 
 describe('<ThemeToggle>', () => {
-  it('switches the theme on <html> and remembers it in a cookie', async () => {
+  it('toggles between Glass and Midnight Royal Blue', async () => {
     renderWithIntl(<ThemeToggle initialTheme="glass" />);
     expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Midnight Royal Blue' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Dark' }));
-
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.cookie).toContain('theme=dark');
-    expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('offers Midnight Royal Blue as the fourth theme', async () => {
-    renderWithIntl(<ThemeToggle initialTheme="glass" />);
     await userEvent.click(screen.getByRole('button', { name: 'Midnight Royal Blue' }));
 
     expect(document.documentElement.dataset.theme).toBe('night');
     expect(document.cookie).toContain('theme=night');
+    expect(screen.getByRole('button', { name: 'Midnight Royal Blue' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('switches back from Midnight Royal Blue to Glass', async () => {
+    document.documentElement.dataset.theme = 'night';
+    renderWithIntl(<ThemeToggle initialTheme="night" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Glass' }));
+
+    expect(document.documentElement.dataset.theme).toBe('glass');
+    expect(document.cookie).toContain('theme=glass');
   });
 });
 
@@ -81,7 +89,7 @@ describe('<AppShell>', () => {
             title="Example Cement"
             navItems={items}
             initialCollapsed={collapsed}
-            theme="light"
+            theme="glass"
           >
             <p>content</p>
           </AppShell>

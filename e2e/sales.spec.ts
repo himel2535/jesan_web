@@ -156,12 +156,12 @@ test('manager asks to void an order; owner sees the effect and approves', async 
   await expect(owner.getByRole('link', { name: 'Deliver', exact: true })).toHaveCount(0);
 });
 
-test('Bengali and dark theme: the new pages render without errors', async ({ page }) => {
+test('Bengali and night theme: the new pages render without errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: 'bn', url: 'http://localhost:3000' },
-    { name: 'theme', value: 'dark', url: 'http://localhost:3000' },
+    { name: 'theme', value: 'night', url: 'http://localhost:3000' },
   ]);
   const [email, password] = ACCOUNTS.manager;
   await page.goto('/login?next=%2Fb%2Fexample-cement%2Fsales');

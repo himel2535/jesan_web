@@ -6,12 +6,12 @@ test('wide screen: the welcome text, the picture and the form fit without scroll
   page,
   context,
 }) => {
-  // The dark themes add a white plate around the logo, so they are measured as well.
+  // The night theme adds a white plate around the logo, so it is measured as well.
   for (const { theme, ...size } of [
     { theme: 'glass', width: 1672, height: 941 },
     { theme: 'night', width: 1366, height: 768 },
-    { theme: 'dark', width: 1280, height: 720 },
-    { theme: 'light', width: 1280, height: 1024 },
+    { theme: 'night', width: 1280, height: 720 },
+    { theme: 'glass', width: 1280, height: 1024 },
   ]) {
     await context.addCookies([{ name: 'theme', value: theme, url: 'http://localhost:3000' }]);
     await page.setViewportSize(size);

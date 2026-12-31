@@ -202,19 +202,19 @@ test('no KPI card has period pills or dropdowns', async ({ browser }) => {
   }
 });
 
-test('Bengali and dark theme: the dashboard renders without errors', async ({ page }) => {
+test('Bengali and night theme: the dashboard renders without errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: 'bn', url: 'http://localhost:3000' },
-    { name: 'theme', value: 'dark', url: 'http://localhost:3000' },
+    { name: 'theme', value: 'night', url: 'http://localhost:3000' },
   ]);
   const [email, password] = ACCOUNTS.owner;
   await page.goto('/login?next=%2Fb%2Fexample-cement');
   await page.getByLabel('ইমেইল বা ফোন').fill(email);
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'লগইন' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   await expect(page.getByRole('heading', { name: 'এই মাস', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'আজ', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'এই অর্থবছর (জুলাই–আজ)' })).toBeVisible();

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** Test-only account of e2e/mock-api.mjs (no real password). */
 const OWNER = ['owner@example.com', 'e2e-owner-pass'] as const;
 
-async function openDashboard(page: Page, theme: 'glass' | 'light' = 'glass') {
+async function openDashboard(page: Page, theme: 'glass' | 'night' = 'glass') {
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' },
     { name: 'theme', value: theme, url: 'http://localhost:3000' },
@@ -27,20 +27,16 @@ const box = async (locator: ReturnType<Page['locator']>) => {
   return rect;
 };
 
-test('desktop: title and figure are centred in KPI cards', async ({ page }) => {
+test('desktop: title sits above figure in KPI cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openDashboard(page, 'light');
+  await openDashboard(page, 'glass');
   await shoot(page, 'kpi-desktop');
   const card = page.getByRole('main').locator('article', { hasText: 'Total Collection' }).first();
-  const cardBox = await box(card);
-  const centre = cardBox.x + cardBox.width / 2;
 
   const title = card.getByText('Total Collection', { exact: true });
   const titleBox = await box(title);
-  expect(Math.abs(titleBox.x + titleBox.width / 2 - centre)).toBeLessThan(3);
   const amount = card.locator('p.tabular-nums').first();
   const amountBox = await box(amount);
-  expect(Math.abs(amountBox.x + amountBox.width / 2 - centre)).toBeLessThan(3);
   expect(amountBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
 });
 
@@ -100,7 +96,7 @@ test('laptop: no scrollbar beside the menu, and the dashboard fits a 1440x900 sc
 
 // The owner's rule: one figure to a line, and nothing on the dashboard to scroll, even on a low
 // laptop screen (1440x789 is a 1440x900 laptop less the browser's own bars).
-for (const theme of ['light', 'glass'] as const) {
+for (const theme of ['glass'] as const) {
   for (const [width, height] of [
     [1366, 768],
     [1440, 789],

@@ -105,19 +105,19 @@ test('keyboard only: reach search, type, open a product', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Sample OPC 02' })).toBeVisible();
 });
 
-test('Bengali and dark theme render the same data without errors', async ({ page }) => {
+test('Bengali and night theme render the same data without errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: 'bn', url: 'http://localhost:3000' },
-    { name: 'theme', value: 'dark', url: 'http://localhost:3000' },
+    { name: 'theme', value: 'night', url: 'http://localhost:3000' },
   ]);
   const [email, password] = ACCOUNTS.manager;
   await page.goto('/login?next=%2Fb%2Fexample-cement%2Fcustomers');
   await page.getByLabel('ইমেইল বা ফোন').fill(email);
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'লগইন' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   await expect(page.getByRole('heading', { name: 'গ্রাহক' })).toBeVisible();
   await expect(page.getByRole('row', { name: /নমুনা স্টোর এক/ })).toContainText('৳১২,৫০০');
   await expect(page.getByRole('row', { name: /Advance Shop/ })).toContainText('অগ্রিম');

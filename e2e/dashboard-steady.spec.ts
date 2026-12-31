@@ -17,7 +17,7 @@ const DELAY_URL = 'http://localhost:4000/api/v1/__test/delay';
 // Never leave the shared mock API slow for the other specs.
 test.afterEach(async ({ request }) => void (await request.post(DELAY_URL, { data: { ms: 0 } })));
 
-for (const theme of ['glass', 'night', 'light'] as const) {
+for (const theme of ['glass', 'night'] as const) {
   test(`${theme}: no card or panel moves sideways when the data arrives`, async ({
     page,
     request,
