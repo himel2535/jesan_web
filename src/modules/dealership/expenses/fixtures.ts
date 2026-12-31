@@ -12,6 +12,7 @@ export const expenseCategory = (overrides: Partial<ExpenseCategory> = {}): Expen
   nameBn: 'বেতন',
   sortOrder: 1,
   isActive: true,
+  isSystem: false,
   version: 1,
   createdAt: '2026-11-17T08:38:04.236Z',
   updatedAt: '2026-11-17T08:38:04.236Z',

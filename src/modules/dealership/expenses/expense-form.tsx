@@ -53,7 +53,10 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  const chosenCategory = categoryId || categories.data?.[0]?.id || '';
+  // A reserved kind (salary) is recorded by its own module: the API refuses it here, so it is
+  // not in the picker either (docs/API.md, EXPENSE_CATEGORY_RESERVED).
+  const categoryOptions = (categories.data ?? []).filter((c) => !c.isSystem);
+  const chosenCategory = categoryId || categoryOptions[0]?.id || '';
   const chosenMethod = method;
   const account = useAccountChoice(slug, businessId, chosenMethod);
 
@@ -133,7 +136,7 @@ export function ExpenseForm({ slug, businessId }: { slug: string; businessId: st
                 aria-describedby={errors.categoryId ? `${fid('category')}-error` : undefined}
                 className={inputClass}
               >
-                {(categories.data ?? []).map((c) => (
+                {categoryOptions.map((c) => (
                   <option key={c.id} value={c.id}>
                     {nameOf(c)}
                   </option>

@@ -74,6 +74,18 @@ for (const lang of ['en', 'bn'] as const) {
       await shoot(page, `summary-month-${lang}-${theme}`);
       await summaryList.getByRole('option').first().click();
       await expect(summaryList).toBeHidden();
+
+      // An earlier year, so the window really changes whatever today's date is: on 1 January the
+      // first month is the one already chosen, and nothing would be asked for.
+      const summaryYear = main.getByRole('combobox', { name: text.year(text.summary) });
+      await summaryYear.click();
+      const yearList = page.getByRole('listbox', { name: text.year(text.summary) });
+      await expect(yearList).toBeVisible();
+      await shoot(page, `summary-year-${lang}-${theme}`);
+      await yearList.getByRole('option').first().click();
+      await expect(yearList).toBeHidden();
+
+      // January of that year: the panel asks for exactly that window.
       await expect
         .poll(() => summaryRequests.some((url) => url.searchParams.get('from')?.endsWith('-01-01')))
         .toBe(true);
