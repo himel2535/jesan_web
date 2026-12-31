@@ -74,13 +74,38 @@ export function MonthField({
 
 export { Progress } from './unit-targets';
 
-/** "৳6,000 of ৳1,20,000", or only the amount when there is no target. */
-export function Achieved({ amount, target }: { amount: string; target?: string | null }) {
+/**
+ * "৳6,000 of ৳1,20,000", or only the amount when there is no target. In a KPI card (`card`) the
+ * target is drawn smaller and the line may wrap between the two figures, so nothing leaves the card.
+ */
+export function Achieved({
+  amount,
+  target,
+  card = false,
+}: {
+  amount: string;
+  target?: string | null;
+  card?: boolean;
+}) {
   const t = useTranslations('dealership.srTargets');
+  const hasTarget = target !== undefined && target !== null;
+  if (card) {
+    return (
+      <span className="block min-w-0">
+        <Money value={amount} className="font-semibold whitespace-nowrap" />
+        {hasTarget ? (
+          <span className="text-sm font-medium whitespace-nowrap text-fg-muted">
+            {' '}
+            {t('of')} <Money value={target} />
+          </span>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className="block whitespace-nowrap">
       <Money value={amount} className="font-semibold" />
-      {target !== undefined && target !== null ? (
+      {hasTarget ? (
         <span className="text-fg-muted">
           {' '}
           {t('of')} <Money value={target} />
