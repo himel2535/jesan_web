@@ -158,7 +158,7 @@ export function SalesmanView({
             label={t('takaSales')}
             value={
               data ? (
-                <Achieved amount={data.salesAmount} target={data.target?.salesTarget} />
+                <Achieved card amount={data.salesAmount} target={data.target?.salesTarget} />
               ) : (
                 <PendingFigure />
               )
@@ -182,7 +182,11 @@ export function SalesmanView({
             label={t('collection')}
             value={
               data ? (
-                <Achieved amount={data.collectionAmount} target={data.target?.collectionTarget} />
+                <Achieved
+                  card
+                  amount={data.collectionAmount}
+                  target={data.target?.collectionTarget}
+                />
               ) : (
                 <PendingFigure />
               )
