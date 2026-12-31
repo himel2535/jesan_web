@@ -1457,3 +1457,19 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - ফোনে টেবিলের বদলে কার্ড/তালিকা (`useIsDesktop`, ≥768px-এ টেবিল আগের মতো): হিসাব খাতা (`MobileCard`), ক্যাশ বই (পদ্ধতি, অ্যাকাউন্ট, প্রতিদিন; প্রতিদিনের কার্ডে দৃশ্যমান "বিস্তারিত"), দিনের বিস্তারিত (আয়, ব্যয়, ভেতরের স্থানান্তর), পুঁজি ও ফান্ডের "টাকা কোথায় আছে" ও ব্যবসার মধ্যে ধার, ব্যালেন্স শিটের বিবরণী ও লেনদেন (ছোট তালিকা: নাম ও টাকা এক লাইনে, নিচে তারিখ/ধরন/রেফারেন্স)।
 - কোনো সংখ্যা ব্রাউজারে হিসাব বা লুকানো হয়নি; কার্ডে টেবিলের সব কলামই আছে।
 - অর্ডারের পাতায় "আদায় নিন" তিন-ডটের বাইরে, "ডেলিভারি দিন"-এর পাশে (শুধু `collection.create` থাকলে ও অর্ডার সচল থাকলে; গ্রাহক ও অর্ডার আগে থেকে ভরা)। "সংশোধন" আগের মতোই তিন-ডটের ভেতরে (মালিকের কথা: edit ভেতরে, collection বাইরে); ডেলিভারির কিছু না থাকলে সংশোধন আগের মতো প্রধান বাটন।
+
+## ২০২৬-১২-৩১ — PWA অফলাইন সাপোর্ট (Phase 1–3)
+
+- **idb@8.0.4** IndexedDB wrapper (~1.2 KB gzip); `fake-indexeddb@6.2.9` dev dependency টেস্টের জন্য।
+- IndexedDB-তে তিন store: `outbox` (অপেক্ষামাণ mutation), `reference-data` (ক্যাশ করা lookup ডেটা), `sync-meta` (শেষ sync সময়)।
+- Outbox pattern: অফলাইনে POST ফর্ম জমা হয় IndexedDB-তে, অনলাইন হলে sync engine একে একে পাঠায়। প্রতিটা entry-তে Idempotency-Key আছে, তাই retry নিরাপদ।
+- Mismatch detection: সার্ভারের হিসাব (totalAmount/amount) ডিভাইসে দেখানো মানের সাথে না মিললে alert দেখায়; সার্ভারের মান চূড়ান্ত।
+- Reference data cache: গ্রাহক, পণ্য, পদ্ধতি, একক, সরবরাহকারী, খরচের ধরন ক্যাশ হয়; ১০ মিনিটে একবার sync।
+- Service worker (`public/sw.js` v2): app-shell caching + Background Sync tag (`outbox-sync`) দিয়ে Android-এ স্বয়ংক্রিয়ভাবে wake; iPhone-এ app খুললে sync হয়।
+- Connectivity: `navigator.onLine` + `/api/v1/health` ping (৩০ সেকেন্ড)।
+- সব অফলাইন কম্পোনেন্ট dynamic import (`ssr: false`) দিয়ে লোড; dashboard-এর bundle size ~230 KB-তে থাকে।
+- Core → module import নিষেধ: query invalidation predicate-based (`[<any>, businessId, entity]` pattern), module-specific key import নয়।
+- next-intl-এর strict typing-এ dynamic key চলে না: helper function-এ switch statement দিয়ে literal key ব্যবহার।
+- Outbox page: `/b/[slug]/outbox` — যেকোনো ব্যবসার সদস্য নিজের সারি দেখতে পারে; rejected entry মুছতে পারে।
+- Logout-এ সব অফলাইন ডেটা মুছে যায় (`clearAllOfflineData`)।
+- `useOfflineMutation` hook: online হলে `apiFetch`, offline হলে outbox-এ enqueue; caller-কে `{ response, queued }` ফেরায়।

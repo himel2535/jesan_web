@@ -3775,5 +3775,46 @@
     "avatarRemoved": "Photo removed",
     "fileTooLarge": "Image must be under 2 MB",
     "invalidFileType": "Only JPEG, PNG and WebP images are accepted"
+  },
+  "offline": {
+    "offlineNoPending": "You are offline",
+    "offlineWithPending": "Offline · {count, plural, one {# item} other {# items}} queued",
+    "syncing": "Syncing {count, plural, one {# item} other {# items}}…",
+    "rejectedBanner": "{count, plural, one {# item} other {# items}} could not be saved",
+    "mismatchAlert": "Server total differs from what was shown",
+    "mismatchServer": "Server:",
+    "mismatchDevice": "Shown:",
+    "dismiss": "Dismiss",
+    "syncNow": "Sync now",
+    "outboxTitle": "Queued items",
+    "outboxEmpty": "Nothing queued",
+    "outboxEmptyDesc": "All your work has been synced to the server.",
+    "clearSynced": "Clear synced",
+    "deleteEntry": "Delete",
+    "syncedAt": "Synced at {time}",
+    "outboxBadgeLabel": "{count, plural, one {# item} other {# items}} to sync",
+    "queuedToast": "Saved offline — will sync when online",
+    "type": {
+      "order": "Order",
+      "collection": "Collection",
+      "delivery": "Delivery",
+      "purchase": "Purchase",
+      "expense": "Expense",
+      "supplier-payment": "Supplier payment"
+    },
+    "status": {
+      "pending": "Queued",
+      "syncing": "Syncing",
+      "synced": "Synced",
+      "rejected": "Rejected"
+    },
+    "field": {
+      "totalAmount": "Total",
+      "amount": "Amount"
+    },
+    "nav": "Queued items",
+    "lastSyncAt": "Last sync: {time}",
+    "refDataSyncing": "Syncing reference data…",
+    "refDataSynced": "Reference data synced"
   }
 }

@@ -3,6 +3,12 @@
 import { Menu } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Theme } from '@/core/theme/config';
+import dynamic from 'next/dynamic';
+
+const OutboxBadgeInTopbar = dynamic(
+  () => import('@/core/offline/outbox-badge-topbar').then((m) => m.OutboxBadgeInTopbar),
+  { ssr: false },
+);
 import { BusinessSwitcher } from './business-switcher';
 import { NotificationBell } from './notification-bell';
 import { usePageTitle } from './page-title';
@@ -42,6 +48,7 @@ export function Topbar({ theme, onOpenMenu }: { theme: Theme; onOpenMenu: () => 
       ) : null}
       <div className="ml-auto flex shrink-0 items-center gap-2 pl-1">
         <TopbarDate />
+        <OutboxBadgeInTopbar />
         <NotificationBell />
         <UserMenu theme={theme} />
       </div>

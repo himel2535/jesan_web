@@ -39,6 +39,12 @@ export function UserMenu({ theme }: { theme: Theme }) {
     } catch {
       // Ignore: going to /login is still right.
     }
+    try {
+      const { clearAllOfflineData } = await import('@/core/offline/db');
+      await clearAllOfflineData();
+    } catch {
+      // IndexedDB unavailable: nothing to clear.
+    }
     navigateTo(LOGIN_PATH);
   };
 

@@ -5,6 +5,12 @@ import { useState, type ReactNode } from 'react';
 import { setPreferenceCookie } from '@/core/lib/cookies';
 import type { NavItem } from '@/core/navigation/types';
 import { SIDEBAR_COOKIE, type Theme } from '@/core/theme/config';
+import dynamic from 'next/dynamic';
+
+const OfflineBanner = dynamic(
+  () => import('@/core/offline/offline-banner').then((m) => m.OfflineBanner),
+  { ssr: false },
+);
 import { MobileDrawer } from './mobile-drawer';
 import { PageTitleProvider } from './page-title';
 import { Sidebar } from './sidebar';
@@ -49,6 +55,7 @@ export function AppShell({ navItems, initialCollapsed, theme, title, children }:
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar theme={theme} onOpenMenu={() => setDrawerOpen(true)} />
+          <OfflineBanner />
           {/* One place for "the server is waking up", so no page carries its own copy. */}
           <WakingNotice />
           {/* `print:p-0`: on paper the sheet is the page, so the shell adds no margin of its own. */}
