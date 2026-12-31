@@ -37,7 +37,7 @@ async function expectNotAllowed(target: Locator) {
 test.beforeEach(async ({ context }) => {
   await context.addCookies([
     { name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' },
-    { name: 'theme', value: 'light', url: 'http://localhost:3000' },
+    { name: 'theme', value: 'glass', url: 'http://localhost:3000' },
   ]);
 });
 

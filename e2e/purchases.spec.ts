@@ -140,12 +140,14 @@ test('purchases page shows the five KPI cards, with the product filter on the fi
   expect(Math.abs(statusBox!.y - productBox!.y)).toBeLessThan(10);
 });
 
-test('Bengali and dark theme: purchase and stock pages render without errors', async ({ page }) => {
+test('Bengali and night theme: purchase and stock pages render without errors', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: 'bn', url: 'http://localhost:3000' },
-    { name: 'theme', value: 'dark', url: 'http://localhost:3000' },
+    { name: 'theme', value: 'night', url: 'http://localhost:3000' },
   ]);
   const [email, password] = ACCOUNTS.manager;
   await page.goto('/login?next=%2Fb%2Fexample-cement%2Fstock');

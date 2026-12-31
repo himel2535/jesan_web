@@ -94,8 +94,6 @@ export default async function UiDemoPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} />
       <div className="grid gap-6 xl:grid-cols-2">
-        {preview('light', t('lightTheme'))}
-        {preview('dark', t('darkTheme'))}
         {preview('glass', t('glassTheme'))}
         {preview('night', t('nightTheme'))}
       </div>

@@ -44,8 +44,6 @@
   },
   "theme": {
     "label": "Theme",
-    "light": "Light",
-    "dark": "Dark",
     "glass": "Glass",
     "night": "Midnight Royal Blue"
   },

@@ -152,14 +152,14 @@ test('a salesman is refused the invoice and the receipt', async ({ browser }) =>
   await expect(salesman.getByRole('heading', { name: 'No access' })).toBeVisible();
 });
 
-test('Bengali and dark theme: the invoice and the receipt render without errors', async ({
+test('Bengali and night theme: the invoice and the receipt render without errors', async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: 'bn', url: 'http://localhost:3000' },
-    { name: 'theme', value: 'dark', url: 'http://localhost:3000' },
+    { name: 'theme', value: 'night', url: 'http://localhost:3000' },
   ]);
   const [email, password] = ACCOUNTS.manager;
   await page.goto('/login?next=%2Fb%2Fexample-cement%2Fdeliveries');

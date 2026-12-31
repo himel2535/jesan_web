@@ -1,22 +1,27 @@
 'use client';
 
-import { Gem, Moon, MoonStar, Sun } from 'lucide-react';
+import { Gem, MoonStar } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { applyTheme } from '@/core/theme/apply';
 import { resolveTheme, themes, type Theme } from '@/core/theme/config';
 import { cn } from './cn';
 
-export const themeIcons = { light: Sun, dark: Moon, glass: Gem, night: MoonStar } as const;
+export const themeIcons = { glass: Gem, night: MoonStar } as const;
 
 /** The theme shown now, and a way to change it: switches <html data-theme> and remembers it. */
 export function useThemeChoice(initialTheme: Theme) {
-  // Inside a menu this remounts on every open: prefer what <html> shows now over the server value.
   const [theme, setTheme] = useState<Theme>(() =>
     typeof document === 'undefined'
       ? initialTheme
-      : resolveTheme(document.documentElement.dataset.theme ?? initialTheme),
+      : resolveTheme(document.documentElement.dataset.theme),
   );
+
+  // If the DOM carries a stale value (e.g. an old "light"/"dark" cookie), sync it once.
+  useEffect(() => {
+    const dom = document.documentElement.dataset.theme;
+    if (dom !== theme) applyTheme(theme);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (next: Theme) => {
     setTheme(next);
@@ -26,8 +31,8 @@ export function useThemeChoice(initialTheme: Theme) {
 }
 
 /**
- * Light / dark / glass / night. The server already rendered <html data-theme> from the cookie, so there
- * is no flash on load; here we only switch the attribute and remember the choice.
+ * Glass / Midnight Royal Blue toggle. The server already rendered <html data-theme> from the
+ * cookie, so there is no flash on load; here we only switch the attribute and remember the choice.
  */
 export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
   const t = useTranslations('theme');

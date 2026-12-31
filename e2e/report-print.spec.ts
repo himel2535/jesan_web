@@ -12,7 +12,7 @@ async function as(
   browser: Browser,
   who: keyof typeof ACCOUNTS,
   next: string,
-  { lang = 'en', theme = 'light' }: { lang?: 'en' | 'bn'; theme?: 'light' | 'dark' } = {},
+  { lang = 'en', theme = 'glass' }: { lang?: 'en' | 'bn'; theme?: 'glass' | 'night' } = {},
 ): Promise<Page> {
   const context = await browser.newContext();
   await context.addCookies([
@@ -136,10 +136,10 @@ test('a report too long for one print says so with the numbers', async ({ browse
   }
 });
 
-test('Bengali and dark theme: the printed reports render without errors', async ({ browser }) => {
+test('Bengali and night theme: the printed reports render without errors', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/reports/combined/print', {
     lang: 'bn',
-    theme: 'dark',
+    theme: 'night',
   });
   const errors: string[] = [];
   owner.on('pageerror', (e) => errors.push(e.message));
@@ -190,10 +190,10 @@ test('the combined report opens with KPI cards that compare with the period befo
   await expect(owner.locator('#main')).not.toContainText(/৳[\d,]+\.\d/);
 });
 
-test('Bengali and dark theme: the report screens render without errors', async ({ browser }) => {
+test('Bengali and night theme: the report screens render without errors', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/reports/combined', {
     lang: 'bn',
-    theme: 'dark',
+    theme: 'night',
   });
   const errors: string[] = [];
   owner.on('pageerror', (e) => errors.push(e.message));

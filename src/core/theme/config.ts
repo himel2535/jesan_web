@@ -1,4 +1,4 @@
-export const themes = ['light', 'dark', 'glass', 'night'] as const;
+export const themes = ['glass', 'night'] as const;
 export type Theme = (typeof themes)[number];
 
 export const THEME_COOKIE = 'theme';

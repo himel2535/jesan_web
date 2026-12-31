@@ -24,7 +24,7 @@ const TEXT = {
   },
 } as const;
 
-async function openDashboard(page: Page, lang: 'en' | 'bn', theme: 'light' | 'dark' | 'night') {
+async function openDashboard(page: Page, lang: 'en' | 'bn', theme: 'glass' | 'night') {
   const text = TEXT[lang];
   await page.context().addCookies([
     { name: 'NEXT_LOCALE', value: text.cookie, url: 'http://localhost:3000' },
@@ -45,7 +45,7 @@ async function shoot(page: Page, name: string) {
 }
 
 for (const lang of ['en', 'bn'] as const) {
-  for (const theme of ['light', 'dark', 'night'] as const) {
+  for (const theme of ['glass', 'night'] as const) {
     test(`dashboard filters open, pick and request the right window (${lang}, ${theme})`, async ({
       page,
     }) => {
@@ -84,7 +84,7 @@ for (const lang of ['en', 'bn'] as const) {
 test('a list closes on Escape and on a click elsewhere, without picking anything', async ({
   page,
 }) => {
-  await openDashboard(page, 'en', 'light');
+  await openDashboard(page, 'en', 'glass');
   const main = page.getByRole('main');
   const month = main.getByRole('combobox', { name: TEXT.en.month(TEXT.en.summary) });
   const list = page.getByRole('listbox', { name: TEXT.en.month(TEXT.en.summary) });
@@ -102,7 +102,7 @@ test('a list closes on Escape and on a click elsewhere, without picking anything
 });
 
 test('a list also opens and picks from the keyboard', async ({ page }) => {
-  await openDashboard(page, 'en', 'light');
+  await openDashboard(page, 'en', 'glass');
   const main = page.getByRole('main');
   const month = main.getByRole('combobox', { name: TEXT.en.month(TEXT.en.summary) });
   await month.focus();

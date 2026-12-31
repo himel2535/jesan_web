@@ -24,11 +24,13 @@ describe('<LoginPreferences>', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('offers all four themes and applies the chosen one', async () => {
+  it('offers Glass and Midnight Royal Blue and applies the chosen one', async () => {
     renderWithIntl(<LoginPreferences initialTheme="glass" />);
     await userEvent.click(screen.getByRole('button', { name: 'Theme: Glass' }));
-    for (const name of ['Light', 'Dark', 'Midnight Royal Blue'])
-      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Midnight Royal Blue' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     expect(screen.getByRole('button', { name: 'Glass' })).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Midnight Royal Blue' }));

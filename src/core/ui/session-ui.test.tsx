@@ -113,14 +113,14 @@ describe('<UserMenu>', () => {
   });
 
   it('role in Bengali in bn', async () => {
-    inBusiness(managerMe, <UserMenu theme="light" />, 'bn');
+    inBusiness(managerMe, <UserMenu theme="glass" />, 'bn');
     await userEvent.click(screen.getByRole('button', { name: 'ব্যবহারকারী মেনু' }));
     expect(screen.getByText('ম্যানেজার')).toBeInTheDocument();
   });
 
   it('signs out: POST /auth/logout, then a full load of /login', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    inBusiness(managerMe, <UserMenu theme="light" />);
+    inBusiness(managerMe, <UserMenu theme="glass" />);
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/v1/auth/logout');
@@ -128,7 +128,7 @@ describe('<UserMenu>', () => {
   });
 
   it('has no basic accessibility violations when open', async () => {
-    const { container } = inBusiness(managerMe, <UserMenu theme="light" />);
+    const { container } = inBusiness(managerMe, <UserMenu theme="glass" />);
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
     await expectNoA11yViolations(container);
   });
