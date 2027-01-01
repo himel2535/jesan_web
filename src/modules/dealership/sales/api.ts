@@ -9,6 +9,7 @@ import {
   DELIVERY_REFRESH,
   ORDER_CREATE_REFRESH,
   ORDER_REFRESH,
+  SALES_RETURN_REFRESH,
 } from './refresh';
 import type {
   Collection,
@@ -30,6 +31,10 @@ import type {
   OrderSummary,
   DeliverySummary,
   SalesSummary,
+  SalesReturn,
+  SalesReturnFilters,
+  SalesReturnInput,
+  SalesReturnSummary,
 } from './types';
 
 const base = (slug: string) => `/b/${encodeURIComponent(slug)}`;
@@ -318,5 +323,52 @@ export function useCustomerLedger(
         signal,
       }),
     placeholderData: keepPreviousData,
+  });
+}
+
+// ---- Sales returns ----
+
+const SALES_RETURN_FILTER_KEYS = ['customerId', 'deliveryId', 'status', 'from', 'to'] as const;
+
+export function useSalesReturns(slug: string, businessId: string, filters: SalesReturnFilters) {
+  const query = clean(filters, SALES_RETURN_FILTER_KEYS);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'salesReturns', query),
+    queryFn: ({ signal }) =>
+      apiFetch<Page<SalesReturnSummary>>(`${base(slug)}/sales-returns`, { query, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSalesReturn(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'salesReturns', id),
+    queryFn: ({ signal }) =>
+      apiFetch<SalesReturn>(`${base(slug)}/sales-returns/${encodeURIComponent(id)}`, { signal }),
+  });
+}
+
+export function useCreateSalesReturn(slug: string, businessId: string) {
+  const refresh = useRefreshEntities(businessId);
+  return useMutation({
+    mutationFn: ({ input, idempotencyKey }: { input: SalesReturnInput; idempotencyKey: string }) =>
+      apiFetch<SalesReturn>(`${base(slug)}/sales-returns`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    onSuccess: () => refresh(SALES_RETURN_REFRESH),
+  });
+}
+
+export function useVoidSalesReturn(slug: string, businessId: string) {
+  const refresh = useRefreshEntities(businessId);
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiFetch<SalesReturn>(`${base(slug)}/sales-returns/${encodeURIComponent(id)}/void`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    onSuccess: () => refresh(SALES_RETURN_REFRESH),
   });
 }

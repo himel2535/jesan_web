@@ -212,6 +212,7 @@ export const delivery = (unit: UnitFixture, overrides: Partial<Delivery> = {}): 
       orderItemId: 'oi1',
       product: productRef(unit),
       quantity: '40',
+      returnedQuantity: '0',
       unitPrice: '565.00',
       lineTotal: '22600.00',
     },

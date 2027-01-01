@@ -1,13 +1,14 @@
 import type { ModuleManifest } from '@/core/module-system/types';
 import { ACCOUNT_MONEY } from './bank-accounts/keys';
 import { STOCK_REFRESH } from './stock/refresh';
-import { PURCHASE_REFRESH } from './purchases/refresh';
+import { PURCHASE_REFRESH, PURCHASE_RETURN_REFRESH } from './purchases/refresh';
 import { DESIGNATION_REFRESH, SALARY_PAYMENT_REFRESH, SALARY_REFRESH } from './payroll/refresh';
 import {
   COLLECTION_REFRESH,
   CUSTOMER_REFRESH,
   DELIVERY_REFRESH,
   ORDER_REFRESH,
+  SALES_RETURN_REFRESH,
 } from './sales/refresh';
 
 /**
@@ -184,5 +185,7 @@ export const dealershipManifest = {
       path: 'accounts',
       invalidate: ['accountsSummary', 'accountsLedger', ...ACCOUNT_MONEY],
     },
+    sales_return: { path: 'sales-returns/:id', invalidate: SALES_RETURN_REFRESH },
+    purchase_return: { path: 'purchase-returns/:id', invalidate: PURCHASE_RETURN_REFRESH },
   },
 } as const satisfies ModuleManifest;

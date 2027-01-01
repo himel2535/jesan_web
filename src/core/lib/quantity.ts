@@ -22,6 +22,23 @@ export function signedQuantity(value: string, decimals: number): string | null {
   return isPositiveQuantity(body, decimals) ? `${sign}${body}` : null;
 }
 
+/** a − b as quantity strings; null if either is invalid or result < 0. */
+export function subtractQuantity(a: string, b: string): string | null {
+  if (!/^\d+(\.\d+)?$/.test(a) || !/^\d+(\.\d+)?$/.test(b)) return null;
+  const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length);
+  const toBig = (v: string) => {
+    const [int = '0', frac = ''] = v.split('.');
+    return BigInt(`${int}${frac.padEnd(scale, '0')}`);
+  };
+  const result = toBig(a) - toBig(b);
+  if (result < 0n) return null;
+  if (scale === 0) return result.toString();
+  const s = result.toString().padStart(scale + 1, '0');
+  const int = s.slice(0, -scale);
+  const frac = s.slice(-scale).replace(/0+$/, '');
+  return frac ? `${int}.${frac}` : int;
+}
+
 /** Sum of non-negative quantity strings for display; null if any is invalid. */
 export function sumQuantity(values: readonly string[]): string | null {
   let scale = 0;

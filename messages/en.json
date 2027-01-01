@@ -497,7 +497,9 @@
       "bankAccounts": "Bank accounts",
       "balanceSheet": "Balance Sheet",
       "employees": "Employees",
-      "salary": "Salary"
+      "salary": "Salary",
+      "salesReturns": "Sales returns",
+      "purchaseReturns": "Purchase returns"
     },
     "common": {
       "searchLabel": "Search",
@@ -875,6 +877,46 @@
           "payment": "Payment",
           "payment_edit": "Payment corrected",
           "payment_void": "Payment voided"
+        }
+      },
+      "purchaseReturns": {
+        "title": "Purchase returns",
+        "description": "Products returned to suppliers of {business}.",
+        "newTitle": "New purchase return",
+        "newSubtitle": "Return goods to a supplier.",
+        "emptyTitle": "No purchase returns yet",
+        "emptyDescription": "Goods returned to suppliers appear here.",
+        "returnDate": "Return date",
+        "purchase": "Purchase",
+        "supplier": "Supplier",
+        "totalQuantity": "Total quantity",
+        "totalAmount": "Total amount",
+        "note": "Note",
+        "form": {
+          "purchaseRequired": "Open a return from a purchase.",
+          "intro": "Return all or part of this purchase. Leave a line empty to return nothing of it.",
+          "remaining": "Left to return on this line",
+          "fillAll": "Return everything",
+          "noLines": "Enter a quantity on at least one line.",
+          "tooLarge": "More than can be returned from this line.",
+          "created": "The purchase return was saved.",
+          "nothingLeft": "Everything on this purchase has already been returned.",
+          "purchaseIdLabel": "Purchase code",
+          "purchaseIdPlaceholder": "Enter purchase code"
+        },
+        "detail": {
+          "title": "Purchase return {code}",
+          "items": "Lines",
+          "back": "Back to purchase returns"
+        },
+        "actions": {
+          "void": "Void"
+        },
+        "void": {
+          "title": "Void purchase return {code}?",
+          "body": "The goods go back into stock and the supplier's due goes up, dated today.",
+          "confirm": "Void the return",
+          "done": "The purchase return was voided."
         }
       }
     },
@@ -1337,6 +1379,46 @@
         "srAuto": "Automatic: the area's salesman",
         "orderSrHint": "Whose order this counts as. Left automatic, the salesman in charge of the customer's area.",
         "collectionSrHint": "Whose collection this counts as. Left automatic, the order's salesman, else the area's."
+      },
+      "salesReturns": {
+        "title": "Sales returns",
+        "description": "Products returned by customers of {business}.",
+        "newTitle": "New sales return",
+        "newSubtitle": "Return goods that were delivered to a customer.",
+        "emptyTitle": "No sales returns yet",
+        "emptyDescription": "Goods returned by customers appear here.",
+        "returnDate": "Return date",
+        "delivery": "Delivery",
+        "customer": "Customer",
+        "totalQuantity": "Total quantity",
+        "totalAmount": "Total amount",
+        "note": "Note",
+        "form": {
+          "deliveryRequired": "Open a return from a delivery.",
+          "intro": "Return all or part of this delivery. Leave a line empty to return nothing of it.",
+          "remaining": "Left to return on this line",
+          "fillAll": "Return everything deliverable",
+          "noLines": "Enter a quantity on at least one line.",
+          "tooLarge": "More than can be returned from this line.",
+          "created": "The sales return was saved.",
+          "nothingLeft": "Everything on this delivery has already been returned.",
+          "deliveryIdLabel": "Delivery code",
+          "deliveryIdPlaceholder": "Enter delivery code"
+        },
+        "detail": {
+          "title": "Sales return {code}",
+          "items": "Lines",
+          "back": "Back to sales returns"
+        },
+        "actions": {
+          "void": "Void"
+        },
+        "void": {
+          "title": "Void sales return {code}?",
+          "body": "The goods go back out of stock and the customer's due goes up, dated today.",
+          "confirm": "Void the return",
+          "done": "The sales return was voided."
+        }
       }
     },
     "expenses": {
