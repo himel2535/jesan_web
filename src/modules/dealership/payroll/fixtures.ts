@@ -1,5 +1,13 @@
 /** Test fixtures for the employee and payroll pages. No real business's data lives here. */
-import type { Designation, Employee, EmployeeSummary, SalaryChange } from './types';
+import type {
+  Designation,
+  Employee,
+  EmployeeSummary,
+  SalaryChange,
+  SalaryMonthRow,
+  SalaryPayment,
+  SalarySummary,
+} from './types';
 
 export const B = '/b/example-cement';
 export const BID = 'b1';
@@ -65,4 +73,53 @@ export const page = <T>(items: T[], total = items.length) => ({
   page: 1,
   pageSize: 10,
   total,
+});
+
+export const employeeRef = {
+  id: 'e1',
+  code: 'EMP-0001',
+  name: 'Karim Mia',
+  designation: designationRef,
+};
+
+export const salaryPayment = (overrides: Partial<SalaryPayment> = {}): SalaryPayment => ({
+  id: 'sp1',
+  code: 'SAL-0001',
+  employee: employeeRef,
+  periodMonth: '2026-12',
+  paymentDate: '2026-12-28',
+  amount: '50000.00',
+  agreedSalary: '50000.00',
+  method: 'cash',
+  account: null,
+  note: null,
+  expenseId: 'ex1',
+  status: 'active',
+  voidReason: null,
+  voidedAt: null,
+  voidedBy: null,
+  version: 1,
+  createdBy: { id: 'u1', name: 'Owner' },
+  createdAt: '2026-12-28T08:00:00.000Z',
+  updatedAt: '2026-12-28T08:00:00.000Z',
+  ...overrides,
+});
+
+export const salarySummary = (overrides: Partial<SalarySummary> = {}): SalarySummary => ({
+  periodMonth: '2026-12',
+  totalPaid: '50000.00',
+  paymentCount: 1,
+  employeeCount: 2,
+  totalAgreed: '88000.00',
+  totalRemaining: '38000.00',
+  ...overrides,
+});
+
+export const salaryMonthRow = (overrides: Partial<SalaryMonthRow> = {}): SalaryMonthRow => ({
+  employee: employeeRef,
+  agreedSalary: '50000.00',
+  paidThisMonth: '0.00',
+  remaining: '50000.00',
+  paymentCount: 0,
+  ...overrides,
 });

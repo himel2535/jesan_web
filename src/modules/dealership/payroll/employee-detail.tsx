@@ -80,6 +80,7 @@ function EmployeeView({
   const canSeeSalary = useCan('employee.salary.view');
   const canEditSalary = useCan('employee.salary.edit');
   const canDeactivate = useCan('employee.deactivate');
+  const canPay = useCan('salary.payment.create');
   const setActive = useSetEmployeeActive(slug, businessId);
   const requestTargetOf = useEmployeeRequestTarget();
   const [confirming, setConfirming] = useState(false);
@@ -117,6 +118,15 @@ function EmployeeView({
   ];
 
   const more = presentItems([
+    // Straight from the person to paying them: the form takes the employee from the query.
+    canPay && e.isActive
+      ? {
+          key: 'pay',
+          label: t('detail.paySalary'),
+          icon: <Wallet aria-hidden className="size-4" />,
+          href: `${home}/salary-payments/new?employeeId=${encodeURIComponent(e.id)}`,
+        }
+      : false,
     canEditSalary && canSeeSalary
       ? {
           key: 'salary',

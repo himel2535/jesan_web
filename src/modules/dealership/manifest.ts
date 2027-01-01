@@ -2,7 +2,7 @@ import type { ModuleManifest } from '@/core/module-system/types';
 import { ACCOUNT_MONEY } from './bank-accounts/keys';
 import { STOCK_REFRESH } from './stock/refresh';
 import { PURCHASE_REFRESH } from './purchases/refresh';
-import { DESIGNATION_REFRESH, SALARY_REFRESH } from './payroll/refresh';
+import { DESIGNATION_REFRESH, SALARY_PAYMENT_REFRESH, SALARY_REFRESH } from './payroll/refresh';
 import {
   COLLECTION_REFRESH,
   CUSTOMER_REFRESH,
@@ -114,6 +114,14 @@ export const dealershipManifest = {
         params: { ...FIRST_PAGE, active: 'true' },
       },
     },
+    {
+      key: 'salary',
+      path: 'salary-payments',
+      icon: 'wallet',
+      permission: 'salary.payment.view',
+      prefetch: 'hover',
+      listPrefetch: { entity: 'salaryPayments', path: 'salary-payments', params: FIRST_PAGE },
+    },
     { key: 'commission', path: 'commission', icon: 'percent', permission: 'commission.view' },
     {
       key: 'cashbook',
@@ -157,6 +165,8 @@ export const dealershipManifest = {
     delivery: { path: 'deliveries/:id', invalidate: DELIVERY_REFRESH },
     collection: { path: 'collections/:id', invalidate: COLLECTION_REFRESH },
     expense: { path: 'expenses/:id', invalidate: ['expenses', 'cashBook', ...ACCOUNT_MONEY] },
+    // A payment, its expense and the ledger line move together when one is corrected or voided.
+    salary_payment: { path: 'salary-payments/:id', invalidate: SALARY_PAYMENT_REFRESH },
     // A person's pay and whether they are still here; setting the pay writes a history row.
     employee: { path: 'employees/:id', invalidate: SALARY_REFRESH },
     // A designation's name and status show on every employee row that uses it.
