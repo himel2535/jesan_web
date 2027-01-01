@@ -81,7 +81,6 @@ export function startConnectivityMonitor(): void {
   swMessageHandler = handleSwMessage;
   navigator.serviceWorker?.addEventListener('message', swMessageHandler);
   startHealthCheck();
-  void checkHealth();
 }
 
 /** Stop listening. */

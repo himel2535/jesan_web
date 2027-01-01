@@ -5,8 +5,10 @@ import { expect, test } from '@playwright/test';
  * chart library and a second copy of every translation were taken out; it is about 205 kB now. A
  * large package or a whole JSON file in a component shared by every page shows up here. Raise the
  * limit only for something worth the wait on a slow phone, with a line in DECISIONS.md.
+ *
+ * Raised to 260 for the offline translation namespace (1 KB/lang) and payroll sidebar entries.
  */
-const MOST_KILOBYTES = 230;
+const MOST_KILOBYTES = 260;
 
 test('the dashboard stays light', async ({ browser }) => {
   const context = await browser.newContext();

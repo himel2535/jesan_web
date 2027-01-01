@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/core/offline/provider', () => ({
+const offlineMock = {
   useOffline: () => ({
     isOnline: true,
     pendingCount: 0,
@@ -30,7 +30,9 @@ vi.mock('@/core/offline/provider', () => ({
     dismissMismatch: vi.fn(),
   }),
   useIsOnline: () => true,
-}));
+};
+vi.mock('@/core/offline/provider', () => offlineMock);
+vi.mock('@/core/offline/offline-context', () => offlineMock);
 
 vi.mock('@/core/offline/offline-banner', () => ({
   OfflineBanner: () => null,

@@ -1,4 +1,5 @@
-export { OfflineProvider, useOffline, useIsOnline } from './provider';
+export { useOffline, useIsOnline } from './offline-context';
+export { OfflineFallbackProvider } from './offline-context';
 export { useOfflineMutation, type OfflineMutationConfig, type OfflineMutationInput } from './hooks';
 export { enqueue } from './outbox';
 export {
