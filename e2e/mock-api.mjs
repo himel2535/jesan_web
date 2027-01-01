@@ -46,6 +46,8 @@ const MANAGER = [
   'employee.manage',
   'employee.salary.view',
   'employee.designation.manage',
+  'salary.payment.view',
+  'salary.payment.create',
 ];
 const SALESMAN = [
   'customer.manage',
@@ -99,6 +101,8 @@ const OWNER = [
   'dashboard.settings.manage',
   'employee.salary.edit',
   'employee.deactivate',
+  'salary.payment.edit',
+  'salary.payment.void',
 ];
 
 const role = (key, nameEn, nameBn) => ({ id: `r-${key}`, key, nameEn, nameBn });
@@ -902,6 +906,11 @@ let salaryChanges = [
   },
 ];
 
+// Salary paid (docs/API.md §১৪-ছ). Each one is also an expense, so the cash book counts it once.
+let salaryPayments = [];
+let salaryPaymentSeq = 0;
+const salaryIdempotency = new Map();
+
 // ---- Expenses and the cash book (docs/API.md §13) ----
 const expenses = [];
 const expenseIdempotency = new Map();
@@ -1087,6 +1096,38 @@ const employeeView = (e, perms) => {
   if (perms.includes('employee.salary.view')) row.monthlySalary = e.monthlySalary;
   return row;
 };
+/** One payment's row, with the person it belongs to as a reference. */
+const salaryPaymentView = (p) => {
+  const e = employees.find((x) => x.id === p.employeeId);
+  const d = designations.find((x) => x.id === e.designationId);
+  return {
+    id: p.id,
+    code: p.code,
+    employee: {
+      id: e.id,
+      code: e.code,
+      name: e.name,
+      designation: { id: d.id, nameEn: d.nameEn, nameBn: d.nameBn },
+    },
+    periodMonth: p.periodMonth,
+    paymentDate: p.paymentDate,
+    method: p.method,
+    account: null,
+    amount: p.amount,
+    agreedSalary: p.agreedSalary,
+    note: p.note ?? null,
+    status: p.status,
+    version: p.version,
+    expenseId: p.expenseId,
+    createdBy: { id: 'u1', name: 'Example Owner' },
+    createdAt: now,
+    updatedAt: now,
+    voidedAt: p.voidedAt ?? null,
+    voidReason: p.voidReason ?? null,
+    voidedBy: p.voidedBy ?? null,
+  };
+};
+
 const designationView = (d) => ({
   ...d,
   employeeCount: employees.filter((e) => e.designationId === d.id && e.isActive).length,
@@ -3456,6 +3497,204 @@ http
           if (k in body) e[k] = body[k];
         e.version += 1;
         return send(res, 200, employeeView(e, perms));
+      }
+
+      // ---- Salary paid (docs/API.md §১৪-ছ) ----
+      if (rest === 'salary-payments/methods' && req.method === 'GET') {
+        if (!need('salary.payment.view')) return;
+        return send(res, 200, { items: ['cash', 'bank', 'bkash'] });
+      }
+      if (rest === 'salary-payments/summary' && req.method === 'GET') {
+        if (!need('salary.payment.view')) return;
+        const periodMonth = url.searchParams.get('periodMonth') || today().slice(0, 7);
+        const paid = salaryPayments.filter(
+          (p) => p.status === 'active' && p.periodMonth === periodMonth,
+        );
+        const active = employees.filter((e) => e.isActive);
+        const totalPaid = paid.reduce((a, p) => a + Number(p.amount), 0);
+        const totalAgreed = active.reduce((a, e) => a + Number(e.monthlySalary), 0);
+        return send(res, 200, {
+          periodMonth,
+          totalPaid: fixed(totalPaid),
+          paymentCount: paid.length,
+          employeeCount: active.length,
+          totalAgreed: fixed(totalAgreed),
+          totalRemaining: fixed(Math.max(0, totalAgreed - totalPaid)),
+        });
+      }
+      if (rest === 'salary-payments/month' && req.method === 'GET') {
+        if (!need('salary.payment.view')) return;
+        const periodMonth = url.searchParams.get('periodMonth') || today().slice(0, 7);
+        const designationId = url.searchParams.get('designationId');
+        const rows = employees.filter(
+          (e) => e.isActive && (!designationId || e.designationId === designationId),
+        );
+        const result = pageOf(rows, Number(url.searchParams.get('page') ?? '1'));
+        return send(res, 200, {
+          periodMonth,
+          ...result,
+          items: result.items.map((e) => {
+            const mine = salaryPayments.filter(
+              (p) =>
+                p.status === 'active' && p.periodMonth === periodMonth && p.employeeId === e.id,
+            );
+            const paidThisMonth = mine.reduce((a, p) => a + Number(p.amount), 0);
+            const d = designations.find((x) => x.id === e.designationId);
+            return {
+              employee: {
+                id: e.id,
+                code: e.code,
+                name: e.name,
+                designation: { id: d.id, nameEn: d.nameEn, nameBn: d.nameBn },
+              },
+              agreedSalary: e.monthlySalary,
+              paidThisMonth: fixed(paidThisMonth),
+              remaining: fixed(Math.max(0, Number(e.monthlySalary) - paidThisMonth)),
+              paymentCount: mine.length,
+            };
+          }),
+        });
+      }
+      if (rest === 'salary-payments/monthly' && req.method === 'GET') {
+        if (!need('salary.payment.view')) return;
+        // Either a calendar year, or a fiscal year that runs July to June (docs/API.md §১৪-ছ).
+        const fiscalYear = url.searchParams.get('fiscalYear');
+        const year = Number(fiscalYear ?? url.searchParams.get('year') ?? today().slice(0, 4));
+        const months = Array.from({ length: 12 }, (_, i) => {
+          const shift = fiscalYear ? i + 6 : i;
+          const month = `${year + Math.floor(shift / 12)}-${String((shift % 12) + 1).padStart(2, '0')}`;
+          const mine = salaryPayments.filter(
+            (p) => p.status === 'active' && p.periodMonth === month,
+          );
+          return {
+            month,
+            totalAmount: fixed(mine.reduce((a, p) => a + Number(p.amount), 0)),
+            paymentCount: mine.length,
+          };
+        });
+        return send(res, 200, {
+          ...(fiscalYear ? { fiscalYear: year } : { year }),
+          months,
+          totalAmount: fixed(months.reduce((a, m) => a + Number(m.totalAmount), 0)),
+        });
+      }
+      if (rest === 'salary-payments' && req.method === 'GET') {
+        if (!need('salary.payment.view')) return;
+        const status = url.searchParams.get('status');
+        const employeeId = url.searchParams.get('employeeId');
+        const periodMonth = url.searchParams.get('periodMonth');
+        const method = url.searchParams.get('method');
+        const rows = salaryPayments
+          .filter(
+            (p) =>
+              (!status || p.status === status) &&
+              (!employeeId || p.employeeId === employeeId) &&
+              (!periodMonth || p.periodMonth === periodMonth) &&
+              (!method || p.method === method),
+          )
+          .reverse();
+        if (url.searchParams.get('all') === 'true')
+          return send(res, 200, {
+            items: rows.map(salaryPaymentView),
+            totalAmount: fixed(
+              rows.filter((p) => p.status === 'active').reduce((a, p) => a + Number(p.amount), 0),
+            ),
+          });
+        const result = pageOf(rows, Number(url.searchParams.get('page') ?? '1'));
+        return send(res, 200, { ...result, items: result.items.map(salaryPaymentView) });
+      }
+      if (rest === 'salary-payments' && req.method === 'POST') {
+        if (!need('salary.payment.create')) return;
+        const key = req.headers['idempotency-key'];
+        if (key && salaryIdempotency.has(key))
+          return send(res, 200, { created: false, payment: salaryIdempotency.get(key) });
+        const e = employees.find((x) => x.id === body.employeeId && x.isActive);
+        if (!e) return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND_OR_INACTIVE', 'employeeId');
+        if (!/^\d{4}-\d{2}$/.test(String(body.periodMonth ?? '')))
+          return err(res, 400, 'Bad month', 'PERIOD_MONTH_INVALID', 'periodMonth');
+        if (!(Number(body.amount) > 0))
+          return err(res, 400, 'Too small', 'AMOUNT_TOO_SMALL', 'amount');
+        salaryPaymentSeq += 1;
+        const payment = {
+          id: `sp${salaryPaymentSeq}`,
+          code: `SAL-${String(salaryPaymentSeq).padStart(4, '0')}`,
+          employeeId: e.id,
+          periodMonth: body.periodMonth,
+          paymentDate: body.paymentDate ?? today(),
+          method: body.method,
+          amount: fixed(Number(body.amount)),
+          agreedSalary: e.monthlySalary,
+          note: body.note ?? null,
+          status: 'active',
+          expenseId: `ex-sal-${salaryPaymentSeq}`,
+          version: 1,
+        };
+        salaryPayments.push(payment);
+        const view = salaryPaymentView(payment);
+        if (key) salaryIdempotency.set(key, view);
+        return send(res, 201, { created: true, payment: view });
+      }
+      if (rest === 'salary-payments/batch' && req.method === 'POST') {
+        if (!need('salary.payment.create')) return;
+        const key = req.headers['idempotency-key'];
+        if (key && salaryIdempotency.has(key))
+          return send(res, 200, { created: 0, payments: salaryIdempotency.get(key) });
+        const items = Array.isArray(body.items) ? body.items : [];
+        if (items.length === 0) return err(res, 400, 'Empty', 'SALARY_BATCH_EMPTY', 'items');
+        if (items.length > 100) return err(res, 400, 'Too many', 'SALARY_BATCH_TOO_LARGE', 'items');
+        // One transaction: every line is checked before a single one is written.
+        for (const item of items) {
+          const e = employees.find((x) => x.id === item.employeeId && x.isActive);
+          if (!e)
+            return err(res, 404, 'Not found', 'EMPLOYEE_NOT_FOUND_OR_INACTIVE', 'items.employeeId');
+          if (!(Number(item.amount) > 0))
+            return err(res, 400, 'Too small', 'AMOUNT_TOO_SMALL', 'items.amount');
+        }
+        const made = items.map((item) => {
+          salaryPaymentSeq += 1;
+          const e = employees.find((x) => x.id === item.employeeId);
+          const payment = {
+            id: `sp${salaryPaymentSeq}`,
+            code: `SAL-${String(salaryPaymentSeq).padStart(4, '0')}`,
+            employeeId: e.id,
+            periodMonth: body.periodMonth,
+            paymentDate: body.paymentDate ?? today(),
+            method: body.method,
+            amount: fixed(Number(item.amount)),
+            agreedSalary: e.monthlySalary,
+            note: item.note ?? null,
+            status: 'active',
+            expenseId: `ex-sal-${salaryPaymentSeq}`,
+            version: 1,
+          };
+          salaryPayments.push(payment);
+          return salaryPaymentView(payment);
+        });
+        if (key) salaryIdempotency.set(key, made);
+        return send(res, 201, { created: made.length, payments: made });
+      }
+      const salVoid = rest.match(/^salary-payments\/([^/]+)\/void$/);
+      if (salVoid && req.method === 'POST') {
+        if (!need('salary.payment.void')) return;
+        const p = salaryPayments.find((x) => x.id === salVoid[1]);
+        if (!p) return err(res, 404, 'Not found', 'SALARY_PAYMENT_NOT_FOUND');
+        if (p.status === 'void')
+          return err(res, 409, 'Already cancelled', 'SALARY_PAYMENT_ALREADY_VOID');
+        if (!body.reason || body.reason.trim().length < 3)
+          return err(res, 400, 'A reason is required', 'REASON_REQUIRED', 'reason');
+        p.status = 'void';
+        p.voidReason = body.reason.trim();
+        p.voidedAt = now;
+        p.voidedBy = { id: 'u1', name: 'Example Owner' };
+        p.version += 1;
+        return send(res, 200, salaryPaymentView(p));
+      }
+      const salOne = rest.match(/^salary-payments\/([^/]+)$/);
+      if (salOne && req.method === 'GET') {
+        if (!need('salary.payment.view')) return;
+        const p = salaryPayments.find((x) => x.id === salOne[1]);
+        if (!p) return err(res, 404, 'Not found', 'SALARY_PAYMENT_NOT_FOUND');
+        return send(res, 200, salaryPaymentView(p));
       }
 
       // ---- Expenses and the cash book (docs/API.md §13) ----

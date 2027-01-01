@@ -3,7 +3,7 @@
 import type { RequestTarget } from '@/core/approvals/request-dialog';
 import { useCan } from '@/core/auth/can';
 import { useNameOf } from '../master-data/shared/display';
-import type { Designation, Employee } from './types';
+import type { Designation, Employee, SalaryPayment } from './types';
 
 /**
  * What a user may ASK to change (docs/API.md §১৪-ছ): only with `change.request`, only fields the
@@ -53,4 +53,30 @@ export function useDesignationRequestTarget(): (d: Designation) => RequestTarget
           fields: [],
           status: { currentlyActive: d.isActive },
         });
+}
+
+/**
+ * A salary payment someone may ask to correct or cancel: only with `change.request` and without
+ * the direct permission. The fields are exactly the ones the API's handler accepts.
+ */
+export function useSalaryPaymentRequestTarget(p: SalaryPayment): RequestTarget | null {
+  const canRequest = useCan('change.request');
+  const canEdit = useCan('salary.payment.edit');
+  const canVoid = useCan('salary.payment.void');
+  if (!canRequest || p.status === 'void') return null;
+  const fields = canEdit
+    ? []
+    : [
+        { key: 'amount', type: 'money' as const, current: p.amount },
+        { key: 'paymentDate', type: 'date' as const, current: p.paymentDate },
+        { key: 'note', type: 'text' as const, current: p.note ?? '' },
+      ];
+  if (fields.length === 0 && canVoid) return null;
+  return {
+    entityType: 'salary_payment',
+    entityId: p.id,
+    name: p.code,
+    fields,
+    ...(canVoid ? {} : { voidable: true }),
+  };
 }

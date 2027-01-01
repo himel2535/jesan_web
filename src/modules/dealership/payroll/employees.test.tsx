@@ -304,6 +304,36 @@ describe('<EmployeeDetail>', () => {
   });
 });
 
+describe('paying from a person page', () => {
+  it('offers paying this person, straight to the form with them chosen', async () => {
+    mockApi({
+      ...LIST_ROUTES,
+      [`GET ${B}/employees/em1`]: () => json(200, employee({ id: 'em1' })),
+      [`GET ${B}/employees/em1/salary-history`]: () => json(200, page([salaryChange()])),
+    });
+    renderInBusiness(<EmployeeDetail slug={SLUG} businessId={BID} id="em1" />, { me: ownerMe });
+
+    expect(await screen.findByRole('heading', { name: 'Karim Mia' })).toBeInTheDocument();
+    await openMore();
+    const link = screen.getByRole('link', { name: /pay a salary/i });
+    expect(link).toHaveAttribute('href', `/b/${SLUG}/salary-payments/new?employeeId=em1`);
+  });
+
+  it('has no pay link for someone without salary.payment.create', async () => {
+    mockApi({
+      ...LIST_ROUTES,
+      [`GET ${B}/employees/em1`]: () => json(200, employee({ id: 'em1' })),
+      [`GET ${B}/employees/em1/salary-history`]: () => json(200, page([salaryChange()])),
+    });
+    renderInBusiness(<EmployeeDetail slug={SLUG} businessId={BID} id="em1" />, {
+      me: meWith(['employee.view']),
+    });
+    expect(await screen.findByRole('heading', { name: 'Karim Mia' })).toBeInTheDocument();
+    await openMore();
+    expect(screen.queryByRole('link', { name: /pay a salary/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('<DesignationsPanel>', () => {
   it('lists designations with how many people hold each, and adds one', async () => {
     const { calls } = mockApi({
