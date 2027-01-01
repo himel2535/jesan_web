@@ -1496,6 +1496,7 @@
         "details": "Details",
         "collection": "Collection",
         "expense": "Expense",
+        "salary": "Salary",
         "purchase": "Purchase",
         "commission_receipt": "Commission",
         "manual": "Manual entry",

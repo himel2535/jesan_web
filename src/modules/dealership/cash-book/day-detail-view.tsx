@@ -105,6 +105,10 @@ function EntryTable({
   const time = useTime();
   const isBn = useLocale() === 'bn';
   const isDesktop = useIsDesktop();
+  // A salary payment is booked as an ordinary expense, so its own type label would just say
+  // "Expense"; show "Salary" instead, the way the party column already shows the employee.
+  const typeLabel = (entry: CashBookDayEntry) =>
+    entry.details?.isSalary ? t('salary') : t(entry.type as 'collection');
 
   if (entries.length === 0) {
     return (
@@ -118,7 +122,7 @@ function EntryTable({
         {entries.map((entry) => {
           const d = entry.details;
           const code = d?.sourceCode ?? entry.code;
-          const type = `${t(entry.type as 'collection')}${d?.isFreight ? ` (${t('freight')})` : ''}`;
+          const type = `${typeLabel(entry)}${d?.isFreight ? ` (${t('freight')})` : ''}`;
           const party = nameSource(entry, isBn);
           return (
             <MobileCard
@@ -169,7 +173,7 @@ function EntryTable({
               <tr key={entry.id} className="border-b border-[var(--dash-border)]">
                 <td className={cn(CELL, 'whitespace-nowrap')}>{time(entry.createdAt)}</td>
                 <td className={CELL}>
-                  {t(entry.type as 'collection')}
+                  {typeLabel(entry)}
                   {d?.isFreight ? ` (${t('freight')})` : ''}
                   {code ? (
                     <span className="block font-mono text-xs text-[var(--dash-fg-muted)]">

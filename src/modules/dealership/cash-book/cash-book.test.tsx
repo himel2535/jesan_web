@@ -250,4 +250,30 @@ describe('<CashBookDayDetailView>', () => {
     expect(transfer).toHaveTextContent('৳1,000');
     await expectNoA11yViolations(container);
   });
+
+  it('shows "Salary" as the type and the employee as the party, not the "Salary" category', async () => {
+    mockApi({
+      [`GET ${B}/cash-book/2026-11-19`]: () =>
+        json(200, {
+          ...day,
+          entriesOut: [
+            entry({
+              id: 'e4',
+              type: 'expense',
+              direction: 'out',
+              amount: '15000.00',
+              details: { partyNameEn: 'Nasima', categoryNameEn: 'Salary', isSalary: true },
+            }),
+          ],
+        }),
+    });
+    renderInBusiness(
+      <CashBookDayDetailView slug="example-cement" businessId={BID} date="2026-11-19" />,
+      { me: meWith(OWNER_PERMISSIONS) },
+    );
+    const party = await screen.findByText('Nasima');
+    const row = party.closest('tr')!;
+    expect(row).toHaveTextContent('Salary');
+    expect(row).toHaveTextContent('৳15,000');
+  });
 });
