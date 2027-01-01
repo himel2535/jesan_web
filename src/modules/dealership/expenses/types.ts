@@ -173,6 +173,8 @@ export interface CashBookEntryDetails {
   categoryNameEn?: string;
   categoryNameBn?: string;
   proofNote?: string | null;
+  /** This expense is a salary payment; `partyNameEn` is the employee it was paid to. */
+  isSalary?: boolean;
   supplierReference?: string | null;
   purchaseCode?: string | null;
   fromMethod?: string;
