@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = 'jesan-v1';
+const CACHE_NAME = 'jesan-v2';
 
 const STATIC_ASSETS = ['/icons/icon-192x192.png', '/icons/icon-512x512.png'];
 
@@ -24,8 +24,11 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Only handle same-origin GET requests
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Only handle same-origin requests
+  if (url.origin !== self.location.origin) return;
+
+  // Skip non-GET for caching (POST mutations go through the outbox, not the SW)
+  if (request.method !== 'GET') return;
 
   // API requests: network-first, fall back to cache for GET list/detail endpoints
   if (url.pathname.startsWith('/api/v1/')) {
@@ -61,7 +64,22 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() =>
-        caches.match(request).then((cached) => cached || new Response('', { status: 503 })),
+        caches
+          .match(request)
+          .then((cached) => cached || caches.match('/') || new Response('', { status: 503 })),
       ),
   );
+});
+
+// Background Sync: when the browser wakes us, tell the app to process its outbox.
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'outbox-sync') {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window' }).then((clients) => {
+        for (const client of clients) {
+          client.postMessage({ type: 'sw:trigger-sync' });
+        }
+      }),
+    );
+  }
 });

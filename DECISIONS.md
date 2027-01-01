@@ -1469,6 +1469,22 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **নতুন ত্রুটির code** (`error-codes.ts` + দুই অনুবাদ): `EMPLOYEE_*`, `MONTHLY_SALARY_INVALID`, `EFFECTIVE_FROM_IN_FUTURE`, `JOINING_DATE_IN_FUTURE`, `EXPENSE_CATEGORY_RESERVED`, `EXPENSE_FROM_SALARY`।
 - **`e2e/dashboard-dropdowns.spec.ts` তারিখ-নির্ভর ছিল:** ১ জানুয়ারিতে মাসের তালিকার প্রথম আইটেমই আগে থেকে বাছা, তাই নতুন কোনো request যেত না আর টেস্ট ফেল করত (payroll-এর আগে থেকেই, `main`-এও)। এখন মাসের পরে আগের একটা বছরও বাছা হয়, ফলে বছরের যেকোনো দিনে উইন্ডো সত্যিই বদলায়। বছরের তালিকার `toBeInViewport` দাবিটি তোলা হয়েছে (০.৯৯ হওয়ায় ফেল করত; মাসের তালিকার দাবিটি আগের মতোই আছে)।
 
+## ২০২৬-১২-৩১ — PWA অফলাইন সাপোর্ট (Phase 1–3)
+
+- **idb@8.0.4** IndexedDB wrapper (~1.2 KB gzip); `fake-indexeddb@6.2.9` dev dependency টেস্টের জন্য।
+- IndexedDB-তে তিন store: `outbox` (অপেক্ষামাণ mutation), `reference-data` (ক্যাশ করা lookup ডেটা), `sync-meta` (শেষ sync সময়)।
+- Outbox pattern: অফলাইনে POST ফর্ম জমা হয় IndexedDB-তে, অনলাইন হলে sync engine একে একে পাঠায়। প্রতিটা entry-তে Idempotency-Key আছে, তাই retry নিরাপদ।
+- Mismatch detection: সার্ভারের হিসাব (totalAmount/amount) ডিভাইসে দেখানো মানের সাথে না মিললে alert দেখায়; সার্ভারের মান চূড়ান্ত।
+- Reference data cache: গ্রাহক, পণ্য, পদ্ধতি, একক, সরবরাহকারী, খরচের ধরন ক্যাশ হয়; ১০ মিনিটে একবার sync।
+- Service worker (`public/sw.js` v2): app-shell caching + Background Sync tag (`outbox-sync`) দিয়ে Android-এ স্বয়ংক্রিয়ভাবে wake; iPhone-এ app খুললে sync হয়।
+- Connectivity: `navigator.onLine` + `/api/v1/health` ping (৩০ সেকেন্ড)।
+- সব অফলাইন কম্পোনেন্ট dynamic import (`ssr: false`) দিয়ে লোড; dashboard-এর bundle size ~230 KB-তে থাকে।
+- Core → module import নিষেধ: query invalidation predicate-based (`[<any>, businessId, entity]` pattern), module-specific key import নয়।
+- next-intl-এর strict typing-এ dynamic key চলে না: helper function-এ switch statement দিয়ে literal key ব্যবহার।
+- Outbox page: `/b/[slug]/outbox` — যেকোনো ব্যবসার সদস্য নিজের সারি দেখতে পারে; rejected entry মুছতে পারে।
+- Logout-এ সব অফলাইন ডেটা মুছে যায় (`clearAllOfflineData`)।
+- `useOfflineMutation` hook: online হলে `apiFetch`, offline হলে outbox-এ enqueue; caller-কে `{ response, queued }` ফেরায়।
+
 ## ২০২৭-০১-০১ — বেতন পরিশোধ (Phase D, frontend)
 
 - বেতনের পাতা `/b/:slug/salary-payments`: তালিকা (সার্ভার-সাইড ১০ সারি), এক জনকে দেওয়ার ফর্ম (`/new`), মাসিক পরিশোধের পর্দা (`/run`), বিস্তারিত (`/:id`) ও ছাপা (`/print`)। মেনুতে "বেতন" কর্মচারীর পরে, `salary.payment.view` থাকলে।

@@ -3949,5 +3949,46 @@
     "avatarRemoved": "ছবি মুছে ফেলা হয়েছে",
     "fileTooLarge": "ছবি ২ MB-র কম হতে হবে",
     "invalidFileType": "শুধু JPEG, PNG ও WebP গ্রহণযোগ্য"
+  },
+  "offline": {
+    "offlineNoPending": "অফলাইন",
+    "offlineWithPending": "অফলাইন · {count}টা কাজ জমা আছে",
+    "syncing": "{count}টা কাজ সিঙ্ক হচ্ছে…",
+    "rejectedBanner": "{count}টা কাজ ফেরত এসেছে",
+    "mismatchAlert": "সার্ভারের সংখ্যা ফোনে দেখানো সংখ্যার চেয়ে ভিন্ন",
+    "mismatchServer": "সার্ভার:",
+    "mismatchDevice": "দেখানো:",
+    "dismiss": "বন্ধ করুন",
+    "syncNow": "এখনই সিঙ্ক করুন",
+    "outboxTitle": "পাঠানো বাকি",
+    "outboxEmpty": "কিছু জমা নেই",
+    "outboxEmptyDesc": "আপনার সব কাজ সার্ভারে পাঠানো হয়েছে।",
+    "clearSynced": "সিঙ্ক হওয়া মুছুন",
+    "deleteEntry": "মুছুন",
+    "syncedAt": "{time}-এ সিঙ্ক হয়েছে",
+    "outboxBadgeLabel": "{count}টা কাজ পাঠানো বাকি",
+    "queuedToast": "অফলাইনে জমা হয়েছে — নেট এলে পাঠানো হবে",
+    "type": {
+      "order": "অর্ডার",
+      "collection": "আদায়",
+      "delivery": "ডেলিভারি",
+      "purchase": "কেনা",
+      "expense": "খরচ",
+      "supplier-payment": "সরবরাহকারীকে পেমেন্ট"
+    },
+    "status": {
+      "pending": "জমা আছে",
+      "syncing": "পাঠানো হচ্ছে",
+      "synced": "পাঠানো হয়েছে",
+      "rejected": "ফেরত এসেছে"
+    },
+    "field": {
+      "totalAmount": "মোট",
+      "amount": "পরিমাণ"
+    },
+    "nav": "পাঠানো বাকি",
+    "lastSyncAt": "শেষ সিঙ্ক: {time}",
+    "refDataSyncing": "তথ্য সিঙ্ক হচ্ছে…",
+    "refDataSynced": "তথ্য সিঙ্ক হয়েছে"
   }
 }

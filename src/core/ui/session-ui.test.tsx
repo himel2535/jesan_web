@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { managerMe, ownerMe } from '../../../test/fixtures/me';
@@ -124,7 +124,7 @@ describe('<UserMenu>', () => {
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/v1/auth/logout');
-    expect(nav.navigateTo).toHaveBeenCalledWith('/login');
+    await waitFor(() => expect(nav.navigateTo).toHaveBeenCalledWith('/login'));
   });
 
   it('has no basic accessibility violations when open', async () => {

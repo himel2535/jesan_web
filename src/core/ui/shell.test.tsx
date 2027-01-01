@@ -19,6 +19,28 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+const offlineMock = {
+  useOffline: () => ({
+    isOnline: true,
+    pendingCount: 0,
+    rejectedCount: 0,
+    triggerSync: vi.fn(),
+    refreshCounts: vi.fn(),
+    mismatchAlert: null,
+    dismissMismatch: vi.fn(),
+  }),
+  useIsOnline: () => true,
+};
+vi.mock('@/core/offline/provider', () => offlineMock);
+vi.mock('@/core/offline/offline-context', () => offlineMock);
+
+vi.mock('@/core/offline/offline-banner', () => ({
+  OfflineBanner: () => null,
+}));
+vi.mock('@/core/offline/outbox-badge-topbar', () => ({
+  OutboxBadgeInTopbar: () => null,
+}));
+
 const items: NavItem[] = [
   { key: 'home', label: 'Home', href: '/', icon: 'home', prefetch: 'hover' },
   { key: 'ui', label: 'UI demo', href: '/dev/ui', icon: 'palette' },
