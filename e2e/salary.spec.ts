@@ -41,6 +41,16 @@ test('pay one person a part of their salary, then cancel it', async ({ browser }
   await expect(owner.getByText('Paid twice by mistake')).toBeVisible();
 });
 
+test('from a person page straight to paying them', async ({ browser }) => {
+  const owner = await as(browser, 'owner', '/b/example-cement/employees/em1');
+  // The menu item is a link, not a button: open the menu, then follow it.
+  await owner.getByRole('button', { name: /^(More|আরও)$/ }).click();
+  await owner.getByRole('link', { name: 'Pay a salary', exact: true }).click();
+  await expect(owner.getByRole('heading', { name: 'Pay a salary' })).toBeVisible();
+  // The person is already chosen, so only the amount and the method are left.
+  await expect(owner.getByLabel('Employee')).toHaveValue('em1');
+});
+
 test('the monthly run pays everyone in one go, each on their own amount', async ({ browser }) => {
   const owner = await as(browser, 'owner', '/b/example-cement/salary-payments/run');
   await expect(owner.getByRole('cell', { name: 'Rahim Uddin' })).toBeVisible();

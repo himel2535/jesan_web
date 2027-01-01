@@ -3255,7 +3255,8 @@
         "salaryHistory": "Salary history",
         "noHistory": "No change yet — only the amount this person started on.",
         "setSalary": "Set the salary",
-        "salaryHidden": "You cannot see pay, so this part is hidden."
+        "salaryHidden": "You cannot see pay, so this part is hidden.",
+        "paySalary": "Pay a salary"
       },
       "history": {
         "effectiveFrom": "From",
