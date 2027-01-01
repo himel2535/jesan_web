@@ -23,7 +23,7 @@ import { FormError } from '../../master-data/shared/states';
 import type { Customer, Product } from '../../master-data/types';
 import { AccountField, useAccountChoice } from '../../bank-accounts/account-field';
 import { ProductPicker, useWarmProductPicker } from '../../purchases/product-picker';
-import { useCollectionMethods, useCreateCollection, useCreateOrder } from '../api';
+import { useCollectionMethods, useCreateCollection, useCreateOrderOffline } from '../api';
 import { FormSkeleton } from '../skeletons';
 import { DELIVERY_DAY_CHIPS, parseDays, promisedDate, windowForDays } from './delivery-days';
 import {
@@ -73,7 +73,7 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
   // Both pickers sit behind the skeleton gate below; start their lists now, in this wave.
   useWarmCustomerPicker(slug, businessId, 'true');
   useWarmProductPicker(slug, businessId);
-  const create = useCreateOrder(slug, businessId);
+  const create = useCreateOrderOffline(slug, businessId);
   const collect = useCreateCollection(slug, businessId);
   const [orderKey] = useState(newIdempotencyKey);
   const [collectionKey] = useState(newIdempotencyKey);
@@ -162,8 +162,12 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
     const base = `/b/${encodeURIComponent(slug)}/sales`;
     let orderId: string;
     try {
-      const saved = await create.mutateAsync({ input, idempotencyKey: orderKey });
-      orderId = saved.id;
+      const result = await create.mutateAsync({ input, idempotencyKey: orderKey });
+      if (result.queued) {
+        router.push(`${base}?saved=queued`);
+        return;
+      }
+      orderId = result.response!.id;
     } catch (error) {
       const fields = [
         'customerId',
@@ -197,7 +201,6 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
       try {
         await collect.mutateAsync({ input: collection, idempotencyKey: collectionKey });
       } catch (error) {
-        // The order is saved; say exactly what failed instead of risking a second attempt.
         const reason = errorMessage.message(error);
         router.push(
           `${base}/${orderId}?saved=created-no-advance&reason=${encodeURIComponent(reason)}`,
