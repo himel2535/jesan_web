@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
+import { useOfflineMutation } from '@/core/offline/hooks';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
 import {
@@ -92,6 +93,17 @@ export function useCreateOrder(slug: string, businessId: string) {
         headers: { 'Idempotency-Key': idempotencyKey },
       }),
     onSuccess: () => refresh(ORDER_CREATE_REFRESH),
+  });
+}
+
+export function useCreateOrderOffline(slug: string, businessId: string) {
+  return useOfflineMutation<OrderInput, Order>({
+    type: 'order',
+    endpoint: () => `${base(slug)}/orders`,
+    refreshEntities: ORDER_CREATE_REFRESH,
+    module: 'dealership',
+    slug,
+    businessId,
   });
 }
 
