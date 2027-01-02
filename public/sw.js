@@ -12,7 +12,7 @@
  *  - A signed-out user's data never stays: the app sends `clear-caches` on logout.
  */
 
-const VERSION = 'jesan-v3';
+const VERSION = 'jesan-v4';
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const API = `${VERSION}-api`;
@@ -64,7 +64,31 @@ async function storePage(request, response) {
   await cache.put(key(finalUrl), copy.clone());
   const asked = new URL(request.url);
   if (asked.pathname !== finalUrl.pathname) await cache.put(key(asked), copy.clone());
+  await keepTemplate(finalUrl.pathname, copy);
   return true;
+}
+
+/**
+ * A record's page (`.../sales/<id>`) is the same page for every record: the record's id is the only
+ * thing in it that differs, and its data is fetched by the page itself. One kept copy per kind of
+ * record (the "template") therefore opens any record offline, with its id put in place of the
+ * kept one (see `fromNearest`).
+ */
+const TEMPLATE_PREFIX = '/__template__';
+
+function templateKey(parentPath) {
+  return new URL(TEMPLATE_PREFIX + parentPath, self.location.origin).href;
+}
+
+async function keepTemplate(pathname, copy) {
+  const parts = pathname.split('/').filter(Boolean);
+  const id = parts.pop();
+  if (!id || !RECORD_ID.test(id)) return;
+  const headers = new Headers(copy.headers);
+  headers.set('X-Template-Id', id);
+  const body = await copy.clone().blob();
+  const cache = await caches.open(PAGES);
+  await cache.put(templateKey('/' + parts.join('/')), new Response(body, { status: 200, headers }));
 }
 
 async function cachedPage(pathname) {
@@ -88,9 +112,9 @@ function offlineNotice() {
 const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * A page never opened or kept: only a record's page (`.../sales/<id>`) may borrow its list page,
- * which shows the same record once it runs. Any other page served in another's place would
- * run with the wrong page's data and break, so the user is told plainly instead.
+ * A page never opened or kept: only a record's page (`.../sales/<id>`) may be made from the kept
+ * template of its kind (its id put in place). Any other page served in another's place would run
+ * with the wrong page's data and break, so the user is told plainly instead.
  */
 async function fromNearest(pathname) {
   const exact = await cachedPage(pathname);
@@ -98,8 +122,16 @@ async function fromNearest(pathname) {
   const parts = pathname.split('/').filter(Boolean);
   const last = parts.pop();
   if (last && RECORD_ID.test(last)) {
-    const list = await cachedPage('/' + parts.join('/'));
-    if (list) return list;
+    const cache = await caches.open(PAGES);
+    const template = await cache.match(templateKey('/' + parts.join('/')));
+    const was = template && template.headers.get('X-Template-Id');
+    if (template && was) {
+      const html = (await template.text()).split(was).join(last);
+      const headers = new Headers(template.headers);
+      headers.delete('X-Template-Id');
+      headers.delete('content-length');
+      return new Response(html, { status: 200, statusText: 'OK', headers });
+    }
   }
   return offlineNotice();
 }
@@ -193,7 +225,7 @@ function assetUrlsOf(html) {
   const found = new Set();
   // `?dpl=<deployment>` follows the file name on Vercel: keep it, as the browser asks with it.
   const re =
-    /static\/(?:chunks|css|media)\/[A-Za-z0-9_\-./~%[\]()]+?\.(?:js|css|woff2?)(?:\?dpl=[A-Za-z0-9_-]+)?/g;
+    /static\/(?:immutable\/)?(?:chunks|css|media)\/[A-Za-z0-9_\-./~%[\]()]+?\.(?:js|css|woff2?)(?:\?dpl=[A-Za-z0-9_-]+)?/g;
   for (const match of html.matchAll(re)) found.add('/_next/' + match[0]);
   return [...found];
 }
@@ -239,15 +271,33 @@ async function warm(paths) {
     }
   });
   const cache = await caches.open(ASSETS);
-  await runPool([...assets], 6, async (asset) => {
-    if (await cache.match(asset)) return;
-    const response = await fetch(asset);
-    if (!response.ok) return;
-    // Under its address with `?dpl=` (as the page asks) and bare, for a request that lacks it.
-    const bare = asset.split('?')[0];
-    if (bare !== asset) await cache.put(bare, response.clone());
-    await cache.put(asset, response);
-  });
+  // A script also loads others when it runs (a form's own code, a library): their names are inside
+  // it, not in the page. Read each script for them too, so no page stops on "Failed to load chunk"
+  // with no connection. A few rounds at most; every file is fetched once.
+  const seen = new Set(assets);
+  let round = [...assets];
+  for (let depth = 0; depth < 4 && round.length > 0; depth += 1) {
+    const next = new Set();
+    await runPool(round, 6, async (asset) => {
+      let response = await cache.match(asset);
+      if (!response) {
+        response = await fetch(asset);
+        if (!response.ok) return;
+        // Under its address with `?dpl=` (as the page asks) and bare, for a request that lacks it.
+        const bare = asset.split('?')[0];
+        if (bare !== asset) await cache.put(bare, response.clone());
+        await cache.put(asset, response.clone());
+      }
+      if (!asset.split('?')[0].endsWith('.js')) return;
+      for (const found of assetUrlsOf(await response.text())) {
+        if (!seen.has(found)) {
+          seen.add(found);
+          next.add(found);
+        }
+      }
+    });
+    round = [...next];
+  }
   return failed;
 }
 

@@ -7,6 +7,7 @@ import { readOffline } from './offline-read';
 import { setOfflineReader, setWriteListener } from './online-flag';
 import {
   DEALERSHIP_REF_DATA,
+  sampleRecordPaths,
   syncAllReferenceData,
   syncOneEntity,
   syncOpenOrders,
@@ -233,6 +234,11 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
           warmOfflinePages(paths).catch(() => []),
           ...offlineBusinesses.map((b) => syncAllReferenceData(b.slug, b.id)),
         ]);
+        // One record page of each kind, kept as the template for every other record's page.
+        const samples = (
+          await Promise.all(offlineBusinesses.map((b) => sampleRecordPaths(b.slug, b.id)))
+        ).flat();
+        if (samples.length > 0) await warmOfflinePages(samples).catch(() => []);
         missing = await missingOfflinePages(paths);
         const reasons = new Map(failures.map((f) => [f.path, f.status]));
         const complete = missing.length === 0;

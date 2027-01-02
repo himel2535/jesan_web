@@ -48,7 +48,7 @@ async function waitUntilKept(page: Page) {
     .poll(
       () =>
         page.evaluate(async (wanted) => {
-          const kept = await caches.open('jesan-v3-pages').then((c) => c.keys());
+          const kept = await caches.open('jesan-v4-pages').then((c) => c.keys());
           const have = new Set(kept.map((r) => new URL(r.url).pathname));
           // Never open a database the app has not made yet: that would make an empty one.
           const known = (await indexedDB.databases()).some((d) => d.name === 'jesan-offline');
@@ -70,7 +70,7 @@ async function waitUntilKept(page: Page) {
           if (!wanted.every((path) => have.has(path)) || lists < 6) return false;
           // The scripts come after the pages: done when the count stops growing.
           const count = () =>
-            caches.open('jesan-v3-assets').then((c) => c.keys().then((k) => k.length));
+            caches.open('jesan-v4-assets').then((c) => c.keys().then((k) => k.length));
           const before = await count();
           await new Promise((resolve) => setTimeout(resolve, 1500));
           return before > 0 && before === (await count());
@@ -436,7 +436,7 @@ test('a script asked for with a deployment id (?dpl=, as on Vercel) is found on 
   await waitUntilKept(page);
 
   const script = await page.evaluate(async () => {
-    const kept = await caches.open('jesan-v3-assets').then((c) => c.keys());
+    const kept = await caches.open('jesan-v4-assets').then((c) => c.keys());
     return kept.map((r) => new URL(r.url).pathname).find((p) => p.endsWith('.js')) ?? null;
   });
   expect(script).not.toBeNull();
@@ -446,6 +446,55 @@ test('a script asked for with a deployment id (?dpl=, as on Vercel) is found on 
     script!,
   );
   expect(status).toBe(200);
+  await context.close();
+});
+
+test('every script that a kept script loads later is kept too (no "Failed to load chunk")', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  const missing = await page.evaluate(async () => {
+    const cache = await caches.open('jesan-v4-assets');
+    const held = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
+    const absent = new Set<string>();
+    for (const request of await cache.keys()) {
+      const path = new URL(request.url).pathname;
+      if (!path.endsWith('.js')) continue;
+      const text = await (await cache.match(request))!.text();
+      for (const m of text.matchAll(/static\/(?:immutable\/)?chunks\/[A-Za-z0-9_\-./~]+?\.js/g)) {
+        if (!held.has('/_next/' + m[0])) absent.add(m[0]);
+      }
+    }
+    return [...absent];
+  });
+  expect(missing).toEqual([]);
+  await context.close();
+});
+
+test('an order page never opened on this device opens from the kept order page, not the list', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  // One order page opened while online is the template for every other order's page.
+  const kept = '3f2b8a40-5c1d-4e6a-9b7f-0a1b2c3d4e5f';
+  const other = '9d4c1e72-8a35-4b60-a1f9-5e2d7c3b6a08';
+  await page.goto(`/b/example-cement/sales/${kept}`);
+  await context.setOffline(true);
+  const response = await page.goto(`/b/example-cement/sales/${other}`);
+  const html = await response!.text();
+  expect(html).toContain(other);
+  expect(html).not.toContain(kept);
+  expect(html).not.toContain('This page is not saved on this device yet');
   await context.close();
 });
 
