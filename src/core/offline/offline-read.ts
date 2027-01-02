@@ -113,7 +113,14 @@ export async function readOffline<T>(
       ? ((await readOrders(businessId, parsed.id, query)) as T | undefined)
       : undefined;
   }
-  if (parsed.id) return undefined;
+  if (parsed.id) {
+    // One customer (the collection form opens from a customer id): the same row the list kept.
+    if (parsed.resource !== 'customers' || Object.keys(query).length > 0) return undefined;
+    const businessId = await businessIdOfSlug(parsed.slug);
+    const entry = businessId ? await getCachedReferenceData(businessId, 'customers') : null;
+    return (entry?.data as { id?: string }[] | undefined)?.find((c) => c.id === parsed.id) as
+      T | undefined;
+  }
 
   const paged = PAGED.has(parsed.resource);
   if (!paged && !WHOLE.has(parsed.resource) && parsed.resource !== 'expense-categories') {

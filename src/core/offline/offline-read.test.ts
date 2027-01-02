@@ -131,7 +131,17 @@ describe('readOffline', () => {
     expect(await readOffline('/b/cement/orders/zzz')).toBeUndefined();
     expect(await readOffline('/b/cement/orders', { status: 'delivered' })).toBeUndefined();
     expect(await readOffline('/b/cement/orders', { status: 'open', srId: 's1' })).toBeUndefined();
-    expect(await readOffline('/b/cement/customers/c1')).toBeUndefined();
+    expect(await readOffline('/b/cement/suppliers/s1')).toBeUndefined();
+  });
+
+  it('gives one customer as the list kept it, and nothing for other records', async () => {
+    expect(await readOffline<{ id: string }>('/b/cement/customers/c2')).toMatchObject({
+      id: 'c2',
+      nameEn: 'Advance Shop',
+    });
+    expect(await readOffline('/b/cement/customers/nobody')).toBeUndefined();
+    expect(await readOffline('/b/cement/customers/c2', { expand: 'x' })).toBeUndefined();
+    expect(await readOffline('/b/cement/products/p1')).toBeUndefined();
   });
 
   it('does not guess: an unknown filter, list, business or cache gives undefined', async () => {

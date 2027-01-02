@@ -58,3 +58,27 @@ describe('syncOpenOrders', () => {
     expect((await getCachedReferenceData('b1', 'orders'))?.data).toHaveLength(500);
   });
 });
+
+describe('syncOpenOrders, one at a time', () => {
+  beforeEach(() => {
+    _resetDbForTesting();
+    apiFetch.mockReset();
+  });
+  afterEach(async () => {
+    await clearAllOfflineData();
+    _resetDbForTesting();
+  });
+
+  it('runs a request made meanwhile once more after the running one, not beside it', async () => {
+    serve(3);
+    const first = syncOpenOrders('cement', 'b1');
+    const second = syncOpenOrders('cement', 'b1');
+    const third = syncOpenOrders('cement', 'b1');
+    expect(await Promise.all([first, second, third])).toEqual([true, true, true]);
+    // Each run reads the list's first page once: two runs (the one going, one more), not three.
+    const listReads = apiFetch.mock.calls.filter(([url]) =>
+      /orders\?status=open&page=1$/.test(url),
+    );
+    expect(listReads).toHaveLength(2);
+  });
+});

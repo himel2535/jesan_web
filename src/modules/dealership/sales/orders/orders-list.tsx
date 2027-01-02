@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
+import { useQueuedRecords } from '@/core/offline/queued-records';
 import { useIsOnline } from '@/core/offline/provider';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -33,6 +34,7 @@ import {
   useSetFilters,
 } from '../shared';
 import { QueuedNotice } from '../queued-notice';
+import { QueuedOrders } from './queued-orders';
 import { SalesSummaryCards } from '../summary-cards';
 import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import { ORDER_STATUS_FILTERS, type OrderFilters, type OrderSummary } from '../types';
@@ -77,6 +79,23 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const openOnly = !online && !filters.status;
   const query = useOrders(slug, businessId, openOnly ? { ...filters, status: 'open' } : filters);
   const base = `/b/${encodeURIComponent(slug)}/sales`;
+
+  // Orders saved on this device and not sent yet: on the first page, unfiltered.
+  const unfiltered = !(
+    filters.status ||
+    filters.customerId ||
+    filters.from ||
+    filters.to ||
+    filters.srId ||
+    filters.territoryId ||
+    filters.areaId
+  );
+  const queued = useQueuedRecords(
+    'order',
+    businessId,
+    () => true,
+    unfiltered && filters.page === 1,
+  );
 
   const items = query.data?.items ?? [];
   const showAmount = items.some((o) => 'totalAmount' in o);
@@ -159,11 +178,13 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
         />
       </FilterBar>
 
+      <QueuedOrders slug={slug} records={queued} />
+
       {query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && queued.length > 0 ? null : items.length === 0 ? (
         <ListEmpty
           filtered={filtered}
           icon={Receipt}

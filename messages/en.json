@@ -1207,7 +1207,10 @@
           "saving": "Saving…",
           "done": "The order was corrected."
         },
-        "newSubtitle": "Create a new order for your customer."
+        "newSubtitle": "Create a new order for your customer.",
+        "queuedTitle": "Waiting to be sent",
+        "queuedPill": "Not sent yet",
+        "queuedHint": "Saved on this device. It is sent when the connection returns."
       },
       "deliveries": {
         "title": "Deliveries",
@@ -4079,6 +4082,11 @@
     "nav": "Queued items",
     "lastSyncAt": "Last sync: {time}",
     "refDataSyncing": "Syncing reference data…",
-    "refDataSynced": "Reference data synced"
+    "refDataSynced": "Reference data synced",
+    "preparing": "Saving pages and lists on this device for offline work. Keep the app open and stay online.",
+    "incomplete": "{count, plural, one {# page is} other {# pages are}} not saved for offline work yet. Stay online, then save again.",
+    "saveAgain": "Save again",
+    "ready": "Ready for offline work. You can go offline now.",
+    "collectNow": "Collect payment"
   }
 }
