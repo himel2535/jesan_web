@@ -17,6 +17,7 @@ import { PageHeader } from '@/core/ui/page-header';
 import { Pill, type PillTone } from '@/core/ui/pill';
 import { useFormat } from '@/core/i18n/use-format';
 import { useErrorMessage } from '@/core/api/field-errors';
+import { DEPENDENCY_REJECTED } from './sync-engine';
 import { useOffline } from './provider';
 import { listByBusiness, remove, purgeSynced } from './outbox';
 import type { OutboxEntry, OutboxStatus } from './db';
@@ -233,7 +234,11 @@ export function OutboxView({ slug: _slug, businessId }: { slug: string; business
 
                   {entry.status === 'rejected' && entry.error && (
                     <div className="mt-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">
-                      <p className="font-medium">{byCode(entry.error.code) ?? entry.error.code}</p>
+                      <p className="font-medium">
+                        {entry.error.code === DEPENDENCY_REJECTED
+                          ? t('dependencyRejected')
+                          : (byCode(entry.error.code) ?? entry.error.code)}
+                      </p>
                     </div>
                   )}
 

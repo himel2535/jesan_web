@@ -1271,6 +1271,7 @@
         "reference": "Reference",
         "referenceHint": "Transaction id, cheque number.",
         "againstOrder": "Against which order",
+        "againstOrderQueued": "Order waiting to be sent · {amount}",
         "againstOrderNone": "No order (general advance)",
         "againstOrderHint": "A reference only: money is never allocated to one order.",
         "amountInvalid": "Enter a whole Taka amount above zero, like 570 (no paisa).",
@@ -4050,6 +4051,7 @@
     "deleteEntry": "Delete",
     "syncedAt": "Synced at {time}",
     "outboxBadgeLabel": "{count, plural, one {# item} other {# items}} to sync",
+    "dependencyRejected": "The order this record belongs to was not accepted, so it was not sent.",
     "queuedToast": "Saved offline — will sync when online",
     "type": {
       "order": "Order",

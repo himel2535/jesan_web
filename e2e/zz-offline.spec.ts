@@ -112,26 +112,41 @@ test('no connection: open the business, save an order and a collection, send the
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL(/\/collections\?saved=queued/);
 
-  // Both wait in the outbox, with who they are for.
+  // A collection that names the order just saved on this device (it has no server id yet).
+  await page.goto('/b/example-cement/collections/new');
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await page.getByLabel('Amount').fill('1000');
+  await page.getByLabel('Method').selectOption('cash');
+  const against = page.getByLabel('Against which order');
+  const queuedOrder = await against
+    .locator('option', { hasText: 'Order waiting to be sent' })
+    .getAttribute('value');
+  await against.selectOption(queuedOrder!);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/collections\?saved=queued/);
+
+  // All three wait in the outbox, with who they are for.
   await page.goto('/b/example-cement/outbox');
   const rows = page.locator('div.rounded-xl');
-  await expect(rows).toHaveCount(2);
+  await expect(rows).toHaveCount(3);
   await expect(rows.filter({ hasText: 'Advance Shop' })).toContainText('৳4,321');
-  await expect(rows.filter({ hasText: 'Sample Store One' })).toContainText('৳4,200');
-  await expect(rows.filter({ hasText: 'Queued' })).toHaveCount(2);
+  await expect(rows.filter({ hasText: '৳4,200' })).toContainText('Sample Store One');
+  await expect(rows.filter({ hasText: '৳1,000' })).toContainText('Sample Store One');
+  await expect(rows.filter({ hasText: 'Queued' })).toHaveCount(3);
 
-  // The connection returns: each goes to the API once.
+  // The connection returns: each goes to the API once, the order before the collection naming it.
   await context.setOffline(false);
-  await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(2, { timeout: 30_000 });
+  await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(3, { timeout: 30_000 });
 
   await page.goto('/b/example-cement/sales');
   await expect(page.getByRole('row', { name: /Sample Store One/ }).first()).toBeVisible();
   await page.goto('/b/example-cement/collections');
   await expect(page.getByRole('row', { name: /Advance Shop/ }).first()).toContainText('4,321');
+  await expect(page.getByRole('row', { name: /Sample Store One/ }).first()).toContainText('1,000');
   await context.close();
 });
 
-test('a delivery is saved with no connection on an order already opened, then sent', async ({
+test('a delivery is saved with no connection on an order the device never opened, then sent', async ({
   browser,
 }) => {
   const context = await browser.newContext();
@@ -139,7 +154,7 @@ test('a delivery is saved with no connection on an order already opened, then se
   const page = await context.newPage();
   await signIn(page);
 
-  // Online: stock, an order, and the order opened once (the device keeps what was opened).
+  // Online: stock and an order.
   await page.goto('/b/example-cement/purchases/new');
   await page.getByLabel('Supplier *').selectOption({ index: 1 });
   await pickOption(page, 'Add a product', 'OPC 04', /P-0004/);
@@ -157,9 +172,30 @@ test('a delivery is saved with no connection on an order already opened, then se
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('The order was saved.')).toBeVisible();
   const orderId = page.url().split('/sales/')[1]!.split('?')[0]!;
-  await page.goto(`/b/example-cement/deliveries/new?orderId=${orderId}`);
-  await expect(page.getByLabel('Quantity (Bag)')).toBeVisible();
+  // The next warm-up keeps the open orders: nothing here opens the order or its delivery page.
+  await page.evaluate(() => localStorage.removeItem('jesan.offline.warmedAt'));
+  await page.reload();
   await waitUntilKept(page);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (id) =>
+          new Promise<boolean>((resolve) => {
+            const open = indexedDB.open('jesan-offline');
+            open.onsuccess = () => {
+              const db = open.result;
+              const get = db.transaction('reference-data').objectStore('reference-data').getAll();
+              get.onsuccess = () => {
+                db.close();
+                const kept = get.result.find((e) => e.entity === 'order-details');
+                resolve(Boolean(kept?.data.some((o: { id: string }) => o.id === id)));
+              };
+            };
+          }),
+        orderId,
+      ),
+    )
+    .toBe(true);
 
   await context.setOffline(true);
   await page.goto(`/b/example-cement/deliveries/new?orderId=${orderId}`);

@@ -28,6 +28,12 @@ export async function enqueue(entry: NewOutboxEntry): Promise<number> {
   return id;
 }
 
+/** One entry by its id, or `undefined`. */
+export async function getEntry(id: number): Promise<OutboxEntry | undefined> {
+  const db = await getOfflineDb();
+  return db.get('outbox', id);
+}
+
 /** All entries for a business, newest first. */
 export async function listByBusiness(businessId: string): Promise<OutboxEntry[]> {
   const db = await getOfflineDb();
@@ -97,13 +103,19 @@ export async function remove(id: number): Promise<void> {
 export async function purgeSynced(maxAgeMs = 24 * 60 * 60 * 1000): Promise<number> {
   const db = await getOfflineDb();
   const cutoff = new Date(Date.now() - maxAgeMs).toISOString();
+  // A synced entry still waited for by an unsent one is kept: that one needs its server id.
+  const needed = new Set(
+    (await db.getAll('outbox'))
+      .filter((e) => e.status === 'pending' || e.status === 'syncing')
+      .map((e) => e.dependsOn),
+  );
   const tx = db.transaction('outbox', 'readwrite');
   const store = tx.objectStore('outbox');
   const index = store.index('by-status');
   let cursor = await index.openCursor('synced');
   let count = 0;
   while (cursor) {
-    if (cursor.value.syncedAt && cursor.value.syncedAt < cutoff) {
+    if (cursor.value.syncedAt && cursor.value.syncedAt < cutoff && !needed.has(cursor.value.id)) {
       await cursor.delete();
       count++;
     }

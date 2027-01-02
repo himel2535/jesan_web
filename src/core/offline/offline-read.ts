@@ -22,15 +22,25 @@ interface Row {
   [key: string]: unknown;
 }
 
-function splitPath(path: string): { slug: string; resource: string; query: QueryParams } | null {
+function splitPath(path: string): {
+  slug: string;
+  resource: string;
+  id?: string;
+  query: QueryParams;
+} | null {
   const [pathname = '', queryString = ''] = path.split('?');
-  const match = /^\/?b\/([^/]+)\/([^/]+)$/.exec(pathname);
+  const match = /^\/?b\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname);
   if (!match) return null;
   const query: QueryParams = {};
   new URLSearchParams(queryString).forEach((value, key) => {
     query[key] = value;
   });
-  return { slug: decodeURIComponent(match[1]!), resource: match[2]!, query };
+  return {
+    slug: decodeURIComponent(match[1]!),
+    resource: match[2]!,
+    id: match[3] ? decodeURIComponent(match[3]) : undefined,
+    query,
+  };
 }
 
 function matches(row: Row, needle: string): boolean {
@@ -60,6 +70,35 @@ function pageOf(rows: Row[], query: QueryParams) {
   };
 }
 
+/** Open orders: a list by customer, or one order with its lines; nothing else is known here. */
+async function readOrders(
+  businessId: string,
+  id: string | undefined,
+  query: QueryParams,
+): Promise<unknown> {
+  if (id) {
+    const details = await getCachedReferenceData(businessId, 'order-details');
+    return (details?.data as { id?: string }[] | undefined)?.find((o) => o.id === id);
+  }
+  if (Object.keys(query).some((key) => !['status', 'customerId', 'page'].includes(key))) {
+    return undefined;
+  }
+  if (query.status !== 'open') return undefined;
+  const entry = await getCachedReferenceData(businessId, 'orders');
+  if (!entry) return undefined;
+  const customerId = query.customerId === undefined ? null : String(query.customerId);
+  const list = (entry.data as { customer?: { id?: string } }[]).filter(
+    (o) => customerId === null || o.customer?.id === customerId,
+  );
+  const page = Math.max(Number(query.page ?? 1) || 1, 1);
+  return {
+    items: list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    page,
+    pageSize: PAGE_SIZE,
+    total: list.length,
+  };
+}
+
 export async function readOffline<T>(
   path: string,
   extraQuery?: QueryParams,
@@ -67,6 +106,14 @@ export async function readOffline<T>(
   const parsed = splitPath(path);
   if (!parsed) return undefined;
   const query: QueryParams = { ...parsed.query, ...extraQuery };
+
+  if (parsed.resource === 'orders') {
+    const businessId = await businessIdOfSlug(parsed.slug);
+    return businessId
+      ? ((await readOrders(businessId, parsed.id, query)) as T | undefined)
+      : undefined;
+  }
+  if (parsed.id) return undefined;
 
   const paged = PAGED.has(parsed.resource);
   if (!paged && !WHOLE.has(parsed.resource) && parsed.resource !== 'expense-categories') {

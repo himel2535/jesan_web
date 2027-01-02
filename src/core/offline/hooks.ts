@@ -26,6 +26,8 @@ export interface OfflineMutationInput<TInput> {
   idempotencyKey: string;
   /** Shown on the outbox row; the amount is what the user saw, the server's figure wins. */
   summary?: { party?: string; amount?: string };
+  /** The queued entry this one refers to (its body holds `outbox:<id>`); it can only be queued. */
+  dependsOn?: number;
 }
 
 export function useOfflineMutation<TInput, TResponse = unknown>(
@@ -56,7 +58,7 @@ export function useOfflineMutation<TInput, TResponse = unknown>(
     ApiError,
     OfflineMutationInput<TInput>
   >({
-    mutationFn: async ({ input, idempotencyKey, summary }) => {
+    mutationFn: async ({ input, idempotencyKey, summary, dependsOn }) => {
       const queue = async () => {
         await enqueue({
           type: config.type,
@@ -68,12 +70,14 @@ export function useOfflineMutation<TInput, TResponse = unknown>(
           businessId: config.businessId,
           userId: user.id,
           summary: summary ?? null,
+          dependsOn: dependsOn ?? null,
         });
         await refreshCounts();
         return { response: null, queued: true };
       };
 
-      if (!isOnline) return queue();
+      // A record that names a queued one cannot be sent yet: the other does not exist on the server.
+      if (!isOnline || dependsOn !== undefined) return queue();
       try {
         const response = await apiFetch<TResponse>(config.endpoint(input), {
           method: 'POST',

@@ -119,11 +119,11 @@ function pagePath(path: string, page: number): string {
   return `${path}${path.includes('?') ? '&' : '?'}page=${page}`;
 }
 
-async function fetchAllPages(base: string, path: string): Promise<unknown[]> {
+async function fetchAllPages(base: string, path: string, maxPages = MAX_PAGES): Promise<unknown[]> {
   const first = await apiFetch<PageOf>(pagePath(`${base}/${path}`, 1));
   const items = [...(first.items ?? [])];
   const size = first.pageSize || items.length || 10;
-  const pages = Math.min(Math.ceil((first.total ?? items.length) / size), MAX_PAGES);
+  const pages = Math.min(Math.ceil((first.total ?? items.length) / size), maxPages);
   const rest = Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => i + 2);
   const results = new Map<number, unknown[]>();
   const queue = [...rest];
@@ -172,13 +172,80 @@ function defaultItems(response: unknown): unknown[] {
   return Array.isArray(items) ? items : [];
 }
 
+/** At most this many open orders are kept (newest first): each one is a request of its own. */
+export const MAX_OPEN_ORDERS = 500;
+const OPEN_ORDERS = 'orders';
+const ORDER_DETAILS = 'order-details';
+
+interface OrderRow {
+  id: string;
+  totalQuantity?: string;
+  deliveredQuantity?: string;
+  totalAmount?: string;
+}
+
+/** The same order, unchanged: its kept detail is still right, so it is not fetched again. */
+function sameOrder(a: OrderRow, b: OrderRow): boolean {
+  return (
+    a.totalQuantity === b.totalQuantity &&
+    a.deliveredQuantity === b.deliveredQuantity &&
+    a.totalAmount === b.totalAmount
+  );
+}
+
+/**
+ * Keep the open orders and their lines, so a delivery can be written and a collection can name an
+ * order with no connection. Only orders whose figures changed are fetched again.
+ */
+export async function syncOpenOrders(slug: string, businessId: string): Promise<boolean> {
+  if (!isOnline()) return false;
+  try {
+    const base = `/b/${encodeURIComponent(slug)}`;
+    const rows = (await fetchAllPages(
+      base,
+      'orders?status=open',
+      Math.ceil(MAX_OPEN_ORDERS / 10),
+    )) as OrderRow[];
+    const list = rows.slice(0, MAX_OPEN_ORDERS);
+
+    const kept = new Map(
+      (((await getCachedReferenceData(businessId, ORDER_DETAILS))?.data ?? []) as OrderRow[]).map(
+        (o) => [o.id, o],
+      ),
+    );
+    const details = new Map<string, unknown>();
+    const queue = list.filter((row) => {
+      const had = kept.get(row.id);
+      if (had && sameOrder(had, row)) details.set(row.id, had);
+      return !details.has(row.id);
+    });
+    await Promise.all(
+      Array.from({ length: PAGE_FETCH_CONCURRENCY }, async () => {
+        for (let row = queue.shift(); row; row = queue.shift()) {
+          details.set(
+            row.id,
+            await apiFetch<unknown>(`${base}/orders/${encodeURIComponent(row.id)}`),
+          );
+        }
+      }),
+    );
+    await saveReferenceData(businessId, ORDER_DETAILS, [...details.values()]);
+    await saveReferenceData(businessId, OPEN_ORDERS, list);
+    await rememberSlug(slug, businessId);
+    return true;
+  } catch (error) {
+    return error instanceof ApiError && error.isClientError;
+  }
+}
+
 /** Sync all reference data for a business. `true` when nothing is left that a retry could fetch. */
 export async function syncAllReferenceData(slug: string, businessId: string): Promise<boolean> {
   if (!isOnline()) return false;
 
-  const results = await Promise.all(
-    DEALERSHIP_REF_DATA.map((config) => syncOneEntity(slug, businessId, config)),
-  );
+  const results = await Promise.all([
+    ...DEALERSHIP_REF_DATA.map((config) => syncOneEntity(slug, businessId, config)),
+    syncOpenOrders(slug, businessId),
+  ]);
   return results.every(Boolean);
 }
 

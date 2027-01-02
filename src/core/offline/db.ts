@@ -48,6 +48,11 @@ export interface OutboxEntry {
   userId: string;
   /** What the outbox row shows: who it is for and the amount the user saw (display only). */
   summary?: { party?: string; amount?: string } | null;
+  /**
+   * Another outbox entry that must reach the server first. The body then carries `outbox:<id>`
+   * in `orderId`, which is replaced with the real id once that entry has synced.
+   */
+  dependsOn?: number | null;
 }
 
 export interface ReferenceDataEntry {
