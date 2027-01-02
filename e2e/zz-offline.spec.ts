@@ -168,10 +168,8 @@ async function orderKeptOnDevice(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('The order was saved.')).toBeVisible();
   const orderId = page.url().split('/sales/')[1]!.split('?')[0]!;
-  // The next warm-up keeps the open orders: nothing here opens the order or its delivery page.
-  await page.evaluate(() => localStorage.removeItem('jesan.offline.warmedAt'));
-  await page.reload();
-  await waitUntilKept(page);
+  // Saving an order keeps the open orders on the device again a moment later (see the engine):
+  // nothing here opens the order or its delivery page.
   await expect
     .poll(
       () =>
@@ -194,6 +192,9 @@ async function orderKeptOnDevice(page: Page): Promise<string> {
       { timeout: 20_000 },
     )
     .toBe(true);
+  // The order's own page is opened once while online (as a salesman would), so it is kept too.
+  await page.reload();
+  await waitUntilKept(page);
   return orderId;
 }
 
@@ -391,6 +392,29 @@ test('a product added while online is in the product list with no connection', a
   await context.setOffline(true);
   await page.goto('/b/example-cement/products');
   await expect(page.getByText('AAA Offline Fresh Product').first()).toBeVisible();
+  await context.close();
+});
+
+test('a script asked for with a deployment id (?dpl=, as on Vercel) is found on the device', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  const script = await page.evaluate(async () => {
+    const kept = await caches.open('jesan-v3-assets').then((c) => c.keys());
+    return kept.map((r) => new URL(r.url).pathname).find((p) => p.endsWith('.js')) ?? null;
+  });
+  expect(script).not.toBeNull();
+  await context.setOffline(true);
+  const status = await page.evaluate(
+    async (path) => (await fetch(`${path}?dpl=dpl_test123`)).status,
+    script!,
+  );
+  expect(status).toBe(200);
   await context.close();
 });
 
