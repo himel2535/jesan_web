@@ -284,6 +284,29 @@ async function fetchOpenOrders(slug: string, businessId: string): Promise<boolea
   }
 }
 
+/**
+ * A page of one kept record of each kind (an order, a customer, a product, a supplier). The worker
+ * keeps the first of each as the template that opens every other record of its kind offline.
+ */
+export async function sampleRecordPaths(slug: string, businessId: string): Promise<string[]> {
+  const base = `/b/${encodeURIComponent(slug)}`;
+  const first = async (entity: string): Promise<string | undefined> => {
+    const rows = (await getCachedReferenceData(businessId, entity))?.data as
+      { id?: string }[] | undefined;
+    return rows?.find((r) => r.id)?.id;
+  };
+  const kinds: [string, string][] = [
+    ['orders', 'sales'],
+    ['customers', 'customers'],
+    ['products', 'products'],
+    ['suppliers', 'suppliers'],
+  ];
+  const ids = await Promise.all(kinds.map(([entity]) => first(entity)));
+  return kinds.flatMap(([, route], i) =>
+    ids[i] ? [`${base}/${route}/${encodeURIComponent(ids[i]!)}`] : [],
+  );
+}
+
 /** Sync all reference data for a business. `true` when nothing is left that a retry could fetch. */
 export async function syncAllReferenceData(slug: string, businessId: string): Promise<boolean> {
   if (!isOnline()) return false;
