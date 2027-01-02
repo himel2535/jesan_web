@@ -810,7 +810,8 @@
       "actions": {
         "void": "Void purchase",
         "correct": "Correct",
-        "request": "Request a correction"
+        "request": "Request a correction",
+        "return": "Return"
       },
       "void": {
         "title": "Void {code}?",
@@ -1240,7 +1241,8 @@
         },
         "actions": {
           "correct": "Correct",
-          "void": "Void"
+          "void": "Void",
+          "return": "Return"
         },
         "void": {
           "title": "Void delivery {code}?",

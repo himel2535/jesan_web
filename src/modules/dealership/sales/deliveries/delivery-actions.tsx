@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, FilePen } from 'lucide-react';
+import { Ban, FilePen, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { type RequestTarget, useRequestChange } from '@/core/approvals/request-dialog';
@@ -42,7 +42,11 @@ export function useDeliveryActions({
   const canEdit = useCan('delivery.edit');
   const canVoid = useCan('delivery.void');
   const canRequest = useCan('change.request');
+  const canReturn = useCan('sales.return.create');
   const [dialog, setDialog] = useState<'void' | 'correct' | null>(null);
+  const hasReturnable = delivery.items.some(
+    (item) => Number(item.quantity) > Number(item.returnedQuantity),
+  );
 
   const requestTarget = useMemo((): RequestTarget | null => {
     if (!canRequest || delivery.status === 'void') return null;
@@ -96,6 +100,13 @@ export function useDeliveryActions({
         }
       : null,
     otherItems: presentItems([
+      canReturn &&
+        hasReturnable && {
+          key: 'return',
+          label: t('actions.return'),
+          icon: <RotateCcw aria-hidden className="size-4" />,
+          href: `/b/${encodeURIComponent(slug)}/sales-returns/new?deliveryId=${encodeURIComponent(delivery.id)}`,
+        },
       request.item,
       canVoid && {
         key: 'void',

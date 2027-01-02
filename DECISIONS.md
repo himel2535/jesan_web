@@ -1518,6 +1518,7 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **রিফ্রেশ:** `SALES_RETURN_REFRESH` (salesReturns, deliveries, stock, customers, ledger, accountsSummary, fundPosition, dashboard) ও `PURCHASE_RETURN_REFRESH` (purchaseReturns, purchases, stock, suppliers, supplierLedger, fundPosition, dashboard)।
 - **API hooks:** `useSalesReturns`, `useSalesReturn`, `useCreateSalesReturn`, `useVoidSalesReturn`, `usePurchaseReturns`, `usePurchaseReturn`, `useCreatePurchaseReturn`, `useVoidPurchaseReturn`।
 - **অনুমতি key:** `sales.return.view`, `sales.return.create`, `sales.return.void`, `purchase.return.view`, `purchase.return.create`, `purchase.return.void`।
+- **প্রবেশের পথ (পরে যোগ করা):** পাতা বানানোর পরও কোথাও লিংক ছিল না, তাই মালিক খুঁজে পাননি। ডেলিভারি-র "More" মেনুতে "রিটার্ন" (শুধু `sales.return.create` ও বাকি-ফেরতযোগ্য আইটেম থাকলে) → `/sales-returns/new?deliveryId=`; কেনার "More" মেনুতেও একই ভাবে `purchase.return.create` দিয়ে → `/purchase-returns/new?purchaseId=`। Deliveries ও Purchases পাতার উপরে একটা ছোট লিংক ("বিক্রয় রিটার্ন" / "ক্রয় রিটার্ন", `*.return.view` থাকলে) পুরো তালিকায় নিয়ে যায়; সাইডবারে এখনও কিছু নেই।
 
 ## ২০২৭-০১-০২ — অফলাইন: খোলা অর্ডারে ডেলিভারি ও অফলাইন অর্ডারের বিপক্ষে আদায়
 
