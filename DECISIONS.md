@@ -1485,6 +1485,22 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - Logout-এ সব অফলাইন ডেটা মুছে যায় (`clearAllOfflineData`)।
 - `useOfflineMutation` hook: online হলে `apiFetch`, offline হলে outbox-এ enqueue; caller-কে `{ response, queued }` ফেরায়।
 
+## ২০২৭-০১-০২ — অফলাইন সম্পূর্ণ করা (নেট ছাড়াই ঢোকা, অর্ডার/আদায়/ডেলিভারি)
+
+- **Service worker registration ঠিক:** আগে `load` event-এর listener বসত, কিন্তু provider পেজ লোডের পরে mount হলে (লগইনের পরের client navigation) event আর আসত না, তাই worker কখনো register হতো না। এখন `readyState === 'complete'` হলে সঙ্গে সঙ্গে register (`register-sw.test.ts`)।
+- **`public/sw.js` → `jesan-v3`:** পেজ network-first, ভালো পেজ **পরিষ্কার (non-redirected) কপি**-তে রাখা (redirect-করা response navigation-এ দেওয়া যায় না, ব্রাউজার ফেলে দেয়); অচেনা পেজে কাছের পেজ (`/b/slug/a/b` → `/b/slug` → `/`), নইলে ছোট "অফলাইন" পেজ। `/_next/static` cache-first (নামে hash থাকে)। `/api/v1` GET network-first, না পেলে আসল network error (যাতে অ্যাপের নিজের offline reader উত্তর দেয়)। Next-এর RSC/prefetch অনুরোধে worker হাত দেয় না: অফলাইনে সেটা ব্যর্থ হয়, Next তখন সাধারণ পেজ লোড করে, আর সেটা worker থেকে আসে। এভাবেই ব্যবসার কার্ডে ক্লিক অফলাইনে কাজ করে।
+- **Warm-up:** অনলাইনে পেজ খোলার ১২ সেকেন্ড পরে (৩০ মিনিটে একবার) engine worker-কে বলে ব্যবসার প্রধান পেজ (`warm-pages.ts`: ড্যাশবোর্ড, বিক্রয়/আদায়/ডেলিভারির তালিকা ও নতুন ফর্ম, গ্রাহক, পণ্য, outbox) খুলে রাখতে; worker পেজের HTML থেকে script/css/font-ও রাখে। ইউজারের **সব** ব্যবসার জন্য (শুধু খোলা ব্যবসা নয়)। আগের `RefDataSync` (শুধু বর্তমান ব্যবসা) বাদ।
+- **Reference data ভুল ছিল:** API-র পাতার মাপ স্থির ১০ (`pageSize` মানে না), তাই আগে `pageSize=10000` দিয়ে শুধু প্রথম ১০ গ্রাহক/পণ্য ক্যাশ হতো। এখন সব পাতা (৪টা একসাথে) এনে রাখা হয়। ছোট তালিকা (`collection-methods`, `product-units`…) পুরো উত্তরসহ (`raw`), কারণ `defaultUnitKey`-এর মতো ঘর `items`-এর বাইরে থাকে।
+- **Offline reader (`offline-read.ts`):** `apiFetch` GET ব্যর্থ হলে (বা ডিভাইস জানে অফলাইন) ডিভাইসের তালিকা থেকে গ্রাহক/পণ্য/সরবরাহকারী উত্তর দেয়: `search` (নাম, বাংলা নাম, কোড, ফোন), `active`, `page`, `sort=name`, ১০ সারি। অচেনা ফিল্টার বা তালিকায় **অনুমান নয়**, `undefined` (আসল ত্রুটি দেখায়)। reader engine-এর সময় register হয় (`online-flag.ts`), dynamic import নয়: অফলাইনে না-খোলা chunk আনা যেত না।
+- **TanStack Query `networkMode: 'always'`** (query ও mutation): নইলে `navigator.onLine === false` হলে query ও mutation থেমে থাকত, ফর্ম "সেভ হচ্ছে…"-তে আটকাত আর নেট ফিরলে চলত।
+- **`useOfflineMutation`:** অনলাইনে পাঠায়; ডিভাইস অফলাইন জানলে **বা** পাঠানোর সময় network/timeout ত্রুটি হলে (দুর্বল সিগন্যাল) outbox-এ রাখে। একই Idempotency-Key, তাই সার্ভারে পৌঁছে গিয়ে থাকলেও পুনরায় পাঠানো নিরাপদ।
+- **অর্ডার, আদায়, ডেলিভারির ফর্ম অফলাইন-সক্ষম।** ডেলিভারি শুধু আগে একবার খোলা অর্ডারে (অর্ডারের বিস্তারিত worker-এর API cache থেকে আসে); স্টক/সীমা সার্ভার sync-এর সময় যাচাই করে, ব্যর্থ হলে outbox-এ "প্রত্যাখ্যাত" কারণসহ। আদায়ে অর্ডারের রেফারেন্স অফলাইনে বাছা যায় না (অর্ডারের তালিকা ক্যাশ নেই)।
+- **Outbox সারিতে** কার জন্য ও কত টাকা (ব্যবহারকারী যা দেখেছিল, শুধু দেখানোর জন্য; সার্ভারের সংখ্যাই চূড়ান্ত) `summary` হিসেবে রাখা। সেভের পর তালিকায় `?saved=queued` notice (`QueuedNotice`)।
+- **Sync-engine কঠোর:** শুধু বর্তমান ইউজারের entry পাঠায় (অন্যের কাজ তার cookie দিয়ে নয়); **401/408/429 "ভুল" নয়**, entry pending থাকে (সেশন অফলাইনে ফুরালে লগইনের পর যায়) — আগে এতে সব entry "প্রত্যাখ্যাত" হয়ে যেত; পেজ বন্ধ হওয়ায় "syncing"-এ আটকা entry আবার pending।
+- **Logout:** ডিভাইস থেকে worker-এর সব cache (পেজ, API) ও reference data মোছে, যাতে অন্যের ডেটা না থাকে। **Outbox মোছে না** — পাঠানো হয়নি এমন কাজ logout-এ হারাবে না, মালিক আবার লগইন করলে যাবে। অন্য ইউজার লগইন করলে তাঁর শুধু শেষ হওয়া (synced/rejected) সারি মোছে।
+- `clientCreatedAt` backend-এ লাগছে না: অর্ডার/আদায়ের তারিখ ফর্মেই (`orderDate`, `collectionDate`, ডিভাইসে কাজের দিনে বসে) body-তে যায়, তাই পরে sync হলেও তারিখ ঠিক থাকে।
+- iPhone-এ install-নির্দেশনার UI লাগবে না (মালিকের সিদ্ধান্ত, ২০২৭-০১-০২)।
+
 ## ২০২৭-০১-০১ — বেতন পরিশোধ (Phase D, frontend)
 
 - বেতনের পাতা `/b/:slug/salary-payments`: তালিকা (সার্ভার-সাইড ১০ সারি), এক জনকে দেওয়ার ফর্ম (`/new`), মাসিক পরিশোধের পর্দা (`/run`), বিস্তারিত (`/:id`) ও ছাপা (`/print`)। মেনুতে "বেতন" কর্মচারীর পরে, `salary.payment.view` থাকলে।

@@ -35,10 +35,22 @@ export async function listByBusiness(businessId: string): Promise<OutboxEntry[]>
   return all.reverse();
 }
 
-/** All pending entries (across businesses), oldest first — the sync order. */
-export async function listPending(): Promise<OutboxEntry[]> {
+/** The signed-in user's pending entries (across businesses), oldest first — the sync order. */
+export async function listPending(userId: string): Promise<OutboxEntry[]> {
   const db = await getOfflineDb();
-  return db.getAllFromIndex('outbox', 'by-status', 'pending');
+  const pending = await db.getAllFromIndex('outbox', 'by-status', 'pending');
+  return pending.filter((e) => e.userId === userId);
+}
+
+/** An entry left "syncing" by a page that closed mid-send goes back to pending. */
+export async function resetStuck(userId: string): Promise<void> {
+  const db = await getOfflineDb();
+  const stuck = await db.getAllFromIndex('outbox', 'by-status', 'syncing');
+  await Promise.all(
+    stuck
+      .filter((e) => e.userId === userId)
+      .map((e) => db.put('outbox', { ...e, status: 'pending' })),
+  );
 }
 
 /** Count of entries that have not been synced yet (pending + syncing). */

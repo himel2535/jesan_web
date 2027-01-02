@@ -25,7 +25,7 @@ import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
 import { FormError, LoadError } from '../../master-data/shared/states';
-import { useCollectionMethods, useCreateDelivery, useOrder } from '../api';
+import { useCollectionMethods, useCreateDeliveryOffline, useOrder } from '../api';
 import { FormSkeleton } from '../skeletons';
 import { ProductName, useMethodLabel, useSalesErrorMessage, useUnitInfo } from '../shared';
 import { SALES_LIMITS, type DeliveryInput } from '../types';
@@ -55,7 +55,7 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const salesError = useSalesErrorMessage();
   const units = useUnitInfo(slug, businessId);
   const order = useOrder(slug, businessId, orderId);
-  const create = useCreateDelivery(slug, businessId);
+  const create = useCreateDeliveryOffline(slug, businessId);
   // The fare taken at the door is a collection: only for those who may take one.
   const canTakeFare = useCan('collection.create');
   const methods = useCollectionMethods(slug, businessId, canTakeFare);
@@ -131,8 +131,17 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
 
     inFlight.current = true;
     try {
-      const saved = await create.mutateAsync({ input, idempotencyKey });
-      router.push(`/b/${encodeURIComponent(slug)}/deliveries/${saved.id}?saved=created`);
+      const result = await create.mutateAsync({
+        input,
+        idempotencyKey,
+        summary: { party: nameOf(o.customer) },
+      });
+      const deliveries = `/b/${encodeURIComponent(slug)}/deliveries`;
+      router.push(
+        result.queued
+          ? `${deliveries}?saved=queued`
+          : `${deliveries}/${result.response!.id}?saved=created`,
+      );
     } catch (cause) {
       // The API numbers delivery lines by their position in the request, not by order-item id.
       const indexed = typed.map((l, i) => ({ key: `items.${i}.quantity`, id: l.item.id }));

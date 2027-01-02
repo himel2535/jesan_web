@@ -11,7 +11,6 @@ import type { NavItem } from '@/core/navigation/types';
 import { getShellPrefs } from '@/core/theme/server';
 import { AppShell } from '@/core/ui/app-shell';
 import { Forbidden } from '@/core/ui/forbidden';
-import { LazyRefDataSync } from '@/core/offline/lazy-ref-data-sync';
 import { getModuleManifest } from '@/modules/registry';
 
 /**
@@ -69,7 +68,6 @@ export default async function BusinessLayout({
         initialCollapsed={prefs.sidebarCollapsed}
         theme={prefs.theme}
       >
-        <LazyRefDataSync />
         <ChangeEntitiesProvider entities={manifest?.changeEntities ?? {}}>
           {children}
         </ChangeEntitiesProvider>

@@ -6,6 +6,8 @@
  * is generous (30 s) to avoid wasting data on a metered connection.
  */
 
+import { setKnownOffline } from './online-flag';
+
 const HEALTH_URL = '/api/v1/health';
 const HEALTH_INTERVAL_MS = 30_000;
 const HEALTH_TIMEOUT_MS = 5_000;
@@ -17,6 +19,7 @@ let currentOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 let healthTimer: ReturnType<typeof setInterval> | null = null;
 
 function notify(online: boolean) {
+  setKnownOffline(!online);
   if (online === currentOnline) return;
   currentOnline = online;
   for (const fn of listeners) fn(online);

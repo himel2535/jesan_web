@@ -123,6 +123,12 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 - খাতায় সারি-ভিত্তিক চলমান ব্যালেন্স নেই (API-তে `balance_after` নেই); সারাংশে এখনকার ব্যালেন্স, ঋণাত্মক হলে "অগ্রিম"।
 - সেভের পর রিফ্রেশ: অর্ডার তৈরি → `orders`, `customers`; অর্ডার বদল/বাতিল → `orders`, `deliveries`, `customers`, `ledger`; ডেলিভারি → `deliveries`, `orders`, `stock`, `customers`, `ledger` (ডেলিভারি তৈরিতে গাড়ি ভাড়ার আদায় হলে `COLLECTION_REFRESH`-ও); আদায় → `collections`, `customers`, `ledger`।
 
+**অফলাইন (`src/core/offline`, `public/sw.js`; DECISIONS.md ২০২৭-০১-০২)**
+
+- নেট ছাড়া কাজ চলবে এমন নতুন ফর্ম `useOfflineMutation` দিয়ে (`{ response, queued }`), সেভের পর `queued` হলে তালিকায় `?saved=queued` (`QueuedNotice`); `summary`-তে কার জন্য ও কত টাকা। ফর্মের তালিকা (গ্রাহক, পণ্য…) offline reader-এ আনতে হলে `reference-data.ts` ও `offline-read.ts`-এ যোগ করো; অচেনা ফিল্টারে অনুমান নয়।
+- অফলাইনে খুলবে এমন নতুন পেজ `warm-pages.ts`-এর তালিকায়। Service worker-এ ব্যবহারকারীর ডেটা থাকে: logout-এ `clearDeviceCaches()`। `/api` GET ও navigation ছাড়া অন্য কিছু worker-এ ক্যাশ করো না।
+- Outbox-এর কাজ logout-এ মোছা নয়; 401/408/429 "প্রত্যাখ্যাত" নয়।
+
 **অনুমোদন ও সংশোধনের অনুরোধ (`src/core/approvals`)**
 
 - ইনবক্স core-এ; রেকর্ডের পাতা ও অনুমোদনের পর কোন key রিফ্রেশ, তা module manifest-এর `changeEntities`-এ। নতুন রেকর্ডের ধরন এলে সেখানে যোগ করো।

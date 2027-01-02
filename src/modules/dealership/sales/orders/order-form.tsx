@@ -162,7 +162,11 @@ export function OrderForm({ slug, businessId }: { slug: string; businessId: stri
     const base = `/b/${encodeURIComponent(slug)}/sales`;
     let orderId: string;
     try {
-      const result = await create.mutateAsync({ input, idempotencyKey: orderKey });
+      const result = await create.mutateAsync({
+        input,
+        idempotencyKey: orderKey,
+        summary: { party: nameOf(customer!), amount: grandTotal ?? undefined },
+      });
       if (result.queued) {
         router.push(`${base}?saved=queued`);
         return;

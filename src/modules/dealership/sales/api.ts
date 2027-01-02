@@ -112,6 +112,29 @@ export function useCreateOrderOffline(slug: string, businessId: string) {
   });
 }
 
+export function useCreateCollectionOffline(slug: string, businessId: string) {
+  return useOfflineMutation<CollectionInput, Collection>({
+    type: 'collection',
+    endpoint: () => `${base(slug)}/collections`,
+    refreshEntities: COLLECTION_REFRESH,
+    module: 'dealership',
+    slug,
+    businessId,
+  });
+}
+
+export function useCreateDeliveryOffline(slug: string, businessId: string) {
+  return useOfflineMutation<DeliveryInput, Delivery>({
+    type: 'delivery',
+    endpoint: () => `${base(slug)}/deliveries`,
+    // A fare taken at the door is a new collection too (as in `useCreateDelivery`).
+    refreshEntities: [...new Set([...DELIVERY_REFRESH, ...COLLECTION_REFRESH])],
+    module: 'dealership',
+    slug,
+    businessId,
+  });
+}
+
 export function useCorrectOrder(slug: string, businessId: string) {
   const refresh = useRefreshEntities(businessId);
   return useMutation({

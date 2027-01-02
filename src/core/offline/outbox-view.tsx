@@ -100,7 +100,7 @@ function fieldLabel(
 
 export function OutboxView({ slug: _slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('offline');
-  const { date } = useFormat();
+  const { date, money } = useFormat();
   const { byCode } = useErrorMessage();
   const { isOnline, triggerSync, refreshCounts } = useOffline();
   const [entries, setEntries] = useState<OutboxEntry[]>([]);
@@ -210,6 +210,13 @@ export function OutboxView({ slug: _slug, businessId }: { slug: string; business
                     <span className="font-medium">{typeLabel(t, entry.type)}</span>
                     <StatusPill status={entry.status} />
                   </div>
+                  {entry.summary && (entry.summary.party || entry.summary.amount) ? (
+                    <p className="mt-0.5 text-sm">
+                      {entry.summary.party}
+                      {entry.summary.party && entry.summary.amount ? ' · ' : null}
+                      {entry.summary.amount ? money(entry.summary.amount) : null}
+                    </p>
+                  ) : null}
                   <p className="mt-0.5 text-xs text-fg-muted">{fmtDate(entry.createdAt)}</p>
 
                   {entry.status === 'synced' && entry.syncedAt && (

@@ -15,6 +15,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'off',
+    // The service worker answers requests itself, which hides them from `page.route` (the loading
+    // and request-count specs depend on it). Only e2e/zz-offline.spec.ts turns it on.
+    serviceWorkers: 'block',
     ...devices['Desktop Chrome'],
     launchOptions: process.env.PW_CHROMIUM_PATH
       ? { executablePath: process.env.PW_CHROMIUM_PATH }

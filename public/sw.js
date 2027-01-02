@@ -1,11 +1,31 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = 'jesan-v2';
+/*
+ * Offline shell (DECISIONS.md, "PWA offline"):
+ *  - pages: network-first; every good page is kept (as a clean, non-redirected copy) so a visited or
+ *    warmed page opens with no network. An unknown page falls back to the nearest known one.
+ *  - /_next/static: cache-first (file names carry a hash, so they never change).
+ *  - /api/v1 GET: network-first, last good answer as fallback. A miss is a real network error so
+ *    the app's own offline reader (IndexedDB) can answer.
+ *  - Next's client navigations (RSC fetches) are left alone: offline they fail, and Next then does
+ *    a normal page load, which lands here.
+ *  - A signed-out user's data never stays: the app sends `clear-caches` on logout.
+ */
 
-const STATIC_ASSETS = ['/icons/icon-192x192.png', '/icons/icon-512x512.png'];
+const VERSION = 'jesan-v3';
+const PAGES = `${VERSION}-pages`;
+const ASSETS = `${VERSION}-assets`;
+const API = `${VERSION}-api`;
+const ALL = [PAGES, ASSETS, API];
+
+const NAVIGATION_TIMEOUT_MS = 6000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
+  event.waitUntil(
+    caches
+      .open(ASSETS)
+      .then((cache) => cache.addAll(['/icons/icon-192x192.png', '/icons/icon-512x512.png'])),
+  );
   self.skipWaiting();
 });
 
@@ -14,61 +34,201 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
-      ),
+        Promise.all(keys.filter((k) => !ALL.includes(k)).map((k) => caches.delete(k))),
+      )
+      .then(() => self.clients.claim()),
   );
-  self.clients.claim();
 });
+
+/** A copy that may be served for any request: a redirected response is refused for navigations. */
+async function cleanCopy(response) {
+  const body = await response.clone().blob();
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(body, { status: 200, statusText: 'OK', headers });
+}
+
+function isHtml(response) {
+  return (response.headers.get('content-type') || '').includes('text/html');
+}
+
+async function storePage(request, response) {
+  if (!response.ok || !isHtml(response)) return;
+  const finalUrl = new URL(response.url || request.url);
+  if (finalUrl.pathname.startsWith('/login')) return;
+  const copy = await cleanCopy(response);
+  const cache = await caches.open(PAGES);
+  const key = (u) => new URL(u.pathname, self.location.origin).href;
+  await cache.put(key(finalUrl), copy.clone());
+  const asked = new URL(request.url);
+  if (asked.pathname !== finalUrl.pathname) await cache.put(key(asked), copy.clone());
+}
+
+async function cachedPage(pathname) {
+  const cache = await caches.open(PAGES);
+  return cache.match(new URL(pathname, self.location.origin).href, { ignoreVary: true });
+}
+
+function offlineNotice() {
+  const html =
+    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Offline</title><body style="font-family:system-ui;padding:2rem;text-align:center">' +
+    '<h1>Offline</h1><p>This page was not saved on this device yet. Open it once while online.</p>' +
+    '<p><a href="/">Home</a></p></body>';
+  return new Response(html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+async function fromNearest(pathname) {
+  const exact = await cachedPage(pathname);
+  if (exact) return exact;
+  // /b/<slug>/a/b/c -> /b/<slug>/a/b -> ... -> /b/<slug> -> /
+  const parts = pathname.split('/').filter(Boolean);
+  while (parts.length > 0) {
+    parts.pop();
+    const found = await cachedPage('/' + parts.join('/'));
+    if (found) return found;
+  }
+  return offlineNotice();
+}
+
+async function navigate(request) {
+  const url = new URL(request.url);
+  const known = await cachedPage(url.pathname);
+  if (self.navigator && self.navigator.onLine === false) return known || fromNearest(url.pathname);
+
+  const network = fetch(request).then(async (response) => {
+    void storePage(request, response.clone());
+    return response;
+  });
+  try {
+    if (!known) return await network;
+    // A copy is on hand: a slow or dead connection must not keep the user waiting.
+    return await Promise.race([
+      network,
+      new Promise((_, reject) => setTimeout(reject, NAVIGATION_TIMEOUT_MS)),
+    ]);
+  } catch {
+    return known || fromNearest(url.pathname);
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(ASSETS);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response.ok) void cache.put(request, response.clone());
+  return response;
+}
+
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request);
+    if (response.ok) void cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    throw error;
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
-
-  // Skip non-GET for caching (POST mutations go through the outbox, not the SW)
+  // POST/PATCH mutations go through the app's outbox, never through the worker.
   if (request.method !== 'GET') return;
+  // Next's client-side navigation and prefetch: leave to the browser (see the note on top).
+  if (request.headers.get('RSC') || url.searchParams.has('_rsc')) return;
 
-  // API requests: network-first, fall back to cache for GET list/detail endpoints
-  if (url.pathname.startsWith('/api/v1/')) {
-    // Skip auth endpoints — never cache those
-    if (url.pathname.includes('/auth/')) return;
-
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(
-          () =>
-            caches.match(request).then((cached) => cached || new Response('{}', { status: 503 })) ||
-            new Response('{}', { status: 503 }),
-        ),
-    );
+  if (url.pathname.startsWith('/api/')) {
+    // Never keep sign-in, refresh or health answers: they must always come from the server.
+    if (url.pathname.includes('/auth/') || url.pathname.endsWith('/health')) return;
+    event.respondWith(networkFirst(request, API));
     return;
   }
 
-  // Static assets and pages: network-first with cache fallback
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        }
-        return response;
-      })
-      .catch(() =>
-        caches
-          .match(request)
-          .then((cached) => cached || caches.match('/') || new Response('', { status: 503 })),
-      ),
-  );
+  if (request.mode === 'navigate') {
+    event.respondWith(navigate(request));
+    return;
+  }
+
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  if (url.pathname.startsWith('/_next/')) return;
+
+  event.respondWith(networkFirst(request, ASSETS));
+});
+
+/** `/_next/static/...` files a page needs, found in its HTML (script tags and the flight data). */
+function assetUrlsOf(html) {
+  const found = new Set();
+  const re = /static\/(?:chunks|css|media)\/[A-Za-z0-9_\-./~%[\]()]+?\.(?:js|css|woff2?)/g;
+  for (const match of html.matchAll(re)) found.add('/_next/' + match[0]);
+  return [...found];
+}
+
+async function runPool(items, size, work) {
+  const queue = [...items];
+  const workers = Array.from({ length: size }, async () => {
+    while (queue.length > 0) {
+      const item = queue.shift();
+      try {
+        await work(item);
+      } catch {
+        // One page that fails (no permission, offline) must not stop the others.
+      }
+    }
+  });
+  await Promise.all(workers);
+}
+
+/** Fetch pages the user will need offline and keep them, with the scripts they load. */
+async function warm(paths) {
+  const assets = new Set();
+  await runPool(paths, 3, async (path) => {
+    const request = new Request(path, { credentials: 'include', headers: { Accept: 'text/html' } });
+    const response = await fetch(request);
+    if (!response.ok || !isHtml(response)) return;
+    await storePage(request, response.clone());
+    for (const asset of assetUrlsOf(await response.text())) assets.add(asset);
+  });
+  const cache = await caches.open(ASSETS);
+  await runPool([...assets], 6, async (asset) => {
+    if (await cache.match(asset)) return;
+    const response = await fetch(asset);
+    if (response.ok) await cache.put(asset, response);
+  });
+}
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'clear-caches') {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(keys.filter((k) => k.startsWith('jesan-')).map((k) => caches.delete(k))),
+        )
+        .then(() => event.source && event.source.postMessage({ type: 'sw:cleared' })),
+    );
+  } else if (data.type === 'warm' && Array.isArray(data.paths)) {
+    event.waitUntil(
+      warm(data.paths.filter((p) => typeof p === 'string' && p.startsWith('/')))
+        .catch(() => undefined)
+        .then(() => event.source && event.source.postMessage({ type: 'sw:warmed' })),
+    );
+  }
 });
 
 // Background Sync: when the browser wakes us, tell the app to process its outbox.

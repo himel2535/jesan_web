@@ -46,6 +46,8 @@ export interface OutboxEntry {
   serverResponse: unknown | null;
   /** User ID who created this entry (for multi-user safety). */
   userId: string;
+  /** What the outbox row shows: who it is for and the amount the user saw (display only). */
+  summary?: { party?: string; amount?: string } | null;
 }
 
 export interface ReferenceDataEntry {
@@ -57,6 +59,8 @@ export interface ReferenceDataEntry {
   businessId: string;
   /** The cached data (array of items). */
   data: unknown[];
+  /** The whole answer of a small, unpaged list (it can carry more than `items`). */
+  raw?: unknown;
   /** When this was last fetched from the server (ISO string). */
   fetchedAt: string;
 }
@@ -152,7 +156,9 @@ export async function clearOtherUserData(currentUserId: string): Promise<void> {
   const store = tx.objectStore('outbox');
   let cursor = await store.openCursor();
   while (cursor) {
-    if (cursor.value.userId !== currentUserId) {
+    // Work another user saved but has not sent stays for them; only their finished rows go.
+    const { userId, status } = cursor.value;
+    if (userId !== currentUserId && (status === 'synced' || status === 'rejected')) {
       await cursor.delete();
     }
     cursor = await cursor.continue();

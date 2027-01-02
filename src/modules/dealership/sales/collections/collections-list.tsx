@@ -33,6 +33,7 @@ import {
 } from '../shared';
 import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import type { CollectionFilters, CollectionRow } from '../types';
+import { QueuedNotice } from '../queued-notice';
 import { CollectionsSummaryCards } from './collection-summary-cards';
 
 /** What the customer owes now, which the API sends with the row; empty for whoever may not see it. */
@@ -106,6 +107,7 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
 
   return (
     <div className="space-y-2">
+      <QueuedNotice />
       <CollectionsSummaryCards slug={slug} businessId={businessId} />
 
       <FilterBar
