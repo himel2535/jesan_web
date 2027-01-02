@@ -1,7 +1,7 @@
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { isOnline } from './connectivity';
-import { listPending, updateStatus } from './outbox';
+import { listPending, resetStuck, updateStatus } from './outbox';
 import type { OutboxEntry } from './db';
 
 /**
@@ -65,6 +65,15 @@ function findValue(obj: Record<string, unknown>, key: string): string | null {
 let syncing = false;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let callbacks: SyncCallbacks = {};
+let syncUserId: string | null = null;
+
+/** Only the signed-in user's entries are sent (their cookie must match whose work it is). */
+export function setSyncUser(userId: string | null): void {
+  syncUserId = userId;
+}
+
+/** 401: the session ran out while offline; the entry waits for the next sign-in, it is not wrong. */
+const RETRY_LATER_STATUSES = new Set([401, 408, 429]);
 
 /** How long to wait between sync attempts (ms). */
 const SYNC_INTERVAL_MS = 5_000;
@@ -113,7 +122,7 @@ async function syncOne(entry: OutboxEntry): Promise<boolean> {
 
     return true;
   } catch (err) {
-    if (err instanceof ApiError && err.isClientError) {
+    if (err instanceof ApiError && err.isClientError && !RETRY_LATER_STATUSES.has(err.status)) {
       // 4xx: the request itself is wrong; retrying won't help.
       await updateStatus(entry.id, 'rejected', {
         error: { code: err.code, message: err.message, details: err.details },
@@ -135,11 +144,11 @@ async function syncOne(entry: OutboxEntry): Promise<boolean> {
 
 /** Process all pending entries, one at a time, oldest first. */
 async function syncAll(): Promise<void> {
-  if (syncing || !isOnline()) return;
+  if (syncing || !isOnline() || !syncUserId) return;
   syncing = true;
 
   try {
-    const pending = await listPending();
+    const pending = await listPending(syncUserId);
     for (const entry of pending) {
       if (!isOnline()) break;
       const processed = await syncOne(entry);
@@ -162,7 +171,7 @@ function scheduleSyncAfter(ms: number) {
 /** Start the periodic sync loop. Call once at app startup. */
 export function startSyncEngine(): void {
   // Sync immediately, then periodically.
-  void syncAll();
+  void (syncUserId ? resetStuck(syncUserId) : Promise.resolve()).then(() => syncAll());
   scheduleSyncAfter(SYNC_INTERVAL_MS);
 }
 

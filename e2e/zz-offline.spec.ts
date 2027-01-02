@@ -1,0 +1,202 @@
+import { expect, test, type Page } from '@playwright/test';
+import { pickOption } from './pick';
+
+/**
+ * The file name puts it last: it writes orders, collections and a delivery into the shared mock
+ * data, which the earlier specs read as they found it.
+ *
+ * A device with no connection (DECISIONS.md, "PWA offline"): pages and lists were kept while
+ * online, the business opens from its card, orders and collections are saved on the device and
+ * go to the API, once, when the connection is back.
+ */
+
+// The other specs run with the service worker blocked (playwright.config.ts); this one needs it.
+test.use({ serviceWorkers: 'allow' });
+
+async function signIn(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('jesan.offline.warmDelayMs', '300'));
+  await page.goto('/login?next=%2F');
+  await page.getByLabel('Email or phone').fill('owner@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((url) => url.pathname === '/');
+}
+
+/** The pages the warm-up keeps for this business (src/core/offline/warm-pages.ts). */
+const WANTED_PAGES = [
+  '/',
+  ...[
+    '',
+    '/sales',
+    '/sales/new',
+    '/collections',
+    '/collections/new',
+    '/deliveries',
+    '/deliveries/new',
+    '/customers',
+    '/products',
+    '/outbox',
+  ].map((page) => `/b/example-cement${page}`),
+];
+
+/** Wait until the worker holds every one of those pages and the device holds the lists. */
+async function waitUntilKept(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (wanted) => {
+          const kept = await caches.open('jesan-v3-pages').then((c) => c.keys());
+          const have = new Set(kept.map((r) => new URL(r.url).pathname));
+          // Never open a database the app has not made yet: that would make an empty one.
+          const known = (await indexedDB.databases()).some((d) => d.name === 'jesan-offline');
+          if (!known) return false;
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open('jesan-offline');
+            open.onsuccess = () => resolve(open.result);
+            open.onerror = () => reject(open.error);
+          });
+          if (!db.objectStoreNames.contains('reference-data')) {
+            db.close();
+            return false;
+          }
+          const lists = await new Promise<number>((resolve) => {
+            const req = db.transaction('reference-data').objectStore('reference-data').count();
+            req.onsuccess = () => resolve(req.result);
+          });
+          db.close();
+          if (!wanted.every((path) => have.has(path)) || lists < 6) return false;
+          // The scripts come after the pages: done when the count stops growing.
+          const count = () =>
+            caches.open('jesan-v3-assets').then((c) => c.keys().then((k) => k.length));
+          const before = await count();
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          return before > 0 && before === (await count());
+        }, WANTED_PAGES),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+}
+
+test('no connection: open the business, save an order and a collection, send them on return', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  await context.setOffline(true);
+
+  // The Enterprise page opens, and its business card opens the business.
+  await page.goto('/');
+  await page.locator('a[href="/b/example-cement"]').first().click();
+  await expect(page).toHaveURL(/\/b\/example-cement$/);
+  await expect(page.getByRole('link', { name: 'Sales' }).first()).toBeVisible();
+
+  // An order: the customer and product lists come from the device, search included.
+  await page.goto('/b/example-cement/sales/new');
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await pickOption(page, 'Add a product', 'OPC 02', /P-0002/);
+  await page.getByLabel('Quantity (Bag)').fill('7');
+  await page.getByLabel('Unit price').fill('600');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/sales\?saved=queued/);
+  await expect(page.getByText('Saved offline — will sync when online')).toBeVisible();
+
+  // A collection.
+  await page.goto('/b/example-cement/collections/new');
+  await pickOption(page, 'Customer', 'Advance Shop', /C-00002/);
+  await page.getByLabel('Amount').fill('4321');
+  await page.getByLabel('Method').selectOption('cash');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/collections\?saved=queued/);
+
+  // Both wait in the outbox, with who they are for.
+  await page.goto('/b/example-cement/outbox');
+  const rows = page.locator('div.rounded-xl');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: 'Advance Shop' })).toContainText('৳4,321');
+  await expect(rows.filter({ hasText: 'Sample Store One' })).toContainText('৳4,200');
+  await expect(rows.filter({ hasText: 'Queued' })).toHaveCount(2);
+
+  // The connection returns: each goes to the API once.
+  await context.setOffline(false);
+  await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(2, { timeout: 30_000 });
+
+  await page.goto('/b/example-cement/sales');
+  await expect(page.getByRole('row', { name: /Sample Store One/ }).first()).toBeVisible();
+  await page.goto('/b/example-cement/collections');
+  await expect(page.getByRole('row', { name: /Advance Shop/ }).first()).toContainText('4,321');
+  await context.close();
+});
+
+test('a delivery is saved with no connection on an order already opened, then sent', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+
+  // Online: stock, an order, and the order opened once (the device keeps what was opened).
+  await page.goto('/b/example-cement/purchases/new');
+  await page.getByLabel('Supplier *').selectOption({ index: 1 });
+  await pickOption(page, 'Add a product', 'OPC 04', /P-0004/);
+  await page.getByLabel('Quantity (Bag)').fill('30');
+  await page.getByLabel('Unit price').fill('500');
+  await page.getByLabel('Payment method').selectOption('cash');
+  await page.getByRole('button', { name: 'Save purchase' }).click();
+  await expect(page.getByText('Purchase saved.')).toBeVisible();
+
+  await page.goto('/b/example-cement/sales/new');
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await pickOption(page, 'Add a product', 'OPC 04', /P-0004/);
+  await page.getByLabel('Quantity (Bag)').fill('12');
+  await page.getByLabel('Unit price').fill('600');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('The order was saved.')).toBeVisible();
+  const orderId = page.url().split('/sales/')[1]!.split('?')[0]!;
+  await page.goto(`/b/example-cement/deliveries/new?orderId=${orderId}`);
+  await expect(page.getByLabel('Quantity (Bag)')).toBeVisible();
+  await waitUntilKept(page);
+
+  await context.setOffline(true);
+  await page.goto(`/b/example-cement/deliveries/new?orderId=${orderId}`);
+  await page.getByLabel('Quantity (Bag)').fill('5');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/deliveries\?saved=queued/);
+
+  await page.goto('/b/example-cement/outbox');
+  const rows = page.locator('div.rounded-xl');
+  await expect(rows.filter({ hasText: 'Sample Store One' })).toContainText('Queued');
+
+  await context.setOffline(false);
+  await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(1, { timeout: 30_000 });
+  await page.goto('/b/example-cement/deliveries');
+  await expect(page.getByRole('row', { name: /Sample Store One/ }).first()).toBeVisible();
+  await context.close();
+});
+
+test('signing out removes the saved pages and lists from the device', async ({ browser }) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL(/\/login/);
+
+  // Nothing of the signed-in user stays: no business page, no API answer.
+  const kept = await page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys()) {
+      for (const request of await (await caches.open(name)).keys()) urls.push(request.url);
+    }
+    return urls.filter((u) => u.includes('/b/') || u.includes('/api/v1/'));
+  });
+  expect(kept).toEqual([]);
+  await context.close();
+});

@@ -24,6 +24,8 @@ export interface OfflineMutationConfig<TInput, TResponse> {
 export interface OfflineMutationInput<TInput> {
   input: TInput;
   idempotencyKey: string;
+  /** Shown on the outbox row; the amount is what the user saw, the server's figure wins. */
+  summary?: { party?: string; amount?: string };
 }
 
 export function useOfflineMutation<TInput, TResponse = unknown>(
@@ -54,29 +56,37 @@ export function useOfflineMutation<TInput, TResponse = unknown>(
     ApiError,
     OfflineMutationInput<TInput>
   >({
-    mutationFn: async ({ input, idempotencyKey }) => {
-      if (isOnline) {
+    mutationFn: async ({ input, idempotencyKey, summary }) => {
+      const queue = async () => {
+        await enqueue({
+          type: config.type,
+          endpoint: config.endpoint(input),
+          method: 'POST',
+          body: input,
+          idempotencyKey,
+          slug: config.slug,
+          businessId: config.businessId,
+          userId: user.id,
+          summary: summary ?? null,
+        });
+        await refreshCounts();
+        return { response: null, queued: true };
+      };
+
+      if (!isOnline) return queue();
+      try {
         const response = await apiFetch<TResponse>(config.endpoint(input), {
           method: 'POST',
           body: input,
           headers: { 'Idempotency-Key': idempotencyKey },
         });
         return { response, queued: false };
+      } catch (error) {
+        // The signal dropped (or crawled) while saving: keep the work and send it later. The
+        // same Idempotency-Key makes a request that did reach the server harmless to repeat.
+        if (error instanceof ApiError && error.kind !== 'http') return queue();
+        throw error;
       }
-
-      await enqueue({
-        type: config.type,
-        endpoint: config.endpoint(input),
-        method: 'POST',
-        body: input,
-        idempotencyKey,
-        slug: config.slug,
-        businessId: config.businessId,
-        userId: user.id,
-      });
-
-      await refreshCounts();
-      return { response: null, queued: true };
     },
     onSuccess: (result) => {
       if (result.queued) {

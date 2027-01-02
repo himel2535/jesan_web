@@ -39,8 +39,11 @@ export function makeQueryClient(): QueryClient {
         refetchOnWindowFocus: false,
         retry: shouldRetry,
         retryDelay,
+        // Offline, a request still runs (the device answers what it can, see `readOffline`)
+        // instead of waiting for the network to come back.
+        networkMode: 'always',
       },
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }

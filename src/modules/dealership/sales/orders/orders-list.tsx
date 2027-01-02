@@ -4,7 +4,7 @@ import { Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
@@ -16,7 +16,7 @@ import { CardList, MobileCard } from '@/core/ui/mobile-card';
 import { useIsDesktop } from '@/core/ui/use-media-query';
 import { Money, useNameOf } from '../../master-data/shared/display';
 import { DetailsLink } from '../../master-data/shared/row-actions';
-import { ListEmpty, LoadError, Notice } from '../../master-data/shared/states';
+import { ListEmpty, LoadError } from '../../master-data/shared/states';
 import { useOrders } from '../api';
 import { ListSkeleton } from '../skeletons';
 import {
@@ -31,6 +31,7 @@ import {
   useCustomerFilterController,
   useSetFilters,
 } from '../shared';
+import { QueuedNotice } from '../queued-notice';
 import { SalesSummaryCards } from '../summary-cards';
 import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import { ORDER_STATUS_FILTERS, type OrderFilters, type OrderSummary } from '../types';
@@ -61,7 +62,6 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const ts = useTranslations('dealership.sales');
   const td = useTranslations('dealership.common');
   const tsr = useTranslations('dealership.sr');
-  const toff = useTranslations('offline');
   const id = useId();
   const format = useFormat();
   const nameOf = useNameOf();
@@ -70,10 +70,6 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const setFilters = useSetFilters();
   const canCreate = useCan('sale.create');
   const filters = useOrderFilters();
-  const params = useSearchParams();
-  const [queuedNotice] = useState(() =>
-    params.get('saved') === 'queued' ? toff('queuedToast') : null,
-  );
   const customerFilter = useCustomerFilterController();
   const query = useOrders(slug, businessId, filters);
   const base = `/b/${encodeURIComponent(slug)}/sales`;
@@ -102,7 +98,7 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
 
   return (
     <div className="space-y-2">
-      <Notice>{queuedNotice}</Notice>
+      <QueuedNotice />
       <SalesSummaryCards slug={slug} businessId={businessId} />
       <FilterBar
         create={canCreate ? { label: t('new'), href: `${base}/new` } : null}

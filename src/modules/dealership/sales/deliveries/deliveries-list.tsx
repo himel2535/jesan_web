@@ -19,6 +19,7 @@ import { PrintLink } from '../print/shared';
 import { ListPrintLink } from '../../statements/print-link';
 import { ListEmpty, LoadError } from '../../master-data/shared/states';
 import { useDeliveries } from '../api';
+import { QueuedNotice } from '../queued-notice';
 import { ListSkeleton } from '../skeletons';
 import {
   CustomerFilterPanel,
@@ -96,6 +97,7 @@ export function DeliveriesList({ slug, businessId }: { slug: string; businessId:
 
   return (
     <div className="space-y-2">
+      <QueuedNotice />
       <FilterBar
         action={<ListPrintLink />}
         onClearAll={() => (customerFilter.setPickedName(null), clearFilters())}

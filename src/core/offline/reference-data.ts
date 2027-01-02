@@ -1,5 +1,6 @@
 import { getOfflineDb, type ReferenceDataEntry } from './db';
 import { apiFetch } from '@/core/api/client';
+import { ApiError } from '@/core/api/errors';
 import { isOnline } from './connectivity';
 
 /**
@@ -18,6 +19,7 @@ export async function saveReferenceData(
   businessId: string,
   entity: string,
   data: unknown[],
+  raw?: unknown,
 ): Promise<void> {
   const db = await getOfflineDb();
   await db.put('reference-data', {
@@ -25,6 +27,7 @@ export async function saveReferenceData(
     entity,
     businessId,
     data,
+    raw,
     fetchedAt: new Date().toISOString(),
   });
 
@@ -60,70 +63,123 @@ export function isFresh(entry: ReferenceDataEntry | null): boolean {
 /** The entities a business needs cached for offline forms. */
 export interface RefDataConfig {
   entity: string;
-  /** API path relative to the business base, e.g. 'customers?active=true&page=1&pageSize=10000'. */
+  /** API path relative to the business base, e.g. 'customers?active=true'. */
   path: string;
-  /** How to extract the items array from the response. Default: `r => r.items`. */
-  extract?: (response: unknown) => unknown[];
+  /**
+   * A list the API cuts into pages of a fixed size (it ignores `pageSize`): every page is fetched
+   * and the items kept together, so a picker can search them with no network.
+   */
+  paged?: boolean;
 }
 
-const defaultExtract = (r: unknown) => {
-  const obj = r as Record<string, unknown>;
-  if (Array.isArray(obj.items)) return obj.items;
-  if (Array.isArray(r)) return r;
-  return [];
-};
+const PAGE_FETCH_CONCURRENCY = 4;
+/** A safety stop for a runaway `total`; the biggest business has a few thousand customers. */
+const MAX_PAGES = 1000;
+
+const SLUG_ENTITY = 'slug';
+
+/** The business id a slug belongs to, for the offline reader (the URL only has the slug). */
+export async function businessIdOfSlug(slug: string): Promise<string | null> {
+  try {
+    const db = await getOfflineDb();
+    return (await db.get('sync-meta', `slug:${slug}`))?.businessId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function rememberSlug(slug: string, businessId: string): Promise<void> {
+  const db = await getOfflineDb();
+  await db.put('sync-meta', {
+    key: `slug:${slug}`,
+    entity: SLUG_ENTITY,
+    businessId,
+    lastSyncAt: new Date().toISOString(),
+  });
+}
 
 /** The reference data every dealership business caches for offline. */
 export const DEALERSHIP_REF_DATA: RefDataConfig[] = [
-  {
-    entity: 'customers',
-    path: 'customers?active=true&pageSize=10000',
-    extract: (r) => (r as { items: unknown[] }).items ?? [],
-  },
-  {
-    entity: 'products',
-    path: 'products?active=true&pageSize=10000',
-    extract: (r) => (r as { items: unknown[] }).items ?? [],
-  },
+  { entity: 'customers', path: 'customers?active=true&sort=name', paged: true },
+  { entity: 'products', path: 'products?active=true&sort=name', paged: true },
+  { entity: 'suppliers', path: 'suppliers?active=true&sort=name', paged: true },
   { entity: 'collection-methods', path: 'collection-methods' },
   { entity: 'supplier-payment-methods', path: 'supplier-payment-methods' },
   { entity: 'product-units', path: 'product-units' },
-  {
-    entity: 'expense-categories',
-    path: 'expense-categories?active=true',
-    extract: (r) => (r as { items: unknown[] }).items ?? [],
-  },
-  {
-    entity: 'suppliers',
-    path: 'suppliers?active=true&pageSize=10000',
-    extract: (r) => (r as { items: unknown[] }).items ?? [],
-  },
+  { entity: 'expense-categories', path: 'expense-categories?active=true' },
 ];
 
-/** Fetch and cache one entity from the API. */
+interface PageOf {
+  items?: unknown[];
+  total?: number;
+  pageSize?: number;
+}
+
+function pagePath(path: string, page: number): string {
+  return `${path}${path.includes('?') ? '&' : '?'}page=${page}`;
+}
+
+async function fetchAllPages(base: string, path: string): Promise<unknown[]> {
+  const first = await apiFetch<PageOf>(pagePath(`${base}/${path}`, 1));
+  const items = [...(first.items ?? [])];
+  const size = first.pageSize || items.length || 10;
+  const pages = Math.min(Math.ceil((first.total ?? items.length) / size), MAX_PAGES);
+  const rest = Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => i + 2);
+  const results = new Map<number, unknown[]>();
+  const queue = [...rest];
+  await Promise.all(
+    Array.from({ length: PAGE_FETCH_CONCURRENCY }, async () => {
+      for (let page = queue.shift(); page !== undefined; page = queue.shift()) {
+        const got = await apiFetch<PageOf>(pagePath(`${base}/${path}`, page));
+        results.set(page, got.items ?? []);
+      }
+    }),
+  );
+  for (const page of rest) items.push(...(results.get(page) ?? []));
+  return items;
+}
+
+/**
+ * Fetch and cache one entity from the API. `false` only when it should be tried again (network,
+ * timeout or a server fault); a refusal such as "no permission" will not change by retrying.
+ */
 export async function syncOneEntity(
   slug: string,
   businessId: string,
   config: RefDataConfig,
-): Promise<void> {
-  if (!isOnline()) return;
+): Promise<boolean> {
+  if (!isOnline()) return false;
 
   try {
-    const response = await apiFetch<unknown>(`/b/${encodeURIComponent(slug)}/${config.path}`);
-    const items = (config.extract ?? defaultExtract)(response);
-    await saveReferenceData(businessId, config.entity, items);
-  } catch {
+    const base = `/b/${encodeURIComponent(slug)}`;
+    if (config.paged) {
+      await saveReferenceData(businessId, config.entity, await fetchAllPages(base, config.path));
+    } else {
+      const raw = await apiFetch<unknown>(`${base}/${config.path}`);
+      await saveReferenceData(businessId, config.entity, defaultItems(raw), raw);
+    }
+    await rememberSlug(slug, businessId);
+    return true;
+  } catch (error) {
     // Best effort: if the fetch fails, the old cache stays.
+    return error instanceof ApiError && error.isClientError;
   }
 }
 
-/** Sync all reference data for a business. Called on login and periodically. */
-export async function syncAllReferenceData(slug: string, businessId: string): Promise<void> {
-  if (!isOnline()) return;
+function defaultItems(response: unknown): unknown[] {
+  if (Array.isArray(response)) return response;
+  const items = (response as { items?: unknown } | null)?.items;
+  return Array.isArray(items) ? items : [];
+}
 
-  await Promise.allSettled(
+/** Sync all reference data for a business. `true` when nothing is left that a retry could fetch. */
+export async function syncAllReferenceData(slug: string, businessId: string): Promise<boolean> {
+  if (!isOnline()) return false;
+
+  const results = await Promise.all(
     DEALERSHIP_REF_DATA.map((config) => syncOneEntity(slug, businessId, config)),
   );
+  return results.every(Boolean);
 }
 
 /** Clear all reference data for a business (e.g. on logout). */

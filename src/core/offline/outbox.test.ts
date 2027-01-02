@@ -59,7 +59,7 @@ describe('outbox', () => {
     await enqueue(makeEntry({ idempotencyKey: 'b' }));
     await enqueue(makeEntry({ idempotencyKey: 'c', businessId: 'biz-2' }));
 
-    const pending = await listPending();
+    const pending = await listPending('user-1');
     expect(pending).toHaveLength(3);
     expect(pending[0]!.idempotencyKey).toBe('a');
     expect(pending[2]!.idempotencyKey).toBe('c');

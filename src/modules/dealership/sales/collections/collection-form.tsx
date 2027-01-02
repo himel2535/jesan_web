@@ -17,7 +17,7 @@ import { Balance, useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
 import { FormError } from '../../master-data/shared/states';
 import type { Customer } from '../../master-data/types';
-import { useCollectionMethods, useCreateCollection, useOrders } from '../api';
+import { useCollectionMethods, useCreateCollectionOffline, useOrders } from '../api';
 import { FormSkeleton } from '../skeletons';
 import { CustomerPicker, useMethodLabel, useWarmCustomerPicker } from '../shared';
 import { SrField } from '../sr';
@@ -64,7 +64,8 @@ export function CollectionForm({
   const presetOrderId = params.get('orderId') ?? '';
   const preset = useCustomer(slug, businessId, presetCustomerId, Boolean(presetCustomerId));
   const methods = useCollectionMethods(slug, businessId);
-  const create = useCreateCollection(slug, businessId);
+  const create = useCreateCollectionOffline(slug, businessId);
+  const toffline = useTranslations('offline');
   // The picker sits behind the skeleton gate below; start its list now, in this wave.
   useWarmCustomerPicker(slug, businessId, 'all');
   const [idempotencyKey] = useState(newIdempotencyKey);
@@ -121,9 +122,20 @@ export function CollectionForm({
 
     inFlight.current = true;
     try {
-      const saved = await create.mutateAsync({ input, idempotencyKey });
-      if (onSaved) onSaved(t('form.created'));
-      else router.push(`/b/${encodeURIComponent(slug)}/collections/${saved.id}?saved=created`);
+      const result = await create.mutateAsync({
+        input,
+        idempotencyKey,
+        summary: { party: nameOf(customer!), amount: clean },
+      });
+      if (result.queued) {
+        if (onSaved) onSaved(toffline('queuedToast'));
+        else router.push(`/b/${encodeURIComponent(slug)}/collections?saved=queued`);
+      } else if (onSaved) onSaved(t('form.created'));
+      else {
+        router.push(
+          `/b/${encodeURIComponent(slug)}/collections/${result.response!.id}?saved=created`,
+        );
+      }
     } catch (cause) {
       const split = errorMessage.split(cause, [
         'customerId',

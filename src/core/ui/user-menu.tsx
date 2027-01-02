@@ -40,8 +40,8 @@ export function UserMenu({ theme }: { theme: Theme }) {
       // Ignore: going to /login is still right.
     }
     try {
-      const { clearAllOfflineData } = await import('@/core/offline/db');
-      await clearAllOfflineData();
+      const { clearDeviceCaches } = await import('@/core/offline/device-cache');
+      await clearDeviceCaches();
     } catch {
       // IndexedDB unavailable: nothing to clear.
     }

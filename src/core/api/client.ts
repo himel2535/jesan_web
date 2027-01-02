@@ -1,4 +1,5 @@
 import { BROWSER_API_BASE } from './config';
+import { getOfflineReader, isKnownOffline } from '@/core/offline/online-flag';
 import { ApiError, apiErrorFromResponse } from './errors';
 
 /**
@@ -155,9 +156,31 @@ async function errorOf(response: Response): Promise<ApiError> {
 
 /** fetch-based API call: cookies included, a timeout, one normalized error type (ApiError). */
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const response = await sendSignedIn(path, options);
+  const isGet = (options.method ?? 'GET') === 'GET';
+  // No network: the lists a form needs (customers, products, …) are kept on the device, so a
+  // device that knows it is offline asks them first instead of waiting for a request to fail.
+  if (isGet && isKnownOffline()) {
+    const local = await readFromDevice<T>(path, options.query);
+    if (local !== undefined) return local;
+  }
+  let response: Response;
+  try {
+    response = await sendSignedIn(path, options);
+  } catch (error) {
+    if (isGet && error instanceof ApiError && error.kind !== 'http') {
+      const local = await readFromDevice<T>(path, options.query);
+      if (local !== undefined) return local;
+    }
+    throw error;
+  }
   if (!response.ok) throw await errorOf(response);
   return (await readBody(response)) as T;
+}
+
+async function readFromDevice<T>(path: string, query?: QueryParams): Promise<T | undefined> {
+  const reader = getOfflineReader();
+  if (!reader) return undefined;
+  return (await reader(path, query).catch(() => undefined)) as T | undefined;
 }
 
 export interface DownloadedFile {
