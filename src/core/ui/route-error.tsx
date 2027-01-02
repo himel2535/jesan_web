@@ -25,7 +25,18 @@ export function RouteError({
       icon={TriangleAlert}
       title={t('errors.title')}
       description={t('errors.description')}
-      action={<Button onClick={reset}>{t('common.retry')}</Button>}
+      action={
+        <Button
+          onClick={() => {
+            // With no connection the page itself may be the wrong copy: reload it, so the worker
+            // hands over the right one (or says plainly that it is not saved).
+            if (typeof navigator !== 'undefined' && !navigator.onLine) window.location.reload();
+            else reset();
+          }}
+        >
+          {t('common.retry')}
+        </Button>
+      }
     />
   );
 }

@@ -34,3 +34,22 @@ export async function warmOfflinePages(paths: readonly string[]): Promise<void> 
   const registration = await navigator.serviceWorker.ready;
   registration.active?.postMessage({ type: 'warm', paths });
 }
+
+/** Of these pages, the ones the service worker does not hold (so not yet safe to open offline). */
+export async function missingOfflinePages(paths: readonly string[]): Promise<string[]> {
+  if (typeof caches === 'undefined') return [...paths];
+  try {
+    const names = (await caches.keys()).filter(
+      (n) => n.startsWith('jesan-') && n.endsWith('-pages'),
+    );
+    const held = new Set<string>();
+    for (const name of names) {
+      for (const request of await (await caches.open(name)).keys()) {
+        held.add(new URL(request.url).pathname);
+      }
+    }
+    return paths.filter((path) => !held.has(path));
+  } catch {
+    return [...paths];
+  }
+}

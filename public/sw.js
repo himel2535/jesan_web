@@ -74,7 +74,8 @@ function offlineNotice() {
   const html =
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Offline</title><body style="font-family:system-ui;padding:2rem;text-align:center">' +
-    '<h1>Offline</h1><p>This page was not saved on this device yet. Open it once while online.</p>' +
+    '<h1>Offline</h1><p>This page is not saved on this device yet. Connect to the internet and wait a little, then try again.</p>' +
+    '<p>এই পেজটা এখনো এই ডিভাইসে রাখা হয়নি। নেট চালু করে একটু অপেক্ষা করুন, তারপর আবার চেষ্টা করুন।</p>' +
     '<p><a href="/">Home</a></p></body>';
   return new Response(html, {
     status: 200,
@@ -82,15 +83,21 @@ function offlineNotice() {
   });
 }
 
+const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A page never opened or kept: only a record's page (`.../sales/<id>`) may borrow its list page,
+ * which shows the same record once it runs. Any other page served in another's place would
+ * run with the wrong page's data and break, so the user is told plainly instead.
+ */
 async function fromNearest(pathname) {
   const exact = await cachedPage(pathname);
   if (exact) return exact;
-  // /b/<slug>/a/b/c -> /b/<slug>/a/b -> ... -> /b/<slug> -> /
   const parts = pathname.split('/').filter(Boolean);
-  while (parts.length > 0) {
-    parts.pop();
-    const found = await cachedPage('/' + parts.join('/'));
-    if (found) return found;
+  const last = parts.pop();
+  if (last && RECORD_ID.test(last)) {
+    const list = await cachedPage('/' + parts.join('/'));
+    if (list) return list;
   }
   return offlineNotice();
 }

@@ -6,7 +6,7 @@ import { useSession } from '@/core/auth/session-context';
 import { readOffline } from './offline-read';
 import { setOfflineReader } from './online-flag';
 import { syncAllReferenceData } from './reference-data';
-import { offlinePaths, warmOfflinePages } from './warm-pages';
+import { missingOfflinePages, offlinePaths, warmOfflinePages } from './warm-pages';
 import {
   addConnectivityListener,
   isOnline as checkIsOnline,
@@ -28,7 +28,7 @@ import type { OutboxEntry } from './db';
 import type { OfflineContextValue } from './offline-context';
 
 /** Quiet period after the page loads, so the warm-up never competes with what the user opened. */
-const WARM_DELAY_MS = 12_000;
+const WARM_DELAY_MS = 4_000;
 /** The end-to-end tests shorten the quiet period through this key (localStorage, no secret). */
 const WARM_DELAY_KEY = 'jesan.offline.warmDelayMs';
 /** Pages and lists are kept fresh at most this often. */
@@ -196,22 +196,25 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
   // business the user can open, so the whole app opens offline (DECISIONS.md, PWA offline).
   useEffect(() => {
     if (!online) return;
-    const last = Number(localStorage.getItem(WARMED_AT_KEY) ?? 0);
-    const wait =
-      Date.now() - last < WARM_EVERY_MS
-        ? null
-        : Number(localStorage.getItem(WARM_DELAY_KEY) ?? WARM_DELAY_MS);
-    if (wait === null) return;
+    const wait = Number(localStorage.getItem(WARM_DELAY_KEY) ?? WARM_DELAY_MS);
     const timer = setTimeout(() => {
-      void warmOfflinePages(offlinePaths(businesses)).catch(() => undefined);
-      // The time is kept only when every list arrived: a page change in the middle would
-      // otherwise leave them half fetched and not try again for half an hour.
-      const offlineBusinesses = businesses.filter((b) => offlinePaths([b]).length > 1);
-      void Promise.all(offlineBusinesses.map((b) => syncAllReferenceData(b.slug, b.id))).then(
-        (done) => {
-          if (done.every(Boolean)) localStorage.setItem(WARMED_AT_KEY, String(Date.now()));
-        },
-      );
+      const paths = offlinePaths(businesses);
+      void (async () => {
+        // Kept recently AND every page really held: nothing to do. A saved time alone is not
+        // enough, the worker's copies can be missing (cleared, or a new version of the worker).
+        const last = Number(localStorage.getItem(WARMED_AT_KEY) ?? 0);
+        const fresh = Date.now() - last < WARM_EVERY_MS;
+        if (fresh && (await missingOfflinePages(paths)).length === 0) return;
+
+        void warmOfflinePages(paths).catch(() => undefined);
+        // The time is kept only when every list arrived: a page change in the middle would
+        // otherwise leave them half fetched and not try again for half an hour.
+        const offlineBusinesses = businesses.filter((b) => offlinePaths([b]).length > 1);
+        const done = await Promise.all(
+          offlineBusinesses.map((b) => syncAllReferenceData(b.slug, b.id)),
+        );
+        if (done.every(Boolean)) localStorage.setItem(WARMED_AT_KEY, String(Date.now()));
+      })();
     }, wait);
     return () => clearTimeout(timer);
   }, [online, businesses]);
