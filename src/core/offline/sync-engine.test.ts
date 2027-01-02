@@ -94,4 +94,51 @@ describe('sync engine', () => {
     const [other] = await listByBusiness('b1');
     expect(other?.status).toBe('pending');
   });
+
+  it('sends a collection after the order it names and puts the real order id in it', async () => {
+    apiFetch.mockImplementation(async (url: string) =>
+      url.endsWith('/orders') ? { id: 'real-order' } : { id: 'col1' },
+    );
+    const order = await enqueue(
+      entry('u1', { type: 'order', endpoint: '/b/cement/orders', body: { customerId: 'c1' } }),
+    );
+    await enqueue(
+      entry('u1', { body: { amount: '50.00', orderId: `outbox:${order}` }, dependsOn: order }),
+    );
+    await settle();
+    expect(apiFetch.mock.calls.map((c) => c[0])).toEqual([
+      '/b/cement/orders',
+      '/b/cement/collections',
+    ]);
+    const sent = apiFetch.mock.calls[1]![1] as { body: { orderId: string; amount: string } };
+    expect(sent.body).toEqual({ amount: '50.00', orderId: 'real-order' });
+    const all = await listByBusiness('b1');
+    expect(all.every((e) => e.status === 'synced')).toBe(true);
+  });
+
+  it('waits while the order is still unsent, and rejects the collection if the order is refused', async () => {
+    apiFetch.mockRejectedValue(httpError(409, 'CREDIT_LIMIT_EXCEEDED'));
+    const order = await enqueue(
+      entry('u1', { type: 'order', endpoint: '/b/cement/orders', body: { customerId: 'c1' } }),
+    );
+    await enqueue(entry('u1', { body: { orderId: `outbox:${order}` }, dependsOn: order }));
+    await settle();
+    // Only the order was tried; the collection was never sent with a made-up id.
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    const all = await listByBusiness('b1');
+    const collection = all.find((e) => e.type === 'collection');
+    expect(collection?.status).toBe('rejected');
+    expect(collection?.error?.code).toBe('OFFLINE_DEPENDENCY_REJECTED');
+  });
+
+  it('keeps the collection pending while the order waits for the network', async () => {
+    apiFetch.mockRejectedValue(networkError());
+    const order = await enqueue(
+      entry('u1', { type: 'order', endpoint: '/b/cement/orders', body: { customerId: 'c1' } }),
+    );
+    await enqueue(entry('u1', { body: { orderId: `outbox:${order}` }, dependsOn: order }));
+    await settle();
+    const all = await listByBusiness('b1');
+    expect(all.map((e) => e.status)).toEqual(['pending', 'pending']);
+  });
 });

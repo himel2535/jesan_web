@@ -1271,6 +1271,7 @@
         "reference": "রেফারেন্স",
         "referenceHint": "লেনদেনের id, চেকের নম্বর।",
         "againstOrder": "কোন অর্ডারের বিপরীতে",
+        "againstOrderQueued": "পাঠানোর অপেক্ষায় থাকা অর্ডার · {amount}",
         "againstOrderNone": "কোনো অর্ডার নয় (সাধারণ অগ্রিম)",
         "againstOrderHint": "শুধু রেফারেন্স: টাকা কোনো অর্ডারে বরাদ্দ হয় না।",
         "amountInvalid": "শূন্যের বেশি পূর্ণ টাকা লিখুন, যেমন ৫৭০ (পয়সা নয়)।",
@@ -4050,6 +4051,7 @@
     "deleteEntry": "মুছুন",
     "syncedAt": "{time}-এ সিঙ্ক হয়েছে",
     "outboxBadgeLabel": "{count}টা কাজ পাঠানো বাকি",
+    "dependencyRejected": "যে অর্ডারের কথা এতে আছে সেটা গ্রহণ হয়নি, তাই এটা পাঠানো হয়নি।",
     "queuedToast": "অফলাইনে জমা হয়েছে — নেট এলে পাঠানো হবে",
     "type": {
       "order": "অর্ডার",

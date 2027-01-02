@@ -106,6 +106,24 @@ describe('outbox', () => {
     expect(await listByBusiness('biz-1')).toHaveLength(1);
   });
 
+  it('keeps an old synced order that an unsent collection is still waiting for', async () => {
+    const order = await enqueue(makeEntry());
+    await updateStatus(order, 'synced', {
+      syncedAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
+      serverResponse: { id: 'real' },
+    });
+    const other = await enqueue(makeEntry());
+    await updateStatus(other, 'synced', {
+      syncedAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
+    });
+    await enqueue(makeEntry({ type: 'collection', dependsOn: order }));
+
+    expect(await purgeSynced(24 * 60 * 60 * 1000)).toBe(1);
+    const left = (await listByBusiness('biz-1')).map((e) => e.id);
+    expect(left).toContain(order);
+    expect(left).not.toContain(other);
+  });
+
   it('clears entries for a specific user', async () => {
     await enqueue(makeEntry({ userId: 'user-1' }));
     await enqueue(makeEntry({ userId: 'user-2' }));

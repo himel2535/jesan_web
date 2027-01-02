@@ -1,7 +1,7 @@
 import { apiFetch } from '@/core/api/client';
 import { ApiError } from '@/core/api/errors';
 import { isOnline } from './connectivity';
-import { listPending, resetStuck, updateStatus } from './outbox';
+import { getEntry, listPending, resetStuck, updateStatus } from './outbox';
 import type { OutboxEntry } from './db';
 
 /**
@@ -84,8 +84,34 @@ export function setSyncCallbacks(cb: SyncCallbacks): void {
   callbacks = cb;
 }
 
+/** Shown on a record whose queued order never reached the server (the outbox page translates it). */
+export const DEPENDENCY_REJECTED = 'OFFLINE_DEPENDENCY_REJECTED';
+
+type Ready = { entry: OutboxEntry } | 'wait' | 'reject';
+
+/** A record naming a queued order waits for it, then carries the order's real id. */
+async function resolveDependency(entry: OutboxEntry): Promise<Ready> {
+  if (entry.dependsOn == null) return { entry };
+  const parent = await getEntry(entry.dependsOn);
+  if (!parent || parent.status === 'rejected') return 'reject';
+  if (parent.status !== 'synced') return 'wait';
+  const id = (parent.serverResponse as { id?: unknown } | null)?.id;
+  if (typeof id !== 'string') return 'reject';
+  return { entry: { ...entry, body: { ...(entry.body as object), orderId: id } } };
+}
+
 /** Process one entry from the outbox. Returns true if it was processed (success or rejection). */
-async function syncOne(entry: OutboxEntry): Promise<boolean> {
+async function syncOne(queued: OutboxEntry): Promise<boolean> {
+  if (!queued.id) return false;
+  const ready = await resolveDependency(queued);
+  if (ready === 'wait') return true;
+  if (ready === 'reject') {
+    const error = { code: DEPENDENCY_REJECTED, message: DEPENDENCY_REJECTED };
+    await updateStatus(queued.id, 'rejected', { error });
+    callbacks.onRejected?.({ ...queued, status: 'rejected', error });
+    return true;
+  }
+  const entry = ready.entry;
   if (!entry.id) return false;
 
   // Mark as syncing.

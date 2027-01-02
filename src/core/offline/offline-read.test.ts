@@ -105,6 +105,35 @@ describe('readOffline', () => {
     expect(methods).toEqual({ items: [{ key: 'cash' }], extra: 1 });
   });
 
+  it('answers open orders by customer, and one order with its lines', async () => {
+    const mk = (id: string, customerId: string) => ({ id, customer: { id: customerId } });
+    await saveReferenceData('b1', 'orders', [
+      ...Array.from({ length: 12 }, (_, i) => mk(`o${i}`, 'c1')),
+      mk('p1', 'c2'),
+    ]);
+    await saveReferenceData('b1', 'order-details', [{ id: 'o3', items: [{ id: 'i1' }] }]);
+
+    const mine = await readOffline<{ items: { id: string }[]; total: number }>('/b/cement/orders', {
+      status: 'open',
+      customerId: 'c1',
+      page: 2,
+    });
+    expect(mine?.total).toBe(12);
+    expect(mine?.items.map((o) => o.id)).toEqual(['o10', 'o11']);
+    const all = await readOffline<{ total: number }>('/b/cement/orders?status=open');
+    expect(all?.total).toBe(13);
+
+    expect(await readOffline('/b/cement/orders/o3')).toEqual({
+      id: 'o3',
+      items: [{ id: 'i1' }],
+    });
+    // Not kept, or not a question this device can answer exactly.
+    expect(await readOffline('/b/cement/orders/zzz')).toBeUndefined();
+    expect(await readOffline('/b/cement/orders', { status: 'delivered' })).toBeUndefined();
+    expect(await readOffline('/b/cement/orders', { status: 'open', srId: 's1' })).toBeUndefined();
+    expect(await readOffline('/b/cement/customers/c1')).toBeUndefined();
+  });
+
   it('does not guess: an unknown filter, list, business or cache gives undefined', async () => {
     expect(await readOffline('/b/cement/customers', { areaId: 'a1' })).toBeUndefined();
     expect(await readOffline('/b/cement/customers', { sort: 'balance' })).toBeUndefined();

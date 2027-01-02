@@ -1518,3 +1518,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - **রিফ্রেশ:** `SALES_RETURN_REFRESH` (salesReturns, deliveries, stock, customers, ledger, accountsSummary, fundPosition, dashboard) ও `PURCHASE_RETURN_REFRESH` (purchaseReturns, purchases, stock, suppliers, supplierLedger, fundPosition, dashboard)।
 - **API hooks:** `useSalesReturns`, `useSalesReturn`, `useCreateSalesReturn`, `useVoidSalesReturn`, `usePurchaseReturns`, `usePurchaseReturn`, `useCreatePurchaseReturn`, `useVoidPurchaseReturn`।
 - **অনুমতি key:** `sales.return.view`, `sales.return.create`, `sales.return.void`, `purchase.return.view`, `purchase.return.create`, `purchase.return.void`।
+
+## ২০২৭-০১-০২ — অফলাইন: খোলা অর্ডারে ডেলিভারি ও অফলাইন অর্ডারের বিপক্ষে আদায়
+
+- **খোলা অর্ডার ডিভাইসে:** warm-up-এ `orders?status=open` সব পাতা (সর্বোচ্চ ৫০০, নতুন আগে) ও প্রতিটার `orders/:id` (লাইন) `reference-data`-তে (`orders`, `order-details`)। কারণ: ডেলিভারির ফর্ম অর্ডারের লাইন-id চায়, আর আদায়ের অর্ডার-বাছাই খোলা অর্ডার চায়। প্রতি অর্ডারে আলাদা অনুরোধ বলে সীমা ৫০০; আগের ডিটেইলের সংখ্যা (মোট/ডেলিভারি/টাকা) না বদলালে আবার আনা হয় না।
+- **Reader কতটুকু বোঝে:** শুধু `status=open` + `customerId` + `page`, আর `orders/:id`; অন্য ফিল্টার বা না-রাখা অর্ডারে `undefined` (অনুমান নয়)।
+- **ডিভাইসে তৈরি অর্ডারের বিপক্ষে আদায়:** outbox entry-তে `dependsOn` (আগের entry-র id), body-তে `orderId: 'outbox:<id>'`। sync engine আগের entry `synced` হলে তার response-এর `id` বসিয়ে পাঠায়; আগেরটা অপেক্ষায় থাকলে অপেক্ষা; প্রত্যাখ্যাত (বা নেই) হলে এটাও প্রত্যাখ্যাত (`OFFLINE_DEPENDENCY_REJECTED`, বার্তা অনুবাদে)। নির্ভরশীল entry বাকি থাকতে `purgeSynced` আগের entry মোছে না। ফর্মে এমন অর্ডার "পাঠানোর অপেক্ষায় থাকা অর্ডার · টাকা" নামে দেখায়। নির্ভরশীল কাজ অনলাইনেও আগে queue-তে যায় (অর্ডার সার্ভারে নেই)।
+- **ডিভাইসে তৈরি অর্ডারের ডেলিভারি নয়:** ডেলিভারি লাইন-id চায় যা সার্ভার দেয়; আদায় শুধু রেফারেন্স তাই চলে (সিদ্ধান্ত: মালিকের অনুমোদিত প্ল্যান)।
+- **সীমাবদ্ধতা:** অফলাইনে একই অর্ডারে দুবার ডেলিভারি দিলে বাকি-পরিমাণ ডিভাইস জানে না; বেশি হলে API `DELIVERY_QUANTITY_TOO_LARGE` দেয়, outbox-এ প্রত্যাখ্যাত দেখায়।

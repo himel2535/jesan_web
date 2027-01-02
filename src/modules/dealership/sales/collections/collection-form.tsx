@@ -7,6 +7,8 @@ import { newIdempotencyKey } from '@/core/approvals/api';
 import { useErrorMessage } from '@/core/api/field-errors';
 import { useCan } from '@/core/auth/can';
 import { businessToday } from '@/core/i18n/format';
+import { useFormat } from '@/core/i18n/use-format';
+import { isQueuedRef, queuedEntryId, useQueuedRecords } from '@/core/offline/queued-records';
 import { MONEY_PATTERN, cleanMoneyInput } from '@/core/lib/money';
 import { Button } from '@/core/ui/button';
 import { FormActions, FormCard, FormPanel, FormSection, formGrid3 } from '@/core/ui/form-layout';
@@ -91,6 +93,15 @@ export function CollectionForm({
     { customerId: customer?.id, status: 'open', page: 1 },
     Boolean(customer),
   );
+  // Orders made on this device that have not reached the server yet can be named too: the
+  // collection then waits for its order and carries the real id (core/offline/sync-engine.ts).
+  const { money } = useFormat();
+  const queuedOrders = useQueuedRecords(
+    'order',
+    businessId,
+    (body) => (body as { customerId?: string } | null)?.customerId === customer?.id,
+    Boolean(customer),
+  );
   const chosenMethod = method;
   const account = useAccountChoice(slug, businessId, chosenMethod);
 
@@ -115,6 +126,8 @@ export function CollectionForm({
       collectionDate: date,
     };
     if (account.accountId) input.accountId = account.accountId;
+    // A queued order has no server id yet: the field holds its outbox handle until it is sent.
+    const dependsOn = isQueuedRef(orderId) ? queuedEntryId(orderId) : undefined;
     if (orderId) input.orderId = orderId;
     if (reference.trim()) input.reference = reference.trim();
     if (note.trim()) input.note = note.trim();
@@ -126,6 +139,7 @@ export function CollectionForm({
         input,
         idempotencyKey,
         summary: { party: nameOf(customer!), amount: clean },
+        dependsOn,
       });
       if (result.queued) {
         if (onSaved) onSaved(toffline('queuedToast'));
@@ -288,6 +302,13 @@ export function CollectionForm({
                 {(orders.data?.items ?? []).map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.code}
+                  </option>
+                ))}
+                {queuedOrders.map((q) => (
+                  <option key={q.ref} value={q.ref}>
+                    {t('againstOrderQueued', {
+                      amount: q.summary?.amount ? money(q.summary.amount) : '—',
+                    })}
                   </option>
                 ))}
               </select>
