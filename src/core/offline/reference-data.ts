@@ -1,5 +1,6 @@
 import { getOfflineDb, type ReferenceDataEntry } from './db';
 import { apiFetch } from '@/core/api/client';
+import { ApiError } from '@/core/api/errors';
 import { isOnline } from './connectivity';
 
 /**
@@ -138,13 +139,16 @@ async function fetchAllPages(base: string, path: string): Promise<unknown[]> {
   return items;
 }
 
-/** Fetch and cache one entity from the API. */
+/**
+ * Fetch and cache one entity from the API. `false` only when it should be tried again (network,
+ * timeout or a server fault); a refusal such as "no permission" will not change by retrying.
+ */
 export async function syncOneEntity(
   slug: string,
   businessId: string,
   config: RefDataConfig,
-): Promise<void> {
-  if (!isOnline()) return;
+): Promise<boolean> {
+  if (!isOnline()) return false;
 
   try {
     const base = `/b/${encodeURIComponent(slug)}`;
@@ -155,8 +159,10 @@ export async function syncOneEntity(
       await saveReferenceData(businessId, config.entity, defaultItems(raw), raw);
     }
     await rememberSlug(slug, businessId);
-  } catch {
+    return true;
+  } catch (error) {
     // Best effort: if the fetch fails, the old cache stays.
+    return error instanceof ApiError && error.isClientError;
   }
 }
 
@@ -166,13 +172,14 @@ function defaultItems(response: unknown): unknown[] {
   return Array.isArray(items) ? items : [];
 }
 
-/** Sync all reference data for a business. Called on login and periodically. */
-export async function syncAllReferenceData(slug: string, businessId: string): Promise<void> {
-  if (!isOnline()) return;
+/** Sync all reference data for a business. `true` when nothing is left that a retry could fetch. */
+export async function syncAllReferenceData(slug: string, businessId: string): Promise<boolean> {
+  if (!isOnline()) return false;
 
-  await Promise.allSettled(
+  const results = await Promise.all(
     DEALERSHIP_REF_DATA.map((config) => syncOneEntity(slug, businessId, config)),
   );
+  return results.every(Boolean);
 }
 
 /** Clear all reference data for a business (e.g. on logout). */

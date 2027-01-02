@@ -203,13 +203,15 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
         : Number(localStorage.getItem(WARM_DELAY_KEY) ?? WARM_DELAY_MS);
     if (wait === null) return;
     const timer = setTimeout(() => {
-      localStorage.setItem(WARMED_AT_KEY, String(Date.now()));
       void warmOfflinePages(offlinePaths(businesses)).catch(() => undefined);
-      for (const business of businesses) {
-        if (offlinePaths([business]).length > 1) {
-          void syncAllReferenceData(business.slug, business.id);
-        }
-      }
+      // The time is kept only when every list arrived: a page change in the middle would
+      // otherwise leave them half fetched and not try again for half an hour.
+      const offlineBusinesses = businesses.filter((b) => offlinePaths([b]).length > 1);
+      void Promise.all(offlineBusinesses.map((b) => syncAllReferenceData(b.slug, b.id))).then(
+        (done) => {
+          if (done.every(Boolean)) localStorage.setItem(WARMED_AT_KEY, String(Date.now()));
+        },
+      );
     }, wait);
     return () => clearTimeout(timer);
   }, [online, businesses]);
