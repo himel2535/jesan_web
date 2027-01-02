@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, FilePen } from 'lucide-react';
+import { Ban, FilePen, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { type RequestTarget, useRequestChange } from '@/core/approvals/request-dialog';
@@ -62,8 +62,12 @@ export function usePurchaseActions({
   const canCreate = useCan('purchase.create');
   const canSeeCost = useCan('product.cost.view');
   const canRequest = useCan('change.request');
+  const canReturn = useCan('purchase.return.create');
   const [dialog, setDialog] = useState<'void' | 'correct' | null>(null);
   const showPrices = purchase.items.some((i) => i.unitPrice !== undefined);
+  const hasReturnable = purchase.items.some(
+    (item) => Number(item.quantity) > Number(item.returnedQuantity),
+  );
   const canEditPayment = canEdit && canSeeCost;
   const paymentMethods = useSupplierPaymentMethods(slug, businessId, canEditPayment);
   const methodLabel = useSupplierMethodLabel();
@@ -148,6 +152,13 @@ export function usePurchaseActions({
         }
       : null,
     otherItems: presentItems([
+      canReturn &&
+        hasReturnable && {
+          key: 'return',
+          label: t('actions.return'),
+          icon: <RotateCcw aria-hidden className="size-4" />,
+          href: `/b/${encodeURIComponent(slug)}/purchase-returns/new?purchaseId=${encodeURIComponent(purchase.id)}`,
+        },
       request.item,
       canVoid && {
         key: 'void',
