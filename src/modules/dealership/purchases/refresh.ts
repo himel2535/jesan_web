@@ -14,9 +14,20 @@ export const PURCHASE_REFRESH = [
   'supplierLedger',
   'reportsPurchases',
   'reportsCombined',
-  // The dashboard's bags-bought card, financial summary and purchase series.
   'dashboardKpis',
   'dashboardFinance',
   'dashboardMonthly',
   ...ACCOUNT_MONEY,
+] as const;
+
+export const PURCHASE_RETURN_REFRESH = [
+  'purchaseReturns',
+  'purchases',
+  'stock',
+  'suppliers',
+  'supplierLedger',
+  'fundPosition',
+  'dashboardKpis',
+  'dashboardFinance',
+  'dashboardMonthly',
 ] as const;

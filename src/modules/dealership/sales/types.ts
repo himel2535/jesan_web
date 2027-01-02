@@ -143,6 +143,7 @@ export interface DeliveryItem {
   orderItemId: string;
   product: ProductRef;
   quantity: string;
+  returnedQuantity: string;
   unitPrice?: string;
   lineTotal?: string;
 }
@@ -370,3 +371,53 @@ export type CollectionsSummary = Record<
   'today' | 'thisMonth' | 'thisFiscalYear' | 'total',
   CollectionsWindow
 >;
+
+// ---- Sales returns ----
+
+export interface SalesReturnItem {
+  id: string;
+  deliveryItemId: string;
+  product: ProductRef;
+  quantity: string;
+  unitPrice?: string;
+  lineTotal?: string;
+}
+
+export interface SalesReturnSummary {
+  id: string;
+  code: string;
+  delivery: { id: string; code: string };
+  customer: CustomerRef;
+  returnDate: string;
+  totalQuantity: string;
+  totalAmount?: string;
+  status: DocumentStatus;
+  createdBy: NamedRef;
+  createdAt: string;
+}
+
+export interface SalesReturn extends SalesReturnSummary {
+  note: string | null;
+  version: number;
+  items: SalesReturnItem[];
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: NamedRef | null;
+  updatedAt: string;
+}
+
+export interface SalesReturnFilters {
+  customerId?: string;
+  deliveryId?: string;
+  status?: 'active' | 'void';
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export interface SalesReturnInput {
+  deliveryId: string;
+  returnDate?: string;
+  note?: string;
+  items: { deliveryItemId: string; quantity: string }[];
+}

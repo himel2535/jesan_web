@@ -39,6 +39,7 @@ export interface PurchaseItem {
   id: string;
   product: { id: string; code: string; nameEn: string; nameBn: string; unitKey: string };
   quantity: string;
+  returnedQuantity: string;
   /** Both absent without `product.cost.view`. */
   unitPrice?: string;
   lineTotal?: string;
@@ -155,3 +156,53 @@ export interface SupplierPaymentPatch {
 }
 
 export const SUPPLIER_PAYMENT_LIMITS = { reference: 64, note: 500 } as const;
+
+// ---- Purchase returns ----
+
+export interface PurchaseReturnItem {
+  id: string;
+  purchaseItemId: string;
+  product: { id: string; code: string; nameEn: string; nameBn: string; unitKey: string };
+  quantity: string;
+  unitPrice?: string;
+  lineTotal?: string;
+}
+
+export interface PurchaseReturnSummary {
+  id: string;
+  code: string;
+  purchase: { id: string; code: string };
+  supplier: SupplierRef;
+  returnDate: string;
+  totalQuantity: string;
+  totalAmount?: string;
+  status: PurchaseStatus;
+  createdBy: NamedRef;
+  createdAt: string;
+}
+
+export interface PurchaseReturn extends PurchaseReturnSummary {
+  note: string | null;
+  version: number;
+  items: PurchaseReturnItem[];
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: NamedRef | null;
+  updatedAt: string;
+}
+
+export interface PurchaseReturnFilters {
+  supplierId?: string;
+  purchaseId?: string;
+  status?: PurchaseStatus;
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export interface PurchaseReturnInput {
+  purchaseId: string;
+  returnDate?: string;
+  note?: string;
+  items: { purchaseItemId: string; quantity: string }[];
+}

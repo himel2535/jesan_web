@@ -1494,3 +1494,11 @@ jesan-api-র একই দিনের সিদ্ধান্ত (পদ্�
 - রানের সেভে ব্যবহার হয় API-র নিজের `periodMonth` (পর্দার সংখ্যাগুলো যে মাসের), ঘড়ির মাস নয় — মাঝরাতের আগে শুরু করা রান অন্য মাসে বসে না।
 - "মাস অনুযায়ী বেতন" চার্ট (অর্থবছরের ১২ মাস, `GET salary-payments/monthly`) ড্যাশবোর্ডে নয়, বেতনের পাতায়: ড্যাশবোর্ড এক পর্দায় আঁটার নিয়মে বাঁধা (`e2e/dashboard-kpi-layout.spec.ts`), চতুর্থ সারি সেটা ভাঙত। সারা বছরে কিছু না দেওয়া থাকলে চার্টের বাক্সটাই থাকে না।
 - বাতিলের অনুমতি (`salary.payment.void`) না থাকলে বাটন নেই, `change.request` থাকলে সংশোধনের অনুরোধ (`salary_payment`, ঘর: অঙ্ক, তারিখ, নোট)। অনুমোদনের পর `SALARY_PAYMENT_REFRESH` (বেতন, সারাংশ, মাস, চার্ট, খরচ, cash book, অ্যাকাউন্টের টাকা) রিফ্রেশ হয়, কারণ প্রতিটা পরিশোধ একই সঙ্গে একটা খরচও।
+
+## ২০২৭-০১-০১: পণ্য রিটার্ন (বিক্রয় ও ক্রয়)
+
+- **sidebar-এ নতুন আইটেম নেই।** বিক্রয় রিটার্ন sales-এর route-এ (`/b/[slug]/sales-returns`), ক্রয় রিটার্ন purchases-এর route-এ (`/b/[slug]/purchase-returns`)।
+- **changeEntities:** `sales_return` ও `purchase_return` manifest-এ যোগ করা হয়েছে।
+- **রিফ্রেশ:** `SALES_RETURN_REFRESH` (salesReturns, deliveries, stock, customers, ledger, accountsSummary, fundPosition, dashboard) ও `PURCHASE_RETURN_REFRESH` (purchaseReturns, purchases, stock, suppliers, supplierLedger, fundPosition, dashboard)।
+- **API hooks:** `useSalesReturns`, `useSalesReturn`, `useCreateSalesReturn`, `useVoidSalesReturn`, `usePurchaseReturns`, `usePurchaseReturn`, `useCreatePurchaseReturn`, `useVoidPurchaseReturn`।
+- **অনুমতি key:** `sales.return.view`, `sales.return.create`, `sales.return.void`, `purchase.return.view`, `purchase.return.create`, `purchase.return.void`।

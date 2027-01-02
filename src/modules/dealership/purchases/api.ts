@@ -12,6 +12,10 @@ import type {
   PurchasePatch,
   PurchaseSummary,
   PurchaseSummaryWindows,
+  PurchaseReturn,
+  PurchaseReturnFilters,
+  PurchaseReturnInput,
+  PurchaseReturnSummary,
   SupplierPayment,
   SupplierPaymentFilters,
   SupplierPaymentInput,
@@ -19,7 +23,7 @@ import type {
 } from './types';
 import type { EarlyPurchases } from './early-server';
 import { purchaseListQuery } from './filters';
-import { PURCHASE_REFRESH } from './refresh';
+import { PURCHASE_REFRESH, PURCHASE_RETURN_REFRESH } from './refresh';
 import { ACCOUNT_MONEY } from '../bank-accounts/keys';
 
 const bizBase = (slug: string) => `/b/${encodeURIComponent(slug)}`;
@@ -231,6 +235,84 @@ export function useVoidSupplierPayment(slug: string, businessId: string) {
         `${bizBase(slug)}/supplier-payments/${encodeURIComponent(id)}/void`,
         { method: 'POST', body: { reason } },
       ),
+    onSuccess: () => refresh(),
+  });
+}
+
+// ---- Purchase returns ----
+
+const PURCHASE_RETURN_FILTER_KEYS = ['supplierId', 'purchaseId', 'status', 'from', 'to'] as const;
+
+function cleanPurchaseReturnFilters(f: PurchaseReturnFilters) {
+  const out: Record<string, string | number> = { page: f.page };
+  for (const key of PURCHASE_RETURN_FILTER_KEYS) {
+    const v = f[key];
+    if (v) out[key] = v;
+  }
+  return out;
+}
+
+function useRefreshPurchaseReturns(businessId: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      PURCHASE_RETURN_REFRESH.map((entity) =>
+        queryClient.invalidateQueries({ queryKey: dealershipKeys.entity(businessId, entity) }),
+      ),
+    );
+}
+
+export function usePurchaseReturns(
+  slug: string,
+  businessId: string,
+  filters: PurchaseReturnFilters,
+) {
+  const query = cleanPurchaseReturnFilters(filters);
+  return useQuery({
+    queryKey: dealershipKeys.list(businessId, 'purchaseReturns', query),
+    queryFn: ({ signal }) =>
+      apiFetch<Page<PurchaseReturnSummary>>(`${bizBase(slug)}/purchase-returns`, { query, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePurchaseReturn(slug: string, businessId: string, id: string) {
+  return useQuery({
+    queryKey: dealershipKeys.detail(businessId, 'purchaseReturns', id),
+    queryFn: ({ signal }) =>
+      apiFetch<PurchaseReturn>(`${bizBase(slug)}/purchase-returns/${encodeURIComponent(id)}`, {
+        signal,
+      }),
+  });
+}
+
+export function useCreatePurchaseReturn(slug: string, businessId: string) {
+  const refresh = useRefreshPurchaseReturns(businessId);
+  return useMutation({
+    mutationFn: ({
+      input,
+      idempotencyKey,
+    }: {
+      input: PurchaseReturnInput;
+      idempotencyKey: string;
+    }) =>
+      apiFetch<PurchaseReturn>(`${bizBase(slug)}/purchase-returns`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    onSuccess: () => refresh(),
+  });
+}
+
+export function useVoidPurchaseReturn(slug: string, businessId: string) {
+  const refresh = useRefreshPurchaseReturns(businessId);
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiFetch<PurchaseReturn>(`${bizBase(slug)}/purchase-returns/${encodeURIComponent(id)}/void`, {
+        method: 'POST',
+        body: { reason },
+      }),
     onSuccess: () => refresh(),
   });
 }

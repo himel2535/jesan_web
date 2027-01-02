@@ -53,5 +53,15 @@ export const COLLECTION_REFRESH = [
   'dashboardCashbook',
   ...ACCOUNT_MONEY,
 ] as const;
+export const SALES_RETURN_REFRESH = [
+  'salesReturns',
+  'deliveries',
+  'stock',
+  'customers',
+  'ledger',
+  'accountsSummary',
+  'fundPosition',
+  ...DASHBOARD_MONEY,
+] as const;
 /** A customer's name and typed balance show on every collection row of theirs, and in the dues. */
 export const CUSTOMER_REFRESH = ['customers', 'collections', 'fundPosition'] as const;
