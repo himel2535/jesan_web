@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { isKnownOffline } from '@/core/offline/online-flag';
 import { ApiError } from './errors';
 
 export const DEFAULT_STALE_TIME_MS = 30_000;
@@ -18,11 +19,13 @@ export function isWakingError(error: unknown): boolean {
  * - 4xx never, the same request would fail the same way;
  * - a server that is only waking up (network, timeout, 502/503/504) up to three times, because a
  *   free Render instance needs a few seconds to answer its first request;
- * - any other 5xx once, as before.
+ * - any other 5xx once, as before;
+ * - nothing while the device knows it has no connection: waiting would not bring the server.
  */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
   if (error.isClientError) return false;
+  if (isKnownOffline()) return false;
   return failureCount < (isWakingError(error) ? 3 : 1);
 }
 

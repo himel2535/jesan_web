@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Clock,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/core/ui/button';
@@ -17,6 +18,9 @@ import { PageHeader } from '@/core/ui/page-header';
 import { Pill, type PillTone } from '@/core/ui/pill';
 import { useFormat } from '@/core/i18n/use-format';
 import { useErrorMessage } from '@/core/api/field-errors';
+import { can } from '@/core/auth/permissions';
+import { useCurrentBusiness } from '@/core/auth/session-context';
+import { FOLLOW_UPS_BY_TYPE } from './follow-ups';
 import { DEPENDENCY_REJECTED } from './sync-engine';
 import { useOffline } from './provider';
 import { listByBusiness, remove, purgeSynced } from './outbox';
@@ -99,8 +103,10 @@ function fieldLabel(
   }
 }
 
-export function OutboxView({ slug: _slug, businessId }: { slug: string; businessId: string }) {
+export function OutboxView({ slug, businessId }: { slug: string; businessId: string }) {
   const t = useTranslations('offline');
+  const business = useCurrentBusiness();
+  const followUps = FOLLOW_UPS_BY_TYPE[business?.type ?? ''] ?? [];
   const { date, money } = useFormat();
   const { byCode } = useErrorMessage();
   const { isOnline, triggerSync, refreshCounts } = useOffline();
@@ -241,6 +247,25 @@ export function OutboxView({ slug: _slug, businessId }: { slug: string; business
                       </p>
                     </div>
                   )}
+
+                  {entry.status === 'pending' && entry.id !== undefined
+                    ? followUps
+                        .filter(
+                          (f) =>
+                            f.type === entry.type &&
+                            business &&
+                            can(business.permissions, f.permission),
+                        )
+                        .map((f) => (
+                          <Link
+                            key={f.labelKey}
+                            href={f.href(slug, `outbox:${entry.id}`)}
+                            className="hover:bg-surface-hover mt-2 inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium text-primary"
+                          >
+                            {t(f.labelKey)}
+                          </Link>
+                        ))
+                    : null}
 
                   {entry.mismatch && (
                     <div className="text-warning-fg mt-2 rounded-lg bg-warning/10 p-3 text-sm">

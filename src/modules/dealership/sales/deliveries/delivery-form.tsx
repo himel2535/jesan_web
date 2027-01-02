@@ -25,7 +25,9 @@ import { Field, describedBy, inputClass } from '@/core/ui/text-field';
 import { useNameOf } from '../../master-data/shared/display';
 import { TextInput } from '../../master-data/shared/fields';
 import { FormError, LoadError } from '../../master-data/shared/states';
+import { isQueuedRef, queuedEntryId } from '@/core/offline/queued-records';
 import { useCollectionMethods, useCreateDeliveryOffline, useOrder } from '../api';
+import { useQueuedOrder } from '../queued-order';
 import { FormSkeleton } from '../skeletons';
 import { ProductName, useMethodLabel, useSalesErrorMessage, useUnitInfo } from '../shared';
 import { SALES_LIMITS, type DeliveryInput } from '../types';
@@ -54,7 +56,11 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
   const errorMessage = useErrorMessage();
   const salesError = useSalesErrorMessage();
   const units = useUnitInfo(slug, businessId);
-  const order = useOrder(slug, businessId, orderId);
+  // An order made on this device and not yet sent is delivered against from the outbox.
+  const queued = isQueuedRef(orderId);
+  const queuedOrder = useQueuedOrder(businessId, orderId, queued, tf('queuedOrderCode'));
+  const realOrder = useOrder(slug, businessId, orderId);
+  const order = queued ? queuedOrder : realOrder;
   const create = useCreateDeliveryOffline(slug, businessId);
   // The fare taken at the door is a collection: only for those who may take one.
   const canTakeFare = useCan('collection.create');
@@ -135,6 +141,8 @@ export function DeliveryForm({ slug, businessId }: { slug: string; businessId: s
         input,
         idempotencyKey,
         summary: { party: nameOf(o.customer) },
+        // The order is not on the server yet: this waits for it (core/offline/sync-engine.ts).
+        dependsOn: queued ? queuedEntryId(orderId) : undefined,
       });
       const deliveries = `/b/${encodeURIComponent(slug)}/deliveries`;
       router.push(

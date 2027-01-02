@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/core/api/client';
 import { useOfflineMutation } from '@/core/offline/hooks';
+import { isQueuedRef } from '@/core/offline/queued-records';
 import { dealershipKeys } from '../master-data/api';
 import type { Page } from '../master-data/types';
 import {
@@ -84,6 +85,8 @@ export function useOrder(slug: string, businessId: string, id: string) {
     queryKey: dealershipKeys.detail(businessId, 'orders', id),
     queryFn: ({ signal }) =>
       apiFetch<Order>(`${base(slug)}/orders/${encodeURIComponent(id)}`, { signal }),
+    // An order still in the outbox has no server id yet (see `useQueuedOrder`).
+    enabled: !isQueuedRef(id),
   });
 }
 

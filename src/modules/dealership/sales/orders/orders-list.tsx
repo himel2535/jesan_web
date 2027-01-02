@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { useCan } from '@/core/auth/can';
+import { useIsOnline } from '@/core/offline/provider';
 import { useFormat } from '@/core/i18n/use-format';
 import { cn } from '@/core/ui/cn';
 import { table } from '@/core/ui/list';
@@ -71,7 +72,10 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   const canCreate = useCan('sale.create');
   const filters = useOrderFilters();
   const customerFilter = useCustomerFilterController();
-  const query = useOrders(slug, businessId, filters);
+  // With no connection the device knows only the open orders: show those, and say so.
+  const online = useIsOnline();
+  const openOnly = !online && !filters.status;
+  const query = useOrders(slug, businessId, openOnly ? { ...filters, status: 'open' } : filters);
   const base = `/b/${encodeURIComponent(slug)}/sales`;
 
   const items = query.data?.items ?? [];
@@ -99,7 +103,15 @@ export function OrdersList({ slug, businessId }: { slug: string; businessId: str
   return (
     <div className="space-y-2">
       <QueuedNotice />
-      <SalesSummaryCards slug={slug} businessId={businessId} />
+      {openOnly ? (
+        <p
+          className="rounded-card border border-border bg-surface p-2 text-sm text-fg-muted"
+          role="status"
+        >
+          {ts('offlineOpenOnly')}
+        </p>
+      ) : null}
+      {online ? <SalesSummaryCards slug={slug} businessId={businessId} /> : null}
       <FilterBar
         create={canCreate ? { label: t('new'), href: `${base}/new` } : null}
         onClearAll={() => (customerFilter.setPickedName(null), clearFilters())}
