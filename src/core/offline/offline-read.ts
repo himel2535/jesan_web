@@ -13,7 +13,12 @@ const PAGE_SIZE = 10;
 const PAGED = new Set(['customers', 'products', 'suppliers']);
 const PAGED_QUERY_KEYS = new Set(['search', 'active', 'page', 'pageSize', 'sort']);
 /** Small lists returned whole, exactly as the API sent them. */
-const WHOLE = new Set(['collection-methods', 'supplier-payment-methods', 'product-units']);
+const WHOLE = new Set([
+  'collection-methods',
+  'supplier-payment-methods',
+  'product-units',
+  'payment-accounts',
+]);
 const SEARCH_FIELDS = ['nameEn', 'nameBn', 'code', 'phone'] as const;
 
 interface Row {

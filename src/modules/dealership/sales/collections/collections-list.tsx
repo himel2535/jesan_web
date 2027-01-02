@@ -34,6 +34,9 @@ import {
 import { NO_SALE_PLACE, SalePlaceFilterFields, SrName, hasSr, salePlaceFilters } from '../sr';
 import type { CollectionFilters, CollectionRow } from '../types';
 import { QueuedNotice } from '../queued-notice';
+import { OfflineListNote, QueuedRecordsList } from '../queued-records-list';
+import { useQueuedRecords } from '@/core/offline/queued-records';
+import { useIsOnline } from '@/core/offline/provider';
 import { CollectionsSummaryCards } from './collection-summary-cards';
 
 /** What the customer owes now, which the API sends with the row; empty for whoever may not see it. */
@@ -93,6 +96,14 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
     filters.srId ||
     filters.territoryId ||
     filters.areaId,
+  );
+  // Offline the server's list is out of reach; what was saved here and not sent is shown.
+  const online = useIsOnline();
+  const queued = useQueuedRecords(
+    'collection',
+    businessId,
+    () => true,
+    !filtered && filters.page === 1,
   );
 
   const clearFilters = () =>
@@ -170,7 +181,11 @@ export function CollectionsList({ slug, businessId }: { slug: string; businessId
         />
       </FilterBar>
 
-      {query.isPending ? (
+      <QueuedRecordsList records={queued} />
+
+      {!online && !query.data ? (
+        <OfflineListNote />
+      ) : query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />

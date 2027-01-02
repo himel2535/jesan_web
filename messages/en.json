@@ -1427,7 +1427,8 @@
           "confirm": "Void the return",
           "done": "The sales return was voided."
         }
-      }
+      },
+      "offlineListUnavailable": "No connection: the list of sent records cannot be shown now. Only what was saved on this device is listed."
     },
     "expenses": {
       "title": "Partial Expenses",

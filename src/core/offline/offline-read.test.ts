@@ -98,6 +98,17 @@ describe('readOffline', () => {
     expect(all?.total).toBe(15);
   });
 
+  it('gives the payment accounts back as the API sent them', async () => {
+    await saveReferenceData('b1', 'payment-accounts', [{ id: 'a1' }], {
+      items: [{ id: 'a1', channel: 'bkash', isActive: true }],
+      channels: ['cash', 'bkash'],
+    });
+    expect(await readOffline('/b/cement/payment-accounts')).toEqual({
+      items: [{ id: 'a1', channel: 'bkash', isActive: true }],
+      channels: ['cash', 'bkash'],
+    });
+  });
+
   it('gives a small list back exactly as the API sent it', async () => {
     const methods = await readOffline<{ items: unknown[]; extra: number }>(
       '/b/cement/collection-methods',
