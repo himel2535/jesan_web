@@ -106,6 +106,8 @@ export const DEALERSHIP_REF_DATA: RefDataConfig[] = [
   { entity: 'collection-methods', path: 'collection-methods' },
   { entity: 'supplier-payment-methods', path: 'supplier-payment-methods' },
   { entity: 'product-units', path: 'product-units' },
+  // Which account a bKash, bank or cheque collection goes through (chosen in the form).
+  { entity: 'payment-accounts', path: 'payment-accounts' },
   { entity: 'expense-categories', path: 'expense-categories?active=true' },
 ];
 

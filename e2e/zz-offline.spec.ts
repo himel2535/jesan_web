@@ -371,6 +371,37 @@ test('an order saved with no connection shows in the sales list, and a collectio
   await context.close();
 });
 
+test('a collection and a delivery saved with no connection are listed as not sent, not a blank page', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await orderKeptOnDevice(page);
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/collections/new');
+  await pickOption(page, 'Customer', 'Sample Store One', /C-00001/);
+  await page.getByLabel('Amount').fill('1500');
+  await page.getByLabel('Method').selectOption('cash');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/collections\?saved=queued/);
+  await expect(page.getByText('Not sent yet')).toBeVisible();
+  await expect(page.getByText('Sample Store One')).toBeVisible();
+  await expect(page.getByText('the list of sent records cannot be shown now')).toBeVisible();
+
+  await page.goto('/b/example-cement/sales');
+  await page.getByRole('link', { name: /ORD-/ }).first().click();
+  await page.getByRole('link', { name: 'Deliver', exact: true }).click();
+  await page.getByLabel('Quantity (Bag)').fill('1');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/deliveries\?saved=queued/);
+  await expect(page.getByText('Not sent yet')).toBeVisible();
+  await expect(page.getByText('the list of sent records cannot be shown now')).toBeVisible();
+  await context.close();
+});
+
 test('a product added while online is in the product list with no connection', async ({
   browser,
 }) => {

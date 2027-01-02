@@ -303,7 +303,7 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
   const keepInStep = useCallback((slug: string, resource: string) => {
     const business = businessesRef.current.find((b) => b.slug === slug);
     if (!business || offlinePaths([business]).length < 2) return;
-    const config = DEALERSHIP_REF_DATA.find((c) => c.paged && c.entity === resource);
+    const config = DEALERSHIP_REF_DATA.find((c) => c.entity === resource);
     const orders = resource === 'orders' || resource === 'deliveries';
     if (!config && !orders) return;
     const id = `${business.id}:${config ? resource : 'orders'}`;
