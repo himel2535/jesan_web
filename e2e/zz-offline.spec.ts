@@ -22,13 +22,31 @@ async function signIn(page: Page) {
   await page.waitForURL((url) => url.pathname === '/');
 }
 
-/** Wait until the worker holds the pages and the device holds the lists. */
+/** The pages the warm-up keeps for this business (src/core/offline/warm-pages.ts). */
+const WANTED_PAGES = [
+  '/',
+  ...[
+    '',
+    '/sales',
+    '/sales/new',
+    '/collections',
+    '/collections/new',
+    '/deliveries',
+    '/deliveries/new',
+    '/customers',
+    '/products',
+    '/outbox',
+  ].map((page) => `/b/example-cement${page}`),
+];
+
+/** Wait until the worker holds every one of those pages and the device holds the lists. */
 async function waitUntilKept(page: Page) {
   await expect
     .poll(
       () =>
-        page.evaluate(async () => {
-          const pages = await caches.open('jesan-v3-pages').then((c) => c.keys());
+        page.evaluate(async (wanted) => {
+          const kept = await caches.open('jesan-v3-pages').then((c) => c.keys());
+          const have = new Set(kept.map((r) => new URL(r.url).pathname));
           // Never open a database the app has not made yet: that would make an empty one.
           const known = (await indexedDB.databases()).some((d) => d.name === 'jesan-offline');
           if (!known) return false;
@@ -46,8 +64,14 @@ async function waitUntilKept(page: Page) {
             req.onsuccess = () => resolve(req.result);
           });
           db.close();
-          return pages.length >= 8 && lists >= 6;
-        }),
+          if (!wanted.every((path) => have.has(path)) || lists < 6) return false;
+          // The scripts come after the pages: done when the count stops growing.
+          const count = () =>
+            caches.open('jesan-v3-assets').then((c) => c.keys().then((k) => k.length));
+          const before = await count();
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          return before > 0 && before === (await count());
+        }, WANTED_PAGES),
       { timeout: 30_000 },
     )
     .toBe(true);
