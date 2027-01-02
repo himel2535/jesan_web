@@ -139,11 +139,51 @@ async function fetchAllPages(base: string, path: string, maxPages = MAX_PAGES): 
   return items;
 }
 
+const running = new Map<string, { again: boolean; done: Promise<boolean> }>();
+
+/**
+ * One fetch of a kind at a time. A request that comes while one is running is not started beside
+ * it (they would fight over the same copy and double the load): it asks for one more run after
+ * this one, so a change made in the meantime is still picked up.
+ */
+function oneAtATime(key: string, run: () => Promise<boolean>): Promise<boolean> {
+  const live = running.get(key);
+  if (live) {
+    live.again = true;
+    return live.done;
+  }
+  const state = { again: false, done: Promise.resolve(false) };
+  state.done = (async () => {
+    try {
+      let ok = await run();
+      while (state.again) {
+        state.again = false;
+        ok = await run();
+      }
+      return ok;
+    } finally {
+      running.delete(key);
+    }
+  })();
+  running.set(key, state);
+  return state.done;
+}
+
 /**
  * Fetch and cache one entity from the API. `false` only when it should be tried again (network,
  * timeout or a server fault); a refusal such as "no permission" will not change by retrying.
  */
-export async function syncOneEntity(
+export function syncOneEntity(
+  slug: string,
+  businessId: string,
+  config: RefDataConfig,
+): Promise<boolean> {
+  return oneAtATime(`${businessId}:${config.entity}`, () =>
+    fetchOneEntity(slug, businessId, config),
+  );
+}
+
+async function fetchOneEntity(
   slug: string,
   businessId: string,
   config: RefDataConfig,
@@ -197,7 +237,11 @@ function sameOrder(a: OrderRow, b: OrderRow): boolean {
  * Keep the open orders and their lines, so a delivery can be written and a collection can name an
  * order with no connection. Only orders whose figures changed are fetched again.
  */
-export async function syncOpenOrders(slug: string, businessId: string): Promise<boolean> {
+export function syncOpenOrders(slug: string, businessId: string): Promise<boolean> {
+  return oneAtATime(`${businessId}:${OPEN_ORDERS}`, () => fetchOpenOrders(slug, businessId));
+}
+
+async function fetchOpenOrders(slug: string, businessId: string): Promise<boolean> {
   if (!isOnline()) return false;
   try {
     const base = `/b/${encodeURIComponent(slug)}`;

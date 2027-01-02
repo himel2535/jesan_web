@@ -53,16 +53,18 @@ function isHtml(response) {
   return (response.headers.get('content-type') || '').includes('text/html');
 }
 
+/** `true` when the page was kept. */
 async function storePage(request, response) {
-  if (!response.ok || !isHtml(response)) return;
+  if (!response.ok || !isHtml(response)) return false;
   const finalUrl = new URL(response.url || request.url);
-  if (finalUrl.pathname.startsWith('/login')) return;
+  if (finalUrl.pathname.startsWith('/login')) return false;
   const copy = await cleanCopy(response);
   const cache = await caches.open(PAGES);
   const key = (u) => new URL(u.pathname, self.location.origin).href;
   await cache.put(key(finalUrl), copy.clone());
   const asked = new URL(request.url);
   if (asked.pathname !== finalUrl.pathname) await cache.put(key(asked), copy.clone());
+  return true;
 }
 
 async function cachedPage(pathname) {
@@ -200,15 +202,30 @@ async function runPool(items, size, work) {
   await Promise.all(workers);
 }
 
-/** Fetch pages the user will need offline and keep them, with the scripts they load. */
+/**
+ * Fetch pages the user will need offline and keep them, with the scripts they load. Returns the
+ * pages that could not be kept and why (HTTP status; 0 = no answer; 'login' = signed out), so the
+ * app can tell the user plainly instead of leaving a page half ready.
+ */
 async function warm(paths) {
   const assets = new Set();
+  const failed = [];
   await runPool(paths, 3, async (path) => {
-    const request = new Request(path, { credentials: 'include', headers: { Accept: 'text/html' } });
-    const response = await fetch(request);
-    if (!response.ok || !isHtml(response)) return;
-    await storePage(request, response.clone());
-    for (const asset of assetUrlsOf(await response.text())) assets.add(asset);
+    try {
+      const request = new Request(path, {
+        credentials: 'include',
+        headers: { Accept: 'text/html' },
+      });
+      const response = await fetch(request);
+      if (!(await storePage(request, response.clone()))) {
+        const login = new URL(response.url || request.url).pathname.startsWith('/login');
+        failed.push({ path, status: login ? 'login' : response.ok ? 'not-html' : response.status });
+        return;
+      }
+      for (const asset of assetUrlsOf(await response.text())) assets.add(asset);
+    } catch {
+      failed.push({ path, status: 0 });
+    }
   });
   const cache = await caches.open(ASSETS);
   await runPool([...assets], 6, async (asset) => {
@@ -216,6 +233,7 @@ async function warm(paths) {
     const response = await fetch(asset);
     if (response.ok) await cache.put(asset, response);
   });
+  return failed;
 }
 
 self.addEventListener('message', (event) => {
@@ -232,8 +250,8 @@ self.addEventListener('message', (event) => {
   } else if (data.type === 'warm' && Array.isArray(data.paths)) {
     event.waitUntil(
       warm(data.paths.filter((p) => typeof p === 'string' && p.startsWith('/')))
-        .catch(() => undefined)
-        .then(() => event.source && event.source.postMessage({ type: 'sw:warmed' })),
+        .catch(() => [])
+        .then((failed) => event.source && event.source.postMessage({ type: 'sw:warmed', failed })),
     );
   }
 });

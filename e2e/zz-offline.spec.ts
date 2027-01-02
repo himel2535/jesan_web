@@ -173,23 +173,25 @@ async function orderKeptOnDevice(page: Page): Promise<string> {
   await page.reload();
   await waitUntilKept(page);
   await expect
-    .poll(() =>
-      page.evaluate(
-        (id) =>
-          new Promise<boolean>((resolve) => {
-            const open = indexedDB.open('jesan-offline');
-            open.onsuccess = () => {
-              const db = open.result;
-              const get = db.transaction('reference-data').objectStore('reference-data').getAll();
-              get.onsuccess = () => {
-                db.close();
-                const kept = get.result.find((e) => e.entity === 'order-details');
-                resolve(Boolean(kept?.data.some((o: { id: string }) => o.id === id)));
+    .poll(
+      () =>
+        page.evaluate(
+          (id) =>
+            new Promise<boolean>((resolve) => {
+              const open = indexedDB.open('jesan-offline');
+              open.onsuccess = () => {
+                const db = open.result;
+                const get = db.transaction('reference-data').objectStore('reference-data').getAll();
+                get.onsuccess = () => {
+                  db.close();
+                  const kept = get.result.find((e) => e.entity === 'order-details');
+                  resolve(Boolean(kept?.data.some((o: { id: string }) => o.id === id)));
+                };
               };
-            };
-          }),
-        orderId,
-      ),
+            }),
+          orderId,
+        ),
+      { timeout: 20_000 },
     )
     .toBe(true);
   return orderId;
@@ -336,6 +338,59 @@ test('the pages are kept again when the worker lost them, though the last keepin
   await context.setOffline(true);
   await page.goto('/b/example-cement/sales/new');
   await expect(page.getByLabel('Customer *')).toBeVisible();
+  await context.close();
+});
+
+test('an order saved with no connection shows in the sales list, and a collection can be taken on it', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+  // The device says when it is ready, so a salesman knows it is safe to go offline.
+  await expect(page.getByText('Ready for offline work')).toBeVisible();
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/sales/new');
+  await pickOption(page, 'Customer', 'Advance Shop', /C-00002/);
+  await pickOption(page, 'Add a product', 'OPC 04', /P-0004/);
+  await page.getByLabel('Quantity (Bag)').fill('4');
+  await page.getByLabel('Unit price').fill('650');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/sales\?saved=queued/);
+
+  // Not "No orders yet": the order just taken is there, marked as not sent.
+  await expect(page.getByText('Not sent yet')).toBeVisible();
+  await expect(page.getByText('No orders yet')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Collect payment' }).click();
+  await expect(page).toHaveURL(/\/collections\/new\?customerId=.*orderId=outbox/);
+  await expect(page.getByLabel('Against which order')).toContainText('Order waiting to be sent');
+  await context.close();
+});
+
+test('a product added while online is in the product list with no connection', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  await page.goto('/b/example-cement/products/new');
+  await page.getByLabel('Category').selectOption({ label: 'OPC' });
+  await page.getByLabel('Name (English)').fill('AAA Offline Fresh Product');
+  await page.getByLabel('Name (Bangla)').fill('নতুন অফলাইন পণ্য');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('heading', { name: 'AAA Offline Fresh Product' })).toBeVisible();
+  // The copy on the device is refreshed shortly after the list is invalidated.
+  await page.waitForTimeout(5000);
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/products');
+  await expect(page.getByText('AAA Offline Fresh Product').first()).toBeVisible();
   await context.close();
 });
 

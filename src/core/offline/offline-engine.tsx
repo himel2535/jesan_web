@@ -1,11 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/core/auth/session-context';
 import { readOffline } from './offline-read';
-import { setOfflineReader } from './online-flag';
-import { syncAllReferenceData } from './reference-data';
+import { setOfflineReader, setWriteListener } from './online-flag';
+import {
+  DEALERSHIP_REF_DATA,
+  syncAllReferenceData,
+  syncOneEntity,
+  syncOpenOrders,
+} from './reference-data';
 import { missingOfflinePages, offlinePaths, warmOfflinePages } from './warm-pages';
 import {
   addConnectivityListener,
@@ -25,7 +30,11 @@ import {
 import { pendingCount as getPendingCount, rejectedCount as getRejectedCount } from './outbox';
 import { clearOtherUserData } from './db';
 import type { OutboxEntry } from './db';
-import type { OfflineContextValue } from './offline-context';
+import {
+  READINESS_UNKNOWN,
+  type OfflineContextValue,
+  type OfflineReadiness,
+} from './offline-context';
 
 /** Quiet period after the page loads, so the warm-up never competes with what the user opened. */
 const WARM_DELAY_MS = 4_000;
@@ -117,6 +126,8 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
   const [rejected, setRejected] = useState(0);
   const [mismatchAlert, setMismatchAlert] = useState<OutboxEntry | null>(null);
 
+  const keepInStepRef = useRef<(slug: string, resource: string) => void>(() => {});
+
   const refreshCounts = useCallback(async () => {
     const c = await loadCounts(user.id);
     setPending(c.pending);
@@ -138,6 +149,9 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
 
     setSyncCallbacks({
       onSynced: (entry) => {
+        if (entry.type === 'order' || entry.type === 'delivery') {
+          keepInStepRef.current(entry.slug, 'orders');
+        }
         const entities = SYNC_REFRESH_MAP[entry.type] ?? [];
         for (const entity of entities) {
           void queryClient.invalidateQueries({
@@ -192,32 +206,137 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
     };
   }, [user.id, queryClient]);
 
-  // Once the page has settled and there is a connection: keep the pages and lists of every
-  // business the user can open, so the whole app opens offline (DECISIONS.md, PWA offline).
+  // Keep the pages and lists of every business the user can open, so the whole app opens offline
+  // (DECISIONS.md, PWA offline). `prepare` is also what the "Save again" button runs.
+  const [readiness, setReadiness] = useState<OfflineReadiness>(READINESS_UNKNOWN);
+  const preparing = useRef(false);
+
+  const prepare = useCallback(
+    async (force: boolean): Promise<boolean> => {
+      if (preparing.current || !checkIsOnline()) return true;
+      const paths = offlinePaths(businesses);
+      // Kept recently AND every page really held: nothing to do. A saved time alone is not
+      // enough, the worker's copies can be missing (cleared, or a new version of the worker).
+      const last = Number(localStorage.getItem(WARMED_AT_KEY) ?? 0);
+      const fresh = Date.now() - last < WARM_EVERY_MS;
+      let missing = await missingOfflinePages(paths);
+      if (!force && fresh && missing.length === 0) {
+        setReadiness((r) => (r.state === 'ready' ? r : { ...r, state: 'ready', missing: [] }));
+        return true;
+      }
+
+      preparing.current = true;
+      setReadiness({ state: 'preparing', missing: [], justReady: false });
+      try {
+        const offlineBusinesses = businesses.filter((b) => offlinePaths([b]).length > 1);
+        const [failures, ...lists] = await Promise.all([
+          warmOfflinePages(paths).catch(() => []),
+          ...offlineBusinesses.map((b) => syncAllReferenceData(b.slug, b.id)),
+        ]);
+        missing = await missingOfflinePages(paths);
+        const reasons = new Map(failures.map((f) => [f.path, f.status]));
+        const complete = missing.length === 0;
+        // The time is kept only when every page and list arrived: a page change in the middle
+        // would otherwise leave them half fetched and not try again for half an hour.
+        if (complete && lists.every(Boolean))
+          localStorage.setItem(WARMED_AT_KEY, String(Date.now()));
+        setReadiness(
+          complete
+            ? { state: 'ready', missing: [], justReady: true }
+            : {
+                state: 'incomplete',
+                missing: missing.map((path) => ({ path, status: reasons.get(path) })),
+                justReady: false,
+              },
+        );
+        return complete && lists.every(Boolean);
+      } finally {
+        preparing.current = false;
+      }
+    },
+    [businesses],
+  );
+
+  // A "ready" message is shown once, for a few seconds.
+  useEffect(() => {
+    if (!readiness.justReady) return;
+    const timer = setTimeout(() => setReadiness((r) => ({ ...r, justReady: false })), 6_000);
+    return () => clearTimeout(timer);
+  }, [readiness.justReady]);
+
+  // Once the page has settled and there is a connection; tried again (a few times, then when the
+  // app comes back to the front) until every page is held, because a phone may drop the
+  // connection or pause the worker part-way.
   useEffect(() => {
     if (!online) return;
     const wait = Number(localStorage.getItem(WARM_DELAY_KEY) ?? WARM_DELAY_MS);
-    const timer = setTimeout(() => {
-      const paths = offlinePaths(businesses);
-      void (async () => {
-        // Kept recently AND every page really held: nothing to do. A saved time alone is not
-        // enough, the worker's copies can be missing (cleared, or a new version of the worker).
-        const last = Number(localStorage.getItem(WARMED_AT_KEY) ?? 0);
-        const fresh = Date.now() - last < WARM_EVERY_MS;
-        if (fresh && (await missingOfflinePages(paths)).length === 0) return;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const run = () => {
+      attempts += 1;
+      void prepare(false)
+        .then((ok) => {
+          if (!ok && attempts < 4) timer = setTimeout(run, 20_000 * attempts);
+        })
+        .catch(() => undefined);
+    };
+    timer = setTimeout(run, wait);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void prepare(false).catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [online, prepare]);
 
-        void warmOfflinePages(paths).catch(() => undefined);
-        // The time is kept only when every list arrived: a page change in the middle would
-        // otherwise leave them half fetched and not try again for half an hour.
-        const offlineBusinesses = businesses.filter((b) => offlinePaths([b]).length > 1);
-        const done = await Promise.all(
-          offlineBusinesses.map((b) => syncAllReferenceData(b.slug, b.id)),
-        );
-        if (done.every(Boolean)) localStorage.setItem(WARMED_AT_KEY, String(Date.now()));
-      })();
-    }, wait);
-    return () => clearTimeout(timer);
-  }, [online, businesses]);
+  // A customer, product, supplier or order was saved (by the user, or an order just sent from the
+  // outbox): keep the copy on the device in step, so it is what shows with no connection. A quiet
+  // period, so a burst of saves fetches once.
+  const businessesRef = useRef(businesses);
+  useEffect(() => {
+    businessesRef.current = businesses;
+  }, [businesses]);
+
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const keepInStep = useCallback((slug: string, resource: string) => {
+    const business = businessesRef.current.find((b) => b.slug === slug);
+    if (!business || offlinePaths([business]).length < 2) return;
+    const config = DEALERSHIP_REF_DATA.find((c) => c.paged && c.entity === resource);
+    const orders = resource === 'orders' || resource === 'deliveries';
+    if (!config && !orders) return;
+    const id = `${business.id}:${config ? resource : 'orders'}`;
+    clearTimeout(timers.current.get(id));
+    timers.current.set(
+      id,
+      setTimeout(() => {
+        timers.current.delete(id);
+        void (
+          config
+            ? syncOneEntity(business.slug, business.id, config)
+            : syncOpenOrders(business.slug, business.id)
+        ).catch(() => undefined);
+      }, 2_500),
+    );
+  }, []);
+
+  useEffect(() => {
+    keepInStepRef.current = keepInStep;
+  }, [keepInStep]);
+
+  useEffect(() => {
+    setWriteListener((path) => {
+      const match = /^\/?b\/([^/?]+)\/([^/?]+)/.exec(path);
+      if (match) keepInStep(decodeURIComponent(match[1]!), match[2]!);
+    });
+    const pending = timers.current;
+    return () => {
+      setWriteListener(null);
+      for (const timer of pending.values()) clearTimeout(timer);
+      pending.clear();
+    };
+  }, [keepInStep]);
 
   const dismissMismatch = useCallback(() => setMismatchAlert(null), []);
 
@@ -230,8 +349,10 @@ export function OfflineEngine({ onValue }: { onValue: (v: OfflineContextValue) =
       refreshCounts,
       mismatchAlert,
       dismissMismatch,
+      readiness,
+      prepare: () => void prepare(true).catch(() => undefined),
     }),
-    [online, pending, rejected, refreshCounts, mismatchAlert, dismissMismatch],
+    [online, pending, rejected, refreshCounts, mismatchAlert, dismissMismatch, readiness, prepare],
   );
 
   useEffect(() => {

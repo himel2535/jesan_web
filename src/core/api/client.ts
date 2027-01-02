@@ -1,5 +1,5 @@
 import { BROWSER_API_BASE } from './config';
-import { getOfflineReader, isKnownOffline } from '@/core/offline/online-flag';
+import { getOfflineReader, isKnownOffline, notifyWrite } from '@/core/offline/online-flag';
 import { ApiError, apiErrorFromResponse } from './errors';
 
 /**
@@ -174,6 +174,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     throw error;
   }
   if (!response.ok) throw await errorOf(response);
+  if (!isGet) notifyWrite(path);
   return (await readBody(response)) as T;
 }
 

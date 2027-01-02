@@ -28,11 +28,35 @@ export function offlinePaths(businesses: readonly { slug: string; type: string }
   return paths;
 }
 
-/** Ask the service worker to open and keep these pages. No worker (or no support): nothing. */
-export async function warmOfflinePages(paths: readonly string[]): Promise<void> {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+/** A page the worker could not keep, and why (HTTP status; 0 = no answer; 'login' = signed out). */
+export interface WarmFailure {
+  path: string;
+  status: number | string;
+}
+
+/**
+ * Ask the service worker to open and keep these pages. Resolves with the ones it could not keep
+ * once it has answered (or after a minute). No worker (or no support): nothing failed.
+ */
+export async function warmOfflinePages(paths: readonly string[]): Promise<WarmFailure[]> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return [];
   const registration = await navigator.serviceWorker.ready;
-  registration.active?.postMessage({ type: 'warm', paths });
+  const worker = registration.active;
+  if (!worker) return [];
+  return new Promise<WarmFailure[]>((resolve) => {
+    const finish = (failed: WarmFailure[]) => {
+      clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener('message', onMessage);
+      resolve(failed);
+    };
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; failed?: WarmFailure[] } | null;
+      if (data?.type === 'sw:warmed') finish(Array.isArray(data.failed) ? data.failed : []);
+    };
+    const timer = setTimeout(() => finish([]), 60_000);
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    worker.postMessage({ type: 'warm', paths });
+  });
 }
 
 /** Of these pages, the ones the service worker does not hold (so not yet safe to open offline). */

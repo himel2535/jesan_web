@@ -1,6 +1,6 @@
 'use client';
 
-import { CloudOff, RefreshCw, AlertTriangle, X } from 'lucide-react';
+import { CloudOff, RefreshCw, AlertTriangle, CircleCheck, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormat } from '@/core/i18n/use-format';
 import { useOffline } from './provider';
@@ -17,8 +17,16 @@ import { useOffline } from './provider';
 export function OfflineBanner() {
   const t = useTranslations('offline');
   const { number } = useFormat();
-  const { isOnline, pendingCount, rejectedCount, mismatchAlert, dismissMismatch, triggerSync } =
-    useOffline();
+  const {
+    isOnline,
+    pendingCount,
+    rejectedCount,
+    mismatchAlert,
+    dismissMismatch,
+    triggerSync,
+    readiness,
+    prepare,
+  } = useOffline();
 
   // Mismatch alert takes priority.
   if (mismatchAlert) {
@@ -108,6 +116,54 @@ export function OfflineBanner() {
     );
   }
 
-  // Online, nothing pending: hide the banner.
+  // Online, nothing to send: say whether the device is ready to be used with no connection.
+  if (readiness.state === 'preparing') {
+    return (
+      <div
+        role="status"
+        className="border-info/30 bg-info/10 text-info flex items-center gap-3 border-b px-4 py-2 text-sm"
+      >
+        <RefreshCw aria-hidden className="size-4 shrink-0 animate-spin" />
+        <span className="flex-1">{t('preparing')}</span>
+      </div>
+    );
+  }
+  if (readiness.state === 'incomplete') {
+    const names = readiness.missing
+      .slice(0, 3)
+      .map((m) => `${m.path.replace(/^\/b\/[^/]+/, '') || '/'}${m.status ? ` (${m.status})` : ''}`)
+      .join(', ');
+    return (
+      <div
+        role="status"
+        className="text-warning-fg flex items-center gap-3 border-b border-warning/30 bg-warning/10 px-4 py-2 text-sm"
+      >
+        <AlertTriangle aria-hidden className="size-4 shrink-0" />
+        <span className="flex-1">
+          {t('incomplete', { count: readiness.missing.length })}
+          {names ? <span className="ms-1 opacity-80">{names}</span> : null}
+        </span>
+        <button
+          type="button"
+          onClick={prepare}
+          className="min-h-10 shrink-0 rounded px-2 text-xs font-medium hover:bg-warning/20"
+        >
+          {t('saveAgain')}
+        </button>
+      </div>
+    );
+  }
+  if (readiness.state === 'ready' && readiness.justReady) {
+    return (
+      <div
+        role="status"
+        className="flex items-center gap-3 border-b border-success/30 bg-success/10 px-4 py-2 text-sm text-success"
+      >
+        <CircleCheck aria-hidden className="size-4 shrink-0" />
+        <span className="flex-1">{t('ready')}</span>
+      </div>
+    );
+  }
+
   return null;
 }
