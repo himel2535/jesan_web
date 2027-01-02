@@ -1015,6 +1015,7 @@
       }
     },
     "sales": {
+      "offlineOpenOnly": "No connection: showing only the open orders saved on this device.",
       "status": {
         "label": "Status",
         "all": "All statuses",
@@ -1218,6 +1219,7 @@
         "transportReferenceHint": "Trip or truck number. No transport cost is charged to the customer.",
         "creditWarning": "This delivery passed the customer’s credit limit.",
         "form": {
+          "queuedOrderCode": "Waiting to be sent",
           "orderRequired": "Open a delivery from an order.",
           "intro": "Deliver all or part of this order. Leave a line empty to deliver nothing of it.",
           "remaining": "Left on this line",
@@ -4051,6 +4053,7 @@
     "deleteEntry": "Delete",
     "syncedAt": "Synced at {time}",
     "outboxBadgeLabel": "{count, plural, one {# item} other {# items}} to sync",
+    "deliverNow": "Deliver this order",
     "dependencyRejected": "The order this record belongs to was not accepted, so it was not sent.",
     "queuedToast": "Saved offline — will sync when online",
     "type": {

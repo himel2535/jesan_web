@@ -3,6 +3,7 @@ import { ApiError } from '@/core/api/errors';
 import { isOnline } from './connectivity';
 import { getEntry, listPending, resetStuck, updateStatus } from './outbox';
 import type { OutboxEntry } from './db';
+import { isQueuedLineRef, realLineId } from './queued-lines';
 
 /**
  * Sync engine: when online, processes the outbox queue one entry at a time (oldest first).
@@ -95,9 +96,35 @@ async function resolveDependency(entry: OutboxEntry): Promise<Ready> {
   const parent = await getEntry(entry.dependsOn);
   if (!parent || parent.status === 'rejected') return 'reject';
   if (parent.status !== 'synced') return 'wait';
-  const id = (parent.serverResponse as { id?: unknown } | null)?.id;
-  if (typeof id !== 'string') return 'reject';
-  return { entry: { ...entry, body: { ...(entry.body as object), orderId: id } } };
+  const order = parent.serverResponse as { id?: unknown; items?: unknown } | null;
+  if (typeof order?.id !== 'string') return 'reject';
+  const body: Record<string, unknown> = {
+    ...(entry.body as Record<string, unknown>),
+    orderId: order.id,
+  };
+
+  // Lines named by their place in the queued order get the server's ids.
+  if (Array.isArray(body.items)) {
+    const saved = ((parent.body as { items?: { productId: string }[] } | null)?.items ?? []) as {
+      productId: string;
+    }[];
+    const served = (Array.isArray(order.items) ? order.items : []) as {
+      id: string;
+      product: { id: string };
+    }[];
+    const items: unknown[] = [];
+    for (const item of body.items as Record<string, unknown>[]) {
+      if (!isQueuedLineRef(item.orderItemId)) {
+        items.push(item);
+        continue;
+      }
+      const id = realLineId(item.orderItemId, saved, served);
+      if (!id) return 'reject';
+      items.push({ ...item, orderItemId: id });
+    }
+    body.items = items;
+  }
+  return { entry: { ...entry, body } };
 }
 
 /** Process one entry from the outbox. Returns true if it was processed (success or rejection). */

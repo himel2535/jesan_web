@@ -146,15 +146,8 @@ test('no connection: open the business, save an order and a collection, send the
   await context.close();
 });
 
-test('a delivery is saved with no connection on an order the device never opened, then sent', async ({
-  browser,
-}) => {
-  const context = await browser.newContext();
-  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
-  const page = await context.newPage();
-  await signIn(page);
-
-  // Online: stock and an order.
+/** Online: stock and an order; then the device keeps that order without anyone opening it. */
+async function orderKeptOnDevice(page: Page): Promise<string> {
   await page.goto('/b/example-cement/purchases/new');
   await page.getByLabel('Supplier *').selectOption({ index: 1 });
   await pickOption(page, 'Add a product', 'OPC 04', /P-0004/);
@@ -196,6 +189,17 @@ test('a delivery is saved with no connection on an order the device never opened
       ),
     )
     .toBe(true);
+  return orderId;
+}
+
+test('a delivery is saved with no connection on an order the device never opened, then sent', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  const orderId = await orderKeptOnDevice(page);
 
   await context.setOffline(true);
   await page.goto(`/b/example-cement/deliveries/new?orderId=${orderId}`);
@@ -211,6 +215,83 @@ test('a delivery is saved with no connection on an order the device never opened
   await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(1, { timeout: 30_000 });
   await page.goto('/b/example-cement/deliveries');
   await expect(page.getByRole('row', { name: /Sample Store One/ }).first()).toBeVisible();
+  await context.close();
+});
+
+test('with no connection: sales list, the order, Deliver, save, as a salesman taps it', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  const orderId = await orderKeptOnDevice(page);
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/sales');
+  await page.getByRole('link', { name: /ORD-/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/sales/${orderId}`));
+  await page.getByRole('link', { name: 'Deliver', exact: true }).click();
+  await expect(page).toHaveURL(/\/deliveries\/new\?orderId=/);
+  await page.getByLabel('Quantity (Bag)').fill('2');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/deliveries\?saved=queued/);
+
+  await context.setOffline(false);
+  await page.goto('/b/example-cement/outbox');
+  await expect(page.locator('div.rounded-xl').filter({ hasText: 'Synced' })).toHaveCount(1, {
+    timeout: 30_000,
+  });
+  await context.close();
+});
+
+test('with no connection: an order, then its delivery and collection, all sent in order on return', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await orderKeptOnDevice(page); // stock, and the lists on the device
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/sales/new');
+  await pickOption(page, 'Customer', 'Advance Shop', /C-00002/);
+  await pickOption(page, 'Add a product', 'OPC 04', /P-0004/);
+  await page.getByLabel('Quantity (Bag)').fill('8');
+  await page.getByLabel('Unit price').fill('700');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/sales\?saved=queued/);
+
+  // From the outbox: deliver what was just ordered, though the server has never heard of it.
+  await page.goto('/b/example-cement/outbox');
+  await page.getByRole('link', { name: 'Deliver this order' }).click();
+  await expect(page.getByText('Waiting to be sent')).toBeVisible();
+  await page.getByLabel('Quantity (Bag)').fill('6');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/deliveries\?saved=queued/);
+
+  await page.goto('/b/example-cement/collections/new');
+  await pickOption(page, 'Customer', 'Advance Shop', /C-00002/);
+  await page.getByLabel('Amount').fill('2000');
+  await page.getByLabel('Method').selectOption('cash');
+  const against = page.getByLabel('Against which order');
+  await against.selectOption(
+    (await against
+      .locator('option', { hasText: 'Order waiting to be sent' })
+      .getAttribute('value'))!,
+  );
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/collections\?saved=queued/);
+
+  await page.goto('/b/example-cement/outbox');
+  const rows = page.locator('div.rounded-xl');
+  await expect(rows.filter({ hasText: 'Queued' })).toHaveCount(3);
+
+  await context.setOffline(false);
+  await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(3, { timeout: 30_000 });
+  await page.goto('/b/example-cement/deliveries');
+  await expect(page.getByRole('row', { name: /Advance Shop/ }).first()).toBeVisible();
   await context.close();
 });
 

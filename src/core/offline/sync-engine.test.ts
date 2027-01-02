@@ -141,4 +141,74 @@ describe('sync engine', () => {
     const all = await listByBusiness('b1');
     expect(all.map((e) => e.status)).toEqual(['pending', 'pending']);
   });
+
+  it('sends a delivery for a queued order with the order and line ids the server gave', async () => {
+    apiFetch.mockImplementation(async (url: string) =>
+      url.endsWith('/orders')
+        ? {
+            id: 'real-order',
+            items: [
+              { id: 'l1', product: { id: 'p1' } },
+              { id: 'l2', product: { id: 'p2' } },
+            ],
+          }
+        : { id: 'del1' },
+    );
+    const order = await enqueue(
+      entry('u1', {
+        type: 'order',
+        endpoint: '/b/cement/orders',
+        body: { customerId: 'c1', items: [{ productId: 'p1' }, { productId: 'p2' }] },
+      }),
+    );
+    await enqueue(
+      entry('u1', {
+        type: 'delivery',
+        endpoint: '/b/cement/deliveries',
+        body: {
+          orderId: `outbox:${order}`,
+          items: [
+            { orderItemId: 'outbox-line:1', quantity: '3' },
+            { orderItemId: 'outbox-line:0', quantity: '5' },
+          ],
+        },
+        dependsOn: order,
+      }),
+    );
+    await settle();
+    const sent = apiFetch.mock.calls[1]![1] as { body: unknown };
+    expect(sent.body).toEqual({
+      orderId: 'real-order',
+      items: [
+        { orderItemId: 'l2', quantity: '3' },
+        { orderItemId: 'l1', quantity: '5' },
+      ],
+    });
+  });
+
+  it('rejects a delivery whose line the order does not show, instead of guessing', async () => {
+    apiFetch.mockResolvedValue({ id: 'real-order', items: [] });
+    const order = await enqueue(
+      entry('u1', {
+        type: 'order',
+        endpoint: '/b/cement/orders',
+        body: { customerId: 'c1', items: [{ productId: 'p1' }] },
+      }),
+    );
+    await enqueue(
+      entry('u1', {
+        type: 'delivery',
+        endpoint: '/b/cement/deliveries',
+        body: {
+          orderId: `outbox:${order}`,
+          items: [{ orderItemId: 'outbox-line:0', quantity: '1' }],
+        },
+        dependsOn: order,
+      }),
+    );
+    await settle();
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    const delivery = (await listByBusiness('b1')).find((e) => e.type === 'delivery');
+    expect(delivery?.status).toBe('rejected');
+  });
 });

@@ -128,7 +128,7 @@ npm run test:e2e     # Playwright (build-এর পরে); নতুন প্�
 - নেট ছাড়া কাজ চলবে এমন নতুন ফর্ম `useOfflineMutation` দিয়ে (`{ response, queued }`), সেভের পর `queued` হলে তালিকায় `?saved=queued` (`QueuedNotice`); `summary`-তে কার জন্য ও কত টাকা। ফর্মের তালিকা (গ্রাহক, পণ্য…) offline reader-এ আনতে হলে `reference-data.ts` ও `offline-read.ts`-এ যোগ করো; অচেনা ফিল্টারে অনুমান নয়।
 - অফলাইনে খুলবে এমন নতুন পেজ `warm-pages.ts`-এর তালিকায়। Service worker-এ ব্যবহারকারীর ডেটা থাকে: logout-এ `clearDeviceCaches()`। `/api` GET ও navigation ছাড়া অন্য কিছু worker-এ ক্যাশ করো না।
 - Outbox-এর কাজ logout-এ মোছা নয়; 401/408/429 "প্রত্যাখ্যাত" নয়।
-- খোলা অর্ডার (`status=open`, সর্বোচ্চ ৫০০, সঙ্গে লাইন) ডিভাইসে থাকে (`syncOpenOrders`); reader শুধু `orders?status=open&customerId=&page=` ও `orders/:id` বোঝে। ডিভাইসে তৈরি অথচ না-পাঠানো অর্ডারের বিপক্ষে আদায়: `useQueuedRecords` দিয়ে দেখাও, `orderId: 'outbox:<id>'` ও `dependsOn` দিয়ে জমা দাও; sync engine আগে অর্ডার পাঠিয়ে আসল id বসায়, অর্ডার প্রত্যাখ্যাত হলে আদায়ও প্রত্যাখ্যাত। এমন অর্ডারের ডেলিভারি নেই।
+- খোলা অর্ডার (`status=open`, সর্বোচ্চ ৫০০, সঙ্গে লাইন) ডিভাইসে থাকে (`syncOpenOrders`); reader শুধু `orders?status=open&customerId=&page=` ও `orders/:id` বোঝে। ডিভাইসে তৈরি অথচ না-পাঠানো অর্ডারের বিপক্ষে আদায়: `useQueuedRecords` দিয়ে দেখাও, `orderId: 'outbox:<id>'` ও `dependsOn` দিয়ে জমা দাও; sync engine আগে অর্ডার পাঠিয়ে আসল id বসায়, অর্ডার প্রত্যাখ্যাত হলে আদায়ও প্রত্যাখ্যাত। ডেলিভারিও চলে: ফর্মে `orderId: 'outbox:<id>'`, লাইনে `outbox-line:<n>` (`queued-lines.ts`); sync engine আসল অর্ডার-id ও লাইন-id বসায় (পণ্য + সেই পণ্য কত বারের বার দিয়ে)। offline-এ অর্ডার তালিকা শুধু খোলা অর্ডার দেখায়।
 
 **অনুমোদন ও সংশোধনের অনুরোধ (`src/core/approvals`)**
 

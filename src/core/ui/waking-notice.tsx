@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useCallback, useSyncExternalStore } from 'react';
+import { useIsOnline } from '@/core/offline/provider';
 
 /**
  * One app-wide line for the case the user would otherwise read as "the server is broken": the free
@@ -31,7 +32,10 @@ export function useServerWaking(): boolean {
 
 export function WakingNotice() {
   const t = useTranslations('common');
-  const waking = useServerWaking();
+  // With no connection the server is not "waking up": the offline banner already says why.
+  const retrying = useServerWaking();
+  const online = useIsOnline();
+  const waking = retrying && online;
 
   return (
     <div role="status" aria-live="polite" className="print:hidden">
