@@ -127,8 +127,17 @@ async function navigate(request) {
 
 async function cacheFirst(request) {
   const cache = await caches.open(ASSETS);
+  // A file's name carries its hash, so the same file under another `?dpl=` (the deployment id a
+  // host such as Vercel adds to every script address) is the same file.
   const hit = await cache.match(request);
   if (hit) return hit;
+  // Not under that exact address: try the bare file (no `?dpl=`), kept by the warm-up. A plain
+  // lookup by address: `ignoreSearch` would scan the whole cache on every script request.
+  const url = new URL(request.url);
+  if (url.search) {
+    const bare = await cache.match(url.origin + url.pathname);
+    if (bare) return bare;
+  }
   const response = await fetch(request);
   if (response.ok) void cache.put(request, response.clone());
   return response;
@@ -182,7 +191,9 @@ self.addEventListener('fetch', (event) => {
 /** `/_next/static/...` files a page needs, found in its HTML (script tags and the flight data). */
 function assetUrlsOf(html) {
   const found = new Set();
-  const re = /static\/(?:chunks|css|media)\/[A-Za-z0-9_\-./~%[\]()]+?\.(?:js|css|woff2?)/g;
+  // `?dpl=<deployment>` follows the file name on Vercel: keep it, as the browser asks with it.
+  const re =
+    /static\/(?:chunks|css|media)\/[A-Za-z0-9_\-./~%[\]()]+?\.(?:js|css|woff2?)(?:\?dpl=[A-Za-z0-9_-]+)?/g;
   for (const match of html.matchAll(re)) found.add('/_next/' + match[0]);
   return [...found];
 }
@@ -231,7 +242,11 @@ async function warm(paths) {
   await runPool([...assets], 6, async (asset) => {
     if (await cache.match(asset)) return;
     const response = await fetch(asset);
-    if (response.ok) await cache.put(asset, response);
+    if (!response.ok) return;
+    // Under its address with `?dpl=` (as the page asks) and bare, for a request that lacks it.
+    const bare = asset.split('?')[0];
+    if (bare !== asset) await cache.put(bare, response.clone());
+    await cache.put(asset, response);
   });
   return failed;
 }

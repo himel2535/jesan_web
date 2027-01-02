@@ -10,6 +10,10 @@ async function signIn(page: Page, next: string) {
   await page
     .context()
     .addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  // The device's background keeping of pages and lists (offline) is off here: these specs count requests.
+  await page
+    .context()
+    .addInitScript(() => localStorage.setItem('jesan.offline.warmDelayMs', '3600000'));
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel('Email or phone').fill('owner@example.com');
   await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
