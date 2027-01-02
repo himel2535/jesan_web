@@ -13,8 +13,11 @@ import { pickOption } from './pick';
 // The other specs run with the service worker blocked (playwright.config.ts); this one needs it.
 test.use({ serviceWorkers: 'allow' });
 
-async function signIn(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('jesan.offline.warmDelayMs', '300'));
+async function signIn(page: Page, warmDelayMs = '300') {
+  await page.addInitScript(
+    (delay) => localStorage.setItem('jesan.offline.warmDelayMs', delay),
+    warmDelayMs,
+  );
   await page.goto('/login?next=%2F');
   await page.getByLabel('Email or phone').fill('owner@example.com');
   await page.getByLabel('Password', { exact: true }).fill('e2e-owner-pass');
@@ -292,6 +295,47 @@ test('with no connection: an order, then its delivery and collection, all sent i
   await expect(rows.filter({ hasText: 'Synced' })).toHaveCount(3, { timeout: 30_000 });
   await page.goto('/b/example-cement/deliveries');
   await expect(page.getByRole('row', { name: /Advance Shop/ }).first()).toBeVisible();
+  await context.close();
+});
+
+test('a page the device has not kept yet says so, instead of showing a broken one', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  // The warm-up has not run yet: a salesman who went offline right after signing in.
+  await signIn(page, '600000');
+  await page.getByText('Example Cement').first().click();
+  await page.waitForURL(/\/b\/example-cement$/);
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/sales/new');
+  await expect(page.getByText('This page is not saved on this device yet')).toBeVisible();
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  await context.close();
+});
+
+test('the pages are kept again when the worker lost them, though the last keeping was recent', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
+  const page = await context.newPage();
+  await signIn(page);
+  await waitUntilKept(page);
+
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      if (name.endsWith('-pages')) await caches.delete(name);
+    }
+  });
+  await page.reload();
+  await waitUntilKept(page);
+
+  await context.setOffline(true);
+  await page.goto('/b/example-cement/sales/new');
+  await expect(page.getByLabel('Customer *')).toBeVisible();
   await context.close();
 });
 
